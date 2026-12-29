@@ -78,7 +78,9 @@ func _run() -> void:
 
 	var hits := [0]
 	player.hit_confirmed.connect(func(): hits[0] += 1)
+	var needed := 0   # (as many as their health takes)
 	for bot in get_nodes_in_group("demon").duplicate():
+		needed += ceili(bot.health / float(load("res://scripts/skills.gd").BLESSING_DAMAGE))
 		var lined_up: bool = await aim_at(player, bot, 0.3)
 		check(lined_up, "found a clear shot at a %s demon" % bot.prop_type)
 		var shots := 0
@@ -95,7 +97,7 @@ func _run() -> void:
 	check(main.bots_left == 0, "no demons left")
 	check(main.state == main.State.ENDED, "round ends when every demon is caught")
 	check(main.center_label.text.begins_with("All demons caught"), "win message shown")
-	check(hits[0] == 12, "every catching hit confirmed back to the angel (got %d)" % hits[0])
+	check(needed > 0 and hits[0] == needed, "every catching hit confirmed back to the angel (got %d of %d)" % [hits[0], needed])
 
 	# ---- View toggle ----
 	check(player.spring.spring_length == 0.0, "angel starts in first person")

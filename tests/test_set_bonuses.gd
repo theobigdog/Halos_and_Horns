@@ -78,7 +78,7 @@ func _run() -> void:
 	check(teams["angel"] == 20 and teams["demon"] == 13, "Ted's 24 sets, the six angels of Dec 22, the Master Crafter and the Oddest Cadets: 20 angels, 13 demons (%d, %d)" % [teams["angel"], teams["demon"]])
 
 	var base := values()
-	check(near(base["cd_fire"], 2.0) and near(base["dash_damage"], 20.0) and near(base["vanish_time"], 6.5),
+	check(near(base["cd_fire"], 2.0) and near(base["dash_damage"], 16.0) and near(base["vanish_time"], 6.5),
 			"no bonuses in play: the numbers as tuned")
 
 	# ---- the same set twice: once ----
@@ -127,7 +127,7 @@ func _run() -> void:
 
 	# ---- bonuses on the other team's skills ----
 	SetBonuses.set_active(SetBonuses.compute([["demon", set_of("ElementalWater", "demon")]]))
-	check(Skills.dash_damage() == 10, "Water Elemental: the angels' Flying Dash punch does 10, not 20 (%d)" % Skills.dash_damage())
+	check(Skills.dash_damage() == 8, "Water Elemental: the angels' Flying Dash punch does 8, not 16 (%d)" % Skills.dash_damage())
 	SetBonuses.set_active(["FrostDemon"])
 	check(near(Skills.vacuum_time(), base["vacuum_time"] * 0.5) and near(Skills.vacuum_lockout(), 0.0),
 			"Frost Demon: the angels' Vacuum Orb sucks half as long, no lock afterwards")

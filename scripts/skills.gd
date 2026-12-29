@@ -23,7 +23,7 @@ const SKILLS := {
 	"word": {"team": "angel", "label": "Holy Word", "cooldown": 8.0,
 		"desc": "Shout a holy word down your crosshair, up to 45 m away. Any demon it hits while flying (more than 2 m up) is struck out of the sky: it drops like a stone, can't fly again until it lands, and is stunned stiff for half a second."},
 	"kick": {"team": "angel", "label": "Holy Kick", "cooldown": 4.0,
-		"desc": "Boot a demon, disguised or not, away from you for 20 damage, so it can't rush you up close. With no demon in reach, the nearest loose prop goes flying instead."},
+		"desc": "Boot a demon, disguised or not, away from you for 16 damage, so it can't rush you up close. With no demon in reach, the nearest loose prop goes flying instead."},
 	# (Ted's wife, Dec 14: "a hatred neutralizer skill for angels that completely wipes out the demon's hatred... When an
 	# angel uses this new skill, he incurs a two second exhausted debuff". Numbers are first guesses.)
 	"neutralize": {"team": "angel", "label": "Hatred Neutralizer", "cooldown": 12.0,
@@ -57,6 +57,10 @@ const SLOT_KEYS := ["Q", "Right click"]
 # Tuning
 const CHERUB_THROW_SPEED := 11.0 # thrown from the angel's hands: lands and skids ~10-14 m away
 const CHERUB_THROW_UP := 3.0
+# What everything an angel hits a demon with does now, of what it did until Dec 28 (a round was over too soon for the demons). This one number for all of
+# them, the numbers below are the old ones. First guess, one clear step: a demon in their own body takes five blessings, not four, and four swings, not three.
+const ANGEL_DAMAGE := 0.8
+const BLESSING_DAMAGE := int(25 * ANGEL_DAMAGE + 0.5)   # (projectile.gd)
 const CHERUB_RADIUS := 6.0       # detection radius
 const CHERUB_LIFETIME := 9.0
 const CHERUB_KICK_SPEED := 16.0  # how fast a blessing sends it skidding
@@ -65,7 +69,7 @@ const CHERUB_CREEP_SPEED := 0.4 # m/s it drifts toward a demon it has noticed (v
 const CHERUB_CREEP_STOP := 1.2  # ...and it stops this close, rather than bumping into them
 const CHERUB_FRICTION := 9.0     # m/s lost per second while sliding on the ground (~14 m per kick)
 const LEAP_AIR_ACCEL := 40.0      # steering while leaping (normal air steering is much weaker)
-const SCRIPTURE_DAMAGE := 28       # a direct hit (a blessing does 25)... (nerfed Nov 25: was 40; Nov 26: was 34)
+const SCRIPTURE_DAMAGE := int(28 * ANGEL_DAMAGE + 0.5)   # a direct hit... (nerfed Nov 25: was 40; Nov 26: was 34)
 const WORD_RANGE := 45.0           # Holy Word reaches this far down the crosshair... (first guesses, Nov 19)
 const WORD_WIDTH := 1.6            # ...and catches anyone within this of the line (a shout, not a sniper shot)
 const WORD_MIN_HEIGHT := 2.0       # only fliers this high off the ground get struck down
@@ -74,8 +78,8 @@ const WORD_DROP_SPEED := 12.0      # they get slammed downward this fast
 const SEEK_RANGE := 14.0           # Holy Scripture heat-seeks the nearest demon (or Minion!) this close to the book...
 const SEEK_CONE := 1.2             # ...and within this many radians (~70 degrees) of where it's heading
 const SMITE_RADIUS := 4.0          # ...and wherever it lands, a holy blast hurts every demon this close (first guesses, Nov 18)
-const SMITE_DAMAGE := 20           # ...this much in the middle (nerfed Nov 25: was 30; Nov 26: was 25)
-const SMITE_MIN_DAMAGE := 6        # ...at least this much at the edge (was 10, then 8)
+const SMITE_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)      # ...this much in the middle (nerfed Nov 25: was 30; Nov 26: was 25)
+const SMITE_MIN_DAMAGE := int(6 * ANGEL_DAMAGE + 0.5)   # ...at least this much at the edge (was 10, then 8)
 const SMITE_LOCKOUT := 1.5         # ...and their skills (and flying) are locked this long
 const SMITE_PUSH := 2.5            # m it shoves them outward
 const SCRIPTURE_SPEED := 24.0
@@ -85,9 +89,9 @@ const FEAR_RADIUS := 10.0
 const FEAR_TIME := 2.0
 const FEAR_SHAKE := 1.6           # how hard a panicking angel's aim shakes (radians/second)
 const KICK_PUSH := 7.0            # how far a kicked demon flies
-const KICK_DAMAGE := 20           # (melee is 34)
+const KICK_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)
 # Flying Dash (Ted, Nov 28: "a little weak": further, and it hurts a demon you run into). First guesses.
-const DASH_DAMAGE := 20           # a punch on the way through (melee is 34, a blessing 25)
+const DASH_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)   # a punch on the way through
 const DASH_HIT_REACH := 1.5       # how near your chest must pass to a demon's middle
 const DASH_HIT_TIME := 0.65       # seconds after the dash starts in which it can land
 const DASH_PUSH := 3.0            # ...and how far it knocks the demon on
@@ -99,8 +103,8 @@ const STOMP_RADIUS := 5.0        # everything within this of where you land gets
 const STOMP_MIN_DROP := 3.0       # come down less than this and it hurts nobody
 const STOMP_MIN_RADIUS := 3.0     # the reach from the lowest drop that counts... (Dec 13: was 3.5)
 const STOMP_MAX_RADIUS := 7.5     # ...and from STOMP_FULL_HEIGHT or higher (Dec 13: was 9)
-const STOMP_DAMAGE := 25          # ...this much right in the middle, from an ordinary leap
-const STOMP_MIN_DAMAGE := 5       # ...at least this much at the very edge
+const STOMP_DAMAGE := int(25 * ANGEL_DAMAGE + 0.5)      # ...this much right in the middle, from an ordinary leap
+const STOMP_MIN_DAMAGE := int(5 * ANGEL_DAMAGE + 0.5)   # ...at least this much at the very edge
 const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this high
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
@@ -164,7 +168,7 @@ const NEUTRALIZE_WIDTH := 1.5      # ...and how near the line a demon's middle m
 const NEUTRALIZE_EXHAUST := 2.0    # seconds the angel is exhausted afterwards: no blessing stamina, no throwing
 const NEUTRALIZE_HOST_SLACK := 0.2 # the host's own copy of the exhaustion ends this much early (its clock starts late)
 const MELEE_RANGE := 2.6
-const MELEE_DAMAGE := 34          # three hits on a full-health demon
+const MELEE_DAMAGE := int(34 * ANGEL_DAMAGE + 0.5)   # four hits on a full-health demon
 const MELEE_COOLDOWN := 0.6
 
 

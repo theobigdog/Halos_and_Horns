@@ -4768,10 +4768,11 @@ func _portal(id: int, i: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func c_bump(prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
 	if is_host and push.is_finite():
-		_bump(_asks(), prop, eid, push, by_decoy)
+		_bump(_asks(), prop, eid, push, by_decoy, true)
 
 
-func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> void:
+# (`told`: their own game says so. Else it is ours: we did it, or what is drawn here has run into it, ran_into)
+func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false, told := false) -> void:
 	if not peers.has(id) or not peers[id]["in_round"] or not in_round_now():
 		return
 	var rec: Dictionary = peers[id]
@@ -4821,9 +4822,86 @@ func _bump(id: int, prop: int, eid: int, push: Vector3, by_decoy := false) -> vo
 		most = passed
 		push.y = 0.0
 	# (whose shove it is counts: an angel's moves heavy things further, a joined one's as much as the host's own. Dec 22. And nobody shoves themselves)
+	if told and touch_wait > 0.0 and not (body is RemotePlayer and body.set_off_for() < INF):
+		_touched(id, key, thing, push, body, most, ours)
+		return
+	_late = SwingGate.SEEN_LATE if id == 1 and is_instance_valid(body) and not body.goes_with_a_shove() or goes_late(giver_key(giver)) else 0.0
 	_ours = ours
 	main.bump(thing, push, body, most)
 	_ours = false
+	_late = 0.0
+
+
+# ---------- whoever runs into something is seen to touch it (Dec 28) ----------
+#
+# Everybody sees the others SwingGate.SEEN_LATE late, and a knocked prop at once. So on every screen but their own things set off from somebody who was
+# still half a meter to 1.3 m away, as if by a magnet. Now a touch goes by the gates' rule: at once for whoever does it, that much later for all the
+# others, and it makes no difference whether they ran into a real prop or into somebody who looks like one.
+#   - A guest's: it is looked at as it comes, and then the host waits (_touched). They themselves get the words of it at once, as ever (only_to).
+#   - The host's own: it goes here at once, and the words of it leave late (_late), as do those of all that comes of it till it lies still (_late_for).
+# Not what is shoved and slides into something: everybody sees that one set off at once (shove_seen.gd), so what it hits goes at once as well.
+var touch_wait := SwingGate.SEEN_LATE   # s (a test of what the host lets through sets it to 0: at once, for everybody)
+var only_to := 0            # while the words of a touch go out to whoever did it and nobody else (main.gd: nothing happens here yet)
+var _knows := 0             # who has had them already
+var _late := 0.0            # s: the words of the shove being given leave that much later
+var _late_for := {}         # what was sent off like that ("p<prop>", "e<body>") -> till when the words of it do (a prop's: at most, it ends as it lies still)
+const LATE_FOR := 9.0       # s: longer than anything slides (knock.gd MAX_TIME)
+
+
+static func giver_key(rec: Dictionary) -> String:
+	return "e%d" % int(rec.get("eid", -1))
+
+
+func _key_of(thing: Node) -> String:
+	return "p%d" % int(thing.get_meta("prop_index")) if thing.has_meta("prop_index") else "e%d" % int(my_eid if thing == main.player else thing.get("eid") if thing.get("eid") != null else -1)
+
+
+func goes_late(key: String) -> bool:
+	return now() < float(_late_for.get(key, 0.0))
+
+
+# What `prop` slides into (knock.gd) is heard of as late as it is. (-1: over)
+func late_like(prop: int) -> void:
+	_late = SwingGate.SEEN_LATE if prop >= 0 and goes_late("p%d" % prop) else 0.0
+
+
+# How much later do the words of a shove of that one leave? (Once one has, those after it must not overtake it.)
+func _wait_for(key: String) -> float:
+	if _late > 0.0:
+		_late_for[key] = now() + LATE_FOR
+	return SwingGate.SEEN_LATE if goes_late(key) else 0.0
+
+
+func _touched(id: int, key: String, thing: Node, push: Vector3, body: Node, most: float, ours: bool) -> void:
+	var rec: Dictionary = peers[id]
+	var touching: Dictionary = rec.get_or_add("touching", {})
+	touching[key] = int(touching.get(key, 0)) + 1
+	only_to = id
+	main.bump(thing, push, body, most)
+	only_to = 0
+	var this_round := round_seed
+	get_tree().create_timer(touch_wait, true, true).timeout.connect(func() -> void:
+		touching[key] = int(touching[key]) - 1
+		if touching[key] <= 0:
+			touching.erase(key)
+		if not is_host or round_seed != this_round or not in_round_now() or not is_instance_valid(thing):
+			return
+		_knows = id
+		_ours = ours
+		main.bump(thing, push, body if is_instance_valid(body) else null, most)
+		_ours = false
+		_knows = 0)
+
+
+# One thing said to one of them, now or a little later.
+func _say_fx(id: int, kind: String, args: Array, wait := 0.0) -> void:
+	if wait <= 0.0:
+		s_fx.rpc_id(id, kind, args)
+		return
+	var this_round := round_seed
+	get_tree().create_timer(wait, true, true).timeout.connect(func() -> void:
+		if round_seed == this_round and peers.has(id) and peers[id]["in_round"]:
+			s_fx.rpc_id(id, kind, args))
 
 
 # How fast may a shove still have somebody going who looks like a prop? What they slide into gets as hard a push from them as from that prop
@@ -4937,9 +5015,12 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 func tell_shove(thing: Node, at: Vector3, push: Vector3) -> void:
 	var whose := peer_of(thing)
 	var is_minion: bool = whose == 0 and not thing.is_in_group("prop")
+	var wait := _wait_for(_key_of(thing))
 	for id in _client_ids():
+		if id == _knows or only_to != 0 and id != only_to:
+			continue
 		if peers[id]["in_round"] and not (whose != 0 and _hidden_from(id, whose, _kept_dark(id)) or is_minion and _kept_dark(id)):
-			s_fx.rpc_id(id, "shoved", [at, push])
+			_say_fx(id, "shoved", [at, push], wait)
 
 
 # ...and on every screen: is it anybody we see? Whoever is nearest to there sets off at once, as a real prop does (shove_seen.gd), if no real one is
@@ -5048,9 +5129,19 @@ func s_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> voi
 
 
 func send_fx(kind: String, args: Array, except_id: int) -> void:
+	var wait := _late if kind == "jingle" else 0.0
+	var key := "p%d" % int(args[0]) if kind in ["knock", "prop_rest"] else ""
+	if key != "":
+		wait = _wait_for(key)
+		if kind == "prop_rest":
+			_late_for[key] = minf(float(_late_for.get(key, 0.0)), now() + SwingGate.SEEN_LATE)   # (till that word is out)
 	for id in _client_ids():
+		if id == _knows and kind == "knock" or only_to != 0 and id != only_to:
+			continue   # (they have had it already, _touched; or it is for one of them)
+		if kind == "prop_rest" and peers[id].get("touching", {}).has(key):
+			continue   # (on their screen it is on its way again already, by a touch that we have yet to act on: where it ends up then, they'll hear)
 		if id != except_id and peers[id]["in_round"] and not (kind in ["teleport", "sparkle"] and _kept_dark(id)):   # (where a demon went)
-			s_fx.rpc_id(id, kind, args)
+			_say_fx(id, kind, args, wait)
 
 
 func send_fx_team(team: String, kind: String, args: Array) -> void:
