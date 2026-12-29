@@ -204,6 +204,7 @@ var _kick_pick: OptionButton     # host: who to kick (each item knows its connec
 var _kick_button: Button
 var _kick_sure := 0              # whose ban the first click was for
 var _time_pick := {}            # picker label -> chosen index
+var _time_buttons := {}         # ...and its button
 var white_rect: ColorRect        # Blinding Powder: the white, and the world coming back
 var heat_rect: ColorRect         # Hellfire screen distortion
 var hold_bar: ColorRect          # "returning to demon form" progress, under the crosshair
@@ -1364,7 +1365,7 @@ func _try_open_shrine() -> void:
 		ob.clear()
 		ob.add_item("%s: none" % keys[slot])
 		ob.set_item_metadata(0, "")
-		for id in Skills.for_team(role):
+		for id in Skills.for_team(role).filter(skill_on):
 			ob.add_icon_item(SkillPictures.of(self, id), "%s: %s" % [keys[slot], Skills.label(id)])
 			ob.set_item_metadata(ob.item_count - 1, id)
 			ob.set_item_tooltip(ob.item_count - 1, Skills.SKILLS[id]["desc"])
@@ -1418,11 +1419,11 @@ func _update_shrine(delta: float) -> void:
 		# (the hunt starts over an angel still picking: what is picked so far is theirs; the host takes it a moment late)
 		for s in 2:   # (caught halfway through changing two skills round: the empty place keeps one they had)
 			if _shrine_pick[s] == "":
-				for id in loadout[role]:
+				for id in player.loadout[role]:
 					if id != "" and not id in _shrine_pick:
 						_shrine_pick[s] = id
 						break
-		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == loadout[role]:
+		if not _shrine_look_pick is Dictionary and Skills.clean_loadout(role, _shrine_pick) == player.loadout[role]:
 			_close_shrine()
 			return
 		_shrine_done = true
@@ -1435,8 +1436,8 @@ func _update_shrine(delta: float) -> void:
 		return
 	var left := Shrine.SWAP_TIME - _shrine_elapsed
 	if _shrine_done and left <= 0.0:
-		loadout[role] = Skills.clean_loadout(role, _shrine_pick)
-		player.loadout = loadout.duplicate(true)
+		loadout[role] = Skills.with_own(loadout[role], Skills.clean_loadout(role, _shrine_pick), GameRules.current.get("skills_off", {}))
+		_skills_here()
 		player.skill_cd.clear()   # a swap refreshes every cooldown, new skills and old (Ted, Nov 20)
 		_sync_loadout_buttons()
 		_save_settings()
@@ -3844,6 +3845,103 @@ func _solo_tick() -> void:
 	get_tree().create_timer(0.25).timeout.connect(_solo_tick)
 
 
+# ---------------- what a host sets for the room (Dec 28): begin ----------------
+# The menus' side of host_sets.gd (rules and rotations saved by name) and of net_game.gd (the password, "What's different here?").
+const HostSets = preload("res://scripts/host_sets.gd")
+signal password_wanted(wrong: bool)   # a guest: the room has a password. Answer: answer_password. (wrong: what was typed last was)
+signal house_changed                  # a guest: the host has said what the room plays by (house_here), or changed something
+var host_sets := HostSets.new(self)
+var room_password := ""               # host: who comes in has to know it ("": nobody has to). Never print it (net_game.gd _knows_word)
+var _house_told := {}                 # guest: what the host said
+var _skills_held := false             # the skills in play aren't the picked ones: some are off here
+
+
+# net_game.gd: the host asks for the password.
+func ask_password(wrong: bool) -> void:
+	password_wanted.emit(wrong)
+
+
+# False: nothing was typed, or nobody asked.
+func answer_password(word: String) -> bool:
+	return net != null and net.say_word(word)
+
+
+# net_game.gd: what the room plays by. Only to be read: the rules of a round come with the round.
+func house_told(d: Dictionary) -> void:
+	_house_told = d
+	house_changed.emit()
+
+
+# Our own, for the rooms we open: {"rules", "hide", "hunt", "idle", "auto_next", "auto_secs"} (host_sets.gd), and how it is put to use.
+func house_now() -> Dictionary:
+	var h := {"rules": active_rules()}
+	h.merge(_house_times())
+	return h
+
+
+func use_house(h: Dictionary) -> void:
+	rules_use_custom = not GameRules.is_standard(h["rules"])
+	if rules_use_custom:
+		rules_custom = GameRules.clean(h["rules"])
+	_use_house_times(h)
+	_sync_rules_ui()
+
+
+# The room we are in, whoever is its host. house_words: what isn't standard there, line by line.
+func house_here() -> Dictionary:
+	return _house_told if net != null and not net.is_host and not _house_told.is_empty() else house_now()
+
+
+func house_words() -> PackedStringArray:
+	return HostSets.in_words(house_here())
+
+
+# May this skill be used here? (In a round: in that one.)
+func skill_on(id: String) -> bool:
+	var playing := state != State.LOBBY and mode in ["online", "practice"]
+	return GameRules.skill_on(id, GameRules.current if playing else house_here()["rules"])
+
+
+# Our picks, without those that are off in this round. (`loadout` stays as it was picked, and is what gets saved.)
+func _skills_here() -> void:
+	var off: Dictionary = GameRules.current.get("skills_off", {})
+	player.loadout = {"angel": Skills.without(loadout["angel"], off), "demon": Skills.without(loadout["demon"], off)}
+	_skills_held = not off.is_empty()
+
+
+func _skills_for_round() -> void:
+	if _skills_held or not GameRules.current.get("skills_off", {}).is_empty():
+		_skills_here()
+
+
+func _new_room() -> void:   # (_make_net)
+	_house_told = {}
+	net.idle_limit = _house_times()["idle"]
+
+
+# The times, where today's lobby keeps them. (These two are all that knows of its buttons.)
+func _house_times() -> Dictionary:
+	return {"hide": HIDE_CHOICES[_time_pick["Hiding time"]], "hunt": HUNT_CHOICES[_time_pick["Hunting time"]], "idle": IDLE_CHOICES[_time_pick["Kick idle angels"]],
+			"auto_next": _auto_next_pick.button_pressed, "auto_secs": _auto_secs_pick.value}
+
+
+func _use_house_times(h: Dictionary) -> void:
+	for t in [["Hiding time", HIDE_CHOICES, h["hide"]], ["Hunting time", HUNT_CHOICES, h["hunt"]], ["Kick idle angels", IDLE_CHOICES, h["idle"]]]:
+		var near := 0
+		for i in t[1].size():
+			if absf(t[1][i] - t[2]) < absf(t[1][near] - t[2]):
+				near = i
+		_time_pick[t[0]] = near
+		_time_buttons[t[0]].select(near)
+	_auto_next_pick.set_pressed_no_signal(h["auto_next"])
+	_auto_secs_pick.set_value_no_signal(h["auto_secs"])
+	_auto_secs_pick.editable = h["auto_next"]
+	if net and net.is_host:
+		net.idle_limit = _house_times()["idle"]
+		net.set_next_round(h["auto_next"], h["auto_secs"])
+# ---------------- what a host sets for the room: end ----------------
+
+
 # ---------------- game rules ----------------
 
 func active_rules() -> Dictionary:
@@ -4041,6 +4139,7 @@ func _time_choice(parent: Control, label_text: String, choices: Array, default_i
 		ob.add_item(("None" if label_text == "Hiding time" else "Off") if secs == 0 else "%d:%02d" % [int(secs) / 60, int(secs) % 60])
 	ob.select(default_index)
 	_time_pick[label_text] = default_index
+	_time_buttons[label_text] = ob
 	ob.item_selected.connect(func(i):
 		_time_pick[label_text] = i
 		if on_pick.is_valid():
@@ -4159,11 +4258,7 @@ func _load_settings() -> void:
 	load("res://scripts/perf.gd").use(_settings)
 	var q := Graphics.first_preset(_settings)   # (the saved one; on a first launch, picked for this PC: perf.gd)
 	graphics.apply_preset(q)
-	rules_custom = GameRules.clean(JSON.parse_string(str(_settings.get_value("rules", "custom", "{}"))))
-	if _settings.has_section_key("options", "hellfire_splashes") and not _settings.has_section_key("rules", "custom"):
-		rules_custom["splashes"] = clampi(int(_settings.get_value("options", "hellfire_splashes", 3)), 0, 8)   # (it was a Settings option)
-	rules_use_custom = bool(_settings.get_value("rules", "use_custom", false))
-	_sync_rules_ui()
+	host_sets.load_from(_settings)
 	set_ui_scale(float(_settings.get_value("options", "ui_scale", 1.0)))
 	_set_shared_dir(str(_settings.get_value("options", "shared_maps", "")))
 	if waiting_game != null:
@@ -4178,10 +4273,7 @@ func _load_settings() -> void:
 	var sh = _settings.get_value("wardrobe", "shuffle", {})
 	for team in shuffle_looks:
 		shuffle_looks[team] = sh is Dictionary and sh.get(team) == true
-	_auto_next_pick.set_pressed_no_signal(bool(_settings.get_value("host", "auto_next", true)))
-	_auto_secs_pick.set_value_no_signal(clampi(int(_settings.get_value("host", "auto_secs", NetGame.NEXT_SECS)), NetGame.NEXT_SECS_MIN, NetGame.NEXT_SECS_MAX))
-	_auto_secs_pick.editable = _auto_next_pick.button_pressed
-	_next_map_pick.select(clampi(int(_settings.get_value("host", "next_map", MapVote.VOTE)), 0, MapVote.SURPRISE))
+	_next_map_pick.select(clampi(int(HostSets.number(_settings.get_value("host", "next_map", MapVote.VOTE), MapVote.VOTE)), 0, MapVote.SURPRISE))
 	# New players are dealt two random starter sets a team (Ted, Dec 17), no choice to make. Before the look is read: what you
 	# don't own falls back to your starter set, and with none dealt yet that was Novice and Scamp for everyone (Dec 26).
 	var unl = load("res://scripts/unlocks.gd")
@@ -4321,8 +4413,7 @@ func _save_settings() -> void:
 	_settings.set_value("options", "music", _music_volume)
 	_settings.set_value("options", "sound", _sound_volume)
 	_settings.set_value("options", "graphics", maxi(int(setting("graphics")) - 1, 0))
-	_settings.set_value("rules", "custom", JSON.stringify(rules_custom))
-	_settings.set_value("rules", "use_custom", rules_use_custom)
+	host_sets.save_to(_settings)
 	_settings.set_value("options", "chat_size", chat_font_size)
 	_settings.set_value("options", "show_fps", fps_label.visible)
 	_settings.set_value("options", "mouse_speed", Player.mouse_speed)
@@ -4332,8 +4423,6 @@ func _save_settings() -> void:
 	_settings.set_value("options", "shared_maps", MapData.shared_dir)
 	if waiting_game != null:
 		_settings.set_value("options", "imp_best", waiting_game.best)
-	_settings.set_value("host", "auto_next", _auto_next_pick.button_pressed)
-	_settings.set_value("host", "auto_secs", int(_auto_secs_pick.value))
 	_settings.set_value("host", "next_map", _next_map_pick.selected)
 	_settings.set_value("wardrobe", "shuffle", shuffle_looks)
 	_settings.set_value("wardrobe", "outfits", outfits)
@@ -4428,6 +4517,7 @@ func _make_net() -> void:
 	net.set_next_map(_next_map_pick.selected)
 	net.auto_kick = bool(_settings.get_value("host", "auto_kick", true))
 	net.guests_build = bool(_settings.get_value("host", "guests_build", false))
+	_new_room()
 	add_child(net)
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
@@ -4842,6 +4932,7 @@ func start_practice() -> void:
 	_fresh_map()
 	_hide_menus()
 	GameRules.current = active_rules()
+	_skills_for_round()
 	mode = "practice"
 	player.net_mode = ""
 	start_round()
@@ -5448,6 +5539,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	if shrine_panel.visible:
 		_close_shrine()
 	_reset_round_props(seed_value)
+	_skills_for_round()
 	_apply_round_environment()
 	Sfx.heal_bus(true)
 	role = new_role
@@ -5477,7 +5569,7 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 # knew us. Comes right after online_round_start.
 func online_back(b: Dictionary) -> void:
 	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
-	player.loadout = loadout.duplicate(true)
+	_skills_here()
 	_sync_loadout_buttons()
 	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
 	player.outfits = worn_outfits()
@@ -9234,8 +9326,8 @@ func _update_hud(delta: float) -> void:
 		# (clicking makes you a copy; only the Possess skill takes over the real thing: Wife's notes, Nov 21)
 		var what := PropLib.label(player.look_target_type)
 		var line := "Click: become a copy of the %s" % what
-		if loadout.get("demon", []).has("possess"):
-			var slot: int = loadout["demon"].find("possess")
+		if player.loadout["demon"].has("possess"):
+			var slot: int = player.loadout["demon"].find("possess")
 			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
 		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
 	elif player.door_hint != "" and in_game:

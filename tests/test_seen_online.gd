@@ -73,6 +73,8 @@ class Guest extends Node3D:
 	func online_disconnected(m) -> void: told = m
 	func online_build_start(_m, _a) -> void: editor = Ed.new()
 	func online_build_end() -> void: editor = null
+	func house_told(_d) -> void: pass
+	func ask_password(_wrong) -> void: pass
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
 	func still_warning(_s) -> void: pass

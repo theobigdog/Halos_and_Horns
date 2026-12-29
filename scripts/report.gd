@@ -222,7 +222,10 @@ func make() -> String:
 
 # What was typed under "What went wrong?", as it goes in.
 func said(typed: String) -> String:
-	typed = scrub.blank(typed.strip_edges().replace("\n", " "))
+	# (The password of the room they host goes out of what they typed, and only there: nothing the game writes ever has it, and a word
+	# taken out of one of its lines, "waiting for 2 (password)", would tell what the password is.)
+	var word: String = main.NetGame.clean_word(main.room_password) if main != null else ""
+	typed = scrub.blank((typed.replacen(word, "(password)") if word.length() > 2 else typed).strip_edges().replace("\n", " "))
 	return typed if typed != "" else NOTHING_SAID
 
 

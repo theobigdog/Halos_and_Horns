@@ -72,6 +72,8 @@ class Guest extends Node3D:
 	func online_disconnected(m) -> void:
 		ended.append(m)
 		net.leave()
+	func house_told(_d) -> void: pass
+	func ask_password(_wrong) -> void: pass
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
 	func chat_line(_a, _b = null, _c = null) -> void: pass

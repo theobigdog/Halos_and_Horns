@@ -40,6 +40,8 @@ class Guest extends Node3D:
 	func online_round_end(_m) -> void: pass
 	func online_back_to_lobby() -> void: pass
 	func online_disconnected(_m) -> void: pass
+	func house_told(_d) -> void: pass
+	func ask_password(_wrong) -> void: pass
 	func set_bonuses_changed(_l) -> void: pass
 	func announce(_t) -> void: pass
 	func fx(_k, _a) -> void: pass

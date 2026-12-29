@@ -42,6 +42,7 @@ const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bo
 const Unlocks = preload("res://scripts/unlocks.gd")   # (unlocks, v0.13.0: the host counts XP)
 const Progress = preload("res://scripts/progress.gd")   # (unlocks)
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")   # (unlocks)
+const HostSets = preload("res://scripts/host_sets.gd")   # (what a host keeps for their rooms, and how it is told: Dec 28)
 const Moderation = preload("res://scripts/moderation.gd")   # (bans, reports, how fast anyone may talk to us: Dec 25)
 
 const PROTOCOL_VERSION := 5      # (old) kept for reference; joining now checks main.game_build
@@ -416,7 +417,7 @@ func c_hello(player_name: String, version: int, angel_skills: Array, demon_skill
 
 func _come_in(id: int, hello: Dictionary) -> void:
 	peers[id] = _new_record(_clean_name(hello["name"]))
-	peers[id]["loadout"] = hello["loadout"]
+	_picks(peers[id], hello["loadout"])
 	peers[id]["outfits"] = _clean_outfits(hello["outfits"])
 	peers[id]["keys"] = hello["keys"]
 	print("[host] %s joined" % peers[id]["name"])
@@ -432,6 +433,7 @@ func _welcome(id: int) -> void:
 		print("[host] %s hid in this round, and comes in again with the next" % peers[id]["name"])
 	send_map(id)
 	_broadcast_lobby()
+	s_room_rules.rpc_id(id, _house())
 	vote.tell_open(id)
 	kick_vote.tell(id)
 	if (phase == "hiding" or phase == "hunting") and solo_round:
@@ -479,6 +481,7 @@ func _with_places(worn: Dictionary) -> Dictionary:
 
 @rpc("authority", "call_remote", "reliable")
 func s_place(secret: String, used: String) -> void:
+	_am_in = true
 	_my_place.keep(secret, used)
 
 
@@ -610,12 +613,129 @@ func _answer_door(id: int) -> void:
 		_at_door.erase(id)
 		_put_out(id, THE_LOCK)
 		return
+	if not known and not _knows_word(id, d):
+		return
 	if _account(id) != 0:   # over Steam everybody goes by their Steam name (Ted, Dec 28), and that is asked of Steam, not of their game
 		d["hello"]["name"] = multiplayer.multiplayer_peer.name_of(id)
-		if d["hello"]["name"] == "" and now() - float(d["since"]) < NAME_WAIT:
+		if d["hello"]["name"] == "" and now() - float(d.get_or_add("name_since", now())) < NAME_WAIT:
 			return   # (_tick_door asks again)
 	_at_door.erase(id)
 	_come_in(id, d["hello"])
+
+
+# ---------- the room's password (Dec 28) ----------
+# It never leaves anybody's PC. The host's game makes up a number for this one question; the other answers with a hash of the password,
+# that number and its own place on the line (HMAC-SHA256), and the host works out the same. So what goes over the line is no use to
+# anybody a second time. Neither the password nor an answer is ever printed.
+# Asked last, after the version, bans and the lock. Whoever has a place of their own in this round (a crash) isn't asked: _answer_door.
+# Wrong answers count for the line and for the person, so that joining again brings no fresh tries, and the room as a whole takes only
+# so many a minute. (All numbers are first guesses.)
+const WORD_WAIT := 90.0          # s to type it: they take up a place meanwhile
+const WORD_TRIES := 3
+const WORDS_OUT := 60.0          # s: then as many again
+const WORDS_A_SECOND := 1.0 / 6.0   # answers looked at in the whole room...
+const WORDS_AT_ONCE := 20.0
+const WORD_LONG := 32
+var _wrong_words := {}           # host: key -> [how many, when the last one was]
+var _words_seen := {}            # host: the room's bucket (Moderation.allowed)
+var _word_asked := PackedByteArray()   # guest: the number the host's game made up
+var _am_in := false              # guest: the host has let us in
+
+
+static func clean_word(word: String) -> String:
+	return Moderation.clean_text(word, WORD_LONG).strip_edges()
+
+
+static func word_proof(word: String, nonce: PackedByteArray, line: int) -> PackedByteArray:
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, word.to_utf8_buffer(), nonce + str(line).to_ascii_buffer())
+
+
+# Host: does whoever stands at the door know the password? Asks them, and looks at the answer once there is one. (Again and again: _tick_door)
+func _knows_word(id: int, d: Dictionary) -> bool:
+	var word := clean_word(main.room_password)
+	if word == "" or d.has("word_ok"):
+		return true
+	var keys: Array = d["hello"]["keys"]
+	var t := now()
+	if not d.has("asked_at"):
+		var wait := _words_wait(keys)
+		if wait > 0:
+			_wrong_too_often(id, wait)
+		else:
+			_ask_word(id, d, false)
+	elif d.has("answer"):
+		if not Moderation.allowed(_words_seen, "word", WORDS_A_SECOND, WORDS_AT_ONCE, t):
+			return false   # (in a moment)
+		var right := Crypto.new().constant_time_compare(word_proof(word, d["nonce"], id), d["answer"])
+		d.erase("answer")
+		if right:
+			d["word_ok"] = true
+			for k in keys:
+				_wrong_words.erase(k)
+			return true
+		d["wrong"] = int(d.get("wrong", 0)) + 1
+		for k in keys:
+			var had: Array = _wrong_words.get(k, [0, t])
+			_wrong_words[k] = [1 if t - float(had[1]) > WORDS_OUT else int(had[0]) + 1, t]
+		print("[host] a wrong password")
+		if d["wrong"] >= WORD_TRIES or _words_wait(keys) > 0:
+			_wrong_too_often(id, ceili(WORDS_OUT))
+		else:
+			_ask_word(id, d, true)
+	elif t - float(d["asked_at"]) > WORD_WAIT and not _host_stalled():
+		_at_door.erase(id)
+		print("[host] nobody typed the password in time")
+		_put_out(id, "Nobody typed the password in time.")
+	return false
+
+
+func _ask_word(id: int, d: Dictionary, wrong: bool) -> void:
+	d["nonce"] = Crypto.new().generate_random_bytes(32)
+	d["asked_at"] = now()
+	s_wants_word.rpc_id(id, d["nonce"], wrong)
+
+
+func _wrong_too_often(id: int, wait: int) -> void:
+	_at_door.erase(id)
+	print("[host] the password was wrong too often: out for %d s" % wait)
+	_put_out(id, "Wrong password. You can try again in %d second%s." % [wait, "" if wait == 1 else "s"])
+
+
+# Seconds until they may try again (0: now).
+func _words_wait(keys: Array) -> int:
+	var most := 0.0
+	for k in keys:
+		var had: Array = _wrong_words.get(k, [0, 0.0])
+		if int(had[0]) >= WORD_TRIES:
+			most = maxf(most, float(had[1]) + WORDS_OUT - now())
+	return ceili(most)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_wants_word(nonce, wrong) -> void:
+	if is_host or _am_in or typeof(nonce) != TYPE_PACKED_BYTE_ARRAY or nonce.size() != 32 or typeof(wrong) != TYPE_BOOL:
+		return
+	_word_asked = nonce
+	main.ask_password(wrong)
+
+
+# Guest: what was typed. (Kept nowhere.) False: nobody asked, or there is nothing in it.
+func say_word(word: String) -> bool:
+	word = clean_word(word)
+	if is_host or word == "" or _word_asked.is_empty():
+		return false
+	t_word.rpc_id(1, word_proof(word, _word_asked, multiplayer.get_unique_id()))
+	_word_asked = PackedByteArray()   # (each question is answered once)
+	return true
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func t_word(proof) -> void:
+	var id := _asks_few("word", 1.0, 6.0)
+	if not is_host or not _at_door.has(id) or not _at_door[id].has("nonce") or _at_door[id].has("answer"):
+		return
+	_at_door[id]["answer"] = proof if typeof(proof) == TYPE_PACKED_BYTE_ARRAY and proof.size() == 32 else PackedByteArray()
+	_answer_door(id)
 
 
 func _come_back(id: int, secret: String, hello: Dictionary) -> void:
@@ -650,7 +770,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 		rec.erase("owed")
 	if not rec["in_round"] or not phase in ["hiding", "hunting"]:
 		rec["in_round"] = false
-		rec["loadout"] = hello["loadout"]
+		_picks(rec, hello["loadout"])
 		rec["outfits"] = _clean_outfits(hello["outfits"])
 		_welcome(id)
 		return
@@ -671,6 +791,7 @@ func _come_back(id: int, secret: String, hello: Dictionary) -> void:
 	else:
 		s_lobby.rpc_id(id, peers.values().map(func(r): return r["name"]), phase)
 		s_count.rpc_id(id, _demons_left())
+	s_room_rules.rpc_id(id, _house())
 	get_tree().create_timer(1.0).timeout.connect(_catch_up.bind(id))
 
 
@@ -698,7 +819,7 @@ func _as_they_were(id: int) -> Dictionary:
 			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
 			"stamina": clampf(throw_stamina(rec, t), 0.0, THROW_STAMINA_MAX), "sprint": clampf(rec["fly_sprint"], 0.0, SPRINT_MAX_MIRROR),
 			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
-			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec["loadout"], "outfits": rec["outfits"]}
+			"exhausted": maxf(rec.get("exhausted_until", 0.0) - t, 0.0), "loadout": rec.get("picks", rec["loadout"]), "outfits": rec["outfits"]}
 
 
 # How somebody went: "kicked", "left" (they said goodbye) or "lost" (a crash, a cut line: from here the same thing, and so
@@ -808,6 +929,9 @@ const SENT_AWAY := [
 	"Version mismatch: the host is running version #. Let Steam update the game, at both ends.",
 	"The host doesn't want you in this game.",
 	THE_LOCK,
+	"Wrong password. You can try again in # second.",
+	"Wrong password. You can try again in # seconds.",
+	"Nobody typed the password in time.",
 	"You were kicked. You can come back in # second.",
 	"You were kicked. You can come back in # seconds.",
 	"You were kicked for being idle (no moving or looking around for a while).",
@@ -1504,6 +1628,12 @@ func _nobody_ready() -> void:
 		peers[id]["ready"] = false
 
 
+# How many start as angels: as many as the host says (Dec 28, game_rules.gd "angels"), but never everybody. 0: about one for every three
+# players. (Somebody on their own has picked a side: solo_role. A test round from Creative goes by itself.)
+static func angels_for(players: int, wanted: int) -> int:
+	return clampi(wanted if wanted > 0 else int(round(players / 3.0)), 1, maxi(players - 1, 1))
+
+
 func start_round(by_itself := false) -> void:
 	if not can_start():
 		return
@@ -1522,12 +1652,13 @@ func start_round(by_itself := false) -> void:
 	for id in peers:
 		peers[id].erase("waits")
 		peers[id].erase("backs")
+		if peers[id].has("picks"):
+			_picks(peers[id], peers[id]["picks"])   # (the host may have switched skills off, or on again, since they came)
 	minions.clear()
 	_clear_remotes()
 	var ids := _who_plays()
 	ids.shuffle()
-	# About one angel per three players, at least one.
-	var angel_count := maxi(1, int(round(ids.size() / 3.0)))
+	var angel_count := angels_for(ids.size(), 0 if test_round else int(GameRules.current["angels"]))
 	solo_round = ids.size() < 2
 	_solo_waiting.clear()
 	for id in ids:
@@ -1891,6 +2022,38 @@ func _set_bonus_tick(delta: float) -> void:
 func s_rules(d: Dictionary) -> void:
 	GameRules.current = GameRules.clean(d)
 	print("[net] rules: " + GameRules.summary(GameRules.current))
+
+
+# ---------- "What's different here?" (Dec 28) ----------
+# What the room plays by, for whoever sits in its lobby: rules, times, skills that are off, how the next map is chosen. s_rules comes
+# with a round and is what that round goes by; this is only to be read, and touches no rules at all (host_sets.gd cleans it and has the
+# words for it). Said to everybody who joins, and to all of them once the host has changed something.
+const HOUSE_EVERY := 0.5         # s between two looks at whether something is new (a first guess)
+var _house_said := {}
+var _house_at := 0.0
+
+
+func _house() -> Dictionary:
+	var d: Dictionary = HostSets.changes(main.house_now())
+	d["next_map"] = vote.how
+	return d
+
+
+func _tick_house() -> void:
+	if phase != "lobby" or now() < _house_at:
+		return
+	_house_at = now() + HOUSE_EVERY
+	var d := _house()
+	if d == _house_said:
+		return
+	_house_said = d
+	for id in _client_ids():
+		s_room_rules.rpc_id(id, d)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_room_rules(d) -> void:
+	main.house_told(HostSets.told(d))
 
 
 # ---------------- the map ----------------
@@ -2597,6 +2760,7 @@ func _host_tick(delta: float) -> void:
 	_tick_gate()
 	_tick_loaders()
 	_tick_next_round()
+	_tick_house()
 	kick_vote.tick()
 	_check_idle()
 	# Host's own player into the shared state.
@@ -5176,8 +5340,7 @@ func s_taunt(eid: int, taunt_name: String) -> void:
 
 func send_loadout(lo: Dictionary) -> void:
 	if is_host:
-		peers[1]["loadout"] = {"angel": Skills.clean_loadout("angel", lo["angel"]),
-				"demon": Skills.clean_loadout("demon", lo["demon"])}
+		_picks(peers[1], {"angel": Skills.clean_loadout("angel", lo["angel"]), "demon": Skills.clean_loadout("demon", lo["demon"])})
 	elif multiplayer.multiplayer_peer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		c_loadout.rpc_id(1, lo["angel"], lo["demon"])
 
@@ -5190,7 +5353,21 @@ func c_loadout(angel: Array, demon: Array) -> void:
 	# Between rounds only (swapping mid-round will need a swap spot on the map).
 	if not peers.has(id) or peers[id]["in_round"]:
 		return
-	peers[id]["loadout"] = {"angel": Skills.clean_loadout("angel", angel), "demon": Skills.clean_loadout("demon", demon)}
+	_picks(peers[id], {"angel": Skills.clean_loadout("angel", angel), "demon": Skills.clean_loadout("demon", demon)})
+
+
+# What somebody picked ("picks"), and what of it they have here ("loadout"): not the skills the host has switched off (Dec 28,
+# game_rules.gd "skills_off"). Both are kept: the skill may be on again next round, and what is off is only off in this room.
+func _picks(rec: Dictionary, lo: Dictionary) -> void:
+	rec["picks"] = lo
+	var off: Dictionary = (GameRules.current if in_round_now() else main.active_rules()).get("skills_off", {})
+	rec["loadout"] = {"angel": Skills.without(lo["angel"], off), "demon": Skills.without(lo["demon"], off)}
+
+
+func _picks_one(rec: Dictionary, team: String, skills: Array) -> void:
+	var lo: Dictionary = rec.get("picks", rec["loadout"]).duplicate()
+	lo[team] = Skills.clean_loadout(team, skills)
+	_picks(rec, lo)
 
 
 # ---------------- the shrine (mid-round skill swaps) ----------------
@@ -5245,7 +5422,7 @@ func _shrine_swap(id: int, skills: Array) -> void:
 	if rec["role"] == "angel" and (phase == "hiding" or now() < float(rec.get("late_swap", 0.0))):
 		if phase != "hiding":
 			rec.erase("late_swap")   # (once)
-		rec["loadout"]["angel"] = Skills.clean_loadout("angel", skills)
+		_picks_one(rec, "angel", skills)
 		for skill in rec["loadout"]["angel"]:
 			rec["skill_ready"].erase(skill)
 		print("[host] %s picked skills while waiting: %s" % [rec["name"], "+".join(rec["loadout"]["angel"])])
@@ -5256,7 +5433,7 @@ func _shrine_swap(id: int, skills: Array) -> void:
 			_note_cheat(id, "swapping skills without the shrine", false)   # (a plain no: they may have been moved away just then)
 		return
 	rec.erase("shrine_at")
-	rec["loadout"][rec["role"]] = Skills.clean_loadout(rec["role"], skills)
+	_picks_one(rec, rec["role"], skills)
 	rec["skill_ready"].clear()   # a swap refreshes every cooldown (Ted, Nov 20)
 	print("[host] %s swapped skills at the shrine: %s" % [rec["name"], "+".join(rec["loadout"][rec["role"]])])
 
@@ -5345,7 +5522,7 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	if not rec["in_round"] or not Skills.SKILLS.has(skill):
 		return false
 	var picked: String = Skills.SKILLS[skill].get("part_of", skill)   # Cloud Stomp comes with Holy Leap
-	if Skills.SKILLS[skill]["team"] != rec["role"] or not picked in rec["loadout"][rec["role"]]:
+	if Skills.SKILLS[skill]["team"] != rec["role"] or not picked in rec["loadout"][rec["role"]] or not GameRules.skill_on(picked):
 		return false
 	if skill == "stomp":
 		if t > rec.get("leap_at", -100.0) + 6.0:
