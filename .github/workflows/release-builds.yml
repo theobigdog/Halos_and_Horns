@@ -11,6 +11,7 @@
 # - The characters go in ready built (tools/make_body_pack.gd), so a new player's
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
+# - So do the shaders (tools/make_shader_pack.gd), made here as well.
 # - The two "Steam" builds are the game for Steam: rooms on Steam, and no
 #   updates of our own (the custom feature "steam" in export_presets.cfg says
 #   so). They are neither signed nor attached to the release: whoever publishes
@@ -113,12 +114,26 @@ jobs:
           timeout 1800 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --jobs="$(nproc)"
           timeout 900 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --check
 
+      # And so do the shaders, turned into what graphics cards take: a new
+      # player's computer spent minutes on that. Godot only does it with a window
+      # and a graphics card: here Xvfb and Mesa's card in software stand in, and
+      # nothing in 3D is drawn. The game is played through every map in a user
+      # folder of its own; what that leaves in it goes in.
+      - name: Make the shaders
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb mesa-vulkan-drivers
+          mkdir -p "$RUNNER_TEMP/shaders"
+          XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 2400 xvfb-run -a "$GODOT" --audio-driver Dummy --resolution 64x64 -s res://tools/make_shader_pack.gd
+          test -s assets/shaders/shaders.pack
+
       - name: Export the ${{ matrix.preset }} build
         run: |
           mkdir -p builds
           "$GODOT" --headless --export-release "${{ matrix.preset }}" "builds/${{ matrix.file }}"
           test -s "builds/${{ matrix.file }}"
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
+          grep -aq "assets/shaders/shaders.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made shaders are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
       # The game for Steam says that it leaves updates to Steam, and no other
@@ -140,6 +155,15 @@ jobs:
         run: |
           timeout 900 "builds/${{ matrix.file }}" --headless -- --check-bodies | tee "$RUNNER_TEMP/bodies.txt"
           grep -q "every stock set comes ready built" "$RUNNER_TEMP/bodies.txt"
+
+      # The finished game itself, as a new player starts it: does Godot still have
+      # to make any shader of the menu and a map?
+      - name: Check the shaders come ready made
+        if: startsWith(matrix.preset, 'Linux')
+        run: |
+          mkdir -p "$RUNNER_TEMP/new_player"
+          XDG_DATA_HOME="$RUNNER_TEMP/new_player" timeout 900 xvfb-run -a "builds/${{ matrix.file }}" --audio-driver Dummy --resolution 64x64 -- --check-shaders | tee "$RUNNER_TEMP/shaders.txt"
+          grep -q "every shader comes ready made" "$RUNNER_TEMP/shaders.txt"
 
       # The statement signed here must match updater.gd's statement() exactly.
       # The signature is then checked against the public key built into the

@@ -7855,7 +7855,7 @@ func _apply_volumes() -> void:
 
 
 # ---------- command line (automated testing) ----------
-# The released game takes none of these but --check-bodies and a bare --steam (switches.gd). Steam's own build needs no --steam.
+# The released game takes none of these but --check-bodies, --check-shaders and a bare --steam (switches.gd). Steam's own build needs no --steam.
 # e.g.  godot -- --host --name=Ted --autostart=3 --hide=5
 #       godot -- --join=127.0.0.1 --name=Bot --autobot
 #       godot -- --host-relay --relay=127.0.0.1 ...   then   --join=KX4PZ --relay=127.0.0.1
@@ -7874,6 +7874,9 @@ func _handle_command_line() -> void:
 	if args.has("check-bodies"):   # the release workflow: do the stock sets come ready built?
 		load("res://scripts/body_pack.gd").check()
 		close_game()
+		return
+	if args.has("check-shaders"):   # ...and do the shaders come ready made?
+		load("res://scripts/shader_pack.gd").check(self)
 		return
 	if args.has("name"):
 		my_name = args["name"]
