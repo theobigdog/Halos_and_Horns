@@ -15,6 +15,7 @@ var delay := 0.0            # s a word takes from the runner to the host, and ba
 var bunch := 1              # steps the runner's PC takes for a picture: what it says goes out all at once at the end of one
 var out_box := []           # [[when it is there, what], ...]: from the runner
 var in_box := []            # ...and to them
+var asleep := false         # their game stands still: it says nothing, and hears nothing till it wakes up
 var targets := {}           # screen -> what stands there
 var parts := {}             # what the visible part of a prop reaches past its foot: type -> AABB
 var began := {}             # screen -> [when it set off, how far off the runner was drawn]
@@ -91,13 +92,13 @@ func _mail() -> void:
 	if host_runs:
 		var me_there: Dictionary = host.peers[1]
 		me_there.merge({"pos": player.global_position + Vector3(0, 0, HOSTS - MINE), "yaw": player.shown_yaw(), "form": player.possessed_type, "pose": player.prop_pose(), "at": NetGame.tick_time()}, true)
-	elif tick % 2 == 0:
+	elif tick % 2 == 0 and not asleep:
 		out_box.append(["state", [player.global_position + Vector3(0, 0, HOSTS - MINE), player.shown_yaw(), player.possessed_type, player.flying, player.sneaking, player.prop_pose(), NetGame.tick_time(), player.ride_at]])
 	if tick % bunch == 0:
 		for w: Array in out_box:
 			in_box.append([t + delay, "host", w])
 		out_box.clear()
-	var is_due := func(m: Array) -> bool: return m[0] <= t and (m[1] == "host" or tick % bunch == 0)   # (a slow PC hears between two pictures, too)
+	var is_due := func(m: Array) -> bool: return m[0] <= t and (m[1] == "host" or tick % bunch == 0 and not asleep)   # (a slow PC hears between two pictures, too)
 	var due := in_box.filter(is_due)
 	in_box = in_box.filter(func(m: Array) -> bool: return not is_due.call(m))
 	for m: Array in due:
@@ -116,6 +117,8 @@ func _mail() -> void:
 			in_box.append([t + delay, "me", m[2]])
 		elif m[1] == "s_affected" and m[0] == PLAYER:
 			in_box.append([t + delay, "me", ["affected", m[2]]])
+		elif m[1] == "s_correct" and m[0] == PLAYER:
+			in_box.append([t + delay, "me", ["put back", m[2]]])
 		elif m[0] == 2 and m[1] == "s_fx":
 			for g: Array in games:
 				g[5].append([t + g[2], "fx", m[2]])

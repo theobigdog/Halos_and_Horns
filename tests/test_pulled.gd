@@ -1,7 +1,7 @@
 # A demon caught in a Vacuum Orb is dragged in, in one go: not flung a step, stopped dead, and flung again. On their own screen, the host's, and another
 # guest's; disguised or not, standing still or running for it; on a quick line, at 130 ms there and back, and on a slow PC. The orb drags them along the
 # floor, as it does the real props: never up against what is over their heads.
-#   godot --headless -s res://tests/test_pulled.gd        (NOT with --fixed-fps: other players go by the real clock. -- --only=still,runs,over,fly)
+#   godot --headless -s res://tests/test_pulled.gd        (NOT with --fixed-fps: other players go by the real clock. -- --only=still,runs,over,fly,punch,stops)
 extends "res://tests/test_touch_seen.gd"
 
 const DECK := 40.0          # m along x: a deck to walk under, there
@@ -12,6 +12,7 @@ const FLING := 20.0         # ...nor than that running, as others see it (by the
 var paths := {}             # screen -> [[when, where], ...]
 var orb_at := Vector3.ZERO
 var last_look := 0.0
+var put_back := 0           # how often the host had them somewhere else than they say
 
 
 func _run() -> void:
@@ -38,6 +39,10 @@ func _run() -> void:
 		await _under_a_deck()
 	if wanted.call("fly"):
 		await _up_against_it()
+	if wanted.call("punch"):
+		await _punched_under_a_board()
+	if wanted.call("stops"):
+		await _while_their_game_stands_still()
 	print("%d passed, %d failed" % [passes, failures])
 	print("ALL PASSED" if failures == 0 else "SOME FAILED")
 	quit(1 if failures > 0 else 0)
@@ -51,6 +56,9 @@ func _told_me(what: String, args: Array) -> void:
 		main.fx("vortex", [args[0] + off, args[1], int(args[2]) + 1000])
 	elif what == "vortex_caught":
 		main.fx("vortex_caught", [int(args[0]) + 1000, args[1]])
+	elif what == "put back":
+		put_back += 1
+		main.online_correct(args[0] + off)
 
 
 func _listen() -> void:
@@ -208,3 +216,82 @@ func _up_against_it() -> void:
 				forms[0] if forms[0] != "" else "their own body", got if got != "" else "nothing", hung / 60.0, (hung + fell) / 60.0])
 	player.unpossess()
 	await frames(5)
+
+
+# Something solid on both lanes, theirs and the host's.
+func _solids(at: Vector3, size: Vector3) -> Array:
+	return [MINE, HOSTS].map(func(z: float) -> Node3D:
+		var b := StaticBody3D.new()
+		var c := CollisionShape3D.new()
+		c.shape = BoxShape3D.new()
+		c.shape.size = size
+		b.add_child(c)
+		main.world_root.add_child(b)
+		b.global_position = at + Vector3(0, 0, z)
+		return b)
+
+
+# A flying dash hits them under a low board (a shelf, a table): it knocks them on along the floor. (It looked for the floor from 1.5 m over their feet,
+# found the top of the board, and held them up against its underside for the whole second that a push lasts.)
+func _punched_under_a_board() -> void:
+	print("\npunched under a board 1.2 m up")
+	var board := _solids(Vector3(-15, 1.2, 0), Vector3(9, 0.1, 3))
+	for as_type: String in ["furniture/pillow_A", "books", "lamp"]:
+		delay = 0.065
+		paths = {}
+		await _put(as_type, Vector3(-15, 0, MINE))
+		var angel: Dictionary = host.peers[2]
+		host._place(angel, Vector3(-16, 0, HOSTS))
+		var fist: Node3D = host._get_or_make_remote(angel["eid"])
+		fist.global_position = Vector3(-16, 0, HOSTS)
+		await frames(3)
+		orb_at = Vector3.ONE   # (for the paths)
+		main._dash_watch.append([fist, Time.get_ticks_msec() / 1000.0 + 0.4])
+		await create_timer(1.6).timeout
+		orb_at = Vector3.ZERO
+		var path: Array = paths["their own screen"]
+		var high: float = path.reduce(func(m: float, p: Array) -> float: return maxf(m, p[1].y), 0.0)
+		var held: float = path.filter(func(p: Array) -> bool: return p[1].y > 0.3).size() / 60.0
+		var on: float = path[-1][1].x - path[0][1].x
+		check(on > 1.0 and high < 0.3 and held == 0.0, "as a %s: knocked %.1f m on, %.2f m up at most, up there for %.2f s" % [as_type, on, high, held])
+		player.unpossess()
+	for b: Node in board:
+		b.queue_free()
+	delay = 0.0
+	await frames(5)
+
+
+# Their game stands still in the middle of it, for longer than the host lets a push last, too; on open ground, with a wall in between, and with crates.
+# Nobody is put back for it, and in the end the host has them where they are.
+func _while_their_game_stands_still() -> void:
+	for between: String in ["open ground", "a wall in between", "crates in between"]:
+		var there := _solids(Vector3(1.6, 1.0, 0), Vector3(0.3, 2.0, 3.0)) if between == "a wall in between" else []
+		for as_type: String in ["crate", ""]:
+			for nap: float in [0.0, 0.7, 2.0]:
+				if between == "crates in between":
+					there = [real("crate", Vector3(1.7, 0, MINE)), real("crate", Vector3(1.7, 0, HOSTS))]
+				put_back = 0
+				var falls_asleep := func() -> void:
+					await create_timer(0.8 + 0.7).timeout   # (_put takes the first 0.8 s)
+					if nap <= 0.0:
+						return
+					asleep = true
+					player.set_physics_process(false)
+					await create_timer(nap).timeout
+					player.set_physics_process(true)
+					asleep = false
+				falls_asleep.call()
+				await _pull(as_type, false, 0.065, 1)
+				var rec: Dictionary = host.peers[PLAYER]
+				var apart: float = (rec["pos"] - player.global_position - Vector3(0, 0, HOSTS - MINE)).length()
+				check(put_back == 0 and apart < 0.5, "%s, %s, their game stands still for %.1f s: put back %d times, the host has them %.2f m from where they are" % [
+						between, "as a crate" if as_type != "" else "in their own body", nap, put_back, apart])
+				if between == "crates in between":
+					for c: Node in there:
+						if is_instance_valid(c):
+							c.queue_free()
+					there = []
+				await frames(5)
+		for b in there:
+			b.queue_free()
+		await frames(5)
