@@ -5,7 +5,7 @@ import os, sys, subprocess
 import numpy as np, soundfile as sf, imageio_ffmpeg
 from scipy import signal as S
 SR = 44100
-SHIP = {}
+SHIP = {'train_a': 'train_rattle', 'gate_a_open': 'gate_open', 'gate_a_back': 'gate_back', 'gate_a_shut': 'gate_shut'}
 
 
 def cut(src, i, a, b, low, high=None, speed=1.0):
@@ -39,6 +39,15 @@ def even(y, secs=0.35):
     n = int(secs * SR)
     slow = np.sqrt(np.convolve(np.pad(y ** 2, n, mode='reflect'), np.hanning(n) / np.hanning(n).sum(), 'same')[n:-n])
     return y / np.maximum(slow, slow.max() * 0.05)
+
+
+def tame(y, over=5.0):
+    """Clicks that stand far over the rest turned down to `over` times its usual loudness, smoothly, so the creak behind them is heard."""
+    usual = np.sqrt(np.median(np.convolve(y ** 2, np.ones(882) / 882, 'same')))
+    top = np.abs(y); n = 220
+    top = np.array([top[max(0, i - n):i + n].max() for i in range(0, len(y), 40)])
+    gain = np.minimum(1.0, over * usual / np.maximum(top, 1e-9))
+    return y * np.interp(np.arange(len(y)), np.arange(0, len(y), 40), np.convolve(np.pad(gain, 5, mode='edge'), np.ones(11) / 11, 'valid'))
 
 
 def ring(parts, secs, fade):
@@ -93,13 +102,32 @@ def trains(src):
     return out
 
 
+def gates(src):
+    """The push gate swings open in 0.5 s and comes back in 1.3 s (swing_gate.gd OPENING, CLOSING): a short creak, a long one, and the leaf falling to."""
+    out = {}
+    # A: one door for all three: its latch clicks and the hinge squeals; it groans back; two knocks
+    out['gate_a_open'] = fades(tame(cut(src, 478600, 0.555, 1.33, 120)), 0.003, 0.16)
+    out['gate_a_back'] = fades(even(cut(src, 478600, 3.42, 4.76, 110), 0.5), 0.03, 0.12)
+    out['gate_a_shut'] = fades(cut(src, 478600, 5.08, 5.62, 60), 0.004, 0.15)
+    # B: a drier door that rattles on its hinge, and a cupboard clapping shut
+    out['gate_b_open'] = fades(tame(cut(src, 696462, 6.33, 7.12, 180)), 0.004, 0.16)
+    out['gate_b_back'] = fades(cut(src, 696462, 4.2, 5.56, 180), 0.03, 0.08)
+    out['gate_b_shut'] = fades(cut(src, 402143, 2.855, 3.3, 60), 0.003, 0.14)
+    return out
+
+
+PEAKS = {'open': 0.45, 'back': 0.35, 'shut': 0.6}
+
+
 def main(src, dst):
     os.makedirs(dst, exist_ok=True)
-    made = trains(src)
+    made = {**trains(src), **gates(src)}
     for n, y in made.items():
-        y = y * 0.7 / np.abs(y).max()
-        sf.write(os.path.join(dst, n + '.wav'), y, SR)
-        print('%-9s %.2f s, peak at %.2f s, %.1f dB on average' % (n, len(y) / SR, np.abs(y).argmax() / SR, 20 * np.log10(rms(y))))
+        y = y * PEAKS.get(n.split('_')[-1], 0.7) / np.abs(y).max()
+        wav = os.path.join(dst, n + '.wav'); sf.write(wav, y, SR)
+        print('%-9s %.2f s, peak at %.2f s, %.1f dB on average' % (n, len(y) / SR, np.abs(y).argmax() / SR, 20 * np.log10(rms(y))), SHIP.get(n, ''))
+        if n in SHIP:
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(dst, SHIP[n] + '.ogg')], check=True)
 
 
 if __name__ == '__main__':

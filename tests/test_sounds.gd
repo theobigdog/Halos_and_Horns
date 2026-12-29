@@ -18,7 +18,7 @@ const Stage = preload("res://scripts/tutorial_stage.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const Works = preload("res://scripts/choir_works.gd")
 const DIR := "res://assets/sfx/"
-const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught"]
+const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught", "train_rattle"]
 # still made in code
 const MADE_TAUNTS := ["angel:choir", "demon:nyah"]
 const MADE_GAME := ["sense", "bounce"]
@@ -65,7 +65,7 @@ func _files() -> void:
 	check(silent.is_empty(), "every one loads and has something in it (not: %s)" % [silent])
 	check(Sfx.FILES.all(func(n): return Sfx.file(n) == Sfx.file(n)), "each is read once")
 	var wrong := Sfx.FILES.filter(func(n): return Sfx.file(n) != null and Sfx.file(n).loop != (n in LOOPS))
-	check(wrong.is_empty(), "the four loops go round, nothing else does (wrong: %s)" % [wrong])
+	check(wrong.is_empty(), "the five loops go round, nothing else does (wrong: %s)" % [wrong])
 	# (asked for by name in a script; a few by a name put together there, or by sfx.gd's own make())
 	var code := ""
 	for f in DirAccess.get_files_at("res://scripts/"):

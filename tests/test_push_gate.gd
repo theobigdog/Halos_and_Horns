@@ -219,6 +219,19 @@ func _run() -> void:
 	check(gate(25.0).way == -1 and gate(25.0)._at == -1.0, "...and theirs is put so, at once (and junk does nothing)")
 	gate(25.0).go(0, true)
 
+	# ---- what it says: its way open, its way back and its latch, the same to either side; a door keeps its own
+	var sfx: GDScript = load("res://scripts/sfx.gd")
+	var says := []
+	for w: int in [1, -1, 0]:
+		g0.go(w, true)
+		says.append([g0._voice(true), g0._voice(false)])
+	check(says == [[sfx.file("gate_open"), sfx.file("gate_shut")], [sfx.file("gate_open"), sfx.file("gate_shut")], [sfx.file("gate_back"), sfx.file("gate_shut")]],
+			"it creaks as it opens, whichever way, longer as it comes back, and falls to")
+	check(sfx.file("gate_open").get_length() < SwingGate.OPENING + 0.5 and sfx.file("gate_back").get_length() < SwingGate.CLOSING + 0.2, "...and neither creaks on long after it has got there")
+	var door: Node = load("res://scripts/door_leaf.gd").new()
+	check(door._voice(false) == sfx.file("door_wood_shut") and not door._voice(true) in says[0], "a door sounds as it did")
+	door.free()
+
 	# ---- a real prop, a bot who looks like one, a player who does: knocked into it
 	check(is_equal_approx(SwingGate.SEEN_LATE, load("res://scripts/remote_player.gd").INTERP_DELAY), "online a gate a player runs into starts as much later as the player is seen later")
 	for type: String in ["crate", "barrel", "books", "restaurant/oven"]:

@@ -223,7 +223,7 @@ static func sounds(kind: String) -> Array:
 				out.append([n[1], "p_bar_%d" % int(n[0]), n[3]])
 		"p_boing": out = [[0.1, "p_boing", -9.0], [0.62, "p_boing", -17.0]]
 		"p_squeak": out = [[0.06, "p_squeak", -7.0], [0.62, "p_squeak2", -11.0], [1.05, "p_slosh", -20.0]]
-		"p_bob": out = [[0.05, "p_rub", -12.0], [0.5, "p_slosh", -15.0], [1.25, "p_slosh", -17.0], [1.6, "p_rub", -17.0], [2.1, "p_slosh", -20.0]]
+		"p_bob": out = [[0.06, "p_squeak", -7.0], [0.62, "p_squeak2", -11.0], [1.25, "p_slosh", -17.0], [2.1, "p_slosh", -20.0]]   # (Dec 29: a duck too, so it squeaks like the little ones)
 		"p_wobble": out = [[0.1, "p_wobble", -10.0]]
 		"p_bounce":
 			out = [[0.06, "p_pat", -8.0]]

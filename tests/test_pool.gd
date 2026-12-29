@@ -591,6 +591,11 @@ func _sounds() -> void:
 		var w := Sounds.get_sound(n)
 		if w == null or w.get_length() < 0.02:
 			wrong.append(n)
+	for kit: String in ["carnival_props", "market_props"]:   # (theirs are from here too: the rubbing, since the float squeaks)
+		for list: Array in load("res://scripts/%s.gd" % kit).SOUNDS.values():
+			for s: Array in list:
+				asked[s[1]] = true
+	check(["pool_float_yellow", "pool_float_pink", "pool_ducky_yellow"].all(func(id): return Pool.sounds(Pool.act(id)).slice(0, 2) == Pool.sounds("p_squeak").slice(0, 2)), "the ducky float squeaks as the little duckies do")
 	check(wrong.is_empty() and PoolSounds.ALL.all(func(n): return asked.has(n)), "every sound they ask for is there, and none is made for nothing (%d) %s" % [asked.size(), wrong])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
