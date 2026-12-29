@@ -1,7 +1,7 @@
 # Lost & Found: heaven's lost-property warehouse at noon, all indoors, 56 x 48 m. Writes the map file; "-- --ship" writes
 # maps/lost_and_found.json, "--rough" leaves the clutter out.
 #   godot --headless --path . -s res://tools/new_maps/lost_and_found.gd [-- --ship]
-# North is -z. In the middle, right under the round skylight, Mount Sock: climb it (three ridges), slide down it (south), go through it (a
+# North is -z. In the middle, right under the round skylight, Mount Sock: climb it (three ridges, and the scarf from the south), go through it (a
 # tunnel west to east for both teams, a burrow for demons). Round it the sections, named after sayings: Lost at Sea north-west with the
 # shrine, Lost Way north, the sorting room north-east (the demons' start) with its roof a deck, Lost Youth west and Lost Battles east with three racks each,
 # Lost Sleep, the claims desk (the angels' start) and Lost Appetite along the south wall.
@@ -184,7 +184,7 @@ func _up() -> void:
 func _mountain() -> void:
 	B("lf_mount", 0, -1.0)
 	k.take(0, -1.0, 17.0, 16.0, 45.0, "Mount Sock")
-	k.take(0, 5.0, 3.2, 6.0, 0.0, "the slide's end")
+	k.take(0, 5.8, 3.2, 7.4, 0.0, "the scarf's end")
 	# the umbrella road: from the deck's corner to the top, and down to the middle rack of Lost Youth
 	var at := [[9.35, -5.35, 4.85, 0], [7.1, -4.0, 5.7, 1], [4.95, -3.1, 6.55, 2], [2.75, -1.75, 7.35, 4], [-2.85, -0.9, 7.25, 3], [-5.4, -0.25, 6.45, 0], [-7.95, 0.5, 5.65, 1], [-10.45, 1.25, 4.85, 2]]
 	for i in at.size():
@@ -238,7 +238,7 @@ func _signs() -> void:
 
 
 func _big_things() -> void:
-	k.b("rowing_boat", -22.6, -9.6, 78)
+	k.prop("rowboat_red", -22.6, -9.6, 78)
 	k.b("lifeguard_tower", -13.6, -8.6, 205)
 	k.b("surf_rack", -12.5, -19.6, 90)
 	B("lf_deck", -18.2, -7.55, 0, {"size": [1.5, 1.0, 0.45]})                    # a pier, out into the painted sea
@@ -405,7 +405,7 @@ func _c_appetite() -> void:
 		["winter_present_box", 19.9, 14.9, 20], ["winter_present_box", 19.7, 15.7, 80], ["winter_present_box", 19.725, 15.263, 0, 0.656, [18.7, 52.6, -16.3]],   # (askew on the others' bows, as it comes to rest: put there upright it tipped over as the hunt began)
 		# seconds: everything that had wheels or a handle got in line for the oven
 		["restaurant/kitchentable_A_large", 22.0, 19.6, 0], ["restaurant/plate_dirty", 21.25, 19.2, 0, TOP], ["restaurant/plate_dirty", 21.75, 19.3, 30, TOP], ["restaurant/plate_dirty", 21.35, 19.75, 60, TOP], ["restaurant/food_burger", 22.6, 19.8, 20, TOP], ["restaurant/chair_B", 21.5, 20.8, 176],
-		["restaurant/fridge_B", 26.9, 22.9, 180], ["restaurant/fridge_B", 25.2, 22.9, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 22.9, 180],
+		["restaurant/fridge_B", 26.2, 23.3, 180], ["restaurant/fridge_B", 25.1, 23.3, 180], ["restaurant/kitchentable_sink", 23.5, 23.0, 180], ["restaurant/oven", 21.8, 22.9, 180], ["restaurant/oven", 20.1, 22.9, 180], ["restaurant/fridge_B", 11.2, 23.3, 180],
 		["furniture/cabinet_small", 18.6, 23.4, 180], ["cake_layer", 18.6, 23.4, 180, TOP], ["wheelie_bin", 16.2, 23.4, 180], ["wheelie_bin", 15.4, 23.4, 176],
 		# picnic things that never got to the picnic
 		["beach_cooler", 13.8, 23.3, 180], ["lost_umbrella_yellow", 13.4, 21.9, 30],

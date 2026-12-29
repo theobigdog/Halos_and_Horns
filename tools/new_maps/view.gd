@@ -16,6 +16,11 @@
 # millimeter apart, and prints how much of the picture jumps from one to the next: under 0.05 % means nobody will ever see it flicker. Two faces that
 # fight show 0.3 % to 60 %. <out>_spots.txt has the numbers, <out>_spots.png is a sheet: for each place the picture and, beside it, what jumped (look at
 # it: fine tiles far off jump a little by themselves). --least=N leaves out places under N cm2.
+# --move=eye>target@field of view>>eye>target@field of view --of=bone_spine,light_string: the eye glides from the one place to the other in --steps=120, and
+# at every step the pieces named are drawn as they are, whole (their plainer versions from far off left out) and not at all, everything else standing still.
+# It counts the steps where a plainer version comes or goes and how much of the piece changes with it (jumps), and the white blobs that
+# are there only because the pieces are (puffs: broken pixels that glow; for thin pieces, a pale solid one counts itself). <out>_move.txt has the numbers, <out>_move.png the worst steps;
+# --keep=12,80 also saves those steps whole. --low, --potato and --medium as above; High without them.
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -87,8 +92,11 @@ func _go() -> void:
 	vp.add_child(cam)
 	cam.current = true
 	var half: float = m["size"]
-	if args.has("spots"):
-		await _spots(world, graphics)
+	if args.has("spots") or args.has("move"):
+		if args.has("spots"):
+			await _spots(world, graphics)
+		else:
+			await _move(world, graphics)
 		OS.kill(OS.get_process_id())
 		return
 	for s: String in str(args.get("shots", "above")).split(";"):
@@ -340,3 +348,183 @@ func _spots(world: Node, graphics: Node) -> void:
 		sheet.save_png(path + "_spots.png")
 		FileAccess.open(path + "_spots.txt", FileAccess.WRITE).store_string(words)      # (render_hidden.ps1 shows forty lines at most)
 	print("%d places looked at" % all.size())
+
+
+# Does anything jump or flash while somebody walks or looks round? (--move, see the top)
+func _move(world: Node, graphics: Node) -> void:
+	const W := 1600
+	const H := 896
+	const FAR_OFF := 10      # (of 255: a pixel that changed by more than this can be seen to)
+	const BLOB := 8          # (pixels a side: puffs are looked for in squares this big, so the bulbs themselves don't count)
+	graphics.apply(0 if args.has("low") or args.has("potato") else 1 if args.has("medium") else 2)
+	vp.size = Vector2i(W, H)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var ends := []
+	for e: String in str(args["move"]).split(">>"):
+		_look(_v(e.get_slice(">", 0)), _v(e.get_slice(">", 1).get_slice("@", 0)), float(e.get_slice("@", 1)) if "@" in e else 75.0)
+		ends.append([cam.transform, cam.fov])
+	var those: Array[MeshInstance3D] = []
+	for kind: String in str(args["of"]).split(","):
+		var like := _meshes(kind)
+		for mi: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh in like:
+				those.append(mi)
+	print("%d meshes of %s" % [those.size(), args["of"]])
+	cam.transform = ends[0][0]
+	cam.fov = ends[0][1]
+	for f in 60:      # (fog, exposure and shadows settle)
+		await process_frame
+	paused = true     # (lamps that flicker by the wall clock hold still)
+	var steps := int(args.get("steps", "120"))
+	var keep := str(args.get("keep", "")).split_floats(",", false)
+	var id := vp.get_viewport_rid()
+	var was := -1
+	var words := ""
+	var sheets := []
+	var jumps := []
+	var puffs := 0
+	var flashed := 0
+	var off := []
+	for i in steps + 1:
+		var t := float(i) / steps
+		Engine.time_scale = 1.0
+		cam.transform = (ends[0][0] as Transform3D).interpolate_with(ends[1][0], t)
+		cam.fov = lerpf(ends[0][1], ends[1][1], t)
+		await process_frame
+		Engine.time_scale = 0.0
+		var is_now: Image = await _snap(those, 1.0, true)
+		var less := RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		var whole: Image = await _snap(those, 128.0, true)
+		less = RenderingServer.viewport_get_render_info(id, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) - less
+		var none: Image = await _snap(those, 1.0, false)
+		if keep.has(float(i)):
+			is_now.save_png(_out(args) + "_step%03d.png" % i)
+		# how much of the piece looks other than the whole one, and by how much it jumped since the last step
+		var part := _covers(those)
+		var differs := _changed(is_now, whole, none, part, FAR_OFF) if less != 0 else 0.0
+		off.append(differs)
+		var jump := 0.0
+		if was >= 0 and absi(less - was) > 60:
+			var before: Image = await _snap(those, 1.12 if less > was else 1.0 / 1.12, true)
+			jump = _changed(is_now, before, none, part, FAR_OFF)
+			jumps.append(jump)
+			sheets.append([1000.0 + jump, i, is_now, before])      # (jumps first, then puffs)
+		was = less
+		# white blobs
+		var sa: Image = is_now.duplicate()
+		var so: Image = none.duplicate()
+		for k in 3:
+			sa.shrink_x2()
+			so.shrink_x2()
+		var blobs := _blobs(sa, so)
+		if not blobs.is_empty():
+			puffs += blobs.size()
+			flashed += 1
+			var most := 0
+			for b: Array in blobs:
+				most = maxi(most, b[0])
+			sheets.append([most, i, is_now, none])
+		words += "step %3d  %5.2f m  %6d triangles left out  %5.1f %% of it not as the whole one  jump %5.1f %%  puffs %s\n" % [i, cam.position.distance_to(those[0].global_position) if those else 0.0, less, differs, jump, blobs]
+	var bad := jumps.filter(func(x: float) -> bool: return x > 3.0)
+	var sum := "%s, %s: %d steps. Plainer versions came or went %d times, %d of them seen (over 3 %% of the piece changed; worst %.1f %%). At most %.1f %% of it was not as the whole one. White puffs: %d, in %d steps." % [
+			args["map"], args["of"], steps + 1, jumps.size(), bad.size(), jumps.max() if jumps else 0.0, off.max(), puffs, flashed]
+	print(sum)
+	FileAccess.open(_out(args) + "_move.txt", FileAccess.WRITE).store_string(sum + "\n" + words)
+	sheets.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	sheets = sheets.slice(0, 6)
+	if not sheets.is_empty():
+		var pic := Image.create(W * 2 + 8, sheets.size() * (H + 8), false, Image.FORMAT_RGB8)
+		for i in sheets.size():
+			for k in 2:
+				pic.blit_rect(sheets[i][2 + k], Rect2i(0, 0, W, H), Vector2i(k * (W + 8), i * (H + 8)))
+		pic.resize(pic.get_width() / 2, pic.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+		pic.save_png(_out(args) + "_move.png")
+		print("worst steps: ", sheets.map(func(x: Array) -> int: return x[1]))
+
+
+# The meshes a kind of piece is drawn with.
+func _meshes(kind: String) -> Array:
+	var out := []
+	var n: Node = load("res://scripts/hollow_buildings.gd").make(kind)
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		out.append(mi.mesh)
+	n.free()
+	return out
+
+
+func _snap(those: Array[MeshInstance3D], bias: float, seen: bool) -> Image:
+	for mi in those:
+		mi.lod_bias = bias
+		mi.visible = seen
+	for f in 2:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	return img
+
+
+# The part of the picture the pieces are in.
+func _covers(those: Array[MeshInstance3D]) -> Rect2i:
+	var r := Rect2()
+	for mi in those:
+		for k in 8:
+			var p := mi.global_transform * mi.get_aabb().get_endpoint(k)
+			if cam.is_position_behind(p):
+				return Rect2i(Vector2i.ZERO, vp.size)
+			var at := cam.unproject_position(p)
+			r = r.expand(at) if r != Rect2() else Rect2(at, Vector2.ONE)
+	return Rect2i(r.grow(4.0)).intersection(Rect2i(Vector2i.ZERO, vp.size))
+
+
+# How much of the piece (what isn't there without it) differs between two pictures by more than `by`, in %.
+func _changed(one: Image, two: Image, without: Image, part: Rect2i, by: int) -> float:
+	if part.size.x < 2 or part.size.y < 2:
+		return 0.0
+	var a := one.get_region(part).get_data()
+	var b := two.get_region(part).get_data()
+	var none := without.get_region(part).get_data()
+	if a == b:
+		return 0.0
+	var piece := 0
+	var other := 0
+	for q in range(0, a.size() - 2, 6):      # (every other pixel)
+		if absi(a[q] - none[q]) + absi(a[q + 1] - none[q + 1]) + absi(a[q + 2] - none[q + 2]) > 12:
+			piece += 1
+		if absi(a[q] - b[q]) > by or absi(a[q + 1] - b[q + 1]) > by or absi(a[q + 2] - b[q + 2]) > by:
+			other += 1
+	return 100.0 * other / maxi(piece, 1)
+
+
+# Soft white blobs in picture a that aren't in b, both shrunk: [how much lighter in the middle, how many squares, x, y]
+func _blobs(a: Image, b: Image) -> Array:
+	var w := a.get_width()
+	var h := a.get_height()
+	var pa := a.get_data()
+	var pb := b.get_data()
+	var on := {}
+	for q in w * h:
+		var lighter := mini(pa[q * 3] - pb[q * 3], mini(pa[q * 3 + 1] - pb[q * 3 + 1], pa[q * 3 + 2] - pb[q * 3 + 2]))
+		if lighter > 5:
+			on[q] = lighter
+	var out := []
+	while not on.is_empty():
+		var todo := [on.keys()[0]]
+		var most := 0
+		var n := 0
+		var at := 0
+		while not todo.is_empty():
+			var q: int = todo.pop_back()
+			if not on.has(q):
+				continue
+			if on[q] > most:
+				most = on[q]
+				at = q
+			on.erase(q)
+			n += 1
+			for d: int in [1, -1, w, -w]:
+				if on.has(q + d):
+					todo.append(q + d)
+		if n >= 6:
+			out.append([most, n, at % w * 8, at / w * 8])
+	return out

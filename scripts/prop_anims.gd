@@ -31,6 +31,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
+const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
@@ -204,6 +205,9 @@ static func _build() -> Dictionary:
 		t[id] = {"kind": "v_tv"}
 	for id: String in ClockProps.SPECS:   # (Dec 26: they strike)
 		t[id] = {"kind": ClockProps.act(id)}
+	for id: String in LostProps.SPECS:   # (Dec 28: an umbrella opens and shuts)
+		if LostProps.act(id) != "":
+			t[id] = {"kind": LostProps.act(id)}
 	for id: String in ToyProps.SPECS:   # (Dec 27: the lid opens, the train rolls)
 		t[id] = {"kind": ToyProps.act(id)}
 	for id: String in HouseholdProps.SPECS:   # (Dec 27: the closet gasps, the washer turns...)
@@ -248,7 +252,8 @@ const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty"
 		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade",   # (Dec 26: electronics_props.gd)
 		"n_lid",   # (Dec 27: toy_props.gd)
 		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold",   # (Dec 27: household_props.gd)
-		"coffee_menu_board", "coffee_latte"]   # (Dec 27: coffee_props_kit.gd)
+		"coffee_menu_board", "coffee_latte",   # (Dec 27: coffee_props_kit.gd)
+		LostProps.BROLLY]   # (Dec 28: lost_props.gd)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -288,6 +293,7 @@ static func state_name(type_name: String, n: int) -> String:
 		"v_tv": return FlatTV.state_name(n)   # (Dec 25)
 		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": return ElectronicsProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 26)
 		"n_lid": return ToyProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 27)
+		LostProps.BROLLY: return LostProps.TOGGLES[LostProps.BROLLY][n % 2]   # (Dec 28)
 		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold": return HouseholdProps.state_name(kind(type_name), n)   # (Dec 27)
 		"coffee_menu_board", "coffee_latte": return ShopKit.toggles(kind(type_name))[n % 2]   # (Dec 27)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
@@ -332,6 +338,8 @@ static func verb(type_name: String) -> String:
 		return ElectronicsProps.VERBS[kind(type_name)]
 	if ClockProps.VERBS.has(kind(type_name)):   # (Dec 26)
 		return ClockProps.VERBS[kind(type_name)]
+	if LostProps.VERBS.has(kind(type_name)):   # (Dec 28)
+		return LostProps.VERBS[kind(type_name)]
 	if ToyProps.VERBS.has(kind(type_name)):   # (Dec 27)
 		return ToyProps.VERBS[kind(type_name)]
 	if HouseholdProps.VERBS.has(kind(type_name)):   # (Dec 27)

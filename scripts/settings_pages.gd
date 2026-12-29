@@ -73,7 +73,7 @@ const PAGES := {
 	]},
 	"both": {"name": "Both teams", "says": "Doors, taunts and the menu.", "rows": [
 		{"key": "taunt_random", "name": "Taunt", "says": "One of your team's taunts, another one every time."},
-		{"key": "animate", "name": "Open or shut a door", "says": "Stand close and look at it. Gates too."},
+		{"key": "animate", "name": "Open or shut a door", "says": "Stand close and look at it. Gates and beach umbrellas too."},
 		{"key": "power", "name": "Work a switch", "says": "Pull the lever, push the button or turn the wheel you are looking at."},
 		{"key": "shrine", "name": "Swap skills", "says": "At the shrine, or while an angel waits: other skills, another outfit."},
 		{"key": "scoreboard", "name": "Roster", "says": "Hold it to see who is playing on which team."},

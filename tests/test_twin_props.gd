@@ -70,7 +70,7 @@ func _three(t: String) -> void:
 			PropAnims.press(n, t, 1)
 		var same := true
 		var moved := false
-		for i in 40:
+		for i in (350 if t.begins_with("med_tankard") else 40):   # (its foam comes over the rim after 0.7 s and is gone after 5.4)
 			await process_frame
 			var now := v.map(_look)
 			same = same and now[0] == now[1] and now[1] == now[2]

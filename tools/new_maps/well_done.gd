@@ -7,6 +7,7 @@
 # beside the ovens, the hatches pantry to staff room and cold store to dish pit, and the dumbwaiter from the kitchen up to the balcony.
 # Rooms are shells of well_done_pieces.gd (_shell); every wall between two rooms has a side of its own in each. Heights: floor 0.02, loft
 # over the ovens and balcony 3.02. well_done_cut is the same map without its ceilings and upper walls, for a look from above.
+# A little train goes round the kitchen on the shelf up there, for the look of it (well_done_train.gd).
 # Every place and number is a first guess. Not used by the game.
 extends SceneTree
 
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	_kitchen()
 	_bakehouse()
 	_loft()
+	_train()
 	_pantry()
 	_staff()
 	_freezer()
@@ -357,7 +359,7 @@ func _kitchen() -> void:
 	P("restaurant/pan_A", 10.75, -9.35, 270, 0.93)
 	P("restaurant/pot_A", 10.7, -7.7, 200, 0.93)
 	k.fx("steam", 10.7, F + 1.3, -7.7, {"scale": 0.6})
-	P("restaurant/fridge_A", 11.0, -1.25, 270)
+	P("restaurant/fridge_A", 11.4, -1.25, 270)
 	P("restaurant/oven", 10.95, -14.2, 270)   # (clear of the cold store's open door)
 	P("restaurant/pot_large", 11.0, -14.2, 260, 1.515)
 	P("trash_can", 9.9, -6.4, 0)
@@ -450,6 +452,11 @@ func _loft() -> void:
 	P("med_casks", 6.0, -15.6, 180, y)
 
 
+# The Hot Line: on the shelf high on the walls, right round the kitchen, the ovens and the bakehouse (one room to it: 23.69 m from wall to wall).
+func _train() -> void:
+	k.b("wd_train", 0.0, -12.0, 0, {"loose": true, "look": 1, "y": 3.75, "size": [3.9483, 1.0, 3.9483]})
+
+
 func _pantry() -> void:
 	# racks up to the joists: along the west wall, back to back down the middle, a low one in the north
 	B("wd_rack", -23.3, -18.0, 90, {"look": 0, "size": [3.0, 1.4773, 1.1]})                  # 9 m long, 3.9 m high, 0.88 deep
@@ -490,7 +497,7 @@ func _staff() -> void:
 	P("restaurant/food_stew", -18.6, -4.35, 0, 0.755)
 	P("furniture/couch_pillows", -23.05, -4.2, 90)
 	P("furniture/table_low", -21.2, -4.1, 90)
-	P("restaurant/fridge_A_decorated", -13.1, -8.0, 270)
+	P("restaurant/fridge_A_decorated", -12.7, -8.0, 270)
 	P("furniture/lamp_standing", -23.3, -5.95, 0)
 	P("furniture/bed_single_A", -23.15, -7.7, 0)
 	P("rocking_chair", -14.2, -1.2, 215)

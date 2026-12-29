@@ -105,6 +105,8 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/household_props.gd").cats(name)   # (Dec 27)
 	if name == "propane_tank":
 		out = load("res://scripts/propane_prop.gd").cats(name)   # (Dec 27)
+	if name.begins_with("rowboat_"):
+		out = load("res://scripts/boat_props.gd").cats(name)   # (Dec 28)
 	if load("res://scripts/coffee_props_kit.gd").has(name):
 		out = load("res://scripts/coffee_props_kit.gd").cats(name)   # (Dec 27: the coffee shop, the market, the carnival)
 	if name.begins_with("tv_flat"):

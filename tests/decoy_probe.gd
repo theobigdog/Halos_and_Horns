@@ -8,7 +8,7 @@
 #   shuts, opens: three doors: nobody in the first, Ben in the second and Abe in the third, both invisible
 #   disguise: Ben, a crate, lies on Abe the barrel, who slides out from under him as he did under the real one
 #   walk:     each demon walks into something, and his decoy beside him into another: Abe and his, crates, into crates; Ben and his, barrels, into books
-#   pass:     a fridge, Abe, Ben and Ben's decoy as fridges, each shoved into a crate as hard as an angel can: that goes as far
+#   pass:     an oven, Abe, Ben and Ben's decoy as ovens, each shoved into a crate as hard as an angel can: that goes as far
 #   own:      Abe's decoy walks into real books, Ben's into Ben, who looks like some
 #   plates:   then each of the two walks back, over a pressure plate
 #   edge:     Ben, a barrel, his decoy and Abe's walk to an edge and stop with their middle past it: down they go
@@ -28,7 +28,7 @@ const STACK := Vector3(8, 0, 12)     # the map's barrel with a crate on it...
 const AGAIN := Vector3(8, 0, 17)     # ...and where Ben lies on Abe
 const SLIDE := 1.2           # m/s, for...
 const SLIDES := 2.5          # ...so many s
-const FRIDGE := "restaurant/fridge_B"
+const OVEN := "restaurant/oven"     # (heavy, and as wide as it is: it slides into a crate harder than anybody can run into one, and doesn't fall onto it first. Fridges were like that till Dec 28)
 const WALK := [Vector3(-18, 0, 8), Vector3(-18, 0, 10.5), Vector3(-18, 0, 13), Vector3(-18, 0, 15.5)]      # Abe, his decoy, Ben, his: each 2.5 m from what he walks into
 const PASS := [Vector3(-16, 0, -10.5), Vector3(-16, 0, -13), Vector3(-16, 0, -15.5)]      # Abe, Ben and his decoy, beside the real one
 const OWN := [Vector3(-18, 0, 18.5), Vector3(-18, 0, 21), Vector3(-15.5, 0, 21)]          # Abe's decoy, Ben's, and Ben
@@ -43,7 +43,7 @@ const LOOKS := {             # what -> [from, to (s into the hunt), {who: number
 	"lies ": [28.5, 33.5, {"disguise crate": ["crate", AGAIN + Vector3.UP]}],
 	"walk": [37.0, 41.0, {"real Abe": ["crate", WALK[0]], "disguise Abe": ["crate", WALK[1]], "real crate": 6, "disguise crate": 7,
 			"real Ben": ["barrel", WALK[2]], "disguise Ben": ["barrel", WALK[3]], "real books": 8, "disguise books": 9}],
-	"pass": [44.5, 48.5, {"real fridge": 10, "Abe fridge": [FRIDGE, PASS[0]], "Ben fridge": [FRIDGE, PASS[1]], "decoy fridge": [FRIDGE, PASS[2]],
+	"pass": [44.5, 48.5, {"real oven": 10, "Abe oven": [OVEN, PASS[0]], "Ben oven": [OVEN, PASS[1]], "decoy oven": [OVEN, PASS[2]],
 			"real crate": 11, "Abe crate": 12, "Ben crate": 13, "decoy crate": 14}],
 	"edge": [63.0, 66.6, {"real Ben": ["barrel", EDGE[0]], "disguise Ben": ["barrel", EDGE[1]], "disguise Abe": ["barrel", EDGE[2]]}],
 	"own": [52.5, 56.5, {"real books": 15, "disguise books": ["books", OWN[2]]}],
@@ -113,10 +113,10 @@ func _walkers(p, t: float, abe: bool) -> void:
 		p.force_possess("crate" if abe else "barrel")
 	if _once("walkers' decoys", t > 35.4):
 		_send_out(p, "crate" if abe else "barrel", WALK[1 if abe else 3])
-	if _once("fridges", t > 41.6):
-		p.force_possess(FRIDGE)
-	if _once("a fridge of a decoy", t > 42.6) and not abe:
-		_send_out(p, FRIDGE, PASS[2], 0.0)
+	if _once("ovens", t > 41.6):
+		p.force_possess(OVEN)
+	if _once("an oven of a decoy", t > 42.6) and not abe:
+		_send_out(p, OVEN, PASS[2], 0.0)
 	if _once("books", t > 49.2) and not abe:
 		p.force_possess("books")
 	if _once("the last decoys", t > 50.2):
@@ -225,7 +225,7 @@ func _place_them(ben: int, cal: int, t: float) -> void:
 				main.net._minion_gone(id, true)   # (one at a time: sent out beside the last one, the new one goes with that)
 	if _once("hard", t > 45.5):
 		for who: String in LOOKS["pass"][2]:
-			if who.ends_with("fridge"):
+			if who.ends_with("oven"):
 				main.bump(_them.get("pass " + who), Vector3(10.0, 0, 0), main.net.remotes.get(main.net.peers[cal]["eid"]))
 
 

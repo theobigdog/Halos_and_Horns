@@ -346,10 +346,10 @@ def paint():
 
 
 # ---------------------------------------------------------------- the mountain's shape
-# a = the angle seen from above: 0 south, 90 east, 180 north. SE, SW and NW are ridges to walk up; the slide goes down the south.
+# a = the angle seen from above: 0 south, 90 east, 180 north. SE, SW and NW are ridges to walk up; the scarf goes up the south.
 
 TOP = 8.0
-FOOT = np.array([8.2, 11.0, 9.0, 9.2, 8.4, 11.0, 9.0, 11.0])      # how far out its foot is: S SE E NE N NW W SW
+FOOT = np.array([9.4, 11.0, 9.0, 9.2, 8.4, 11.0, 9.0, 11.0])      # how far out its foot is: S SE E NE N NW W SW
 RIDGES = (45.0, 225.0, 315.0)
 TUNNEL = (0.72, 1.52, 0.45, 7.8)                                  # half as wide, high, its corners' radius, mouths at x = +-
 CHAMBER = (1.85, 2.45, 1.05)                                      # radius, height, its edge's radius
@@ -357,6 +357,7 @@ BURROW = (0.30, 0.87, 0.24)                                       # demons only
 BURROW_N = [(-0.15, -1.3), (-0.05, -3.0), (-0.75, -4.8), (-0.95, -6.2), (-0.95, -7.35)]
 BURROW_S = [(0.80, 0.98), (1.75, 2.6), (2.35, 4.2), (2.85, 5.9), (3.2, 7.5)]
 SLIDE = 0.75                                                      # half its width
+END = 9.85                                                        # how far out it ends, on the floor
 SCARF = 0.07                                                      # the scarf's thickness
 # humps that break its outline: x, z, radius, how high. The paths, the slide and the ways in stay as they are.
 HUMPS = [(3.05, 0.75, 1.35, 1.25), (5.0, 1.55, 1.15, 0.55), (6.75, 3.25, 1.45, 1.45), (-4.75, 2.5, 1.25, 1.55), (-7.1, 3.7, 1.35, 1.25),
@@ -377,8 +378,8 @@ def ramp(r, a, b):               # the integral of a slope that grows from 0 to 
     return (b - a) * t * t * 0.5 + np.maximum(r - b, 0)
 
 
-def slide_y(z):                  # 54 degrees, then a run-out
-    return TOP - 1.376 * (ramp(z, 1.0, 1.7) - 0.985 * ramp(z, 6.35, 7.84))
+def slide_y(z):                  # 45.8 degrees, then a run-out (Dec 28: 54, and nobody could walk up it: 50 is the steepest one stands on)
+    return TOP - 1.027 * (ramp(z, 0.9, 1.5) - 0.985 * ramp(z, 8.3, 9.5))
 
 
 def spline(p, n=60):
@@ -451,13 +452,13 @@ def height(x, z):
     ys = slide_y(z)
     ax = np.abs(x)
     on = smooth(0.7, 1.2, z)
-    bank = smooth(0.82, 1.12, ax) * smooth(2.3, 1.45, ax) * smooth(1.3, 2.3, z) * smooth(7.9, 6.6, z)
+    bank = smooth(0.82, 1.12, ax) * smooth(2.3, 1.45, ax) * smooth(1.3, 2.3, z) * smooth(9.6, 8.3, z)
     h = h * (1 - bank) + (ys + 0.24) * bank
     # the path up each ridge, trodden even: 41 degrees all the way
     even = TOP - 8.0 / (11.0 - 1.7875) * (ramp(r, 1.0, 1.9) - 0.75 * ramp(r, 10.1, 11.0))
     h = h * (1 - path) + even * path
     lane = smooth(1.12 - 0.12 * smooth(2.6, 1.8, z), 0.80, ax) * on
-    h = h * (1 - lane) + (ys - 0.4 * smooth(8.3, 9.0, z)) * lane
+    h = h * (1 - lane) + (ys - 0.4 * smooth(END + 0.1, END + 0.35, z)) * lane
     # nothing lies in front of a way in
     for (mx, mz), (dx, dz), w in mouths():
         out = (x - mx) * dx + (z - mz) * dz
@@ -1026,10 +1027,10 @@ def rope(part, pts, r0, r1, sides, look, lit):      # a thread or a tassel: thin
 
 # The slide: one giant scarf from the top down the south face, fringe at both its ends.
 def scarf(part, g, whole):
-    z = np.linspace(-0.62, 8.2, 400)
+    z = np.linspace(-0.62, END, 450)
     y = slide_y(z) + 0.0
     s = np.r_[0, np.cumsum(np.hypot(np.diff(z), np.diff(y)))]
-    rows = 58
+    rows = 62
     # (closer together where it bends)
     bend = np.abs(np.gradient(np.arctan2(np.gradient(y), np.gradient(z)), s))
     w = np.cumsum(0.55 + np.minimum(bend, 1.2))
@@ -1065,7 +1066,7 @@ def scarf(part, g, whole):
         n = -n
     part.add(P, n, np.stack([L, np.ones(len(P)), np.zeros(len(P)), np.ones(len(P))], 1), U, np.stack([np.zeros(len(P)), U[:, 1]], 1), f)
     rng = np.random.default_rng(21)
-    for end, sgn, i in ((8.2, 1, -1), (-0.62, -1, 0)):
+    for end, sgn, i in ((END, 1, -1), (-0.62, -1, 0)):
         for j in range(13):
             q = (j + 0.5) / 13 * 2 - 1
             a = np.array([q * 0.75, (ys[i] if i else 8.0) + 0.045, end - sgn * 0.02])
@@ -1342,7 +1343,7 @@ def build():
     print("  seen in all: %d faces" % (heap.faces() + knit.faces() + socks.faces()))
     # the solid
     x0, z0 = g.x[:, 0, :], g.z[:, 0, :]
-    lane = smooth(0.95, 0.80, np.abs(x0)) * smooth(-0.75, -0.55, z0) * smooth(8.35, 8.15, z0)
+    lane = smooth(0.95, 0.80, np.abs(x0)) * smooth(-0.75, -0.55, z0) * smooth(END + 0.15, END - 0.05, z0)
     firm = d["firm"] - ((SCARF - 0.005) * 0.85 * lane + 0.012 * d["trail"] * (1 - lane))[:, None, :]
     ways = np.minimum(ways, d["bur"] - 0.022)         # (a little room to spare: thinning the faces out costs a centimeter or two)
     solid = np.maximum(np.maximum(np.minimum(firm, d["shell"]), -ways), -0.2 - g.y)      # (closed below the hall's floor: nobody gets into it)

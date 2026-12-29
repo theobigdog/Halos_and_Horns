@@ -72,9 +72,9 @@ for who in host Ben Cal; do
 		check "on $who's screen, ${what#*:} go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
 	for one in Abe Ben decoy; do
-		for what in fridge crate; do
+		for what in oven crate; do
 			line=$(same $who pass $what $one)
-			check "on $who's screen, a $what of a fridge shoved into a crate, and $([ $one = decoy ] && echo "Ben's decoy" || echo $one) as one: go alike (${line%|*})" "[ ${line#*|} = 1 ]"
+			check "on $who's screen, $what: an oven shoved into a crate, and $([ $one = decoy ] && echo "Ben's decoy" || echo $one) as one: go alike (${line%|*})" "[ ${line#*|} = 1 ]"
 		done
 	done
 	line=$(same $who own books disguise 0.25)
@@ -102,7 +102,7 @@ done
 # (the last each game saw of every one of them: in the same place on all three)
 for it in "into disguise barrel" "host real barrel" "host disguise barrel" "host real crate" "host disguise crate" "angel real barrel" "angel disguise barrel" "angel real crate" "angel disguise crate" "lies disguise crate" \
 		"walk real crate" "walk disguise crate" "walk real books" "walk disguise books" "walk disguise Abe" "walk disguise Ben" "pass real crate" "pass Abe crate" "pass Ben crate" "pass decoy crate" \
-		"pass Ben fridge" "pass decoy fridge" "own real books" "own disguise books" "edge disguise Ben" "edge disguise Abe"; do
+		"pass Ben oven" "pass decoy oven" "own real books" "own disguise books" "edge disguise Ben" "edge disguise Abe"; do
 	far=$(for who in host Ben Cal; do seen $who $it; done | awk '
 		NF > 17 {n++; for (i = 16; i <= 18; i++) {if (n == 1 || $i < lo[i]) lo[i] = $i; if (n == 1 || $i > hi[i]) hi[i] = $i}}
 		END {for (i = 16; i <= 18; i++) if (hi[i] - lo[i] > d) d = hi[i] - lo[i]; printf "%.3f", (n == 3 ? d : 99)}')

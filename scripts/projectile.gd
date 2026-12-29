@@ -29,7 +29,7 @@ const SynthWave = preload("res://scripts/synth_wave.gd")   # (the Oddest Cadet's
 
 const Brush = preload("res://scripts/brush.gd")
 var _free_of_brush := -1   # 1: thrown from inside a big bush, and not out of it yet (-1: not looked)
-const DAMAGE := 25
+const DAMAGE := preload("res://scripts/skills.gd").BLESSING_DAMAGE
 const GameRules = preload("res://scripts/game_rules.gd")
 const LIFETIME := 3.0
 const BOOK_RADIUS := 0.25

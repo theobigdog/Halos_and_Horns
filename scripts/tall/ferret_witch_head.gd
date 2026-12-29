@@ -9,6 +9,9 @@
 #     and chin, cream cheeks and bib, warm sable fur over her crown and down her nape;
 #   - big glossy garnet eyes (a faint ember glow: she's a demon) under sly half-lids, lashes flicked out; a lopsided
 #     grin curling up on her left with two little fangs; whiskers off dotted whisker pads;
+#   - and she can't keep still, she is casing the place (PEST, a round of 12 s from TIME): she sniffs the air, nose and muzzle
+#     wriggling and whiskers fanned out, peers to one side and the other with an animal's amber shine in her eyes, flicks an ear,
+#     blinks, and gives a slow wink with the eye on her grin's side;
 #   - small round ears low on the sides of her head, cream-rimmed, dusky pink inside; fluffy cheek tufts;
 #   - her crown (ferret_witch.gd's CROWN): a patched, crumpled witch's hat, its tall crown bent over at the tip with a
 #     brass crescent moon hanging off it, a mustard band with a brass buckle, two small ivory horns poking out through
@@ -76,7 +79,7 @@ static var _cache := {}
 # ---------------- the contract ----------------
 
 static func add(sk: Skeleton3D, mat: ShaderMaterial) -> void:
-	K.put(sk, "FerretWitch_Head", head_mesh(), mat)
+	K.put(sk, "FerretWitch_Head", head_mesh(), mat).set_meta("card_time", 7.0)      # (her card has the wink)
 
 
 static func hull() -> PackedVector3Array:
@@ -828,12 +831,55 @@ const float NECK_Z = $NECKZ;
 const vec3 HOLE_L = $HOLE_L;
 const vec3 HOLE_R = $HOLE_R;
 
+// ---- what she is up to (left: 1 for the eye or ear on her left)
+float beat(float t, float a, float b, float c, float d) { return smoothstep(a, b, t) * (1.0 - smoothstep(c, d, t)); }
+float sniff() {
+	float t = mod(TIME, 12.0);
+	return beat(t, 0.4, 0.6, 2.0, 2.3) + beat(t, 8.2, 8.4, 9.3, 9.6);
+}
+float peer() {      // which way she looks, -1 her right .. 1 her left
+	float t = mod(TIME, 12.0);
+	return -beat(t, 2.75, 2.85, 3.75, 3.85) + beat(t, 3.8, 3.9, 5.1, 5.2) - 0.7 * beat(t, 9.9, 10.0, 10.8, 10.9);
+}
+float shine() { float t = mod(TIME, 12.0); return beat(t, 2.6, 2.9, 5.0, 5.6) + beat(t, 6.2, 6.5, 7.4, 8.0) + 0.7 * beat(t, 9.8, 10.0, 10.8, 11.3); }
+float shut_eye(float left) {
+	float t = mod(TIME, 12.0);
+	return max(max(beat(t, 2.45, 2.52, 2.56, 2.68), beat(t, 9.7, 9.77, 9.81, 9.93)), left * beat(t, 6.6, 6.78, 7.05, 7.35));
+}
+float ear(float left) {
+	float t = mod(TIME, 12.0);
+	return left > 0.5 ? beat(t, 3.95, 4.02, 4.06, 4.3) + beat(t, 4.35, 4.42, 4.46, 4.8) : beat(t, 2.95, 3.02, 3.06, 3.35) + beat(t, 11.0, 11.07, 11.1, 11.4);
+}
+
 void vertex() {
 	rp = CUSTOM0.xyz;
 	part = CUSTOM0.w;
 	rn = CUSTOM1.xyz;
 	vcol = COLOR;
 	uvv = UV;
+	vec3 q = rp - HC;
+	float sd = q.x < 0.0 ? -1.0 : 1.0;
+	float ax = abs(q.x);
+	bool face = part > 0.5 && part < 2.5 || abs(part - 4.0) < 0.5 || abs(part - 21.0) < 0.5;
+	if (face) {
+		float s = sniff();
+		// (the muzzle: all of it at the nose, none at the cheeks)
+		float m = part > 1.5 && part < 2.5 ? 1.0 : smoothstep(0.066, 0.112, q.z) * (1.0 - smoothstep(0.022, 0.044, ax)) * smoothstep(-0.055, -0.028, q.y);
+		VERTEX += m * s * vec3(0.0032 * sin(TIME * TAU * 3.0), 0.0042 * abs(sin(TIME * TAU * 4.5)) + 0.002, 0.0014 * sin(TIME * TAU * 4.5));
+		// (the corner of her grin goes up with the wink)
+		float grin = beat(mod(TIME, 12.0), 6.45, 6.75, 7.2, 7.7);
+		VERTEX.y += 0.006 * grin * exp(-pow(length(vec2(q.x - 0.036, q.y + 0.02)) / 0.014, 2.0)) * step(0.0, q.z);
+		if (part > 20.5) {
+			float out_ = max(ax - 0.024, 0.0);
+			VERTEX.z += out_ * (0.34 * s + 0.12 * s * sin(TIME * TAU * 4.5 + sd));
+			VERTEX.y += out_ * (0.16 * s * sin(TIME * TAU * 4.5 + 1.0) + 0.05 * sin(TIME * TAU / 3.0 + sd + rp.y * 90.0)) * 1.26 + 0.003 * s;
+		}
+	} else if (abs(part - 10.0) < 0.5) {
+		float t = smoothstep(0.066, 0.112, ax);
+		VERTEX += vec3(-sd * 0.006, -0.022, -0.017) * t * ear(sd * 0.5 + 0.5);
+	} else if (abs(part - 13.0) < 0.5) {
+		VERTEX.y -= 0.019 * shut_eye(sd * 0.5 + 0.5);
+	}
 }
 
 // ---- integer-hash lattice noise
@@ -1145,27 +1191,39 @@ void fragment() {
 		vec3 d = p - ec;
 		vec3 lat = d - ax * dot(d, ax);
 		vec2 e = vec2(dot(lat, normalize(cross(vec3(0, 1, 0), ax))) * sx, lat.y) / 0.0185;
+		vec2 e0 = e;                      // (the lids stay with the ball, the iris goes where she looks)
+		e.x -= 0.34 * peer() * sx;
 		float r = length(e * vec2(0.95, 1.0));
+		float edge = smoothstep(0.8, 0.88, length(e0 * vec2(0.95, 1.0)));
 		vec3 ic = mix(eye_hot_col, eye_col, smoothstep(0.1, 0.55, r));
 		ic = mix(ic, eye_ring_col, smoothstep(0.6, 0.8, r));
 		float rays = 0.88 + 0.12 * sin(atan(e.y, e.x) * 20.0);
 		ic *= mix(1.0, rays, smoothstep(0.25, 0.6, r));
 		float pupil = 1.0 - smoothstep(0.34, 0.4, length(e * vec2(1.05, 0.95) - vec2(0.0, -0.03)));
 		ic = mix(ic, pupil_col, pupil);
-		float outer = smoothstep(0.8, 0.88, r);
+		float outer = max(smoothstep(0.8, 0.88, r), edge);
 		ic = mix(ic, vec3(0.02), outer);
-		float glint = 1.0 - smoothstep(0.08, 0.13, length(e - vec2(-0.25 * sx, 0.3)));
-		float glint2 = 1.0 - smoothstep(0.03, 0.06, length(e - vec2(0.2 * sx, -0.22)));
+		float glint = 1.0 - smoothstep(0.08, 0.13, length(e0 - vec2(-0.25 * sx, 0.3)));
+		float glint2 = 1.0 - smoothstep(0.03, 0.06, length(e0 - vec2(0.2 * sx, -0.22)));
 		c = ic * 0.55;
+		float lit = shine();
 		emit = ic * (1.0 - pupil) * (1.0 - outer) * 0.32;
+		emit += mix(vec3(1.0, 0.6, 0.24), vec3(1.0, 0.84, 0.5), smoothstep(0.62, 0.4, r)) * (1.0 - outer) * (1.0 - 0.9 * pupil) * (1.0 - smoothstep(0.5, 0.86, r) * 0.75) * rays * lit * 1.05;
 		c = mix(c, vec3(1.0), max(glint, glint2 * 0.8));
 		emit += vec3(1.0) * glint * 0.35;
 		// the upper lid, half down and slanting up toward the outside (sly), a dark lash line on its edge
-		float lidy = (sx > 0.0 ? 0.4 : 0.64) - 0.18 * (e.x * sx);
-		float lid = smoothstep(lidy - 0.03, lidy + 0.03, e.y);
-		float lline = exp(-pow((e.y - lidy) / 0.07, 2.0));
-		c = mix(c, mask_col * 0.9, lid);
+		float lidy = (sx > 0.0 ? 0.4 : 0.64) - 0.18 * (e0.x * sx);
+		float shut = shut_eye(sx * 0.5 + 0.5);
+		lidy = mix(lidy + 0.12 * lit, -0.42 + 0.3 * e0.x * e0.x, shut);
+		float lid = smoothstep(lidy - 0.03, lidy + 0.03, e0.y);
+		float lline = exp(-pow((e0.y - lidy) / 0.07, 2.0));
+		// (a shut lid is her warm sable, the lashes a dark curve across it, or a wink would look like a missing eye)
+		lid = max(lid, smoothstep(0.75, 1.0, shut));
+		c = mix(c, mix(mask_col * 0.9, fur_tip_col * 0.85, shut), lid);
 		emit *= 1.0 - lid;
+		// (and a line of the shine is left under it, a smile of light)
+		float slit = (e0.y - lidy + 0.02) / 0.075;
+		emit += vec3(1.0, 0.62, 0.26) * exp(-slit * slit) * smoothstep(0.7, 1.0, shut) * lit * (1.0 - smoothstep(0.6, 0.86, length(e0))) * 0.8;
 		c = mix(c, lash_col, lline * 0.9);
 		rough = mix(0.06, 0.8, lid);
 		spec = mix(0.85, 0.25, lid);

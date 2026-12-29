@@ -325,16 +325,17 @@ static func pot(k: Dictionary, r: float, h: float, col: Color, reach := 1.02, pl
 
 # ---------------------------------------------------------------- the fridge
 
+# As big as a real one (Dec 28; it was 1.5 across and 1.6 deep). Its box: assets/kaykit/catalog.json.
 static func fridge(k: Dictionary, name: String) -> void:
-	var W := 1.5
+	var W := 0.88
 	var H := 1.86
-	var D := 1.38
+	var D := 0.66
 	var front := D * 0.5
 	var e := FK.s(k, "x_ware_enamel")
 	var s := FK.s(k, "x_steel")
 	var rub := FK.s(k, "x_ware_rubber")
 	var mid_y := H * 0.5 + 0.03
-	var hole := Vector2(W - 0.22, H - 0.24)
+	var hole := Vector2(W - 0.17, H - 0.24)
 	# the cabinet: 3 cm short at the back, where its coil hangs; a groove pressed round each side
 	var box := Vector3(W, H - 0.04, D - 0.03)
 	var c := Vector3(0.0, mid_y, 0.015)
@@ -356,23 +357,23 @@ static func fridge(k: Dictionary, name: String) -> void:
 		for p: Vector2 in [Vector2(-fx, sx * fy), Vector2(fx, sx * fy), Vector2(hole.x * 0.5, sx * hole.y * 0.5), Vector2(-hole.x * 0.5, sx * hole.y * 0.5)]:
 			q.append([Vector3(p.x, mid_y + p.y, front), Color(MINT.r, MINT.g, MINT.b, 0.9), p])
 		FK.quad(e, q[0], q[1], q[2], q[3], Vector3.BACK)
-	_fridge_inside(k, mid_y, front, hole, D - 0.24)
+	_fridge_inside(k, mid_y, front, hole, D - 0.12)
 	# leveling feet: a rubber pad, a stem, a nut
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			var at := Transform3D(Basis(), Vector3(sx * (W * 0.5 - 0.14), 0.0, sz * (D * 0.5 - 0.15)))
+			var at := Transform3D(Basis(), Vector3(sx * (W * 0.5 - 0.1), 0.0, sz * (D * 0.5 - 0.1)))
 			FK.into(rub, at, func(t: SurfaceTool) -> void: FK.turn(t, [[0.0, 0.0, RUBBER], [0.036, 0.0], [0.04, 0.006], [0.036, 0.014], [0.016, 0.018]], 12))
 			FK.into(s, at, func(t: SurfaceTool) -> void:
 				FK.turn(t, [[0.012, 0.016, BRUSHED], [0.012, 0.06]], 8)
 				FK.turn(t, [[0.012, 0.032, BRUSHED], [0.023, 0.032], [0.023, 0.044, null, true], [0.012, 0.044, null, true]], 6))
 	# the kick grille: a dark box, a bright frame, slats leaning out
-	P.hbox(rub, Vector3(0.0, 0.112, front - 0.05), Vector3(W - 0.24, 0.085, 0.1), Color(0.08, 0.08, 0.085, 0.0))
-	bead(s, Vector3(0.0, 0.112, front + 0.002), Basis(), W - 0.24, 0.088, 0.012, Vector2(0.006, 0.006), CHROME, 6)
+	P.hbox(rub, Vector3(0.0, 0.112, front - 0.05), Vector3(W - 0.18, 0.085, 0.1), Color(0.08, 0.08, 0.085, 0.0))
+	bead(s, Vector3(0.0, 0.112, front + 0.002), Basis(), W - 0.18, 0.088, 0.012, Vector2(0.006, 0.006), CHROME, 6)
 	for i in 5:
-		P.hbox(s, Vector3(0.0, 0.082 + 0.0152 * i, front - 0.001), Vector3(W - 0.26, 0.0022, 0.016), BRUSHED, Basis(Vector3.RIGHT, 0.75))
+		P.hbox(s, Vector3(0.0, 0.082 + 0.0152 * i, front - 0.001), Vector3(W - 0.2, 0.0022, 0.016), BRUSHED, Basis(Vector3.RIGHT, 0.75))
 	for i in 3:
-		P.hbox(s, Vector3(-0.42 + 0.42 * i, 0.112, front - 0.003), Vector3(0.007, 0.08, 0.01), BRUSHED)
-	_fridge_back(k, D)
+		P.hbox(s, Vector3(W * 0.27 * (i - 1), 0.112, front - 0.003), Vector3(0.007, 0.08, 0.01), BRUSHED)
+	_fridge_back(k, W, D)
 	# the doors: each hangs on its right-hand edge (its mesh's own origin is the hinge)
 	var doors := [["door_low", 0.178, 1.2], ["door_top", 1.24, 1.82]] if not name.ends_with("fridge_B") else [["door_low", 0.178, 1.82]]
 	if doors.size() > 1:   # (the rail between the two doors: without it the gap looked into the shut fridge)
@@ -403,18 +404,18 @@ static func _fridge_door(k: Dictionary, part: String, w: float, y0: float, y1: f
 	# inside: a moulded lining and its racks
 	var ly0 := maxf(y0 + 0.07, 0.215)
 	var ly1 := minf(y1 - 0.07, 1.76)
-	FK.chunk(lin, Vector3(mid.x, (ly0 + ly1) * 0.5, -0.008), Vector3(w - 0.24, ly1 - ly0, 0.05), 0.02, LINER, Basis(), 0.0, 2)
+	FK.chunk(lin, Vector3(mid.x, (ly0 + ly1) * 0.5, -0.008), Vector3(w - 0.17, ly1 - ly0, 0.05), 0.02, LINER, Basis(), 0.0, 2)
 	var racks := [ly0 + 0.1, ly0 + 0.5] if h > 0.8 else [ly0 + 0.08]
 	if h > 1.3:
 		racks.append(ly0 + 0.95)
 	for y: float in racks:
-		FK.chunk(lin, Vector3(mid.x, y, -0.07), Vector3(w - 0.34, 0.018, 0.1), 0.006, LINER, Basis(), 0.0, 2)
+		FK.chunk(lin, Vector3(mid.x, y, -0.07), Vector3(w - 0.25, 0.018, 0.1), 0.006, LINER, Basis(), 0.0, 2)
 		for up: float in [0.045, 0.085]:
-			P.hbox(s, Vector3(mid.x, y + up, -0.117), Vector3(w - 0.34, 0.007, 0.007), CHROME)
+			P.hbox(s, Vector3(mid.x, y + up, -0.117), Vector3(w - 0.25, 0.007, 0.007), CHROME)
 		for sx: float in [-1.0, 1.0]:
-			P.hbox(lin, Vector3(mid.x + sx * (w - 0.34) * 0.5, y + 0.045, -0.075), Vector3(0.012, 0.1, 0.092), LINER)
+			P.hbox(lin, Vector3(mid.x + sx * (w - 0.25) * 0.5, y + 0.045, -0.075), Vector3(0.012, 0.1, 0.092), LINER)
 	for i in (5 if part == "door_low" else 0):
-		FK.into(FK.s(k, "x_moist:" + part), Transform3D(Basis(), Vector3(mid.x - 0.3 + 0.062 * i, float(racks[-1]) + 0.043, -0.07)), func(t: SurfaceTool) -> void:
+		FK.into(FK.s(k, "x_moist:" + part), Transform3D(Basis(), Vector3(mid.x - 0.24 + 0.062 * i, float(racks[-1]) + 0.043, -0.07)), func(t: SurfaceTool) -> void:
 			FK.egg(t, Vector3(0.025, 0.034, 0.025), Color(0.9, 0.76, 0.62, 0.35), 5, 8, 0.1 * i))
 	# the handle: a cast grip standing out from two plates, screwed on
 	var hx := -w + 0.15
@@ -439,7 +440,7 @@ static func _fridge_door(k: Dictionary, part: String, w: float, y0: float, y1: f
 		for q: Vector2 in [Vector2(0.024, 0.045), Vector2(-0.024, 0.045), Vector2(0.024, 0.078), Vector2(-0.024, 0.078)]:
 			rivet(s, Vector3(0.0042, y + q.x, q.y), Vector3.RIGHT, 0.0065, CHROME, true, 6)
 	if part == "door_top":
-		_snow_badge(s, FK.s(k, "x_ware_enamel:%s_trim" % part), Vector3(mid.x + 0.07, mid.y, face))
+		_snow_badge(s, FK.s(k, "x_ware_enamel:%s_trim" % part), Vector3(mid.x + 0.045, mid.y, face))
 	else:
 		var by := y1 - 0.2 if h < 1.3 else y1 - 0.34
 		FK.casing(s, Vector3(mid.x, by, face + 0.003), Vector3(0.36, 0.11, 0.012), 0.005, CHROME, Basis(), Vector2.ZERO, Vector2.ZERO, 1)
@@ -448,7 +449,7 @@ static func _fridge_door(k: Dictionary, part: String, w: float, y0: float, y1: f
 		if h > 1.3:
 			_snow_badge(s, FK.s(k, "x_ware_enamel:%s_trim" % part), Vector3(mid.x, y1 - 0.2, face), false)
 		if name.ends_with("_decorated"):   # notes under magnets
-			for nt: Array in [["note_1", -0.5, 0.8, 0.2, 0.26, -0.05], ["note_2", -0.95, 0.62, 0.28, 0.21, 0.07], ["note_3", -0.62, 0.43, 0.16, 0.2, -0.03]]:
+			for nt: Array in [["note_1", -0.27, 0.8, 0.2, 0.26, -0.05], ["note_2", -0.44, 0.55, 0.28, 0.21, 0.07], ["note_3", -0.21, 0.46, 0.16, 0.2, -0.03]]:
 				FK.card(pr, Vector3(nt[1], nt[2], face + 0.0018), Vector2(nt[3], nt[4]), nt[0], Basis(Vector3.BACK, nt[5]))
 				FK.into(FK.s(k, "x_ware_enamel:%s_trim" % part), Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(float(nt[1]), float(nt[2]) + float(nt[4]) * 0.41, face + 0.0018)), func(t: SurfaceTool) -> void:
 					FK.turn(t, [[0.0, 0.0, Color(0.8, 0.16, 0.12, 1.0)], [0.02, 0.0], [0.022, 0.004], [0.02, 0.01], [0.0, 0.012]], 16))
@@ -471,7 +472,7 @@ static func _snow_badge(s: SurfaceTool, e: SurfaceTool, at: Vector3, lines := tr
 	for sx: float in [-1.0, 1.0]:
 		for i in 3:
 			var y := at.y + 0.027 * (i - 1)
-			var far := 0.4 if i == 1 else 0.32
+			var far := 0.24 if i == 1 else 0.195
 			FK.sweep(s, [Vector3(at.x + sx * 0.079, y, at.z + 0.001), Vector3(at.x + sx * 0.1, y, at.z + 0.002), Vector3(at.x + sx * far * 0.75, y, at.z + 0.002), Vector3(at.x + sx * far, y, at.z + 0.0005)],
 					[Vector2(0.0035, 0.004), Vector2(0.0058, 0.0055), Vector2(0.0042, 0.005), Vector2(0.0008, 0.001)], CHROME, 6, 0.0, Vector3.UP)
 
@@ -495,25 +496,26 @@ static func _fridge_inside(k: Dictionary, mid_y: float, front: float, hole: Vect
 
 
 # Behind: the coil that sheds its heat, on a frame of wires, and the flex.
-static func _fridge_back(k: Dictionary, D: float) -> void:
+static func _fridge_back(k: Dictionary, W: float, D: float) -> void:
 	var st := FK.s(k, "x_ware_rubber")
 	var black := Color(0.13, 0.13, 0.14, 1.0)
 	var z := -D * 0.5 + 0.0145
+	var far := W * 0.5 - 0.16
 	var pts := []
 	for i in 9:
 		var y := 0.42 + 0.14 * i
 		var sx := 1.0 if i % 2 == 0 else -1.0
-		pts.append(Vector3(-sx * 0.52, y, z))
-		pts.append(Vector3(sx * 0.52, y, z))
+		pts.append(Vector3(-sx * far, y, z))
+		pts.append(Vector3(sx * far, y, z))
 		if i < 8:
 			for j in range(1, 6):
 				var a := -PI * 0.5 + PI * j / 6.0
-				pts.append(Vector3(sx * (0.52 + 0.06 * cos(a)), y + 0.07 + 0.07 * sin(a), z))
+				pts.append(Vector3(sx * (far + 0.06 * cos(a)), y + 0.07 + 0.07 * sin(a), z))
 	FK.sweep(st, pts, pts.map(func(_p): return 0.0075), black, 6, 0.0, Vector3.BACK)
-	for i in 13:
-		P.hbox(st, Vector3(-0.48 + 0.08 * i, 0.98, z - 0.0095), Vector3(0.0045, 1.22, 0.0045), black)
-	FK.chunk(st, Vector3(-0.4, 0.24, z), Vector3(0.26, 0.17, 0.028), 0.01, black, Basis(), 0.0, 2)
-	FK.sweep(st, [Vector3(-0.4, 0.16, z), Vector3(-0.41, 0.08, z), Vector3(-0.44, 0.02, z + 0.004), Vector3(-0.5, 0.008, z + 0.01), Vector3(-0.62, 0.008, z + 0.012)], [0.008, 0.008, 0.008, 0.008, 0.008], RUBBER, 6)
+	for i in 7:
+		P.hbox(st, Vector3(0.08 * (i - 3), 0.98, z - 0.0095), Vector3(0.0045, 1.22, 0.0045), black)
+	FK.chunk(st, Vector3(-0.2, 0.24, z), Vector3(0.26, 0.17, 0.028), 0.01, black, Basis(), 0.0, 2)
+	FK.sweep(st, [Vector3(-0.2, 0.16, z), Vector3(-0.21, 0.08, z), Vector3(-0.24, 0.02, z + 0.004), Vector3(-0.3, 0.008, z + 0.01), Vector3(-0.41, 0.008, z + 0.012)], [0.008, 0.008, 0.008, 0.008, 0.008], RUBBER, 6)
 
 
 # ---------------------------------------------------------------- bowls

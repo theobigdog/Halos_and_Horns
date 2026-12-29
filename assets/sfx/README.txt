@@ -59,3 +59,7 @@ gym buzzer   freesound.org 719952, "High school basketball game with crowd noise
 little rocket freesound.org 140726, "tiny_rocket.wav" by j1987: hoop_rocket. https://freesound.org/s/140726/
 firework     freesound.org 394174, "Single Firework.wav" by morganpurkis: hoop_pop. https://freesound.org/s/394174/
 (a basket at a hoop: all three cut by tools/sound_lab/hoop_sounds.py from the site's own previews)
+trunk        freesound.org 271378, "Opening Antique Trunk - Latches and Opening.wav" by OverlookHotelRecords: camera_snap.
+             https://freesound.org/people/OverlookHotelRecords/sounds/271378/
+toy car      freesound.org 666285, "toy_car.m4a" by meck64: camera_motor. https://freesound.org/people/meck64/sounds/666285/
+(the instant camera: both cut by tools/sound_lab/camera_sounds.py from the site's own previews)

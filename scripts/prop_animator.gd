@@ -20,6 +20,7 @@ const Outhouse = preload("res://scripts/outhouse.gd")
 const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
 const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
 const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
+const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
 const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
 const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
 const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
@@ -127,6 +128,7 @@ func press(n: int) -> void:
 		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
+		LostProps.BROLLY: _toggle_act(odd)   # (Dec 28: lost_props.gd)
 		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
 			_hush()
 			_toggle_act(odd)
@@ -412,8 +414,8 @@ func _hand_built() -> Array:
 		return [id]   # (outhouse.gd: the same)
 	if TownProps.has(id) or Sandcastle.has(id) or FlatTV.has(id) or ElectronicsProps.has(id) or ClockProps.has(id) or OfficeProps.has(id) or ToyProps.has(id) or HouseholdProps.has(id) or ShopKit.has(id):
 		return [id]   # (town_props.gd, sandcastle.gd, flat_tv.gd: the same, Dec 25; electronics_props.gd, clock_props.gd, office_props.gd: Dec 26)
-	if PropaneProp.has(id):
-		return [id]   # (propane_prop.gd: the same, Dec 27)
+	if PropaneProp.has(id) or LostProps.has(id):
+		return [id]   # (propane_prop.gd: the same, Dec 27; lost_props.gd: Dec 28)
 	if id.begins_with("sport_"):
 		return [id]   # (sports_props.gd: the same, Dec 21)
 	if SandboxProps.act(id) != "" or YardProps.has(id) or id.begins_with("fruit_"):
@@ -819,7 +821,7 @@ func _fridge() -> void:
 	for k in 2:
 		var f := Models.instance(foods[(presses + k) % foods.size()])
 		f.scale = Vector3.ONE * 0.6
-		f.position = Vector3(-0.2 + 0.3 * k, 0.9 + 0.3 * k, 0.3)
+		f.position = Vector3(-0.15 + 0.25 * k, 0.9 + 0.3 * k, -0.04)
 		add_child(f)
 		var land := Vector3(-0.35 + 0.55 * k + _rng.randf_range(-0.1, 0.1), 0.0, 0.85 + _rng.randf_range(0.0, 0.4))
 		var ft := create_tween()
@@ -2512,6 +2514,7 @@ func _tool_act() -> void:
 	if not _find_acts():
 		return
 	_p["act_last"] = -1.0
+	(_p["acts"]["Body"] as Node3D).set_meta("n", presses)   # (which press this is: camera_props.gd shows another picture each time)
 	var T: float = _tool_kit().TIME[e["kind"]]
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
 
@@ -2605,6 +2608,8 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 		return SandboxProps   # (Dec 22)
 	if YardProps.has(id):
 		return YardProps   # (Dec 22)
+	if LostProps.has(id):
+		return LostProps   # (Dec 28)
 	if id.begins_with("fruit_"):
 		return TropicalFruit   # (Dec 23)
 	if id.begins_with("pool_"):

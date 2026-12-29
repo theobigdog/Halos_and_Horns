@@ -238,9 +238,9 @@ func _show(what: String, names: Array) -> void:
 		"inventory", "inventory_spares", "voucher", "won": await _mine(what)
 		"join", "create": _menu(); main.menus.go("play"); main.menus.go(what)
 		"tutorials", "lore", "news": _menu(); main.menus.go("info"); main.menus.go(what)
-		"lesson", "lesson_skill", "lesson_power", "lesson_rest":
+		"lesson", "lesson_skill", "lesson_vacuum", "lesson_power", "lesson_rest":
 			_menu(); main.menus.go("info"); main.open_tutorial()
-			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "possess", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
+			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "possess", "lesson_vacuum": "vacuum", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
 			await _lesson_plays()
 		"lesson_shrine":   # (over a round, from the "?" of the shrine's window)
 			_menu()

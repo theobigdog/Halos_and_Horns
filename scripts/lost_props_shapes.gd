@@ -6,6 +6,7 @@ extends RefCounted
 const S = preload("res://scripts/winter_shapes.gd")   # (Bag, skin, tube, turn, egg, smooth)
 const M = preload("res://scripts/lost_props_shaders.gd")
 const FK = preload("res://scripts/fine_kit.gd")
+const Fold = preload("res://scripts/umbrella_fold.gd")
 
 const X := Vector3.RIGHT
 const Y := Vector3.UP
@@ -316,11 +317,12 @@ const CLOTH := [[-1.0, -0.002], [-1.0, 0.004], [-0.94, 0.0068], [-0.5, 0.007], [
 
 const RIBS := 8
 const REACH := 0.55       # a rib's length, seen from above
+const STRAP := 0.044      # how thick it is where it is tied up
 
 
 # Upright, the foot of its crook at y 0 on the axis of its shaft, scaled by k. tall: from there to its crown; dome: how far its rim hangs
-# below that. rows, cols: how finely a panel is cut.
-static func _umbrella(b: S.Bag, xf: Transform3D, k: float, look: int, tall: float, dome: float, rows: int, cols: int, hooked := 0.0) -> void:
+# below that. rows, cols: how finely a panel is cut. open: 1, or on its way to furled, 0 (umbrella_fold.gd).
+static func _umbrella(b: S.Bag, xf: Transform3D, k: float, look: int, tall: float, dome: float, rows: int, cols: int, hooked := 0.0, open := 1.0) -> void:
 	var u: Array = UMBRELLAS.values()[look]
 	var cloth := M.ink("canopy", u[0])
 	var steel := M.ink("metal", Color(0.3, 0.31, 0.34))
@@ -328,6 +330,7 @@ static func _umbrella(b: S.Bag, xf: Transform3D, k: float, look: int, tall: floa
 	var wood := M.ink("cane", u[1])
 	var t := xf * Transform3D(Basis().scaled(Vector3.ONE * k), Vector3.ZERO)
 	var rib := func(v: float) -> Vector2: return Vector2(REACH * v, tall - dome * v * v)
+	var now := Fold.Rib.new(rib, 0.04, open)
 	var on := func(a0: float, f: float, v: float, down: float) -> Vector3:   # f -1..1 across the panel between the ribs at a0 and the next
 		var e := 1.0 - f * f
 		var s := v * (1.0 - 0.075 * e * v * v)
@@ -336,7 +339,13 @@ static func _umbrella(b: S.Bag, xf: Transform3D, k: float, look: int, tall: floa
 		var q := Vector3(cos(a0) * p.x, p.y, sin(a0) * p.x).lerp(Vector3(cos(a1) * p.x, p.y, sin(a1) * p.x), f * 0.5 + 0.5)
 		var am := (a0 + a1) * 0.5
 		var into := Vector3(cos(am) * -0.4, -0.92, sin(am) * -0.4)
-		return q + into * (0.016 * e * sin(PI * pow(v, 0.8) * 0.86) + down)
+		return Fold.cloth(now, RIBS, a0, f, s, q + into * (0.016 * e * sin(PI * pow(v, 0.8) * 0.86) + down), STRAP, down)
+	# the runner that holds the stretchers: down the shaft it goes, not as far as the handle
+	var run := tall - dome * 0.93
+	if open < 1.0:
+		var far: Vector2 = (rib.call(0.52) as Vector2) - Vector2(0.014, run + 0.011)
+		var to := now.over(0.52, -0.011)
+		run = maxf(to.y - sqrt(maxf(far.length_squared() - pow(to.x - 0.014, 2.0), 0.0)), 0.325)
 	for i in RIBS:
 		var a0 := TAU * (i + 0.5) / RIBS
 		var skins := []
@@ -363,23 +372,24 @@ static func _umbrella(b: S.Bag, xf: Transform3D, k: float, look: int, tall: floa
 		var d := Vector3(cos(a0), 0, sin(a0))
 		var pts := []
 		for r in 7:
-			var p: Vector2 = rib.call(lerpf(0.035, 1.0, r / 6.0))
-			pts.append(t * (d * p.x + Y * (p.y - 0.0062)))
+			var p := now.over(lerpf(0.035, 1.0, r / 6.0), -0.0062)
+			pts.append(t * (d * p.x + Y * p.y))
 		S.tube(b, pts, 0.0029 * k, steel, 4, Vector2.ZERO)
-		var p0: Vector2 = rib.call(0.975)
-		var p1: Vector2 = rib.call(1.0)
+		var p0 := now.at(0.975)
+		var p1 := now.at(1.0)
 		var dir := (d * (p1.x - p0.x) + Y * (p1.y - p0.y)).normalized()
-		var at := d * p1.x + Y * (p1.y - 0.003)
+		p1 = now.over(1.0, -0.003)
+		var at := d * p1.x + Y * p1.y
 		S.tube(b, [t * (at - dir * 0.013), t * (at + dir * 0.004), t * (at + dir * 0.011), t * (at + dir * 0.0165)], [0.0052 * k, 0.0075 * k, 0.0068 * k, 0.0], bright, 6, Vector2.ZERO)
-		var m: Vector2 = rib.call(0.52)
-		var joint := d * m.x + Y * (m.y - 0.011)
-		S.tube(b, [t * (d * 0.014 + Y * (tall - dome * 0.93)), t * joint], 0.0026 * k, steel, 4, Vector2.ZERO)
-		var along: Vector2 = (rib.call(0.55) as Vector2) - m
+		var m := now.over(0.52, -0.011)
+		var joint := d * m.x + Y * m.y
+		S.tube(b, [t * (d * 0.014 + Y * run), t * joint], 0.0026 * k, steel, 4, Vector2.ZERO)
+		var along := now.at(0.55) - now.at(0.52)
 		var w := (d * along.x + Y * along.y).normalized() * 0.011
 		S.tube(b, [t * (joint - w), t * (joint + w)], 0.0062 * k, steel, 4, Vector2.ZERO)
 	# up the shaft
 	S.tube(b, [t * Vector3(0, 0.25, 0), t * Vector3(0, tall - 0.004, 0)], 0.0068 * k, bright, 9, Vector2.ZERO)
-	S.turn(b, t, [[0.0068, tall - dome - 0.045], [0.0115, tall - dome - 0.043], [0.0115, tall - dome * 0.93 - 0.012], [0.0185, tall - dome * 0.93 - 0.007], [0.0185, tall - dome * 0.93 + 0.007], [0.0068, tall - dome * 0.93 + 0.009]], 10, steel, Vector2.ZERO)
+	S.turn(b, t * at(0, run - (tall - dome * 0.93), 0), [[0.0068, tall - dome - 0.045], [0.0115, tall - dome - 0.043], [0.0115, tall - dome * 0.93 - 0.012], [0.0185, tall - dome * 0.93 - 0.007], [0.0185, tall - dome * 0.93 + 0.007], [0.0068, tall - dome * 0.93 + 0.009]], 10, steel, Vector2.ZERO)
 	S.turn(b, t, [[0.0068, tall - 0.024], [0.023, tall - 0.02], [0.023, tall - 0.007], [0.0068, tall - 0.004]], 10, steel, Vector2.ZERO)
 	S.turn(b, t, [[0.036, tall - 0.004], [0.031, tall + 0.003], [0.013, tall + 0.008], [0.0095, tall + 0.013]], 12, cloth, Vector2(0, REACH * k))
 	S.turn(b, t, [[0.0118, tall + 0.008], [0.0118, tall + 0.016], [0.0085, tall + 0.02], [0.0066, tall + 0.062], [0.0045, tall + 0.068], [0.0, tall + 0.069]], 9, bright, Vector2.ZERO)
@@ -416,6 +426,24 @@ static func big_umbrella(k: Dictionary, look: int) -> void:
 	var b := S.Bag.new()
 	_umbrella(b, Transform3D(), BIG, clampi(look, 0, UMBRELLAS.size() - 1), BIG_TALL, BIG_DOME, 9, 8)
 	pour(b, FK.s(k, "lp_thing"))
+
+
+# [furled, going from one to the other]: umbrella_fold.gd
+static func big_umbrella_stages(look: int) -> Array:
+	look = clampi(look, 0, UMBRELLAS.size() - 1)
+	return Fold.of_bag("big", func(b: S.Bag, u: float) -> void: _umbrella(b, Transform3D(), BIG, look, BIG_TALL, BIG_DOME, 9, 8, 0.0, u),
+			func(b: S.Bag) -> void: _strap(b, Transform3D(), BIG, look, BIG_TALL, BIG_DOME))
+
+
+# What a furled one is tied up with: a band of its own cloth, and its stud.
+static func _strap(b: S.Bag, xf: Transform3D, k: float, look: int, tall: float, dome: float) -> void:
+	var t := xf * Transform3D(Basis().scaled(Vector3.ONE * k), Vector3.ZERO)
+	var y := Fold.Rib.new(func(v: float) -> Vector2: return Vector2(REACH * v, tall - dome * v * v), 0.04, 0.0).at(Fold.TIED).y
+	var u: Array = UMBRELLAS.values()[look]
+	S.turn(b, t * at(0, y, 0), [[STRAP - 0.002, -0.0125], [STRAP + 0.0018, -0.0115], [STRAP + 0.003, 0.0], [STRAP + 0.0018, 0.0115], [STRAP - 0.002, 0.0125]], 20, M.ink("web", (u[0] as Color).darkened(0.25)), Vector2(0.0125 * k, 0))
+	S.turn(b, t * at(0, y, 0), [[STRAP - 0.002, 0.0125], [STRAP - 0.002, -0.0125]], 20, M.ink("web", (u[0] as Color).darkened(0.4)), Vector2.ZERO)   # (its inside, over the hollows between the folds)
+	S.turn(b, t, [[0.0, tall - 0.004], [0.036, tall - 0.004]], 12, M.ink("canopy", u[0]), Vector2(0, REACH * k))   # (under the cap: furled, the cloth is narrower than it)
+	stud(b, t * Vector3(STRAP + 0.0025, y, 0), (t.basis * X).normalized(), 0.0075 * k, M.ink("metal", u[2]), 9)
 
 
 static func big_umbrella_solids() -> Array:
@@ -463,11 +491,71 @@ const HOOKED := -2.0      # which way the crook of a loose one is turned
 const AWAY := -0.15       # and which way it was set down
 
 
+const TALL := 0.865
+const DOME := 0.215
+
+
 # Set down open: it leans on the crook and on the tips of two ribs.
 static func umbrella(look: int) -> S.Bag:
 	var b := S.Bag.new()
-	const TALL := 0.865
-	const DOME := 0.215
+	_umbrella(b, _set_down(), 1.0, look, TALL, DOME, 7, 6, HOOKED)
+	return b
+
+
+# ...and furled where it lies, [furled, going from one to the other] (umbrella_fold.gd): as its cloth comes in it comes down, and rolls over till
+# its crook lies flat. It turns a little as well, so that all of it stays within the box it had. Its middle stays where it was, its foot on the floor.
+static var _lies := Transform3D()   # where the furled one is, for its strap
+static func umbrella_stages(look: int) -> Array:
+	var draw := func(b: S.Bag, u: float) -> void:
+		var xf := _set_down() if u >= 1.0 else _lying_at(u)
+		_umbrella(b, xf, 1.0, look, TALL, DOME, 7, 6, HOOKED, u)
+		if u < 1.0:
+			var by := _foot_of(umbrella(look)) - _foot_of(b)
+			for i in b.v.size():
+				b.v[i] += by
+			_lies = xf.translated(by)
+	return Fold.of_bag("hand", draw, func(b: S.Bag) -> void: _strap(b, _lies, 1.0, look, TALL, DOME))
+
+
+static func _foot_of(b: S.Bag) -> Vector3:   # (the middle of its box, on the floor)
+	var box := AABB(b.v[0], Vector3.ZERO)
+	for p: Vector3 in b.v:
+		box = box.expand(p)
+	return Vector3(box.get_center().x, box.position.y, box.get_center().z)
+
+
+# How it lies when it is u open: on its crook and on the lowest of its cloth.
+static func _lying_at(u: float) -> Transform3D:
+	var r := Fold.Rib.new(func(v: float) -> Vector2: return Vector2(REACH * v, TALL - DOME * v * v), 0.04, u)
+	var roll := Basis(Y, -1.14 * smoothstep(0.0, 1.0, 1.0 - u))
+	var cloth := []
+	for i in RIBS:
+		var a0 := TAU * (i + 0.5) / RIBS
+		for v: float in [0.3, 0.571, 0.8, 1.0]:
+			var tip := r.at(v)
+			cloth.append(roll * Vector3(cos(a0) * tip.x, tip.y - 0.004 * u, sin(a0) * tip.x))
+			for f: float in [-0.5, 0.0, 0.5]:
+				var at0 := Vector3(cos(a0), 0, sin(a0)).lerp(Vector3(cos(a0 + TAU / RIBS), 0, sin(a0 + TAU / RIBS)), f * 0.5 + 0.5) * REACH * v
+				cloth.append(roll * Fold.cloth(r, RIBS, a0, f, v, at0 + Y * (TALL - DOME * v * v), STRAP))
+	var crook := []
+	for a in 24:
+		var t := TAU * a / 24.0
+		for side: float in [-0.0125, 0.0125]:
+			crook.append(roll * (Basis(Y, HOOKED) * Vector3(0.047 + cos(t) * 0.0595, 0.0595 + sin(t) * 0.0595, side * absf(sin(t)))))
+	var lo := 0.3
+	var hi := PI * 0.5
+	for i in 24:
+		var m := (lo + hi) * 0.5
+		var bas := Basis(X, m)
+		var low := func(them: Array) -> float: return them.map(func(p: Vector3) -> float: return (bas * p).y).min()
+		if low.call(cloth) > low.call(crook):
+			lo = m
+		else:
+			hi = m
+	return Transform3D(Basis(Y, lerpf(-0.6, AWAY, u)) * Basis(X, lo) * roll, Vector3.ZERO)
+
+
+static func _set_down() -> Transform3D:
 	# how far it must tip over until those three stand equally high
 	var tip := Vector3(0, TALL - DOME - 0.004, REACH * cos(PI / RIBS) + 0.012)
 	var lo := 0.3
@@ -483,8 +571,7 @@ static func umbrella(look: int) -> S.Bag:
 			lo = m
 		else:
 			hi = m
-	_umbrella(b, Transform3D(Basis(Y, AWAY) * Basis(X, lo), Vector3.ZERO), 1.0, look, TALL, DOME, 7, 6, HOOKED)
-	return b
+	return Transform3D(Basis(Y, AWAY) * Basis(X, lo), Vector3.ZERO)
 
 
 # ---------------------------------------------------------------- the suitcase

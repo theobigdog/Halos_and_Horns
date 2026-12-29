@@ -1,6 +1,8 @@
 # King's crown: thirteen tall horns standing round the head on a wide leather band, tallest in front, ivory going to burnt-dark
 # tips, each in an iron socket riveted to the band. Between them cut red stones in gold claws, studs, two rows of stitching.
 # The band is laid round whatever head it's given like a real strap. The stones light up softly one after another.
+# His horns are his court, and he is not patient (COURT, a round of 12 s from TIME): three times they drum round the band like
+# fingers on a throne's arm, each stone flaring as it is passed; then the whole court bows, front to back, and stands up again.
 extends RefCounted
 
 const C = preload("res://scripts/tall/crowns/crown_kit.gd")
@@ -35,9 +37,10 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 	if not _cache.has(key):
 		_cache[key] = _build(hull)
 	var made: Array = _cache[key]
-	C.put(n, "Crown", made[0], C.mat("king", TURN + SHADER, {"hide": "#6b3d20", "hide2": "#2c170d", "thread": "#d8b878", "ivory": "#e9dcb9", "amber": "#96622f", "char_": "#17110f",
-			"iron": "#767b86", "iron2": "#34363d", "rust": "#7c3a18", "ruby": "#d80a16", "wine": "#3a0006", "spark": "#ff9c84"}))
-	var glow: String = C.GLOW.replace("void vertex()", TURN + "void vertex()").replace("bright = vc.g * (1.0 - breathe + breathe * sin(TIME * 1.2 + vc.r * TAU));", "bright = vc.g * lit(vc.r);")
+	n.set_meta("card_time", 5.2)
+	C.put(n, "Crown", made[0], C.mat("king", COURT + SHADER, {"hide": "#6b3d20", "hide2": "#2c170d", "thread": "#d8b878", "ivory": "#e9dcb9", "amber": "#96622f", "char_": "#17110f",
+			"iron": "#767b86", "iron2": "#34363d", "rust": "#7c3a18", "ruby": "#d80a16", "wine": "#3a0006", "spark": "#ff9c84"})).extra_cull_margin = 0.06
+	var glow: String = C.GLOW.replace("void vertex()", COURT + "void vertex()").replace("bright = vc.g * (1.0 - breathe + breathe * sin(TIME * 1.2 + vc.r * TAU));", "bright = vc.g * lit(vc.r);")
 	C.put(n, "Glow", made[1], C.mat("king_glow", glow, {"tint": "#ff2a1c", "core": "#ffb09a", "breathe": 0.0},
 			"unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled")).extra_cull_margin = 0.04
 	n.set_meta("card_lift", 0.2)   # (its Wardrobe card seen from lower down, to show the band and its stones: outfit_thumbs.gd card_lift)
@@ -242,8 +245,11 @@ static func _build(hull: PackedVector3Array) -> Array:
 				foot + (up * 1.0 + out * 0.2 + sway * 1.5) * tall]
 		var rad := func(t: float) -> float: return r0 * (pow(maxf(1.0 - t, 0.0), 0.82) * 0.97 + 0.03 * (1.0 - t)) + 0.0004
 		var ph := h1 * TAU
-		var path := C.stem(b, pts, 14, 7, rad, Color(h1, h2, front), HORN, func(t: float, w: float) -> float:
+		var from: int = b.v.size()
+		var path := C.stem(b, pts, 14, 7, rad, Color(h1, h2, front, tall), HORN, func(t: float, w: float) -> float:
 			return 1.0 + 0.07 * cos(2.0 * w + ph) + 0.035 * sin(t * 34.0) * smoothstep(0.62, 0.1, t), out)
+		for v in range(from, b.v.size()):
+			b.uv2[v].y = a / TAU      # (where it stands round the band, for the court's manners; color.a how tall it is)
 		_socket(b, path, r0, out, u)
 		# ---- a stone between it and the next ----
 		var s2 := float(i) / HORNS
@@ -364,14 +370,45 @@ static func _stone(b, seat: Vector3, out: Vector3, along: Vector3, up: Vector3, 
 		b.round_tube([q.call(a, 1.22, 0.001), q.call(a, 1.1, 0.0058), q.call(a, 0.76, 0.0078)], along, 4, func(t: float) -> float: return k * 0.0014 * (1.0 - 0.4 * t), false)
 
 
-# How brightly a stone shines now: a slow light going round the crown, once in 24 seconds.
-const TURN := """
-float lit(float id) { return 0.22 + 0.78 * pow(0.5 + 0.5 * cos(TAU * (id - TIME / 24.0)), 7.0) + 0.3 * pow(0.5 + 0.5 * cos(TAU * (id - TIME / 24.0 + 0.5)), 9.0); }
+# What the court does. `at`: where round the band, 0 the front .. 1. A stone's light: a slow one going round the crown, once in
+# 24 seconds, and a flare as the drumming passes.
+const COURT := """
+float drum(float at) {
+	float x = fract(at + 0.5);                        // from his right ear round the front to his left
+	float d = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float t = mod(TIME, 12.0) - 0.8 - 1.25 * float(i) - x * 0.95;
+		d += smoothstep(0.0, 0.1, t) * exp(-max(t - 0.1, 0.0) * 5.0) * cos(max(t - 0.1, 0.0) * 9.0);
+	}
+	return d;
+}
+float bow(float at) {
+	float x = abs(fract(at + 0.5) - 0.5) * 2.0;       // 0 the front .. 1 the back
+	float t = mod(TIME, 12.0) - 5.6 - 0.8 * x;
+	return smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(1.9, 2.5, t)) - 0.16 * smoothstep(2.1, 2.55, t) * (1.0 - smoothstep(2.6, 3.4, t));
+}
+float lit(float id) { return max(drum(id), 0.0) * 0.9 + 0.35 * max(bow(id), 0.0) + 0.22 + 0.78 * pow(0.5 + 0.5 * cos(TAU * (id - TIME / 24.0)), 7.0) + 0.3 * pow(0.5 + 0.5 * cos(TAU * (id - TIME / 24.0 + 0.5)), 9.0); }
 """
 
 const SHADER := """
 uniform vec3 hide; uniform vec3 hide2; uniform vec3 thread; uniform vec3 ivory; uniform vec3 amber; uniform vec3 char_; uniform vec3 iron; uniform vec3 iron2; uniform vec3 rust;
 uniform vec3 ruby; uniform vec3 wine; uniform vec3 spark;
+void vertex() {
+	rp = CUSTOM0.xyz;
+	pt = CUSTOM0.w;
+	vc = COLOR.rgb;
+	if (pt > 0.5 && pt < 1.5) {
+		// a horn: tapped down into its cup, or bowing outward from it; its foot stays where it is
+		float a = UV2.y * TAU;
+		vec3 up = vec3(0.0, 0.994493, -0.104807);
+		vec3 out_ = vec3(sin(a), up.z * -cos(a), up.y * cos(a));
+		float far = UV2.x * COLOR.a;
+		float b = 0.95 * bow(UV2.y);
+		VERTEX += (out_ * 0.2 + up) * far * -0.62 * drum(UV2.y);
+		VERTEX += out_ * far * sin(b) * (0.55 + 0.45 * UV2.x) - up * far * (1.0 - cos(b)) * (0.55 + 0.45 * UV2.x);
+		NORMAL = normalize(NORMAL + (out_ * dot(NORMAL, up) - up * dot(NORMAL, out_)) * -sin(b));
+	}
+}
 void fragment() {
 	vec3 rr = mirror(INV_VIEW_MATRIX, VIEW, NORMAL);
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

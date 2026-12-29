@@ -1,4 +1,4 @@
-# What the three cloud houses (cloud_houses.gd) wear: walls as sheets fine enough to know where dirt gathers and where a coat has worn, hewn
+# What the three cloud houses (cloud_houses.gd) wear: walls as sheets fine enough to know where dirt gathers, hewn
 # timbers with their pegs, molded window rings, feathered wings. All of it goes into playground.gd's Kit (k.st(bucket), k.tri, k.lathe),
 # is drawn by the houses' own shader (finish2_b12.gd CLOUD_HOUSE_SHADER) and board_grain.gd, and only drawn: what one bumps into stays where it was.
 extends RefCounted
@@ -147,8 +147,8 @@ static func dirt(u: float, y: float, u0: float, u1: float, y0: float, y1: float,
 
 
 # One face of a house's wall: o its middle at y = 0, wb x along it, z out of it; u0..u1, y0..y1; wins as in dirt(). cuts_u, cuts_y: joints
-# (metres; empty: none). worn: how far its coat has gone, .call(u, y).
-static func face(k, bucket: String, o: Vector3, wb: Basis, u0: float, u1: float, y0: float, y1: float, wins: Array, col: Color, step: float, sill := 0.08, cuts_u := [], cuts_y := [], foot := 1.0, worn := Callable()) -> void:
+# (metres; empty: none).
+static func face(k, bucket: String, o: Vector3, wb: Basis, u0: float, u1: float, y0: float, y1: float, wins: Array, col: Color, step: float, sill := 0.08, cuts_u := [], cuts_y := [], foot := 1.0) -> void:
 	var us := marks(u0, u1, step, cuts_u)
 	var ys := marks(y0, y1, step, cuts_y, foot > 0.3 and cuts_y.is_empty())
 	var near := func(x: float, cuts: Array) -> float:
@@ -162,7 +162,7 @@ static func face(k, bucket: String, o: Vector3, wb: Basis, u0: float, u1: float,
 			func(_p: Vector3, i: int, j: int) -> Array:
 				var u: float = us[i]
 				var y: float = ys[j]
-				return [Vector2(dirt(u, y, u0, u1, y0, y1, wins, sill, foot), worn.call(u, y) if worn.is_valid() else 0.0), Vector2(near.call(u, cuts_u), near.call(y, cuts_y))])
+				return [Vector2(dirt(u, y, u0, u1, y0, y1, wins, sill, foot), 0.0), Vector2(near.call(u, cuts_u), near.call(y, cuts_y))])
 
 
 # The eased arris between two faces that meet in a corner: p the corner at y = 0, a and b the two walls' ways out, c how wide it is cut off.
@@ -175,8 +175,8 @@ static func arris(k, bucket: String, p: Vector3, a: Vector3, b: Vector3, c: floa
 				return [Vector2(clampf(foot * 0.95 * exp(-(float(ys[j]) - y0) / 0.26) + 0.12, 0.0, 1.0), 0.0), Vector2(9.0, 9.0)])
 
 
-# A round wall, its radius at height y rad.call(y); wins [degrees round from +z, y, r]; worn.call(turn 0..1, y).
-static func drum(k, bucket: String, rad: Callable, n: int, y0: float, y1: float, wins: Array, col: Color, step: float, bands := [], foot := 1.0, worn := Callable()) -> void:
+# A round wall, its radius at height y rad.call(y); wins [degrees round from +z, y, r].
+static func drum(k, bucket: String, rad: Callable, n: int, y0: float, y1: float, wins: Array, col: Color, step: float, bands := [], foot := 1.0) -> void:
 	var ys := marks(y0, y1, step, [], foot > 0.3)
 	sheet(k, bucket, n, ys.size() - 1,
 			func(i: int, j: int) -> Vector3:
@@ -194,7 +194,7 @@ static func drum(k, bucket: String, rad: Callable, n: int, y0: float, y1: float,
 				for w: Array in wins:
 					var off := wrapf(atan2(p.x, p.z) - deg_to_rad(float(w[0])), -PI, PI) * r
 					d += dirt(off, y, -9.0, 9.0, -9.0, 99.0, [[0.0, w[1], w[2]]], 0.1, 0.0)
-				return [Vector2(clampf(d, 0.0, 1.0), worn.call(float(i) / n, y) if worn.is_valid() else 0.0), Vector2(9.0, 9.0)])
+				return [Vector2(clampf(d, 0.0, 1.0), 0.0), Vector2(9.0, 9.0)])
 
 
 # ---------------------------------------------------------------- wood

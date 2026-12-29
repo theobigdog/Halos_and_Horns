@@ -20,7 +20,9 @@ const PART := {"building_volley_net": AABB(Vector3(2.5, 0.0, -0.4), Vector3(2.5,
 	"building_tennis_court": AABB(Vector3(4.6, 0.0, -0.9), Vector3(2.3, 1.2, 1.8)), "building_tennis_net": AABB(Vector3(4.9, 0.0, -0.6), Vector3(1.7, 1.2, 1.2)),   # (Dec 25)
 	"building_badminton_court": AABB(Vector3(1.5, 0.0, -0.9), Vector3(2.0, 1.65, 1.8)), "building_badminton_net": AABB(Vector3(1.7, 0.0, -0.4), Vector3(1.75, 1.6, 0.8)),
 	"building_pickle_court": AABB(Vector3(1.6, 0.0, -0.9), Vector3(2.0, 1.05, 1.8)), "building_pickle_net": AABB(Vector3(1.8, 0.0, -0.5), Vector3(1.6, 1.0, 1.0)),
-	"building_light_string": AABB(Vector3(-0.55, 0.0, -0.06), Vector3(1.1, 0.22, 0.12))}
+	"building_light_string": AABB(Vector3(-0.55, 0.0, -0.06), Vector3(1.1, 0.22, 0.12)),
+	"building_wd_train": AABB(Vector3(0.5, 0.0, 2.75), Vector3(1.2, 0.34, 0.24))}   # (its engine, where it is at CLOCK)
+const CLOCK := 4.235  # what goes by the clock stands where it is at this second
 
 # Small things in a big box, drawn this many times larger for the picture (leaves coming down were a few specks; Dec 24).
 const BIGGER := {"building_leaf_fall": 6.0}
@@ -31,6 +33,7 @@ var stage: Node3D
 
 
 func _initialize() -> void:
+	load("res://scripts/rides.gd").preview_time = CLOCK
 	DirAccess.make_dir_recursive_absolute(OUT)
 	vp = SubViewport.new()
 	vp.size = Vector2i(SIZE, SIZE)
