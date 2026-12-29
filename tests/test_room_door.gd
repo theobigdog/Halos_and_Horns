@@ -606,7 +606,12 @@ func _skills_off() -> void:
 		await pictures(3)
 	check(pairs.size() > 1 and main.loadout == own, "random skills: new ones for each round, never one that is off, the same for the referee, and one's own picks as they were %s" % [pairs.keys()])
 	main.set_random_skills("angel", false)
-	check(main.player.loadout["angel"] == ["", own["angel"][1]], "...switched off: one's own again (one of them is off here)")
+	check(main.player.loadout["angel"] == own["angel"], "...switched off: one's own again")
+	net.start_round()
+	await pictures(4)
+	check(main.player.loadout["angel"] == ["", own["angel"][1]], "...and in the round without the one that is off here")
+	net.host_stop_round()
+	await pictures(3)
 	main.host_sets.change("dash", true)
 	# all of them off: a round all the same
 	for id in GameRules.SKILL_IDS:

@@ -61,7 +61,7 @@ func _go() -> void:
 	await _old_file()
 	await _own_mix()
 	await _whole_sets()
-	_empty_place()
+	await _empty_place()
 	await _by_chance()
 	_first_skills()
 	await _doors()
@@ -687,15 +687,18 @@ func _by_chance() -> void:
 func _first_skills() -> void:
 	home()
 	var was: Dictionary = main.loadout.duplicate(true)
+	main.SafeFile.forget(main.SETTINGS_PATH)
 	main._settings.clear()
 	main._load_settings()
 	check(main.loadout == {"angel": ["cherub", "dash"], "demon": ["minion", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "a new player: Cherub and Dash, Minion and Fly, and no chance")
-	main._settings.set_value("skills", "version", 2)
-	main._settings.set_value("skills", "angel", ["dash", "cherub"])
-	main._settings.set_value("skills", "demon", ["possess", "fly"])
-	main._settings.set_value("skills", "shuffle", "nonsense")
+	var file := ConfigFile.new()
+	for e in [["version", 2], ["angel", ["dash", "cherub"]], ["demon", ["possess", "fly"]], ["shuffle", "nonsense"]]:
+		file.set_value("skills", e[0], e[1])
+	main.SafeFile.save_config(file, main.SETTINGS_PATH)
 	main._load_settings()
-	check(main.loadout == {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "somebody who has played before keeps what they had")
+	check(main.loadout == {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "somebody who has played before keeps what they had (%s)" % main.loadout)
+	main.SafeFile.forget(main.SETTINGS_PATH)
+	main._settings.clear()
 	main.loadout = was
 	main._apply_loadout()
 
