@@ -212,10 +212,12 @@ void fragment() {
 	h_col = mix(h_col, lava_ramp(lv * 0.82), clamp(f.r * 1.5, 0.0, 1.0));
 	vec3 col = g_col * gold + s_col * stone + h_col * horn;
 	// --- around it: a soft dark bed, lava glow, a little gold glow
-	float bedA = clamp(textureLod(TEXTURE, uv, 5.5).a * 1.6, 0.0, 1.0) * bed;
+	vec2 inn = min(uv, 1.0 - uv);                    // (both are gone before the picture's own edge: on a bright sky it showed)
+	float rim = smoothstep(0.0, 0.05, min(inn.x, inn.y));
+	float bedA = clamp(textureLod(TEXTURE, uv, 5.5).a * 1.6, 0.0, 1.0) * bed * rim;
 	vec4 lg = textureLod(fx, uv, 3.0) * 0.5 + textureLod(fx, uv, 5.0) * 0.5;
 	vec3 glow = vec3(1.0, 0.26, 0.03) * lg.r * 1.4 * (0.9 + 0.1 * breathe) + vec3(1.0, 0.75, 0.35) * lg.g * 0.1;
-	vec4 P = vec4(glow, bedA);
+	vec4 P = vec4(glow * rim, bedA);
 	// --- the &'s fire: tongues licking up off its strokes (fx.b: how much fire is under a place), behind the gold
 	if (f.b > 0.01) {
 		vec2 px = uv * px_size;
