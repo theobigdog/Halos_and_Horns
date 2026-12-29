@@ -655,6 +655,15 @@ func _rides() -> void:
 			["conveyor_belt", [Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(3, 0, 3), Vector3(-3, 0, -3), Vector3(0, 0, 1)]], ["big_wheel", [Vector3(0, 0, 0.5), Vector3(2, 0, 1), Vector3(-2, 0, 1), Vector3(0, 0, 6), Vector3(5, 0, 3)]]]:
 		_map([{"type": "building", "kind": e[0], "pos": [0, 0, 0]}])
 		await _about_there("a " + e[0], e[1], Vector3(0.5, 0.05, 7), 30.0, [LEAPER, JUMPER, WALKER, ["demon", ["possess", "fly"], "crate"], ["demon", ["possess", "teleport"], "apple"]])
+	# (last, on the big wheel's hand rail, their middle beside it: all that holds them up is a bar thinner than they are)
+	for z: float in [3.41, 3.19]:
+		await _round("angel")
+		_watch("angel", LEAPER[1])
+		_put(Vector3(-0.99, 3.65, z))
+		for i in 240:
+			await _tell()
+		check(main.player.is_on_floor() and main.player.global_position.y > 3.4, "they stand on the hand rail at %s" % main.player.global_position)
+		await _clean("still, on the big wheel's hand rail")
 
 
 func _pads() -> void:

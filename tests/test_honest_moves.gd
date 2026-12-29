@@ -229,6 +229,7 @@ func _watch(role: String, skills: Array = []) -> void:
 		var body: Node3D = h._get_or_make_remote(rec["eid"])   # (the host's copy of them, which it asks whether anything holds it up)
 		body.snap = true
 		body.collision_layer = 0                               # (three of them stand where the real one is)
+		body.add_collision_exception_with(p)                   # (...who isn't there in a real match: asked what holds it up, the copy was pushed off a thin rail by them)
 		hosts.append(h)
 
 

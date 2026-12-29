@@ -136,7 +136,9 @@ func _run() -> void:
 	net.set_process(false)   # (once it is in: its own _ready turns them on)
 	net.set_physics_process(false)
 	_speed()
+	_first_words()
 	_flight()
+	await _off_the_top()
 	await _floating()
 	await _in_water()
 	_edge()
@@ -318,6 +320,93 @@ func thrown_up(from: Vector3, v: float, clock := at_once) -> Callable:
 		var down := maxf(t - v / g, 0.0)
 		var up := minf(t, v / g)
 		return Vector3(from.x, maxf(from.y + v * up - 0.5 * g * up * up - 0.5 * g * fall * down * down, 0.0), from.z)
+
+
+# Nothing at all from them since the host put them there, and then all of it at once: they may have run all that time, no faster.
+func _first_words() -> void:
+	var fast: float = net.run_speed("demon", "crate")
+	for much: float in [1.0, 2.0]:
+		var rec := someone("demon", Vector3(0, 0, 25), "crate")
+		for k in ["room", "room_at", "rise", "rise_at", "told_at"]:
+			rec.erase(k)
+		net._place(rec, Vector3(0, 0, 25))
+		hand_over(func(t: float) -> Vector3: return Vector3(0, 0, 25.0 - fast * much * t), 3.2, func(t: float) -> float: return maxf(t, 2.4), "crate")
+		if much == 1.0:
+			check(net.cheat_log.is_empty(), "their first words come 2.4 s late, all at once, from someone who ran all that time: none refused (%s)" % [net.cheat_log.slice(0, 2)])
+		else:
+			check(not net.cheat_log.is_empty(), "...twice as fast as anybody runs is still refused (%d)" % net.cheat_log.size())
+
+
+# Up a slope while nothing comes from them, and off its far end with a jump: heard from again in mid-air, twice and more.
+func _off_the_top() -> void:
+	var turn := deg_to_rad(32.0)
+	var far_end := 3.0 / tan(turn)
+	var ramp := block(Vector3(0, 3.0 - 0.15 * cos(turn), 0), Vector3(4, 0.3, 6.0 / sin(turn)))
+	ramp.rotation.x = turn
+	var top := block(Vector3(0, 3, -far_end - 2.0), Vector3(4, 6, 4))
+	for i in 3:
+		await physics_frame
+	var fast: float = net.run_speed("demon", "apple")
+	var v: float = main.player.tuning["jump_velocity"]
+	var foot := Vector3(0, 0.05, far_end + 1.5)
+	var over: float = (foot.z + far_end + 3.8) / fast        # (s till they jump, at the end of the block)
+	var jump := thrown_up(Vector3(0, 6, 0), v)
+	for higher: float in [0.0, 12.0]:                        # (m/s they go on up with after that)
+		var rec := someone("demon", foot, "apple", ["possess", "teleport"])
+		var way := func(t: float) -> Vector3:
+			var z := foot.z - fast * t
+			var y: float = clampf(3.0 - z * tan(turn), 0.05, 6.0) if t < over else (jump.call(t - over) as Vector3).y
+			return Vector3(0, maxf(y, 6.0 + higher * (t - over)) if higher > 0.0 and t > over else y, z)
+		var highest := 0.0
+		var said := func(t: float) -> float: return t if t < 0.3 or t > over + 0.15 else -1.0
+		hand_over(way, over + 0.15, said, "apple")
+		for i in 24:
+			var t := over + 0.15 + (i + 1) / RATE
+			net.clock += 1.0 / RATE
+			net.c_state(way.call(t), 0.0, "apple", false)
+			highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
+		if higher == 0.0:
+			check(net.cheat_log.is_empty() and highest > 6.5, "nothing heard on their way up a slope and off its far end: none refused in the air behind it, %.1f m up (%s)" % [highest, net.cheat_log.slice(0, 2)])
+		else:
+			check(not net.cheat_log.is_empty() and highest < 6.0 + 2.0 * v * v / (2.0 * net._gravity()) + 0.5 + NetGame.HAND_OVER + 1.5, "...and no higher than two jumps from up there take them (%.1f m)" % highest)
+	# (gravity as weak as the rules make it: up off a block in that silence, and rising for a second and more after it)
+	main.GameRules.current = GameRules.clean({"gravity": 0.4})
+	var g: float = net._gravity()
+	var box := block(Vector3(12, 1.5, 0), Vector3(3, 3, 3))
+	await physics_frame
+	for on: float in [0.0, 6.0]:                             # (m/s they go on up with, where their jump would have them slow down)
+		var rec := someone("demon", Vector3(12, 0.0, 6), "apple", ["possess", "teleport"])
+		var up := func(t: float) -> Vector3:
+			if t < 0.6:
+				return Vector3(12, 0.0 if t < 0.4 else 3.0, 6.0 - 10.0 * t)
+			var s := t - 0.6
+			return Vector3(12 + 4.0 * s, maxf(3.0 + v * s - 0.5 * g * s * s, 3.0 + on * s if on > 0.0 else 0.0), 0)
+		var highest := 0.0
+		for i in int(v / g * RATE + 0.6 * RATE):
+			var t := (i + 1) / RATE
+			net.clock += 1.0 / RATE
+			if t < 0.1 or t > 0.9:
+				net.c_state(up.call(t), 0.0, "apple", false)
+				highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
+		if on == 0.0:
+			check(v / g > 1.0 and net.cheat_log.is_empty() and highest > 3.0 + v * v / (2.0 * g) - 0.2, "weak gravity, off a block in a silence and still rising %.1f s after it: none refused, %.1f m up (%s)" % [v / g - 0.3, highest, net.cheat_log.slice(0, 2)])
+		else:
+			for i in 60:
+				net.clock += 1.0 / RATE
+				net.c_state(up.call(0.6 + v / g + (i + 1) / RATE), 0.0, "apple", false)
+				highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
+			check(not net.cheat_log.is_empty() and highest < 3.0 + 2.0 * v * v / (2.0 * g) + 0.5 + NetGame.HAND_OVER + 1.5, "...but not for ever: %.1f m, two jumps from there at most" % highest)
+	main.GameRules.current = GameRules.clean({})
+	box.queue_free()
+	await physics_frame
+	# (nothing to climb there: up in the air after just as long a silence)
+	someone("demon", Vector3(12, 0, 0), "apple", ["possess", "teleport"])
+	net.clock += 1.0
+	net.c_state(Vector3(12, 20, 0), 0.0, "apple", false)
+	check(net.cheat_log.size() == 1 and "going up too fast" in net.cheat_log[0], "after a silence, 20 m up with nothing to climb: refused as too fast %s" % [net.cheat_log])
+	ramp.queue_free()
+	top.queue_free()
+	await physics_frame
 
 
 # Water one wades in (water_deep.gd, Dec 24): holding Jump keeps them up in it, and the host lets them for as long as IT has them

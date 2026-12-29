@@ -2891,7 +2891,7 @@ const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push)
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
 const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
-		"raised", "raised_until", "gap_up", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed"]
+		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -2994,7 +2994,7 @@ func _dash_unheard(rec: Dictionary, pos: Vector3, gap: float, t: float) -> bool:
 # (`key`, `hold`: the same for something else that is counted so: "rise", how far up.)
 static func room_left(rec: Dictionary, t: float, max_speed: float, spare := ROOM_SPARE, key := "room", hold := ROOM_FOR, held_most := INF) -> float:
 	var most := max_speed * hold + spare
-	var since := clampf(t - float(rec.get(key + "_at", t)), 0.0, QUIET)
+	var since := clampf(t - float(rec.get(key + "_at", rec.get("last_time", t))), 0.0, QUIET)   # (their first words: since the host put them there)
 	if since > 0.2:
 		rec[key + "_held"] = minf(max_speed * since, held_most)
 		rec[key + "_held_until"] = t + BUNCH_FOR
@@ -3033,7 +3033,7 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, c
 		return false
 	var gap: float = rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0
 	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap, gap) and not _by_portal(rec, pos, max_speed, gap, t) \
-			and not (gap > WALL_GAP and _climbed(rec, pos, float(rec.get("high_ok", INF)) + HAND_OVER))
+			and not (gap > WALL_GAP and _climbed(rec, pos, float(rec.get("high_ok", INF)) + HAND_OVER) > -INF)
 
 
 # ---------- how high (Dec 28) ----------
@@ -3047,6 +3047,7 @@ func _jump_from(rec: Dictionary, y: float) -> void:
 	var up := highest_launch(rec)
 	rec["high_ok"] = y + up * up / (2.0 * _gravity()) + 0.5
 	rec["gap_up"] = 0.0
+	rec.erase("rise_gap")
 
 
 # Something throws them up, as high as `y` at most, over `seconds`. (Standing on the ground until then doesn't end it.)
@@ -3058,6 +3059,12 @@ func _throws_up(rec: Dictionary, y: float, seconds: float) -> void:
 	rec["raised_until"] = maxf(float(rec.get("raised_until", 0.0)), t + seconds + RAISED_LAG)
 
 
+# (from something they stood on that we never heard of)
+func _one_more(rec: Dictionary) -> float:
+	var up := highest_launch(rec)
+	return up * up / (2.0 * _gravity()) + 1.5
+
+
 const LOST := 0.05           # s between two reports: at least one is missing (they may have been on the ground just then)
 
 func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: float, cost: Dictionary) -> bool:
@@ -3067,29 +3074,41 @@ func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: f
 	most += HAND_OVER
 	if rec["role"] == "angel":   # (hands over the edge of something, and up: player.gd _try_ledge_grab)
 		most += Bodies.height_for("angel") + (main.Player.DASH_LEDGE_REACH if t < float(rec.get("dash_from", -100.0)) + main.Player.DASH_GRAB_TIME + RAISED_LAG else main.Player.LEDGE_REACH) - HAND_OVER
+	# (whatever sent them up in a silence may take them on up for some time after it, long where the rules make gravity weak: it counts
+	# till they come down)
+	if gap > LOST:
+		rec["rise_gap"] = gap
+	elif pos.y < (rec["valid_pos"] as Vector3).y:
+		rec.erase("rise_gap")
 	if pos.y <= most or _host_stalled() or t < float(rec.get("flung_until", 0.0)):
 		return false
-	if gap > LOST:
+	var top := _climbed(rec, pos, most) if gap > WALL_GAP else -INF
+	if top > -INF:
+		cost["climbed"] = top   # (as high as from there from now on: they may be in the air again, over the far side of it)
+		return false
+	var quiet := maxf(gap, float(rec.get("rise_gap", 0.0)))
+	if quiet > LOST:
 		# (they may have stood somewhere higher meanwhile: as much as one jump more, till we see them stand again)
-		var up := highest_launch(rec)
-		var more := minf(max_speed * gap, up * up / (2.0 * _gravity()) + 1.5) - float(rec.get("gap_up", 0.0))
+		var more := minf(max_speed * quiet, _one_more(rec)) - float(rec.get("gap_up", 0.0))
 		if rec["role"] == "demon" and "fly" in rec["loadout"]["demon"]:   # (or flown all that time, as long as their Hatred lasts)
-			more += main.Player.FLY_MAX_RISE * GameRules.f("fly_rise") * minf(gap, maxf(rec["hatred"], 0.0) / maxf(HATRED_FLY_DRAIN * GameRules.f("fly_drain"), 0.1))
+			more += main.Player.FLY_MAX_RISE * GameRules.f("fly_rise") * minf(quiet, maxf(rec["hatred"], 0.0) / maxf(HATRED_FLY_DRAIN * GameRules.f("fly_drain"), 0.1))
 		if pos.y <= most + more:
 			cost["gap_up"] = most - pos.y   # (less than nothing: it is added)
 			return false
-	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * gap if gap > WALL_GAP else 0.0, gap):
+	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * quiet if quiet > WALL_GAP else 0.0, quiet):
 		rec["bounce_until"] = t + 6.0
-		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * gap, gap), 2.0)
+		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * quiet, quiet), 2.0)
 		return false
-	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t) and not (gap > WALL_GAP and _climbed(rec, pos, most))
+	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t)
 
 
 # Somebody not heard from for a while: may they have walked up there? Along the straight way, or a little beside it, each bit of ground has to
 # be in reach from the one before it (`most`: how high they may be at the start of it), and `pos` from the last.
+# Gives how high a jump from the highest ground on that way takes them (as _jump_from has it), or -INF: they can't have.
 const CLIMB_LOOK := 0.5      # m between two looks
 const CLIMB_BESIDE := 1.5    # m
-func _climbed(rec: Dictionary, pos: Vector3, most: float) -> bool:
+func _climbed(rec: Dictionary, pos: Vector3, most: float) -> float:
+	var top := -INF
 	var a: Vector3 = rec["valid_pos"]
 	var jump := highest_launch(rec)
 	jump = jump * jump / (2.0 * _gravity()) + 0.5
@@ -3101,8 +3120,9 @@ func _climbed(rec: Dictionary, pos: Vector3, most: float) -> bool:
 		for off: Vector3 in [Vector3.ZERO, beside, -beside]:
 			var hit: Dictionary = main._ray(Vector3(at.x, here, at.z) + off, Vector3(at.x, a.y - 3.0, at.z) + off, [remotes.get(rec["eid"])])
 			if not hit.is_empty():
-				most = maxf(most, (hit["position"] as Vector3).y + jump + HAND_OVER)
-	return pos.y <= most
+				top = maxf(top, (hit["position"] as Vector3).y + jump)
+				most = maxf(most, top + HAND_OVER)
+	return top if pos.y <= most else -INF
 
 
 # As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside; in `gap` s they may have come down on it from higher up).
@@ -3602,6 +3622,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	var again := false
 	if problem == "":
 		rec.erase("under_at")
+		if cost.has("climbed"):
+			rec["high_ok"] = maxf(float(rec.get("high_ok", INF)), cost["climbed"])
+			cost.erase("climbed")
 		for k: String in cost:
 			rec[k] = maxf(float(rec.get(k, 0.0)) - cost[k], 0.0)
 		rec["high_ok"] = float(rec.get("high_ok", INF)) - float(cost.get("gap_up", 0.0))
