@@ -29,6 +29,10 @@
 #    And one in its thread pool: at exit it waits for every pool thread to say it is idle, but a thread that looked while
 #    low-priority work was queued (pipelines being made in the background, just after a start or a new map) never looks
 #    again: the game's window was gone and its process stayed for ever. drained() is what close_game waits for.
+# 4. Saving it while pipelines are still being made (Dec 29; Ted, of Last Call: "had 16s delay while I watched"). The save holds the lock that
+#    drawing needs, and the driver answers it only once it is through with what it is making: the picture stood still for 16 to 19 s, on every
+#    new player's first Last Call. So Godot starts none by itself any more (HELD); _look_to_save() lets one through once no pipeline is
+#    asked for or being made, and never during a round (all of the file is copied then).
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
@@ -52,6 +56,7 @@ static func on_start() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	pipeline()
+	hold()
 	_fresh()
 	trim_later()
 
@@ -114,6 +119,9 @@ static func pipeline() -> String:
 
 
 const SAVE_SETTING := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"   # (read at every save)
+const HELD := 1000000.0          # MB: Godot saves after so much growth, that is never (only as it closes)
+const WORTH := 4.0                # MB: less growth than this waits for more
+const CALM_MS := 3000             # no pipeline asked for in so long, and none being made: now
 const HEADER := 48                # bytes before the driver's own data; the data's size is the second number in it
 const MAGIC := 869
 static var _look_at := 0          # msec
@@ -122,13 +130,15 @@ static var _asked := 0            # pipelines asked for so far...
 static var _asked_ms := -100000   # ...and when that last went up
 
 
-# Every frame (main._process): once a second, is there a newly saved pipeline cache to mend?
-static func tick() -> void:
+# Every frame (main._process): once a second, is there a newly saved pipeline cache to mend? One to save? (`round_on`: not now)
+static func tick(round_on := false) -> void:
 	var now := Time.get_ticks_msec()
 	if now < _look_at or DisplayServer.get_name() == "headless":
 		return
 	_look_at = now + 1000
 	_count(now)
+	if not round_on:
+		_look_to_save(now)
 	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
 	for n in DirAccess.get_files_at(dir):
 		if _is_pipeline_cache(n):
@@ -148,6 +158,54 @@ static func _count(now: int) -> void:
 	if n != _asked:
 		_asked = n
 		_asked_ms = now
+
+
+static var saves := 0             # let through so far
+static var _saved_asked := 0      # pipelines asked for when the last one was
+static var _look := -1            # a look round the pool under way (its task)
+static var _free := [false]       # ...what it found
+static var _looked_asked := 0
+
+
+static func hold() -> void:
+	ProjectSettings.set_setting(SAVE_SETTING, HELD)
+
+
+# Two looks at the least, a second apart: nothing asked for lately; then a job of ours that waits behind all that the pool has to do, and
+# looks whether anybody in it is still at work.
+static func _look_to_save(now: int) -> void:
+	if BgTasks.stopping or _asked == _saved_asked:
+		return
+	if _look != -1:
+		if not WorkerThreadPool.is_task_completed(_look):
+			return
+		_look = -1
+		if _free[0] and _looked_asked == _asked:
+			_saved_asked = _asked
+			_save()
+			return
+	if now - _asked_ms >= CALM_MS:
+		_free = [false]
+		_looked_asked = _asked
+		_look = BgTasks.add(BgTasks.look_round.bind(_free), "pipelines made?")
+
+
+# Godot only looks whether to save as it makes a pipeline. So: the smallest one there is.
+static func _save() -> void:
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null or not bool(ProjectSettings.get_setting("rendering/rendering_device/pipeline_cache/enable", true)):
+		return
+	var source := RDShaderSource.new()
+	source.source_compute = "#version 450\nlayout(local_size_x = 1) in;\nvoid main() {}\n"
+	var shader := rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(source, false))
+	if not shader.is_valid():
+		return
+	ProjectSettings.set_setting(SAVE_SETTING, WORTH)
+	var least := rd.compute_pipeline_create(shader)
+	hold()
+	rd.free_rid(least)
+	rd.free_rid(shader)
+	saves += 1
 
 
 # Did Godot save the pipeline cache in the last so many seconds? (All of it is copied out of the driver for that, 820 MB after one
@@ -182,7 +240,7 @@ static func closing() -> int:
 		return 0
 	var now := Time.get_ticks_msec()
 	_count(now)
-	ProjectSettings.set_setting(SAVE_SETTING, 1000000.0)
+	hold()
 	RenderingServer.render_loop_enabled = false   # (nothing more is drawn, so no more pipelines are asked for: drained)
 	return 1500 if now - _asked_ms < 20000 else 0
 
