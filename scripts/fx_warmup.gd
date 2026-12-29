@@ -395,6 +395,7 @@ const LONG_QUIET_MS := 10000       # ...and for this long before one of the rest
 const REST_MS := 60                # between two of them, and four times as long as the last one took: the menu comes first
 static var _view: SubViewport
 static var _cam: Camera3D
+static var _main: Node
 
 
 # Every effect shader drawn once, unseen, so the graphics card has them all ready before a round needs one, in a 16 px view of its own.
@@ -409,6 +410,7 @@ static func shaders(camera: Camera3D) -> void:
 	_shaders_started = true
 	var tree := camera.get_tree()
 	var main = tree.get_first_node_in_group("main_game")
+	_main = main
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
 	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
@@ -449,11 +451,18 @@ static func shaders(camera: Camera3D) -> void:
 	_view.queue_free()
 
 
+# A map is going into the world behind the loading screen, or hasn't been drawn once yet. Nothing is drawn here meanwhile: a picture of any
+# view, however small, first asks for the pipelines of everything new in every world, and the one effect in it then waited behind the
+# whole map's: 16 to 22 s in one frame, the loading screen with it (Last Call on a new PC, Dec 29).
+static func _held() -> bool:
+	return is_instance_valid(_main) and _main.map_going_in()
+
+
 # Waits till nobody minds (not at all behind a loading screen).
 static func _turn(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var bb: GDScript = load("res://scripts/body_builder.gd")
-	while BgTasks.stopping or not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0):
+	while BgTasks.stopping or _held() or not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0):
 		await tree.process_frame
 
 
@@ -473,6 +482,10 @@ static func _one(n: Node3D, quiet: int) -> void:
 	var id := BgTasks.add(func(): pass, "pipelines caught up")
 	while not WorkerThreadPool.is_task_completed(id):
 		await tree.process_frame
+	if _held():
+		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		await _turn(quiet)
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for g in FirstDraw.parts(n):
 		FirstDraw._show(g)
 		if not under_screen:

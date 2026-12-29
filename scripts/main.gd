@@ -629,6 +629,7 @@ func _map_work(want := "") -> void:
 	_map_light = false
 	var t2 := Time.get_ticks_msec()
 	_premade = made
+	_map_in = token
 	await load_map(m, path if given.is_empty() else "", true)   # (a guest has no file of it to play on or to build on)
 	_free_made(made)   # (none left, unless the build was dropped)
 	if token != _map_token:
@@ -762,6 +763,13 @@ func _first_map(bare: bool) -> void:
 
 # Practice and Host go through here: at once when the map is there, else behind the loading screen.
 var _map_screen: CanvasLayer = null
+var _map_in := -1               # the _map_token of the map that went into the world last, till _draw_ahead is through with it
+
+# (fx_warmup.gd draws none of the effects meanwhile)
+func map_going_in() -> bool:
+	return _map_screen != null and _map_in == _map_token
+
+
 const EFFECTS_WAIT_MS := 8000   # (a first guess) the loading screen waits no longer than this for the effects
 
 func _when_map_ready(go: Callable) -> void:
@@ -779,11 +787,15 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
-		while (_map_later != "" or state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till) and mode == was:
+		while _map_later != "" and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
+		_map_in = -1
+		while state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till and mode == was:
+			_map_screen.step(_map_done, "map", 0.2)   # (the effects had to wait for the map)
+			await get_tree().process_frame
 		_free_ahead()
 		_map_hurry = false
 		_loading_up(false)
