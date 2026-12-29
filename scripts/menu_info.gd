@@ -30,7 +30,7 @@ func setup(frame) -> void:
 	var p: Dictionary = m.pages
 	p["info"] = {"title": "Information", "bg": [-10, 3, 1.4, 0.5, 0.95], "lit": "LR", "make": _doors}
 	p["tutorials"] = {"title": "Tutorials", "bg": [14, 4, 1.7, 0.8, 0.8], "lit": "L", "make": _tutorials}
-	p["lesson"] = {"title": _lesson_name, "bg": [0, 3, 1.6, 0.8, 0.75], "make": _lesson, "out": _leave_lesson}
+	p["lesson"] = {"title": func(): return "" if Clips.is_rest(_lesson_up()) else Clips.label(_lesson_up()), "crumb": func(): return Clips.label(_lesson_up()), "bg": [0, 3, 1.6, 0.8, 0.75], "make": _lesson, "out": _leave_lesson}
 	p["lore"] = {"title": "The Lore, So Far", "crumb": "Lore", "bg": [0, 3, 1.7, 1.0, 0.7], "make": _lore}
 	p["news"] = {"title": "News", "bg": [-14, 4, 1.7, 0.8, 0.8], "lit": "R", "make": _news}
 	# (what lies under a lesson opened over a round, at the shrine: no page of its own)
@@ -50,6 +50,19 @@ func _doors(ui: Control, _arg) -> void:
 # Is one of these pages up? (No key pressed while one is reads something may reach the round behind it.)
 func reading() -> bool:
 	return m.base == "over" or m.base != "" and m.stack[-1][0] in ["tutorials", "lesson", "lore", "news"]
+
+
+# Is something up that moves, a lesson or the book? (main.gd watching)
+func moving() -> bool:
+	return card != null or book != null
+
+
+# The room something needs. (It has to be on the page for that: before, it doesn't know its own letters.)
+static func _need(ui: Control, c: Control) -> Vector2:
+	ui.add_child(c)
+	var room := c.get_combined_minimum_size() / Kit.u
+	ui.remove_child(c)
+	return room
 
 
 # ---------------------------------------------------------------- the Tutorials
@@ -112,9 +125,9 @@ func _tutorials(ui: Control, _arg) -> void:
 		var most := 0.0
 		for id in part[2]:
 			var b := _lesson_button(id)
-			most = maxf(most, b.get_combined_minimum_size().x)
+			most = maxf(most, _need(ui, b).x)
 			g.add_child(Kit.fill(b))
-		g.columns = clampi(floori((wide + 18.0) / (most / Kit.u + 18.0)), 2, 4)   # (big letters: fewer beside each other)
+		g.columns = clampi(floori((wide + 18.0) / (most + 18.0)), 2, 4)   # (big letters: fewer beside each other)
 		all.add_child(g)
 	m.body(ui, Kit.scroll(all, "tutorials", 40.0), 200.0, 80.0)
 	if not _list.is_empty():
@@ -166,11 +179,11 @@ func go_lesson(id: String) -> void:
 	m.go("lesson", id)
 
 
-func _lesson_name() -> String:
+func _lesson_up() -> String:
 	for s in m.stack:
 		if s[0] == "lesson":
-			return Clips.label(s[1])
-	return ""
+			return s[1]
+	return Clips.CLIPS.keys()[0]
 
 
 # The arrow at the top, and Esc.
@@ -197,7 +210,8 @@ func _lesson(ui: Control, id: String) -> void:
 	card.slot = Array(_picked(Clips.team(id))).find(id) + 1
 	var pad := 22.0
 	var foot := maxf(78.0, Kit.f(26.0) / Kit.u * 1.3 + 24.0)
-	var seen: float = minf(w * 0.585 - pad * 2.0, (high - foot - pad * 2.0 - 16.0) * 16.0 / 9.0)
+	var seen: float = minf(w * (0.5 if Clips.is_round(id) else 0.585) - pad * 2.0,   # (a first round has more to say)
+			 (high - foot - pad * 2.0 - 16.0) * 16.0 / 9.0)
 	card.k = Kit.r(seen) / card.CLIP.x
 	card.tree_exited.connect(_lesson_over.bind(card))
 	ui.add_child(card)
@@ -219,7 +233,7 @@ func _lesson(ui: Control, id: String) -> void:
 		for b in ways + [_voice_button()]:
 			under.add_child(b)
 		all.add_child(under)
-		m.body(ui, all, 230.0, 120.0, 1500.0)
+		m.body(ui, Kit.scroll(Kit.tall(all), "lesson", 4.0), 210.0, 90.0, 1500.0)
 		return
 	# The clip, and under it what belongs to it.
 	var scene := Kit.col(16)
@@ -247,11 +261,11 @@ func _lesson(ui: Control, id: String) -> void:
 	var need := 20.0
 	for b in ways:
 		b.custom_minimum_size.y = Kit.r(64)
-		need += b.get_combined_minimum_size().x / Kit.u
+		need += _need(ui, b).x
 	var row: BoxContainer = Kit.row(20) if need < wide else Kit.col(18)   # (big letters: one above the other)
 	for b in ways:
 		row.add_child(b)
-	var deep := row.get_combined_minimum_size().y / Kit.u
+	var deep := _need(ui, row).y
 	m.put(ui, Kit.scroll(Kit.tall(says), "lesson", 4.0), x, 210.0, wide, high - deep - 24.0)
 	m.put(ui, row, x + 10.0, 210.0 + high - deep, wide - 10.0, deep)
 
@@ -371,8 +385,8 @@ func _lore(ui: Control, _arg) -> void:
 		b.name = "Chapter%d" % i
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE   # (the arrow keys turn the pages)
+		most = maxf(most, _need(ui, b).x)
 		rows.add_child(b)
-		most = maxf(most, b.get_combined_minimum_size().x / Kit.u)
 	var list := minf(most + 32.0, w * 0.38)
 	for b: Button in rows.get_children():
 		b.clip_text = most + 32.0 > w * 0.38
@@ -393,7 +407,7 @@ func _news(ui: Control, _arg) -> void:
 	for of in News.RELEASES:
 		var line := Kit.row(40)
 		var pic := Kit.photo(null, 14.0)
-		pic.custom_minimum_size = Vector2(Kit.r(620), Kit.r(349))
+		pic.custom_minimum_size = Vector2(Kit.r(570), Kit.r(321))
 		pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		main.menu_pages["play"].show_picture(pic.get_node("Seen"), of["map"])
 		line.add_child(pic)

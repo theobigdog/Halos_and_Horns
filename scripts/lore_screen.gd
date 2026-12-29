@@ -309,6 +309,7 @@ func _sheet(p: Control) -> Control:
 	_put(p, s, Rect2(0, TOP, page.x - 6.0, page.y - foot - TOP))
 	var on := Control.new()
 	on.mouse_filter = Control.MOUSE_FILTER_PASS
+	on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(on)
 	p.set_meta("scroll", s)
 	return on
@@ -318,11 +319,13 @@ func _sheet(p: Control) -> Control:
 func _settle_sheet(p: Control, on: Control, ends: float) -> void:
 	var room := page.y - foot - TOP
 	p.set_meta("ends", ends)
-	if ends <= room:
-		var down := roundf(clampf((room - ends) * 0.38, 0.0, 70.0) * k)
-		for part: Control in on.get_children():
-			part.position.y += down
-	on.custom_minimum_size.y = floorf(ends * k) if ends <= room else ceilf((ends + 10.0) * k)
+	if ends > room:
+		on.custom_minimum_size.y = ceilf((ends + 10.0) * k)
+		return
+	var down := roundf(clampf((room - ends) * 0.38, 0.0, 70.0) * k)
+	for part: Control in on.get_children():
+		part.position.y += down
+	on.custom_minimum_size.y = floorf(ends * k) + down
 
 
 func _fill_left(p: Control) -> void:

@@ -170,6 +170,7 @@ func _menu() -> void:
 	check(main.menus.at("lesson") and s != null and s.id == "round_angel", "...from which a lesson opens")
 	check(s.looks == main.outfits, "its players wear what you picked")
 	check(main.music.hushed, "the music steps back")
+	check(main.watching(), "...and so does all that is made ahead for later")
 	var bus := AudioServer.get_bus_index("Voice")
 	check(bus != -1 and AudioServer.get_bus_effect_count(bus) == 0 and s._speaker.bus == &"Voice", "the voice has a channel of its own, with nothing on it")
 	var seen := []
@@ -185,11 +186,12 @@ func _menu() -> void:
 	s = page.card
 	main.menus.press("Voice: on")
 	check(not main.tutorial_voice and not s.voice_on and main.menus.button("Voice: off") != null, "the voice can be switched off")
-	s.stage.t = 2.0
+	while not s.stage.ready_to_play or s.stage.t < 1.0:
+		await process_frame
 	main.menus.press("Again")
-	check(s.stage.t < 1.0, "Again: the clip from the start")
+	check(s.stage.t < 0.5, "Again: the clip from the start")
 	await press(KEY_ESCAPE)
-	check(page.card == null and not is_instance_valid(s) and main.menus.at("tutorials") and not main.music.hushed, "Esc: back at the page with all of them, the music as before")
+	check(page.card == null and not is_instance_valid(s) and main.menus.at("tutorials") and not main.music.hushed and not main.watching(), "Esc: back at the page with all of them, the music as before")
 	await press(KEY_ESCAPE)
 	check(main.menus.shows("main") and main.menus.at("main"), "...and from there in the main menu")
 	main.loadout["demon"] = ["fear", "pour"]

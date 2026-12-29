@@ -81,7 +81,7 @@ func _make_lines() -> VBoxContainer:
 	var box := Kit.col(30.0 if icons.is_empty() else 20.0)
 	var said := Clips.lines(id)
 	for i in said.size():
-		var w := Kit.label(said[i], 36.0 if icons.is_empty() else 29.0, Kit.CREAM, true)
+		var w := Kit.label(said[i], 36.0 if icons.is_empty() else 33.0, Kit.CREAM, true)
 		w.name = "Line%d" % i
 		w.add_theme_constant_override("line_spacing", roundi(Kit.r(5.0 if icons.is_empty() else 2.0)))
 		_words.append(w)
@@ -198,7 +198,7 @@ func set_voice(on: bool) -> void:
 # The clip, and the voice, from the start.
 func again() -> void:
 	_hush()
-	if stage != null:
+	if stage != null and stage.ready_to_play:
 		stage.restart()
 
 
@@ -249,7 +249,7 @@ func _process(delta: float) -> void:
 		if _said >= 0.0 and i < line_at.size():
 			var from: float = line_at[i]
 			var to: float = line_at[i + 1] if i + 1 < line_at.size() else INF
-			lit = 1.0 if _said >= from and _said < to else 0.5
+			lit = 1.0 if _said >= from and _said < to else 0.6
 		_words[i].modulate.a = move_toward(_words[i].modulate.a, lit, delta * 4.0)
 	for c in _caps.values():     # a key goes down, and gold, as the clip presses it
 		var m: Dictionary = c["mark"]

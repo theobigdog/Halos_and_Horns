@@ -90,7 +90,7 @@ func _doors() -> void:
 	check(m.at("info") and m.visible, "...and the doors are there again after it")
 	m.press("News")
 	var words: String = m.words()
-	check(News.RELEASES.all(func(r): return words.contains(r["version"]) and words.contains(r["date"]) and words.contains(r["title"]) and words.contains(r["says"]) and words.contains(r["also"])), "the News page says all of it")
+	check(News.RELEASES.all(func(r): return words.contains(r["version"]) and words.contains(r["date"]) and words.contains(r["title"]) and words.contains(r["says"]) and (r["also"] == "" or words.contains(r["also"]))), "the News page says all of it")
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
 	check(m.at("main"), "Esc from the doors: the main menu")

@@ -233,7 +233,7 @@ var _taunt_label_time := 0.0
 
 # ---- the menus (Dec 28): the main menu, the lobby, Esc and every page behind them. menu_frame.gd holds them, main keeps what they set ----
 var menus                          # menu_frame.gd
-var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "players" (players_panel.gd)
+var menu_pages := {}               # the files with the pages: "play" (menu_play.gd), "lobby" (menu_lobby.gd), "players" (players_panel.gd), "info" (menu_info.gd)
 var players_panel                  # menu_pages["players"]: mute, report, and for the host kick, ban and lock
 var my_name := ""                  # what the others see (saved, but for one that is Steam's)
 var name_is_steams := false
@@ -543,7 +543,7 @@ func _busy_menu() -> bool:
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
 	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not wardrobe.visible
-			and tutorial == null and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
+			and not watching() and settings_screen == null and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
 	if not _map_hurry and Time.get_ticks_usec() < _map_rest:   # (behind the menu only: under the loading screen a rest
@@ -931,6 +931,11 @@ var _offer_due := false               # the question at the very first start is 
 func open_tutorial(start := "") -> void:
 	menu_pages["info"].open_tutorial(start)
 	_refresh_mouse()
+
+
+# Is a lesson, the Lore book or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
+func watching() -> bool:
+	return tutorial != null or menu_pages.has("info") and menu_pages["info"].moving()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
@@ -4852,10 +4857,10 @@ func _process(delta: float) -> void:
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and tutorial == null and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not watching() and not (editor != null and (editor.active() or editor.testing))
 	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
-	if state == State.LOBBY and _map_screen == null and tutorial == null and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
+	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
