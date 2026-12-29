@@ -25,9 +25,9 @@ const HEAD := 0.058                        # the top of the rails
 const GAUGE := 0.054                       # each rail from the middle
 const SPEED := 0.85                        # m/s (a first guess: a lap of the kitchen takes 1 min 48 s)
 const GROWN := 1.2                         # the cars are drawn at 1 and shown this big
-const LOUD := -16.0                        # dB, its rattle (first guesses, these three)
-const NEAR := 1.5                          # m: as loud as that so near...
-const HEARD := 8.0                         # ...and no further than this
+const LOUD := -6.0                         # dB, its rattle, a quiet file (first guesses, these three: the shelf is 3.75 m up, nobody's ear gets nearer than 2.5)
+const NEAR := 3.0                          # m: as loud as that so near...
+const HEARD := 10.0                        # ...and no further than this
 const TIE := 0.17                          # m from one tie to the next
 
 const OX := Color(0.5, 0.07, 0.055, 1.0)

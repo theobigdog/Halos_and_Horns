@@ -3580,7 +3580,7 @@ func try_animate() -> bool:
 		velocity.y = PropAnims.ROCKET_SPEED
 		flying = false
 	_anim_cd = PropAnims.cooldown(possessed_type)
-	anim_presses += 1
+	anim_presses = load("res://scripts/power_links.gd").next_press(possessed_type, anim_presses)
 	fuse_lit = PropAnims.is_explosive(possessed_type)
 	if visual_root.get_child_count() > 0:
 		PropAnims.press(visual_root.get_child(visual_root.get_child_count() - 1), possessed_type, anim_presses)

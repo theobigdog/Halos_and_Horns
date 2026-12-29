@@ -156,7 +156,13 @@ func _rattles(one: Node3D, two: Node3D) -> void:
 	var b := _train_of(two)
 	var v: AudioStreamPlayer3D = a.voice
 	check(v != null and v.stream == sfx.file("train_rattle") and v.stream.loop and v.playing and sfx.bus_for(v.stream) == sfx.BRIGHT_BUS, "it rattles, round and round, with its highs")
-	check(v.max_distance > 0.0 and v.max_distance <= 10.0 and v.volume_db <= -10.0, "...softly, and nobody further off than %.0f m hears it" % v.max_distance)
+	var p := v.stream.instantiate_playback()
+	p.start(0.0)
+	var top := 0.0
+	for s: Vector2 in p.mix_audio(1.0, int(v.stream.get_length() * AudioServer.get_mix_rate())):
+		top = maxf(top, absf(s.x))
+	check(top > 0.1 and top < 0.4 and v.volume_db <= -6.0 and v.unit_size <= 3.0, "...softly: the file itself is quiet (its loudest %.2f)" % top)
+	check(v.max_distance > 0.0 and v.max_distance <= 10.0, "...and nobody further off than %.0f m hears it" % v.max_distance)
 	var off := 0.0
 	for i in 40:
 		var t := 1766900000.0 + 2.9 * i

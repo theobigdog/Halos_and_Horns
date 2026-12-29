@@ -64,5 +64,10 @@ trunk        freesound.org 271378, "Opening Antique Trunk - Latches and Opening.
 toy car      freesound.org 666285, "toy_car.m4a" by meck64: camera_motor. https://freesound.org/people/meck64/sounds/666285/
 (the instant camera: both cut by tools/sound_lab/camera_sounds.py from the site's own previews)
 toy train    freesound.org 850301, "Toy Train" by TILE_SFX: train_rattle. https://freesound.org/people/TILE_SFX/sounds/850301/
-old door     freesound.org 478600, "Door Creak" by brunoboselli: gate_open, gate_back, gate_shut. https://freesound.org/people/brunoboselli/sounds/478600/
-(the kitchen's little train and the privacy fence's gate: cut by tools/sound_lab/train_gate_duck.py from the site's own previews)
+garden gate  freesound.org 456763, "Gate door drawbridge wooden creaky opens closes hinge.wav" by WavJunction.com: gate_open, gate_back.
+             https://freesound.org/people/WavJunction.com/sounds/456763/
+its latch    freesound.org 546160, "gate_OpenClose.wav" by quality83: gate_open, gate_shut. https://freesound.org/people/quality83/sounds/546160/
+wooden gate  freesound.org 788015, "Wooden Gate" by RealSquink: gate_shut. https://freesound.org/people/RealSquink/sounds/788015/
+duck         freesound.org 517791, "FEMALE DUCK - 2" by SamuelGremaud: ducky_laugh_b. https://freesound.org/people/SamuelGremaud/sounds/517791/
+duck call    freesound.org 788306, "Duck Laughing" by RealSquink: ducky_laugh_c. https://freesound.org/people/RealSquink/sounds/788306/
+(the kitchen's little train, the privacy fence's gate and the devil ducky: cut by tools/sound_lab/train_gate_duck.py from the site's own previews)

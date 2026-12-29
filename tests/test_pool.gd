@@ -2,7 +2,8 @@
 # hide as, in the palette and in one row with their other colors, E actions that end exactly as they began, chairs that stay
 # folded or flat, a cloth that keeps its length all the way down, and sounds that are there and not too loud. The printed
 # loungers' cloth lies unstretched and runs on from cushion to cushion; the marimba chair's mallets strike the slat that sounds
-# as it sounds, touch nothing else, and are never there but while E plays. Headless:
+# as it sounds, touch nothing else, and are never there but while E plays. The devil ducky has two laughs, by turns, and jerks at each
+# quack just when it is heard. Headless:
 #   godot --headless -s res://tests/test_pool.gd
 extends SceneTree
 
@@ -44,6 +45,7 @@ func _run() -> void:
 			_mallets(id)
 	await _played("pool_deck_coral")
 	_tune()
+	_laughs()
 	_sounds()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
@@ -580,8 +582,101 @@ func _tune() -> void:
 	check(absf(octaves - roundf(octaves)) < 0.01 and turns and float(last[1]) < Pool.TIME["p_slats"] - 0.6, "...and its tune ends on the note it set out from, with time to ring out")
 
 
+# How loud a file is, in 1/100 s, 0 to 1 (of its loudest).
+func _loud(s: AudioStream) -> PackedFloat32Array:
+	var p := s.instantiate_playback()
+	p.start(0.0)
+	var hz := AudioServer.get_mix_rate()
+	var got: PackedVector2Array = p.mix_audio(1.0, int(s.get_length() * hz))
+	var out := PackedFloat32Array()
+	var most := 0.0001
+	for i in int(s.get_length() * 100.0):
+		var sum := 0.0
+		for j in range(int(i * hz / 100.0), mini(int((i + 1) * hz / 100.0), got.size())):
+			sum += got[j].x * got[j].x
+		out.append(sqrt(sum / (hz / 100.0)))
+		most = maxf(most, out[-1])
+	for i in out.size():
+		out[i] /= most
+	return out
+
+
+# The devil ducky: two laughs that take turns, told by the number of the press alone, and its body goes with what is heard.
+func _laughs() -> void:
+	var id := "pool_ducky_devil"
+	var turns := range(1, 7).map(func(n: int) -> Array: return Pool.sounds("p_laugh", n))
+	check(Pool.act(id) == "p_laugh" and turns.all(func(l: Array) -> bool: return l.size() == 1) and turns[0] != turns[1] and turns[0] == turns[2] and turns[1] == turns[3] and turns[2] == turns[4] and turns[3] == turns[5],
+			"the devil ducky has two laughs, by turns: %s" % [turns.map(func(l: Array) -> String: return l[0][1])])
+	check(Pool.TURNS.keys() == ["p_laugh"] and Pool.TURNS["p_laugh"] == Pool.LAUGHS.size() and Pool.act("pool_ducky_yellow") == "p_squeak" and Pool.act("pool_ducky_angel") == "p_squeak", "...the yellow one and the angel squeak as ever")
+	var v: Node3D = Pool.make(id)
+	var acts := _acts(v)
+	var rest := _shown(v)
+	var size: Vector3 = Pool.SPECS[id][1]
+	for n: int in [1, 2]:
+		(acts["Body"] as Node3D).set_meta("n", n)
+		var l: Array = Pool.laugh(n)
+		var s := Sounds.get_sound(l[0])
+		var loud := _loud(s)
+		var T: float = Pool.TIME["p_laugh"]
+		check(Pool.LAUGH_AT + s.get_length() < T, "%s: it has stopped before it stands still (%.2f of %.1f s)" % [l[0], Pool.LAUGH_AT + s.get_length(), T])
+		# where it says a quack is, there is one, and between them it is quiet
+		var weakest := 1.0
+		var between := 0.0
+		for i in (l[1] as Array).size():
+			var q: Array = l[1][i]
+			var top := 0.0
+			for k in range(int(q[0] * 100.0), mini(int(q[1] * 100.0), loud.size())):
+				top = maxf(top, loud[k])
+			weakest = minf(weakest, top)
+			if i > 0:
+				var low := 1.0
+				for k in range(int(l[1][i - 1][1] * 100.0) - 3, int(q[0] * 100.0) + 4):
+					low = minf(low, loud[k])
+				between = maxf(between, low)
+		check(weakest > 0.2 and between < 0.13 and weakest > between * 2.0, "...%d quacks, each where it says (the softest %.2f, the pauses down to %.2f)" % [(l[1] as Array).size(), weakest, between])
+		# ...and the body goes up at each and shudders, in time, all of it back in its place afterwards
+		var together := 0
+		var heard := 0
+		var alone := 0
+		var sunk := 0.0
+		var jump := 0.0
+		var out := 0.0
+		var was := PackedVector3Array()
+		for i in 271:
+			var t := i / 100.0
+			Pool.pose(id, acts, t)
+			var up: bool = (acts["Body"] as Node3D).transform.basis.y.length() > 1.015
+			var k := i - int(Pool.LAUGH_AT * 100.0)
+			var now_loud := k >= 0 and k < loud.size() and loud[k] > 0.25
+			heard += int(now_loud)
+			together += int(now_loud and up)
+			alone += int(up and not (range(maxi(k - 6, 0), mini(k + 7, loud.size())) as Array).any(func(j: int) -> bool: return loud[j] > 0.1))
+			var now := PackedVector3Array()
+			for mi: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+				var f := mi.mesh.get_faces()
+				var xf := _to(mi, v)
+				for q in range(0, f.size(), 11):
+					now.append(xf * f[q])
+			for q in now.size():
+				sunk = minf(sunk, now[q].y)
+				out = maxf(out, maxf(maxf(absf(now[q].x) - size.x * 0.5, absf(now[q].z) - size.z * 0.5), now[q].y - size.y))
+				if not was.is_empty():
+					jump = maxf(jump, now[q].distance_to(was[q]))
+			was = now
+		check(together > heard * 0.85 and alone == 0, "...it is up in %d of the %d hundredths it is loud in, and never without a quack" % [together, heard])
+		check(_shown(v) == rest and sunk > -0.012 and jump < 0.06 and out < 0.13, "...never into the floor (%.3f m), never in a jerk (%.3f), never far out of its place (%.2f), and it ends exactly as it was" % [sunk, jump, out])
+	v.free()
+
+
+func _peak(w: AudioStreamWAV) -> float:
+	var top := 0
+	for i in range(0, w.data.size(), 2):
+		top = maxi(top, absi(w.data.decode_s16(i)))
+	return top / 32767.0
+
+
 func _sounds() -> void:
-	var asked := {}
+	var asked := {"p_laugh_c": true}   # (its second one)
 	for id: String in Pool.SPECS:
 		var kind := Pool.act(id)
 		for s: Array in (Pool.toggle_sounds(kind, true) + Pool.toggle_sounds(kind, false) if Pool.TOGGLES.has(kind) else Pool.sounds(kind)):
@@ -595,7 +690,10 @@ func _sounds() -> void:
 		for list: Array in load("res://scripts/%s.gd" % kit).SOUNDS.values():
 			for s: Array in list:
 				asked[s[1]] = true
-	check(["pool_float_yellow", "pool_float_pink", "pool_ducky_yellow"].all(func(id): return Pool.sounds(Pool.act(id)).slice(0, 2) == Pool.sounds("p_squeak").slice(0, 2)), "the ducky float squeaks as the little duckies do")
+	var big: AudioStreamWAV = Sounds.get_sound("p_squeak_big")
+	var small: AudioStreamWAV = Sounds.get_sound("p_squeak")
+	check(["pool_float_yellow", "pool_float_pink"].all(func(id): return Pool.sounds(Pool.act(id)).slice(0, 2).map(func(s): return s[1]) == ["p_squeak_big", "p_squeak_big2"]) and big.get_length() > small.get_length() + 0.1
+			and absf(_peak(big) - 0.64) < 0.01 and absf(_peak(small) - 0.8) < 0.01, "the ducky float squeaks like a big one: longer, lower, and no louder for it (%.2f and %.2f s, peaks %.2f and %.2f)" % [big.get_length(), small.get_length(), _peak(big), _peak(small)])
 	check(wrong.is_empty() and PoolSounds.ALL.all(func(n): return asked.has(n)), "every sound they ask for is there, and none is made for nothing (%d) %s" % [asked.size(), wrong])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7

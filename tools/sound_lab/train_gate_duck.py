@@ -1,11 +1,14 @@
-"""The kitchen train's rattle, the privacy gate's hinge and latch, and the evil ducky, cut from CC0 recordings on freesound.org (Dec 29; assets/sfx/README.txt).
+"""The kitchen train's rattle, the privacy gate's hinge and latch, and the devil ducky's two laughs, cut from CC0 recordings on freesound.org (Dec 29;
+assets/sfx/README.txt).
     python train_gate_duck.py <folder(s) with the recordings, <sound id>.ogg, split by ;> <folder for the wavs>
-Every option that was tried is made; SHIP says which became which file in assets/sfx."""
+Every option that was tried is made. SHIP: the ones that were picked by ear, as [their file in assets/sfx, its loudest sample]: those peaks make
+the options of a kind equally loud as the game plays them, and are how they were heard when they were picked. Copy the .ogg files over."""
 import os, sys, subprocess
 import numpy as np, soundfile as sf, imageio_ffmpeg
 from scipy import signal as S
 SR = 44100
-SHIP = {'train_a': 'train_rattle', 'gate_a_open': 'gate_open', 'gate_a_back': 'gate_back', 'gate_a_shut': 'gate_shut'}
+SHIP = {'train_a': ('train_rattle', 0.2928), 'gate_c_open': ('gate_open', 0.4619), 'gate_c_back': ('gate_back', 0.2667), 'gate_c_shut': ('gate_shut', 0.7757),
+        'laugh_b': ('ducky_laugh_b', 0.8449), 'laugh_c': ('ducky_laugh_c', 0.8199)}
 
 
 def cut(src, i, a, b, low, high=None, speed=1.0):
@@ -141,7 +144,7 @@ def row(parts, secs):
 
 
 def ducks(src):
-    """The devil ducky laughs (Sara: an evil quacking sound), and a real quack for the big float."""
+    """The devil ducky laughs, wickedly, and a real quack for the big float."""
     out = {}
     # A: a duck call blown so that it laughs, just as it was recorded
     out['laugh_a'] = fades(cut(src, 788306, 0.19, 1.62, 220), 0.008, 0.1)
@@ -156,18 +159,19 @@ def ducks(src):
     return out
 
 
-PEAKS = {'open': 0.45, 'back': 0.35, 'shut': 0.6}
+PEAKS = {'open': 0.45, 'back': 0.35, 'shut': 0.6}      # (of those that weren't picked)
 
 
 def main(src, dst):
     os.makedirs(dst, exist_ok=True)
     made = {**trains(src), **gates(src), **ducks(src)}
     for n, y in made.items():
-        y = y * PEAKS.get(n.split('_')[-1], 0.7) / np.abs(y).max()
+        file, peak = SHIP.get(n, ('', PEAKS.get(n.split('_')[-1], 0.7)))
+        y = y * peak / np.abs(y).max()
         wav = os.path.join(dst, n + '.wav'); sf.write(wav, y, SR)
-        print('%-9s %.2f s, peak at %.2f s, %.1f dB on average' % (n, len(y) / SR, np.abs(y).argmax() / SR, 20 * np.log10(rms(y))), SHIP.get(n, ''))
-        if n in SHIP:
-            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(dst, SHIP[n] + '.ogg')], check=True)
+        print('%-9s %.2f s, peak at %.2f s, %.1f dB on average' % (n, len(y) / SR, np.abs(y).argmax() / SR, 20 * np.log10(rms(y))), file)
+        if file:
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(dst, file + '.ogg')], check=True)
 
 
 if __name__ == '__main__':
