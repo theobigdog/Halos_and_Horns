@@ -72,7 +72,8 @@ func _report(which: String) -> void:
 	var r = main.menu_pages["report"]
 	while r._text == "":
 		await process_frame
-	r._words = "it froze as I fell off the tower"
+	r.typed.text = "it froze as I fell off the tower"
+	r.typed.text_changed.emit(r.typed.text)
 	if which == "saved":
 		r.saved = "C:/x/Desktop/HalosAndHorns report 2026-12-27 08-00.txt"
 	main.menus.redraw()

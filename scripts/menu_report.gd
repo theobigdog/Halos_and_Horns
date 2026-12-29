@@ -69,7 +69,9 @@ func _make(ui: Control, _arg) -> void:   # (again whenever the window's or the w
 	says.add_child(Kit.label("Nothing is sent. Give this file to whoever runs the game.", 28.0, Kit.GOLD, true, true))
 	says.add_child(Kit.label("On the right is all that will be in it: this PC, your settings, how fast the game ran, and its logs. Names, room codes and addresses are taken out: you are Player 1.",
 			24.0, Kit.DIM, true))
-	left.add_child(Kit.tall(Kit.scroll(says, "report_says", 4.0)))
+	var top := Kit.scroll(says, "report_says", 4.0)
+	top.get_child(0).add_theme_constant_override("margin_left", 0)   # (in line with what is below it)
+	left.add_child(Kit.tall(top))
 	left.add_child(Kit.label("What went wrong? (if you like)", 26.0, Kit.CREAM, true, true))
 	typed = Kit.field(_words, "e.g. it froze when I fell", func(_t): save(), func(t):
 		_words = t
