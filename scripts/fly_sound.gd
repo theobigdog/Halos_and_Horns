@@ -11,6 +11,13 @@ const Sfx = preload("res://scripts/sfx.gd")
 
 const FADE_IN := 0.55          # seconds for the loop to come up to full under the burst
 const FADE_OUT := 0.6          # ... and to die away after letting go
+# How loud (dB). Dec 28: 5 m from a flying demon the roar was 7 dB louder than the angels' Flying Dash and the take-off 11 dB (measured
+# as they are heard, through the game's channels), and the roar goes on and on. Now the roar is about as loud as a dash and the take-off 3 to 6 dB
+# louder, near and far. It still dies out at REACH, and is the same for everybody. What it was at 20 m it now is at 16 m.
+const OWN := [-14.0, -10.0]        # our own flight: the loop, the burst (they were -10 and -6)
+const THEIRS := [-6.0, -5.0]       # somebody else's, 10 m away (they were -3 and -1)
+const NEAR := [-4.0, -6.0]         # ...and never louder than this, however near (both +3)
+const REACH := 60.0                # (metres)
 const REARM := 0.18            # off at least this long before the next take-off bursts again (an empty Hatred
                                # bar flips flying on and off every few frames: that must not machine-gun bursts)
 
@@ -21,20 +28,21 @@ var _burst_player: Node
 var _gain := 0.0
 var _off_for := 99.0
 var _was_on := false
-var _base_loop := -10.0
-var _base_burst := -6.0
+var _base_loop: float = OWN[0]
+var _base_burst: float = OWN[1]
 
 
 # spatial: 3D players heard from where this node is (other people's demons); otherwise plain ones (our own).
 func setup(spatial: bool, loudness_db := 0.0) -> void:
-	_base_loop = (-3.0 if spatial else -10.0) + loudness_db
-	_base_burst = (-1.0 if spatial else -6.0) + loudness_db
+	_base_loop = (THEIRS if spatial else OWN)[0] + loudness_db
+	_base_burst = (THEIRS if spatial else OWN)[1] + loudness_db
 	for i in 2:
 		var p: Node
 		if spatial:
 			var p3 := AudioStreamPlayer3D.new()
-			p3.unit_size = 10.0      # (as the old wing loop: loud enough to hear across a room)
-			p3.max_distance = 60.0
+			p3.unit_size = 10.0
+			p3.max_distance = REACH
+			p3.max_db = NEAR[i] + loudness_db
 			p3.max_polyphony = 2 if i == 1 else 1
 			p = p3
 		else:

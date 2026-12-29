@@ -50,6 +50,12 @@ func _screen() -> void:
 	check(far < 0.01, "after a frame of %d s no ember or halo has moved more than a hundredth of the screen (%.4f)" % [int(LONG), far])
 	check(s._logo._t - logo_t <= LoadingScreen.LONGEST_STEP + 0.0001, "nor has the title's halo leapt")
 
+	# (Dec 28: little pitchforks go up behind the demon here; the title screen, which has the same motes, keeps its embers)
+	var title: CanvasLayer = load("res://scripts/title_screen.gd").new()
+	root.add_child(title)
+	var there: Array = title.find_children("*", "Control", true, false).filter(func(n): return n is TitleArt.Motes)
+	check(motes.forks and there.size() == 1 and not there[0].forks, "pitchforks rise here, embers on the title screen")
+	title.queue_free()
 	s.step(0.0, "scripts", 0.5)
 	var bar := 0.0
 	var back := false

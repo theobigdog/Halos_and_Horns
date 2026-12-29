@@ -272,8 +272,9 @@ var _scoreboard_footer: Label
 var _ping_timer := 0.0
 var graphics: Graphics          # sky, lighting and the graphics quality setting
 var music: Music               # the soundtrack (music.gd)
-var _music_volume := 0.6
-var _sound_volume := 1.0
+const SettingsPages = preload("res://scripts/settings_pages.gd")
+var _music_volume := SettingsPages.MUSIC
+var _sound_volume := SettingsPages.SOUND
 # Game rules (game_rules.gd): Standard, or the player's own Custom set (saved). The host's count online.
 var rules_custom := GameRules.standard()
 var rules_use_custom := false
@@ -4087,8 +4088,8 @@ func _load_settings() -> void:
 	Keybinds.setup(saved_keys)
 	if _settings.has_section_key("keys", "taunt_signature"):
 		_settings.erase_section_key("keys", "taunt_signature")   # (the second taunt key, gone since Dec 25: keybinds.gd setup)
-	_music_volume = clampf(float(_settings.get_value("options", "music", 0.6)), 0.0, 1.0)
-	_sound_volume = clampf(float(_settings.get_value("options", "sound", 1.0)), 0.0, 1.0)
+	_music_volume = clampf(float(_settings.get_value("options", "music", SettingsPages.MUSIC)), 0.0, 1.0)
+	_sound_volume = clampf(float(_settings.get_value("options", "sound", SettingsPages.SOUND)), 0.0, 1.0)
 	_apply_volumes()
 	Player.mouse_speed = clampf(float(_settings.get_value("options", "mouse_speed", 1.0)), 0.1, 3.0)
 	Player.invert_look = bool(_settings.get_value("options", "invert_look", false))
@@ -8830,6 +8831,7 @@ func _let_mix_end() -> void:
 
 func _build_sounds() -> void:
 	Sfx.setup_bus()
+	_apply_volumes()   # (a first start's, until the settings are read a moment later: no channel is ever left at full)
 	if DisplayServer.get_name() == "headless":
 		get_tree().process_frame.connect(_let_mix_end)
 	var names := Sfx.GAME.duplicate()

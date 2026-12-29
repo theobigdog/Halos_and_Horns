@@ -41,6 +41,7 @@ func _run() -> void:
 	_files()
 	_who_gets_what()
 	_channels()
+	_flight()
 	await _skills()
 	await _clip()
 	BgTasks.finish_all()
@@ -134,6 +135,27 @@ func _giggles() -> void:
 			and not ["angel:giggle", "angel:giggle:z", "angel:giggle:a:a", "angel:choir:a", "demon:nyah", "", ":", "angel"].any(func(n): return net._valid_taunt("angel", n))
 			and not net._valid_taunt("", ":signature"), "the host lets a side's own taunts through, and nothing else")
 	net.free()
+
+
+# Somebody flying is no louder than the other ways to move (Dec 28: next to them it was far too loud), and dies out where it always did.
+# (How loud the two files are, and the dash beside them, as heard through the game's channel: LUFS, the loudest 0.4 s of each.)
+func _flight() -> void:
+	const FlySound = preload("res://scripts/fly_sound.gd")
+	const LOOP := -11.4
+	const BURST := -10.8
+	const DASH := -21.5
+	var f: Node3D = FlySound.new()
+	f.setup(true)
+	var heard := func(p: AudioStreamPlayer3D, file: float, db: float, d: float) -> float:   # (as the engine works it out)
+		return file + minf(p.max_db, db + linear_to_db(p.unit_size / d)) + linear_to_db(1.0 - d / p.max_distance)
+	var worst := [-99.0, -99.0]
+	for d: float in [1.0, 3.0, 5.0, 10.0, 15.0, 20.0, 30.0]:
+		var dash := DASH + minf(3.0, linear_to_db(10.0 / d)) + linear_to_db(1.0 - d / 70.0)
+		worst[0] = maxf(worst[0], heard.call(f._loop_player, LOOP, f._base_loop, d) - dash)
+		worst[1] = maxf(worst[1], heard.call(f._burst_player, BURST, f._base_burst, d) - dash)
+	check(worst[0] < 5.0 and worst[1] < 6.5, "a flying demon next to a Flying Dash, from 1 to 30 m: the roar at most %.1f dB over it, the take-off %.1f" % worst)
+	check([f._loop_player, f._burst_player].all(func(p): return p.max_distance == 60.0), "...and it can be heard as far as ever, 60 m")
+	f.free()
 
 
 func _channels() -> void:

@@ -34,7 +34,7 @@ var _hit_at := INF
 
 func _set_up() -> void:
 	length = 5.3
-	loud = -0.5
+	loud = 1.0
 	angel = cast("angel", START, -PI / 2)
 	demon = cast("demon", DEMON_AT, PI / 2)
 
