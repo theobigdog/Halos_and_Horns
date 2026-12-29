@@ -237,7 +237,7 @@ func _impact_sound(pos: Vector3) -> void:
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
-	p.get_tree().create_timer(stream.get_length() + 0.5).timeout.connect(p.queue_free)   # (in case "finished" never comes)
+	p.get_tree().create_timer(maxf(stream.get_length(), 1.5) + 0.5).timeout.connect(p.queue_free)   # (in case "finished" never comes; several takes in one can't say how long they are)
 	p.play()
 
 

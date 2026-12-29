@@ -79,6 +79,9 @@ func _files() -> void:
 	for t: String in office.REST + [office.DROP[1], office.PRESSED]:
 		put_together[t] = "sfx.file(words)"
 	put_together["ticket_buzz"] = "_sound(\"ticket_buzz\""
+	for take in "abc":
+		for what in ["throw", "impact"]:
+			put_together["%s_harp_%s" % [what, take]] = "file(\"%s_harp_%s\""
 	for says: Array in Works.SAYS:   # (the table the game picks a knocked instrument's sound from: a file that isn't in it is played by nobody)
 		for take in Works.TAKES:
 			put_together["knock_%s_%s" % [says[1], "abc"[take]]] = "file(\"knock_%s_%s\""
@@ -106,6 +109,11 @@ func _who_gets_what() -> void:
 	check([VacuumSounds.open(), VacuumSounds.suck_loop(), VacuumSounds.caught_loop(), VacuumSounds.close(), NeutralizeFx.cast_sound(), NeutralizeFx.quench_sound(),
 			BlessingSounds.throw("book"), BlessingSounds.impact("book"), BlessingSounds.impact("vacuum"), PropAnimSounds.get_sound("ding")].all(is_file),
 			"the vortex, the Neutralizer, the book, the orb landing and the oven's bell are files")
+	for what in ["throw", "impact"]:
+		var harp := (BlessingSounds.throw("harp_note") if what == "throw" else BlessingSounds.impact("harp_note")) as AudioStreamRandomizer
+		check(harp != null and range(harp.streams_count).map(func(i): return harp.get_stream(i)) == ["a", "b", "c"].map(func(t): return Sfx.file("%s_harp_%s" % [what, t]))
+				and harp.playback_mode == AudioStreamRandomizer.PLAYBACK_SEQUENTIAL and harp.random_pitch == 1.0 and harp.random_volume_offset_db == 0.0
+				and Sfx.bus_for(harp) == Sfx.BRIGHT_BUS, "the Harpist's %s: three takes of real strings, taking turns" % what)
 
 
 # The "Tee-hee-hee" is another giggle each time. Which one goes along in the taunt's name, so everyone hears the same.

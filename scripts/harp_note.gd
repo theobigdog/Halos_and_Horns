@@ -9,7 +9,7 @@
 #  - where it lands: its strings snap: they open in a soft fan of gold, a few curling away, the lyre tumbling off and
 #    shrinking; two soft rings spread over the surface.
 # Nothing flashes: every glow is steady or fades over a third of a second or more. No per-instance uniforms (projectile.gd
-# _plain_mat). Visual randomness: each throw's own generator. Sounds: blessing_sounds.gd _harp_throw / _harp_impact.
+# _plain_mat). Visual randomness: each throw's own generator. Sounds: blessing_sounds.gd _harp.
 extends RefCounted
 
 const RollingPin = preload("res://scripts/rolling_pin.gd")   # (its _lathe)
