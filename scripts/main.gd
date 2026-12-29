@@ -1215,7 +1215,7 @@ func _fill_shrine_looks() -> void:
 	var unl = load("res://scripts/unlocks.gd")
 	for p in wardrobe_presets:
 		if p.get("team") == role:
-			entries.append([unl.saved_look(p, role), null, ""])   # (saved looks are stored as saved: Dec 14)
+			entries.append([unl.saved_look(p, role), null, LookBackups.called(p)])   # (saved looks are stored as saved: Dec 14)
 	for m in Characters.matching_sets(role):
 		var dressed: Dictionary = unl.set_look(m[1], role, worn[role])   # (as the Wardrobe's Sets tab: Dec 26)
 		if unl.look_owned(dressed, role):   # (unlocks, v0.13.0: the shrine only offers looks you own)
@@ -1344,12 +1344,16 @@ func _update_shrine(delta: float) -> void:
 		return
 	var left := Shrine.SWAP_TIME - _shrine_elapsed
 	if _shrine_done and left <= 0.0:
-		loadout[role] = Skills.with_own(loadout[role], Skills.clean_loadout(role, _shrine_pick), GameRules.current.get("skills_off", {}))
+		var two := Skills.with_own(skills_now()[role], Skills.clean_loadout(role, _shrine_pick), GameRules.current.get("skills_off", {}))
+		if _round_skills.has(role):
+			_round_skills[role] = two   # (random ones: for the rest of this round; the two you'd have without chance stay as they were)
+		else:
+			loadout[role] = two
 		_skills_here()
 		player.skill_cd.clear()   # a swap refreshes every cooldown, new skills and old (Ted, Nov 20)
 		_save_settings()
 		if net:
-			net.shrine_swap(loadout[role])
+			net.shrine_swap(two)
 		var look = _shrine_look_pick
 		var new_look := look is Dictionary
 		if new_look:
@@ -2724,6 +2728,86 @@ func _check_round_looks() -> void:
 				_round_looks[team] = o
 
 
+# ---------- two random skills each round (Ted, Dec 29) ----------
+# "Please add the option for randomly chosen Skills each round." A switch for each side, in the lobby's "Pick Two Skills". As with the looks above, our own
+# game draws them in the lobby before the round (or as we join), of what is on in the room, and tells the host like any other pick: who has which
+# skill stays the host's word. `loadout` is what you picked yourself, and stays as it is, in settings too.
+var shuffle_skills := {"angel": false, "demon": false}   # saved
+var _round_skills := {}          # team -> the two drawn for this round (or taken instead of them at the shrine)
+var _last_skills := {}           # team -> the last two drawn: not the same pair twice running
+var _skills_played := true       # a round has been played with them: time for new ones
+var _skills_late := false        # the host has older picks of ours than we do (skills_told): said again back in the lobby
+
+
+# What we play with, for both sides: our own picks, or the two drawn.
+func skills_now() -> Dictionary:
+	var l := loadout.duplicate(true)
+	for team in _round_skills:
+		l[team] = _round_skills[team].duplicate()
+	return l
+
+
+# (a guest who hasn't been told the room's rules yet goes by the standard ones, not by their own)
+func _draw_two(team: String) -> Array:
+	if _look_rng == null:
+		_look_rng = RandomNumberGenerator.new()
+		_look_rng.randomize()
+	var unknown: bool = net != null and not net.is_host and _house_told.is_empty() and state == State.LOBBY
+	_last_skills[team] = Skills.draw(Skills.for_team(team).filter(func(id): return unknown or skill_on(id)), _last_skills.get(team, []), _look_rng)
+	return _last_skills[team].duplicate()
+
+
+# New ones for the round to come (once a round: only if the last were played with). Says whether anything changed.
+func _draw_round_skills() -> bool:
+	if not _skills_played:
+		return false
+	_skills_played = false
+	var before := skills_now()
+	_round_skills = {}
+	for team in shuffle_skills:
+		if shuffle_skills[team]:
+			_round_skills[team] = _draw_two(team)
+	return skills_now() != before
+
+
+# In the lobby: switched on or off, or the room's rules have changed and one of the two is off here now. A round under way keeps what it has.
+func _check_round_skills() -> bool:
+	if state != State.LOBBY:
+		return false
+	var before := skills_now()
+	for team in shuffle_skills:
+		if not shuffle_skills[team]:
+			_round_skills.erase(team)
+		elif net != null:
+			var two: Array = _round_skills.get(team, [])
+			var can := Skills.for_team(team).filter(skill_on)
+			if two.filter(func(id): return id in can).size() < mini(2, can.size()) or two.any(func(id): return id != "" and not id in can):
+				_round_skills[team] = _draw_two(team)
+	return skills_now() != before
+
+
+func set_random_skills(team: String, on: bool) -> void:
+	shuffle_skills[team] = on
+	_check_round_skills()
+	_apply_loadout()
+
+
+# net_game.gd: a pick of ours reached the host when the round had begun. For this one we have what the host says.
+func skills_told(told: Dictionary) -> void:
+	_skills_late = true
+	_skills_here(told)
+
+
+# What chance has dealt us, for the note as a round begins ("" with our own two).
+func _drawn_words() -> String:
+	if not _round_skills.has(role):
+		return ""
+	var two: Array = player.loadout[role]
+	var keys := [Keybinds.key_name("skill_1"), Keybinds.key_name("rmb")]
+	var says := range(2).filter(func(i): return two[i] != "").map(func(i): return "%s (%s)" % [Skills.label(two[i]), keys[i]])
+	return "" if says.is_empty() else "\nYour skills this round: " + " and ".join(PackedStringArray(says))
+
+
 # Practice: the next round's looks, built in the background during this one.
 func _ready_next_looks() -> void:
 	for team in shuffle_looks:
@@ -3353,6 +3437,8 @@ func answer_password(word: String) -> bool:
 # net_game.gd: what the room plays by. Only to be read: the rules of a round come with the round.
 func house_told(d: Dictionary) -> void:
 	_house_told = d
+	if _check_round_skills():
+		_apply_loadout()
 	house_changed.emit()
 
 
@@ -3386,10 +3472,10 @@ func skill_on(id: String) -> bool:
 
 
 # Our picks, without those that are off in this round. (`loadout` stays as it was picked, and is what gets saved.)
-func _skills_here() -> void:
+func _skills_here(mine := skills_now()) -> void:
 	var off: Dictionary = GameRules.current.get("skills_off", {})
-	player.loadout = {"angel": Skills.without(loadout["angel"], off), "demon": Skills.without(loadout["demon"], off)}
-	_skills_held = not off.is_empty()
+	player.loadout = {"angel": Skills.without(mine["angel"], off), "demon": Skills.without(mine["demon"], off)}
+	_skills_held = not off.is_empty() or mine != loadout
 
 
 # "Try it in practice" under a skill's lesson (menu_info.gd): one we haven't picked, in this round only. Nothing of it is saved, and the
@@ -3403,7 +3489,7 @@ func lend_skill(id: String) -> void:
 
 
 func _skills_for_round() -> void:
-	if _skills_held or not GameRules.current.get("skills_off", {}).is_empty():
+	if _skills_held or not _round_skills.is_empty() or not GameRules.current.get("skills_off", {}).is_empty():
 		_skills_here()
 
 
@@ -3459,11 +3545,11 @@ func _ask_button(row: Control, ob: OptionButton) -> void:
 
 
 func _apply_loadout() -> void:
-	player.loadout = loadout.duplicate(true)
+	player.loadout = skills_now()
 	if _settings_loaded:
 		_save_settings()
 	if net:
-		net.send_loadout(loadout)
+		net.send_loadout(skills_now())
 
 
 func _load_settings() -> void:
@@ -3477,6 +3563,9 @@ func _load_settings() -> void:
 	# Picks saved before Fly became a skill (v0.3.1) wouldn't include it: reset once.
 	if _settings.get_value("skills", "version", 1) < 2:
 		loadout["demon"] = Skills.DEFAULTS["demon"].duplicate()
+	var by_chance = _settings.get_value("skills", "shuffle", {})
+	for team in shuffle_skills:
+		shuffle_skills[team] = by_chance is Dictionary and by_chance.get(team) == true
 	_apply_loadout()
 	tutorial_voice = bool(_settings.get_value("tutorial", "voice", true))
 	_offer_due = bool(_settings.get_value("tutorial", "offer", not _settings.has_section("player")))   # (nothing saved yet: a first start)
@@ -3656,6 +3745,7 @@ func _save_settings() -> void:
 	_settings.set_value("skills", "angel", loadout["angel"])
 	_settings.set_value("skills", "demon", loadout["demon"])
 	_settings.set_value("skills", "version", 2)
+	_settings.set_value("skills", "shuffle", shuffle_skills)
 	_settings.set_value("tutorial", "voice", tutorial_voice)
 	_settings.set_value("tutorial", "offer", _offer_due)
 	for a in Keybinds.ACTIONS:
@@ -3704,6 +3794,11 @@ func _show_menu(message: String, way: Array = []) -> void:
 	_round_looks.clear()   # (a random saved look belongs to the round; the menu shows what you chose)
 	_looks_worn = true
 	player.outfits = outfits
+	if not _round_skills.is_empty():   # (the skills drawn as well)
+		_round_skills.clear()
+		player.loadout = loadout.duplicate(true)
+	_skills_played = true
+	_skills_late = false
 	next_round.told(0, 0.0, [], 0)
 	if editor:
 		editor.leave()
@@ -3773,6 +3868,7 @@ func _make_net() -> void:
 	if _pick_round_looks():   # (before the first word goes out: it carries what we wear)
 		for team in _round_looks:
 			Bodies.prebuild(team, _round_looks[team])
+	_draw_round_skills()
 
 
 func _on_host_pressed() -> void:
@@ -3787,7 +3883,7 @@ func _on_host_pressed() -> void:
 		return
 	mode = "online"
 	player.net_mode = "server"
-	net.send_loadout(loadout)
+	net.send_loadout(skills_now())
 	_hide_menus()
 	_fetch_public_ip()
 	online_lobby(lobby_names, "lobby")
@@ -3807,7 +3903,7 @@ func _on_host_relay_pressed() -> void:
 		return
 	mode = "online"
 	player.net_mode = "server"
-	net.send_loadout(loadout)
+	net.send_loadout(skills_now())
 	_hide_menus()
 	online_lobby(lobby_names, "lobby")
 	_no_heavy_map()
@@ -4307,6 +4403,9 @@ func start_round() -> void:
 	_reset_round_props(take_seed())
 	_looks_worn = true
 	_pick_round_looks()
+	_skills_played = true
+	if _draw_round_skills():
+		_skills_here()
 	SetBonuses.set_active(SetBonuses.compute([[role, player.outfits[role]]]))   # (practice: only our own outfit wears a set)
 	_apply_round_environment()
 	Sfx.heal_bus(true)
@@ -4332,10 +4431,12 @@ func start_round() -> void:
 		# (Dec 25: no 30 s of waiting. Practice's demons are hidden as the round is made, and nobody hunts a demon: the hunt is on)
 		_start_hunting()
 		_open_eyes()
+		if role == "angel" and _drawn_words() != "":
+			_toast(_drawn_words().strip_edges(), 5.0)
 	elif role == "angel":
-		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding"), HIDE_TIME)
+		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding") + _drawn_words(), HIDE_TIME)
 	if role == "demon":
-		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting.", 5.0)
+		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting." + _drawn_words(), 5.0)
 
 
 # The only keys still written on the play screen (Ted, Dec 21: "The hints in the lower-left can all go... The only thing
@@ -4827,21 +4928,27 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	player.frozen = new_role == "angel" and state == State.HIDING
 	blind_rect.visible = player.frozen
 	_looks_worn = true   # (the next random saved look is picked back in the lobby)
+	_skills_played = true   # (...and the next two random skills)
 	close_tutorial()   # (read in the lobby as the round began)
 	joining = ""
 	waiting_for = 0
 	menus.close()
 	_refresh_mouse()
 	if new_role == "angel":
-		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") if state == State.HIDING else "You're an ANGEL. Find the demons!", 4.0)
+		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") + _drawn_words() if state == State.HIDING else "You're an ANGEL. Find the demons!" + _drawn_words(), 6.0 if _round_skills.has(role) else 4.0)
 	else:
-		_toast("You're a DEMON! Hide!\nClick a prop to become a copy of it.", 4.0)
+		_toast("You're a DEMON! Hide!\nClick a prop to become a copy of it." + _drawn_words(), 6.0 if _round_skills.has(role) else 4.0)
 
 
 # Our own place again, in a round that never stopped (net_game.gd: our game had crashed, or the line was cut): as the host
 # knew us. Comes right after online_round_start.
 func online_back(b: Dictionary) -> void:
-	loadout = {"angel": Skills.clean_loadout("angel", b["loadout"]["angel"]), "demon": Skills.clean_loadout("demon", b["loadout"]["demon"])}
+	for team in ["angel", "demon"]:
+		var had := Skills.clean_loadout(team, b["loadout"][team])
+		if shuffle_skills[team]:   # (random ones aren't our own picks)
+			_round_skills[team] = had
+		else:
+			loadout[team] = had
 	_skills_here()
 	_round_looks = b["outfits"].duplicate(true)   # (what the others see us in)
 	player.outfits = worn_outfits()
@@ -5025,6 +5132,10 @@ func online_back_to_lobby() -> void:
 	online_lobby(lobby_names, "lobby")
 	if _pick_round_looks():
 		set_outfits(outfits)   # (the coming round's random saved looks: out now, so every game can build them before it starts)
+	if _draw_round_skills() or _skills_late:   # (...and its random skills)
+		_skills_late = false
+		_skills_here()
+		net.send_loadout(skills_now())
 
 
 func online_correct(pos: Vector3) -> void:

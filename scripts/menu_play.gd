@@ -19,9 +19,9 @@ func setup(frame) -> void:
 	p["play"] = {"title": "Play a Game", "crumb": "Play", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _play}
 	p["join"] = {"title": "Join a Game", "crumb": "Join", "bg": [8, 2, 1.3, 0.4, 0.95], "lit": "L", "make": _join}
 	p["create"] = {"title": "Create a Game", "crumb": "Create", "bg": [-8, 2, 1.3, 0.4, 0.95], "make": _create}
-	p["custom"] = {"title": "Your Custom Server", "crumb": "Custom server", "bg": [-16, 4, 1.8, 0.6, 0.9], "lit": "R", "make": _custom}
+	p["custom"] = {"title": "Your Custom Server", "crumb": "Custom server", "bg": [16, 4, 1.8, 0.6, 0.9], "lit": "L", "make": _custom}
 	p["practice"] = {"title": "Practice Alone", "crumb": "Practice", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _practice}
-	p["creative"] = {"title": "Your Creative Session", "crumb": "Creative session", "bg": [16, 4, 1.8, 0.6, 0.9], "lit": "L", "make": _creative}
+	p["creative"] = {"title": "Your Creative Session", "crumb": "Creative session", "bg": [-16, 4, 1.8, 0.6, 0.9], "lit": "R", "make": _creative}
 	p["quit"] = {"title": "Leaving Already?", "crumb": "Quit", "bg": [0, 1.5, 1.04], "shade": "doors", "make": _quit}
 	p["me"] = {"title": "Quests & Rewards", "crumb": "Quests & rewards", "bg": [0, 3, 1.5, 0.8, 0.8], "lit": "LR", "make": _me}
 
@@ -126,9 +126,10 @@ func _join(ui: Control, _arg) -> void:
 
 
 func _create(ui: Control, _arg) -> void:
-	doors(ui, [["hv", "battleground", "Creative Session", "Build a map, alone or together", m.go.bind("creative")],
+	# (Sara, Dec 29: these two "should swap spots". The left arch stays heaven's and the right one hell's, whatever is behind them)
+	doors(ui, [["hv", "no_refunds", "Custom Server", "Your maps, your rules, your guests", m.go.bind("custom")],
 			["&", "playground", "Practice Alone", "Nobody else, just you and a map", m.go.bind("practice")],
-			["hl", "no_refunds", "Custom Server", "Your maps, your rules, your guests", m.go.bind("custom")]], 290.0)
+			["hl", "battleground", "Creative Session", "Build a map, alone or together", m.go.bind("creative")]], 290.0)
 
 
 # [kind, the map whose picture it shows, name, says, what it does]

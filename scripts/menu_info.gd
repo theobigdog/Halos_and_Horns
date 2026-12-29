@@ -271,7 +271,11 @@ func _lesson(ui: Control, id: String) -> void:
 
 # The two skills of a side, as picked so far (at the shrine: there).
 func _picked(team: String) -> Array:
-	return main._shrine_pick if main.shrine_panel.visible and team == main.role else main.loadout.get(team, Skills.DEFAULTS[team])
+	if main.shrine_panel.visible and team == main.role:
+		return main._shrine_pick
+	if main.shuffle_skills.get(team, false) and main.state == main.State.LOBBY:   # (two random ones: a surprise till the round)
+		return ["", ""]
+	return main.skills_now().get(team, Skills.DEFAULTS[team])
 
 
 func _voice_button() -> Button:

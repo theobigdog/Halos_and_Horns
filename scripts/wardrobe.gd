@@ -68,7 +68,8 @@ var presets := []                # [{"name", "team", "outfit", "v"}], saved in s
 var thumbs                       # an OutfitThumbs (main's, or our own)
 var figure: Preview              # the big one: the page's, which keeps it from one visit to the next, or our own
 var room := Vector2.ZERO         # how much there is for all of it, in the drawing's pixels
-var asks := Callable()           # what opens a window over it: "save", "more", "restore" or "code" (menu_wardrobe.gd)
+var asks := Callable()           # what opens a window over it: "save", "look", "more", "restore" or "code" (menu_wardrobe.gd)
+var about := {}                  # the saved look that window is about ("look")
 var said := ""                   # the last thing it told you (tell)
 
 var _side: PanelContainer        # round the figure: blue for the angel, red for the demon
@@ -82,6 +83,7 @@ var _prebuilt := []              # [team, outfit] looks built ahead while the Sa
 var _called: Label               # under the figure: what it is...
 var _pill: PanelContainer        # ...how rare...
 var _aura_text: Label            # ...and what a full set does (empty unless every piece is on)
+var _save: Button                # "Save this look", or for one that is saved "Name this look"
 var _add_set: Button             # under "More...": "Add it" (the set you're wearing)
 var _columns := 4
 var _card_wide := 0.0            # a card, in the screen's pixels
@@ -137,9 +139,10 @@ func _figure_side() -> Control:
 	_aura_text.max_lines_visible = lines
 	_aura_text.custom_minimum_size.y = ceilf(_aura_text.get_theme_font("font").get_height(Kit.f(24)) + _aura_text.get_theme_constant("line_spacing")) * lines
 	all.add_child(_aura_text)
-	var save := Kit.btn("Save this look", func(): _ask("save"), "go", false, "Keep what you're wearing as a look of its own (you'll find it here, in the lobby and at the shrine)")
-	save.custom_minimum_size.y = Kit.r(56)
-	all.add_child(save)
+	_save = Kit.btn("Save this look", func(): _ask("save"), "go")
+	_save.name = "SaveLook"
+	_save.custom_minimum_size.y = Kit.r(56)
+	all.add_child(_save)
 	# (after the figure, so they get the click)
 	var teams := Kit.row(20)
 	teams.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -197,7 +200,7 @@ func _cards_side() -> Control:
 			_columns = clampi(int((wide + gap) / (Kit.r(CARD_WIDE) * lerpf(1.0, Kit.text, 0.5) + gap)), 2, 6)
 			_card_wide = floorf((wide + gap) / _columns - gap)
 		if s[0] == "looks":
-			box.add_child(Kit.label("Click a look to wear it. Right-click one to delete it.", 24.0, Kit.DIM, true))
+			box.add_child(Kit.label("Click a look to wear it. Right-click one to name or delete it.", 24.0, Kit.DIM, true))
 		var grid := Kit.grid(_columns, GAP)
 		box.add_child(grid)
 		_grids[s[0]] = grid
@@ -303,6 +306,9 @@ func _show_aura() -> void:
 
 # What the figure is: the set you wear, else your own look, else the piece worn of the slot looked at.
 func _show_called() -> void:
+	var kept := is_saved()
+	_save.text = "Name this look" if kept else "Save this look"
+	_save.tooltip_text = "It's one of your saved looks. Give it a name, or delete it." if kept else "Keep what you're wearing as a look of its own (you'll find it here, in the lobby and at the shrine)"
 	var what := _what_it_is()
 	var most := _side.custom_minimum_size.x - Kit.r(40)
 	_pill.visible = what[1] != WardrobeTiers.NONE
@@ -319,8 +325,8 @@ func _what_it_is() -> Array:
 		if str(s[1]["head"]) == str(o["head"]) and Unlocks.set_look(s[1], team, o) == o:
 			return [s[0], WardrobeTiers.set_tier(team, Unlocks.clean_set(s[1], team))]
 	for p in presets:
-		if p.get("team") == team and _saved(p, team) == o:
-			return [p["name"], WardrobeTiers.NONE]
+		if p.get("team") == team and LookBackups.called(p) != "" and _saved(p, team) == o:
+			return [LookBackups.called(p), WardrobeTiers.NONE]
 	if _tabs.current_tab < SLOTS.size():
 		var slot: String = SLOTS[_tabs.current_tab][0]
 		for e in Characters.options(slot, team):
@@ -636,14 +642,14 @@ func _fill_looks(grid: GridContainer) -> void:
 			continue
 		mine += 1
 		var o := _saved(p, team)
-		var pname: String = p["name"]
+		var pname := LookBackups.called(p)   # (none: the picture alone)
 		var card := _card(grid, _thumb(o, "body"), pname, o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
-		card.tooltip_text = pname + "\nRight-click: delete this look"
+		card.tooltip_text = ("Right-click: name or delete this look" if pname == "" else pname + "\nRight-click: rename or delete this look")
 		_build_ahead(card, o)
 		card.set_meta("look", o)
 		card.gui_input.connect(func(e):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
-				_delete_preset.call_deferred(pname))   # (the card is still busy with this very click)
+				ask_about.call_deferred(p))   # (the card is still busy with this very click)
 	if mine == 0:
 		var none := Kit.label("None yet. Put something on and press \"Save this look\".", 28.0, Kit.CREAM, true)
 		none.custom_minimum_size.x = (_card_wide + Kit.r(GAP.x)) * _columns - Kit.r(GAP.x)
@@ -717,7 +723,7 @@ func _add_set_to_looks() -> void:
 	if presets.size() >= MAX_LOOKS:
 		tell("That's a lot of looks! Right-click one in Saved looks to delete it first.")
 		return
-	presets.append({"name": _free_name(s[0]), "team": team, "outfit": (s[1] as Dictionary).duplicate(), "v": LookBackups.V})
+	presets.append({"name": LookBackups.free_name(s[0], _taken()), "team": team, "outfit": (s[1] as Dictionary).duplicate(), "v": LookBackups.V})
 	thumbs.warm(team, Characters.own_outfit(s[1], team))
 	tell("Added %s to your saved looks." % s[0])
 	_apply()
@@ -883,28 +889,37 @@ func _apply() -> void:
 
 # Is what you wear one of your saved looks already?
 func is_saved() -> bool:
-	return presets.any(func(p): return p["team"] == team and _saved(p, team) == outfits[team])
+	return not worn_look().is_empty()
 
 
-# A name for the look you wear, nobody's else: the set's, or "Look 7".
-func a_name() -> String:
-	var s := _worn_set()
-	return _free_name("" if s.is_empty() else s[0])
+# The saved look you wear, or {}.
+func worn_look() -> Dictionary:
+	for p in presets:
+		if p["team"] == team and _saved(p, team) == outfits[team]:
+			return p
+	return {}
 
 
-# (a saved look is found by its name: two never have the same)
-func _free_name(wanted: String) -> String:
-	var names := presets.map(func(p): return p["name"])
-	var w := wanted.strip_edges().left(26)
-	if w != "" and not w in names:
-		return w
-	var n := 1 if w == "" else 2
-	while ("%s %d" % ["Look" if w == "" else w, n]) in names:
-		n += 1
-	return "%s %d" % ["Look" if w == "" else w, n]
+# The names there are (two looks never have the same one in the file: look_backups.gd).
+func _taken() -> Array:
+	return presets.map(func(p): return p["name"])
 
 
-# What you wear, kept as a look of its own. No name for it: "Look 7".
+# The window about one saved look: its name, or away with it.
+func ask_about(p: Dictionary) -> void:
+	about = {"name": p["name"], "team": p["team"], "outfit": p["outfit"].duplicate()}
+	_ask("look")
+
+
+# Which of yours that is (-1: none any more). By what it is and not by the thing itself: the page may have been made anew since.
+func _which(look: Dictionary) -> int:
+	for i in presets.size():
+		if ["name", "team", "outfit"].all(func(k): return presets[i].get(k) == look.get(k)):
+			return i
+	return -1
+
+
+# What you wear, kept as a look of its own, with a name or without.
 func _save_preset(called := "") -> bool:
 	if is_saved():
 		tell("You've already got this look saved.")
@@ -912,7 +927,7 @@ func _save_preset(called := "") -> bool:
 	if presets.size() >= MAX_LOOKS:
 		tell("That's a lot of looks! Right-click one in Saved looks to delete it first.")
 		return false
-	presets.append({"name": _free_name(called), "team": team, "outfit": outfits[team].duplicate(), "v": LookBackups.V})
+	presets.append({"name": LookBackups.free_name(called, _taken()), "team": team, "outfit": outfits[team].duplicate(), "v": LookBackups.V})
 	tell("Saved. It's in Saved looks, in the lobby and at the shrine.")
 	_apply()
 	_show_called()
@@ -932,8 +947,25 @@ func restore_backup(path: String) -> int:
 	return n
 
 
-func _delete_preset(n: String) -> void:
-	presets = presets.filter(func(p): return not (p["team"] == team and p["name"] == n))
+# Another name for a saved look ("": none).
+func name_look(look: Dictionary, to: String) -> void:
+	var i := _which(look)
+	if i < 0 or to.strip_edges() == LookBackups.called(presets[i]):
+		return
+	var names := _taken()
+	names.remove_at(i)
+	presets[i]["name"] = LookBackups.free_name(to, names)
+	tell("It has no name now." if LookBackups.called(presets[i]) == "" else "It's called %s now." % presets[i]["name"])
+	_apply()
+	_show_called()
+	_fill_tab()
+
+
+func delete_look(look: Dictionary) -> void:
+	var i := _which(look)
+	if i < 0:
+		return
+	presets.remove_at(i)
 	tell("Deleted that look. Today's backup still has it (More..., Restore...).")
 	_apply()
 	_show_called()

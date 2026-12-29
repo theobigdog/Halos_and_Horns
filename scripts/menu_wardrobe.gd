@@ -107,6 +107,7 @@ func _gone(w: Wardrobe) -> void:
 func _asked(what: String) -> void:
 	match what:
 		"save": _save_look()
+		"look": _about_look()
 		"more": m.window("More", _more, 1000.0)
 		"restore": m.window("Bring Back Older Looks", _restore, 900.0)
 		"code": code()
@@ -114,12 +115,12 @@ func _asked(what: String) -> void:
 
 func _save_look() -> void:
 	if shown.is_saved():
-		shown.tell("You've already got this look saved.")
+		shown.ask_about(shown.worn_look())
 		return
 	m.window("Save This Look", func(box: VBoxContainer):
 		if shown == null:
 			return
-		var says := Kit.label("What shall it be called?", 28.0, Kit.CREAM, true)
+		var says := Kit.label("Give it a name, if you like. It needs none.", 28.0, Kit.CREAM, true)
 		says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(says)
 		var typed := [null]
@@ -127,18 +128,53 @@ func _save_look() -> void:
 			var called: String = typed[0].text
 			m._drop_top()
 			shown._save_preset(called)
-		typed[0] = Kit.field(shown.a_name(), "Its name", func(_t): keep.call())
+		typed[0] = Kit.field("", "No name", func(_t): keep.call())
 		typed[0].name = "LookName"
 		typed[0].max_length = 26
 		typed[0].alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(typed[0])
-		typed[0].select_all_on_focus = true
 		_type_in.call_deferred(typed[0])
 		var line := Kit.row(34)
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_child(Kit.btn("Save it", keep, "go"))
 		line.add_child(Kit.btn("Never mind", m.shut))
 		box.add_child(line))
+
+
+# One saved look: which one (its picture: it may have no name), what it is called, and away with it.
+func _about_look() -> void:
+	m.window("This Look", func(box: VBoxContainer):
+		if shown == null:
+			return
+		var look: Dictionary = shown.about
+		var o: Dictionary = shown._saved(look, look["team"])
+		var line := Kit.row(34)
+		box.add_child(line)
+		var p := Kit.picture(null, Vector2(250, 330))
+		p.name = "LookPicture"
+		line.add_child(p)
+		if not Kit.plain:
+			var all = main.outfit_thumbs
+			p.texture = all.texture(look["team"], o, "body")
+			var k: String = all.key(look["team"], o, "body")
+			var keep: WeakRef = weakref(p)
+			all.made.connect(func(which, t):
+				if which == k and keep.get_ref() != null:
+					keep.get_ref().texture = t)
+		var side := Kit.col(24)
+		side.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(Kit.fill(side))
+		side.add_child(Kit.label("Its name, if you want it to have one:", 28.0, Kit.CREAM, true))
+		var typed := [null]
+		typed[0] = Kit.field(LookBackups.called(look), "No name", func(to):
+			m._drop_top()
+			shown.name_look(look, to))
+		typed[0].name = "LookName"
+		typed[0].max_length = 26
+		typed[0].select_all_on_focus = true
+		side.add_child(typed[0])
+		_type_in.call_deferred(typed[0])
+		box.add_child(m.answers([["Keep the name", func(): shown.name_look(look, typed[0].text), "go"], ["Delete this look", func(): shown.delete_look(look), "hl"], ["Never mind"]])), 980.0)
 
 
 func _type_in(e: LineEdit) -> void:

@@ -55,6 +55,7 @@ class Guest extends Node3D:
 	var game_build := 0
 	var game_version := "dev"
 	var loadout := {"angel": ["dash", "cherub"], "demon": ["fire", "fly"]}
+	func skills_now() -> Dictionary: return loadout
 	var map_data := {}
 	var outfits := {"angel": {}, "demon": {}}
 	var net
