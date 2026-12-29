@@ -32,6 +32,7 @@ signal changed   # state, button_text or note changed: the menu redraws its upda
 
 const UpdateKey = preload("res://scripts/update_key.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
+const MemoryMark = preload("res://scripts/memory_mark.gd")   # (Linux: what the game starts mustn't inherit its mark)
 const REPO := "theobigdog/Halos_and_Horns"
 const API_URL := "https://api.github.com/repos/" + REPO + "/releases/latest"
 const DOWNLOAD_PREFIX := "https://github.com/" + REPO + "/releases/download/"
@@ -251,7 +252,7 @@ func _open_page() -> void:
 		return
 	print("[updater] opening the download page")
 	if not _testing:
-		OS.shell_open(PAGE_URL)
+		MemoryMark.open(PAGE_URL)
 	if state == "available":
 		_show(state, button_text, "Download it there, then replace this game file with the new one.")
 
@@ -297,7 +298,9 @@ func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: 
 	if OS.get_name() == "Linux":
 		FileAccess.set_unix_permissions(_exe, 493)   # rwxr-xr-x: mark it as a program
 	print("[updater] installed version %s, restarting" % latest)
+	MemoryMark.as_before()   # (the new one starts with the number this one started with)
 	if OS.create_process(_exe, _restart_args()) == -1:
+		MemoryMark.go_first()
 		_show("restarting", "Updated", "Version %s is installed. Close the game and start it again." % latest)
 		return
 	_show("restarting", "Restarting...")

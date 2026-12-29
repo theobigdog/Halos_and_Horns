@@ -8,7 +8,7 @@ basics 28 159
 battleground 40 7
 body_pack 11 24
 body_rest 6 24
-boot 38 9
+boot 45 18
 breath 23 4
 bright_days 99 15
 brush 34 27
@@ -138,7 +138,7 @@ propane 23 4
 props 134 64
 push_gate 103 22
 quick_presses 59 40
-quit 21 29
+quit 23 47
 realm_map 232 58
 relay_drop 21 78
 report 118 15

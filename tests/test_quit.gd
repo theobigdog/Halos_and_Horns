@@ -160,6 +160,7 @@ func _run() -> void:
 	WorkerThreadPool.wait_for_task_completion(theirs)
 	BgTasks.add(func(): OS.delay_msec(600))
 	check(await _all_free(10), "one at work for us is not taken for that")
+	await _small_pool()
 	BgTasks.finish_all()
 	BgTasks.stopping = false
 	var direct := []
@@ -200,6 +201,36 @@ func _run() -> void:
 	failures = -failures - 1
 	print("test_quit: %s" % ("all passed" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)
+
+
+# With fewer threads than processors in the engine's pool (threading/worker_pool/max_threads) the look round must still say when all of
+# them are free (Dec 28: it asked for as many as the PC has processors, never got them, and every wait for the pipelines ran to its limit).
+# How many there are is settled as the engine starts: so a little project of its own, with nothing in it but that number and bg_tasks.gd.
+const SMALL := 3
+
+func _small_pool() -> void:
+	var dir := "user://test_quit_pool/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var files := {"project.godot": "config_version=5\n\n[threading]\n\nworker_pool/max_threads=%d\n" % SMALL,
+			"bg_tasks.gd": FileAccess.get_file_as_string("res://scripts/bg_tasks.gd"), "pool_child.gd": FileAccess.get_file_as_string("res://tests/pool_child.gd")}
+	for n in files:
+		var f := FileAccess.open(dir + n, FileAccess.WRITE)
+		f.store_string(files[n])
+		f.close()
+	var to := ProjectSettings.globalize_path(dir + "said.txt")
+	DirAccess.remove_absolute(to)
+	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path(dir), "-s", "res://pool_child.gd", "--", to])
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 30000 and OS.is_process_running(pid):
+		await create_timer(0.1, true, false, true).timeout
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+	var said = JSON.parse_string(FileAccess.get_file_as_string(to)) if FileAccess.file_exists(to) else null
+	check(said is Dictionary and said["threads"] == SMALL and said["size"] == SMALL, "a pool of %d threads is known to be that big (%s)" % [SMALL, said])
+	check(said is Dictionary and said["free"] and not said["busy"], "...and found free when it is, and not when it isn't")
+	DirAccess.remove_absolute(to)
+	for n in files:
+		DirAccess.remove_absolute(dir + n)
 
 
 # The closing log (closing_log.gd) says where a game that never closes stands: in a wait of ours, or in the engine's
