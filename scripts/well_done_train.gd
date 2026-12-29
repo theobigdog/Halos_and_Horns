@@ -269,11 +269,11 @@ static func _engine(k: Dictionary) -> void:
 	_wheels(k, -0.14, 0.0185, W.al(OX, 0.4))
 	# the boiler: a copper stockpot on its side, brass hoops round it, its lid the front
 	FK.into(cu, _along(-0.07, 0.112), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.05, 0.0, W.al(W.COPPER, 0.85)], [0.052, 0.004], [0.052, 0.2], [0.055, 0.203, null, true], [0.055, 0.208], [0.052, 0.211]], 24))
+		FK.turn(t, [[0.05, -0.004, W.al(W.COPPER, 0.85)], [0.052, 0.004], [0.052, 0.2], [0.055, 0.203, null, true], [0.055, 0.208], [0.052, 0.211]], 24))
 	for x: float in [-0.03, 0.03, 0.09]:
 		FK.into(st, _along(x, 0.112), func(t: SurfaceTool) -> void: FK.turn(t, [[0.052, -0.005, W.al(W.BRASS, 0.7)], [0.0538, -0.004], [0.0538, 0.004], [0.052, 0.005]], 24))
 	FK.into(cu, _along(0.141, 0.112), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.0545, 0.0, W.al(Color(0.3, 0.29, 0.3), 0.6)], [0.0545, 0.004, null, true], [0.046, 0.011], [0.03, 0.018], [0.012, 0.021], [0.006, 0.022, W.al(W.BRASS, 1.0), true], [0.006, 0.029], [0.011, 0.032], [0.011, 0.037], [0.0, 0.04]], 24))
+		FK.turn(t, [[0.0505, 0.0, W.al(Color(0.3, 0.29, 0.3), 0.6)], [0.0545, 0.0, null, true], [0.0545, 0.004, null, true], [0.046, 0.011], [0.03, 0.018], [0.012, 0.021], [0.006, 0.022, W.al(W.BRASS, 1.0), true], [0.006, 0.029], [0.011, 0.032], [0.011, 0.037], [0.0, 0.04]], 24))
 	for sg: float in [-1.0, 1.0]:   # the pot's handles, and the footboards with their edge
 		FK.sweep(st, [Vector3(0.122, 0.126, sg * 0.05), Vector3(0.122, 0.13, sg * 0.066), Vector3(0.1, 0.13, sg * 0.071), Vector3(0.078, 0.13, sg * 0.066), Vector3(0.078, 0.126, sg * 0.05)], [0.004, 0.0035, 0.0035, 0.0035, 0.004], W.al(W.BRASS, 0.7), 7)
 		F.board(st, Vector3(0.04, 0.0745, sg * 0.0575), Vector3(0.19, 0.004, 0.026), W.al(W.DARK_STEEL, 0.3), 0, 0.001, 0.0)
@@ -383,9 +383,9 @@ static func _pot(k: Dictionary) -> void:
 	var cu := FK.s(k, "x_ware_metal")
 	var st := FK.s(k, "x_steel")
 	FK.into(cu, Transform3D(Basis(), Vector3(-0.008, 0.0515, 0)), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.05, 0.0, W.al(W.COPPER, 0.85)], [0.0545, 0.004], [0.0555, 0.078], [0.058, 0.08, null, true], [0.058, 0.084], [0.0555, 0.086]], 26))
+		FK.turn(t, [[0.05, 0.0, W.al(W.COPPER, 0.85)], [0.0545, 0.004], [0.0555, 0.078], [0.058, 0.08, null, true], [0.058, 0.084], [0.0555, 0.086], [0.0, 0.0855, null, true]], 26))
 	FK.into(cu, Transform3D(Basis(Vector3.BACK, 0.05), Vector3(-0.008, 0.139, 0)), func(t: SurfaceTool) -> void:
-		FK.turn(t, [[0.0555, 0.0, W.al(W.COPPER, 0.95)], [0.057, 0.002], [0.055, 0.0045], [0.035, 0.012], [0.01, 0.0155], [0.005, 0.017, W.al(W.BRASS, 1.0), true], [0.005, 0.023], [0.01, 0.026], [0.01, 0.031], [0.0, 0.033]], 26))
+		FK.turn(t, [[0.0, 0.0005, W.al(W.COPPER, 0.95)], [0.0555, 0.0, null, true], [0.057, 0.002], [0.055, 0.0045], [0.035, 0.012], [0.01, 0.0155], [0.005, 0.017, W.al(W.BRASS, 1.0), true], [0.005, 0.023], [0.01, 0.026], [0.01, 0.031], [0.0, 0.033]], 26))
 	for sg: float in [-1.0, 1.0]:
 		var x := -0.008 + sg * 0.054
 		FK.sweep(st, [Vector3(x, 0.112, -0.018), Vector3(x + sg * 0.014, 0.115, -0.018), Vector3(x + sg * 0.019, 0.115, 0.0), Vector3(x + sg * 0.014, 0.115, 0.018), Vector3(x, 0.112, 0.018)], [0.004, 0.0035, 0.0035, 0.0035, 0.004], W.al(W.BRASS, 0.7), 7)

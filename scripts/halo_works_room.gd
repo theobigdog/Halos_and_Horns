@@ -381,7 +381,7 @@ static func _belt(k: Dictionary, hs: Array, both: bool) -> void:
 		var w: float = o[1] - o[0]
 		var h: float = o[3] - o[2]
 		var xf := Transform3D(Basis(), Vector3((o[0] + o[1]) * 0.5, (o[2] + o[3]) * 0.5, 0.0))
-		F.mitred(st, w + a * 2.0, h + a * 2.0, [[0.0, HT, al], [0.0, HT + 0.036, al], [0.008, HT + 0.044, al], [a - 0.008, HT + 0.044, al, true], [a, HT + 0.036, al], [a, -HT - 0.005, al, true], [a + 0.012, -HT - 0.005, al, true], [a + 0.012, -HT + 0.002, al, true]], col, xf)
+		F.mitred(st, w + a * 2.0, h + a * 2.0, [[0.0, HT, al], [0.0, HT + 0.036, al], [0.008, HT + 0.044, al], [a - 0.008, HT + 0.044, al, true], [a, HT + 0.036, al], [a, -HT + 0.004, al, true], [a + 0.012, -HT + 0.004, al, true], [a + 0.012, -HT, al, true], [a, -HT, al, true]], col, xf)   # (a thin ridge where it meets the other half's, closed at the back)
 		if both:
 			for y: float in [-h * 0.5 - a * 0.5, h * 0.5 + a * 0.5]:
 				for i in 9:
