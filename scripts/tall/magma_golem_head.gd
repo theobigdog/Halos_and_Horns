@@ -366,7 +366,7 @@ static func _drop_mesh() -> ArrayMesh:
 		for i in 4:
 			b.group()
 			b.paint(Color(side, i / 4.0, 0.0), 0.0)
-			b.blob(tip * Vector3(side * 2.0 - 1.0, 1, 1), 12 if i == 0 else 4, 18 if i == 0 else 6, func(d: Vector3) -> Vector3: return d * 0.01)
+			b.blob(tip * Vector3(side * 2.0 - 1.0, 1, 1), 12 if i == 0 else 4, 18 if i == 0 else 6, func(d: Vector3) -> Vector3: return d * 0.002)      # (tiny: the crouch measures a crown by its meshes' boxes)
 	_cache["drops"] = b.commit_rigid()
 	return _cache["drops"]
 
@@ -397,7 +397,7 @@ void vertex() {
 	float c = round_of(sd);
 	int i = int(COLOR.g * 4.0 + 0.5);
 	vec3 home = vec3(tip.x * sd, tip.yz);
-	vec3 q = (VERTEX - home) / 0.01;
+	vec3 q = (VERTEX - home) / 0.002;
 	float swell = smoothstep(1.95, 2.55, c);
 	float f = clamp((c - 2.6) / 1.0, 0.0, 1.0);        // in the air
 	float r;

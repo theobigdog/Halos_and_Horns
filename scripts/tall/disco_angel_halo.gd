@@ -66,7 +66,7 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	spots.mesh = _spot_mesh()
 	spots.material_override = spot_material()
 	spots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	spots.extra_cull_margin = 0.06
+	spots.extra_cull_margin = 0.16
 	holder.add_child(spots)
 	return n
 
@@ -145,7 +145,8 @@ static func spot_material() -> ShaderMaterial:
 
 
 # The spots of light: little squares on a dome nobody sees round the ball, in rows as its tiles are. UV -1..1 across one,
-# COLOR its hue, its brightness, its row's own speed.
+# COLOR its hue, its brightness, its row's own speed. Kept half as far out as they fly (the shader doubles it): the crouch measures
+# a crown by its meshes' boxes (crouch_modifier.gd marks), and light needs no room under a doorway.
 static func _spot_mesh() -> ArrayMesh:
 	if _cache.has("spots"):
 		return _cache["spots"]
@@ -164,7 +165,7 @@ static func _spot_mesh() -> ArrayMesh:
 			b.paint(Color(K.hash1(i * 2.9 + 4.0), 0.6 + 0.4 * K.hash1(i * 1.7), float(row[1]) / 10.0), 0.0)
 			var q := []
 			for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				q.append(b.add(out * float(row[2]) + (along * e.x + over * e.y) * s, e))
+				q.append(b.add((out * float(row[2]) + (along * e.x + over * e.y) * s) * 0.5, e))
 			b.idx.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
 			i += 1
 	_cache["spots"] = b.commit_rigid()
@@ -197,6 +198,7 @@ varying float bright;
 void vertex() {
 	float a = turned() * (COLOR.b > 0.75 ? 0.5 : 1.0) * (COLOR.b > 0.85 ? -1.0 : 1.0);
 	mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	VERTEX *= 2.0;
 	VERTEX.xz = r * VERTEX.xz;
 	NORMAL = normalize(VERTEX);
 	tint = COLOR.r < 0.34 ? vec3(1.0, 0.62, 0.86) : (COLOR.r < 0.62 ? vec3(0.6, 0.88, 1.0) : vec3(1.0, 0.9, 0.62));

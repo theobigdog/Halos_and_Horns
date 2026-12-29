@@ -877,7 +877,7 @@ static func _smoke_mesh() -> ArrayMesh:
 				st.set_uv(Vector2(a / 24.0, c / 8.0))
 				var p := TAU * a / 24.0
 				st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(tip.x * (1.0 if i % 2 == 0 else -1.0), tip.y, tip.z) + Vector3(cos(p), 0.0, sin(p)) * (0.02 + 0.002 * c))
+				st.add_vertex(Vector3(tip.x * (1.0 if i % 2 == 0 else -1.0), tip.y, tip.z) + Vector3(cos(p), 0.0, sin(p)) * (0.002 + 0.0002 * c))      # (tiny: the crouch measures a crown by its meshes' boxes)
 		for a in 24:
 			for c in 8:
 				var q := base + a * 9 + c
