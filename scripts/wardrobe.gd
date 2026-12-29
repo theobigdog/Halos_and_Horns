@@ -856,7 +856,7 @@ func _wear(o: Dictionary, pic: Texture2D = null) -> void:
 
 
 func _apply() -> void:
-	# (your own body, and everyone else's copy of it, change when the Wardrobe closes: main._close_wardrobe. Dec 9:
+	# (your own body, and everyone else's copy of it, change when the Wardrobe closes: main._wardrobe_shut. Dec 9:
 	# every click rebuilt your body and made every other game build it too)
 	if main:
 		main.set_outfits(outfits, false)
