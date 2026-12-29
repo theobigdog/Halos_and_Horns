@@ -9,6 +9,7 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Player = preload("res://scripts/player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")   # (where what is thrown starts: never past a wall)
+const TeleportSpot = preload("res://scripts/teleport_spot.gd")   # (where a Teleport lands: with room for the body they have)
 const BotDemon = preload("res://scripts/bot_demon.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const FlySound = preload("res://scripts/fly_sound.gd")
@@ -379,6 +380,7 @@ func _ready() -> void:
 	player.launched.connect(_on_player_launched)
 	player.bumped.connect(_on_player_bumped)
 	player.no_room.connect(func(): _toast("No room to change here!", 1.5))
+	player.no_landing.connect(func(): _toast("No room for you there!", 1.5))
 	player.cant_possess.connect(func(): _toast("That one can't be possessed. You can still copy it!", 2.0))
 	player.cant_copy.connect(func(): _toast("That one can't be copied.", 2.0))
 	player.hit_taken.connect(_on_player_hit_taken)
@@ -5961,15 +5963,28 @@ func demon_targets() -> Array:
 # Where a Teleport from `from` to `point` lands, INF if it can't go there. The demon's own game asks before it pays, the
 # host before it moves anybody. Aimed at the wall or past it: the nearest spot inside; above the map's ceiling: under it.
 # (Both used to be refused after the Hatred was gone: 1 use in 4, audit, Dec 22.)
-func teleport_dest(from: Vector3, point: Vector3) -> Vector3:
+# There the nearest spot with room for `who` (us, or the host's stand-in for another player) as they are just now: teleport_spot.gd.
+# `told`: their own game has looked already, and `point` is what it found.
+func teleport_dest(from: Vector3, point: Vector3, who: Node3D = null, told := false) -> Vector3:
 	var reach := Skills.teleport_range() + 3.0
 	if Vector2(point.x - from.x, point.z - from.z).length() > reach:
 		return Vector3.INF
 	var at: Vector2 = EDGE.pull_in(Vector2(point.x, point.z), 1.0)
 	if at.distance_to(Vector2(from.x, from.z)) > reach:
 		return Vector3.INF
+	if who == null:
+		who = player
+	var space := get_world_3d().direct_space_state
+	var body: Array = who.lands_as()
+	var skip: Array = [who.get_rid()]
+	if told and at.distance_to(Vector2(point.x, point.z)) < 0.01 and point.y <= CEILING and TeleportSpot.holds(space, body, point, skip):
+		return point
 	# (Too far: the point is set high up, so you land on top of whatever is there.)
-	return ground_below(Vector3(at.x, (point.y if point.y <= CEILING else CEILING - 1.0) + 0.5, at.y))
+	var under: Array = TeleportSpot.floor_at(space, Vector3(at.x, point.y if point.y <= CEILING else CEILING - 1.0, at.y), from, skip)
+	var spot: Vector3 = under[0] if under[0] != null else Vector3(at.x, 0.0, at.y)
+	var far := maxf(Skills.teleport_range() + 1.0, at.distance_to(Vector2(from.x, from.z)))
+	var to = TeleportSpot.find(space, body, spot, under[1], skip, EDGE, from, far)
+	return to if to != null else Vector3.INF
 
 
 # `user` is whoever used the skill (our player, or another player's stand-in on the
@@ -5982,7 +5997,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				net.minion_spawned(user_key, point, index)
 		"teleport":
 			var from: Vector3 = user.global_position
-			var dest := teleport_dest(from, point)
+			var dest := teleport_dest(from, point, user, true)
 			if dest == Vector3.INF:
 				return
 			broadcast_fx("teleport", [from, dest])

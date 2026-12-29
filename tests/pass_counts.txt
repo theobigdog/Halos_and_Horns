@@ -184,6 +184,7 @@ steam_peer 81 44 varies
 still.sh 6 66
 stood_still 14 13
 switches 69 1
+teleport_room 61 45
 tent 18 9
 throw_legs 120 29
 throw_start 41 36
