@@ -478,7 +478,7 @@ func _pick_outfit(team: String) -> void:
 		for e in all:
 			g.add_child(_outfit_card(team, e[0], e[1], not main.shuffle_looks[team] and e[1] == main.outfits[team]))
 		if main.wearable_looks(team).size() > 1 or main.shuffle_looks[team]:
-			g.add_child(_outfit_card(team, "Another one each round", null, main.shuffle_looks[team]))
+			g.add_child(_outfit_card(team, "A new one each round", null, main.shuffle_looks[team]))
 		g.columns = clampi(g.get_child_count(), 1, 5)
 		var foot := Kit.row(30)
 		foot.add_child(Kit.fill(Kit.label("Your starter sets and your saved looks. You make those in the Wardrobe, in the main menu.", 24.0, Kit.DIM, true)))
@@ -624,7 +624,7 @@ func _joining(ui: Control) -> void:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(Kit.btn("Never mind", leave.bind(-1)))
 	box.add_child(line)
-	m.put(ui, Kit.panel(box, "panel", Vector2(60, 44)), m.wide() * 0.5 - 450.0, 340, 900, 100)
+	m.put(ui, Kit.panel(box, "panel", Vector2(60, 44)), m.wide() * 0.5 - 450.0, 370, 900, 100)   # (just where the password's window comes, or its edge looks out behind it)
 
 
 # The room has a password. (What is typed goes to main.answer_password and is kept nowhere.)
