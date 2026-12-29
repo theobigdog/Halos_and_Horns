@@ -107,14 +107,17 @@ func _back_to_the_start() -> void:
 	check(m.windows[0]["node"].z_index > 6, "...and over its halos and horns too")
 	await press(KEY_ESCAPE)
 	check(m.windows.is_empty() and m.at("custom"), "...Esc shuts that one first")
-	for id in ["rules", "me", "quit", "info", "join", "practice", "creative"]:
+	for id in EVERY:
 		m.jump(0)
 		m.go("play")
-		m.go(id)
+		open(id)
+		await frames(2)
+		if not m.at(id):
+			check(false, "the page \"%s\" opens (%s)" % [id, m.stack])
 		await press(KEY_ESCAPE)
 		if not m.at("play"):
 			check(false, "Esc leaves the page \"%s\" for the one before (%s)" % [id, m.stack])
-	check(m.at("play"), "...from every page")
+	check(m.at("play"), "...from every page (%d of them)" % EVERY.size())
 	main.open_settings()
 	await frames(2)
 	check(m.visible and m.at("settings"), "Settings are a page too")
@@ -330,19 +333,55 @@ func _two_lines() -> void:
 
 # ---------------------------------------------------------------- every page at every size
 
+# Every page there is, the way the menus open it (the lobby's and the paused menu's own are walked through in _fits). Nothing more to add
+# for a new one but its name here: the check below says when one was forgotten.
+const EVERY := ["join", "create", "custom", "practice", "creative", "quit", "me", "rules", "rotation", "wardrobe", "inventory", "settings", "report", "info", "tutorials", "lesson", "lore", "news", "realm", "land", "next", "surprise"]
+const ELSEWHERE := ["main", "play", "lobby", "players", "esc", "maps", "building", "over"]   # ("maps" leads to "rotation" or the map; the last two lie under a page of another place)
+
+func open(id: String) -> void:
+	match id:
+		"rotation": m.go("maps", "rot")
+		"settings": main.open_settings()
+		"report": main.open_report()
+		"tutorials": main.open_tutorial()
+		"lesson": m.go("lesson", "round_angel")
+		"realm": main.open_maps()
+		"land": m.go("land", "amp")
+		"next": main.menu_pages["realm"].ask("official", func(_e): pass)
+		"surprise": m.go("surprise", {})
+		_: m.go(id)
+
 func _fits() -> void:
+	check(m.pages.keys().all(func(k): return k in EVERY or k in ELSEWHERE), "every page of the menus is looked at (%s)" % [m.pages.keys().filter(func(k): return not (k in EVERY or k in ELSEWHERE))])
 	main.updater.state = "idle"
-	for at in [[Vector2i(1920, 1080), 1.0], [Vector2i(3440, 1440), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(1920, 1080), 1.5]]:
+	var realm = main.menu_pages["realm"]
+	for at in [[Vector2i(1920, 1080), 1.0], [Vector2i(3440, 1440), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(1920, 1080), 1.5], [Vector2i(3440, 1440), 1.5], [Vector2i(1280, 720), 1.5]]:
 		root.size = at[0]
 		main.set_ui_scale(at[1])
 		await frames(4)
 		var bad := []
 		home()
-		for id in ["main", "play", "join", "create", "custom", "practice", "creative", "quit", "info", "me", "rules"]:
+		await look("main", bad)
+		for id in ["play"] + EVERY:
+			m._shut_all()
 			m.jump(0)
-			if id != "main":
-				m.go(id)
+			open(id)
 			await look(id, bad)
+			if not m.at(id):
+				bad.append("%s: not there (%s)" % [id, m.stack])
+		m.jump(0)
+		main.updater.state = "available"
+		main.menu_pages["play"]._version()
+		await look("the update", bad)
+		main.updater.state = "idle"
+		m._shut_all()
+		for land in ["angel", "demon", "harbor"]:
+			m.jump(0)
+			m.go("land", land)
+			await look("the land " + land, bad)
+		realm.its().card("res://maps/undercroft.json")
+		await look("a map's card", bad)
+		m._shut_all()
 		m.jump(0)
 		m.go("custom")
 		main.room_password = "Swordfish"
@@ -351,11 +390,19 @@ func _fits() -> void:
 		main.room_password = ""
 		m.press("Connection")
 		await look("the connection", bad)
+		m._shut_all()
 		for host in [true, false]:
+			var who := "host" if host else "guest"
 			room(host, View.LONG)
-			await look("the lobby, %s" % ("host" if host else "guest"), bad)
+			await look("the lobby, " + who, bad)
 			m.go("players")
-			await look("the players", bad)
+			await look("the players, " + who, bad)
+			for q in ["Report", "Kick", "Ban", "Vote out"]:
+				if m.button(q) != null and not m.button(q).disabled:
+					m.press(q)
+					if not m.windows.is_empty():
+						await look("%s, asked by the %s" % [q, who], bad)
+					m._shut_all()
 			m.back()
 			main.menu_pages["lobby"]._pick_skills("angel")
 			await look("the skills", bad)
@@ -363,12 +410,33 @@ func _fits() -> void:
 			main.menu_pages["lobby"]._pick_outfit("demon")
 			await look("the outfits", bad)
 			m._shut_all()
+			main.menu_pages["lobby"]._different()
+			await look("what is different here", bad)
+			m._shut_all()
+			main.open_maps("next" if host else "")
+			await look("the map from the lobby, " + who, bad)
+			m.jump(m.floor_at)
 			m.back()
 			await look("leaving", bad)
 			m._shut_all()
 			main.online_round_start(7, "demon", main.DEMON_SPAWN, "hunting", 90.0)
 			m.open("esc")
-			await look("the paused menu", bad)
+			await look("the paused menu, " + who, bad)
+			m.go("players")
+			await look("the players from there, " + who, bad)
+		room(false, ["Ada", "Bram"])
+		main.joining = "room KX4PZ"
+		m.redraw()
+		await look("knocking", bad)
+		for wrong in [false, true]:
+			main.ask_password(wrong)
+			await look("the password asked for", bad)
+		main.joining = ""
+		home()
+		main.start_practice()
+		await frames(3)
+		m.open("esc")
+		await look("the paused menu in practice", bad)
 		home()
 		check(bad.is_empty(), "%d x %d, text at %d %%: everything fits%s" % [at[0].x, at[0].y, roundi(at[1] * 100.0), "" if bad.is_empty() else ":\n      " + "\n      ".join(bad)])
 	main.set_ui_scale(1.0)
@@ -379,3 +447,10 @@ func look(what: String, bad: Array) -> void:
 	var wrong: String = m.overflow()
 	if wrong != "":
 		bad.append("%s: %s" % [what, wrong.left(400)])
+	var t: Label = m._title   # (the page's name: beside the plate and the way here, not over or under them)
+	if t != null and m.windows.is_empty():
+		var wide := t.get_theme_font("font").get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.get_theme_font_size("font_size"))
+		var at := Rect2(t.global_position + Vector2((t.size.x - wide.x) * 0.5, wide.y * 0.2), Vector2(wide.x, wide.y * 0.6))
+		var plate: Control = m._page.find_child("Plate", true, false)
+		if plate != null and plate.get_global_rect().intersects(at):
+			bad.append("%s: its name runs under the plate" % what)

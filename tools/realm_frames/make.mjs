@@ -10,7 +10,7 @@ const ws = new WebSocket(T.webSocketDebuggerUrl); await new Promise(r => ws.onop
 ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { P[d.id]?.(d); delete P[d.id]; } };
 const send = (method, params = {}) => new Promise(r => { P[++id] = d => r(d.result || d); ws.send(JSON.stringify({ id, method, params })); });
 await send("Page.enable"); await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-for (const land of ["angel", "amp", "demon", "harbor"]) for (const kind of ["tall", "wide", "crest"]) {
+for (const land of ["angel", "amp", "demon", "harbor"]) for (const kind of ["tall", "crest"]) {
   await send("Page.navigate", { url: "about:blank" }); await send("Page.navigate", { url: `${page}#${land}/${kind}` }); let size;
   for (let i = 0; i < 50 && !size; i++) { await wait(100); size = (await send("Runtime.evaluate", { expression: "window.READY && JSON.stringify(window.READY)", returnByValue: true })).result?.value; }
   const [w, h] = JSON.parse(size); await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: false }); await wait(150);

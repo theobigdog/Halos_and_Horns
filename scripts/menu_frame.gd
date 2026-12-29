@@ -424,11 +424,13 @@ func _plate() -> void:
 		level.text = "Level %d" % int(d["level"])
 		n.text = str(w)
 		dot.visible = w > 0
-		var room := line.get_combined_minimum_size().x + Kit.r(34)
-		b.size = Vector2(room, Kit.r(90))
+		var need := line.get_combined_minimum_size()
+		var room := need.x + Kit.r(34)
+		var tall := maxf(Kit.r(90), need.y + Kit.r(16))   # (large text: a taller plate, or the name stands out of it)
+		b.size = Vector2(room, tall)
 		b.position.x = Kit.r(wide() - _edge() - 14.0) - room
 		line.position = Vector2(Kit.r(10), Kit.r(8))
-		line.size = Vector2(room - Kit.r(20), Kit.r(74))
+		line.size = Vector2(room - Kit.r(20), tall - Kit.r(16))
 		dot.custom_minimum_size = Vector2(Kit.r(40), Kit.r(40))
 		dot.reset_size()
 		dot.position = Vector2(room - dot.size.x * 0.55, Kit.r(-14)))

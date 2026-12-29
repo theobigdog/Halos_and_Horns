@@ -330,7 +330,7 @@ void fragment() {
 
 # ---------------------------------------------------------------- a map's card, in its land's border
 
-# A border is drawn round a picture 500 wide ("wide") or a card of 340 x 470 whose picture is 370 high ("tall"), with PAD
+# A border ("tall") is drawn round a card of 340 x 470 whose picture is 370 high, with PAD
 # to spare on every side. Made by tools/realm_frames.
 const PAD := 40.0
 const TALL := Vector2(340, 470)

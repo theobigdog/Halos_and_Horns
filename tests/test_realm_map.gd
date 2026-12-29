@@ -238,7 +238,7 @@ func _facts() -> void:
 	var dim: Array = Art.LANDS.filter(func(k: String) -> bool: return not Data.doc()["lands"][k]["ideas"].is_empty())   # (a land with nothing left to build has no picture of that fog)
 	check(Art.LANDS.all(func(k: String) -> bool: return (k + "_fog_idea.webp" in pics) == (k in dim)), "the fog over what isn't built yet, where there is any (%s)" % ", ".join(dim))
 	var rest := 29 + dim.size()
-	check(cards == (ours + 2) * 2 and (pics.size() == rest + 12 + cards or pics.size() == rest + cards), "all the pictures (%d)" % pics.size())
+	check(cards == (ours + 2) * 2 and pics.size() == rest + 8 + cards, "all the pictures (%d)" % pics.size())
 	check(pics.all(func(f): return 'importer="keep"' in FileAccess.get_file_as_string(Art.DIR + f + ".import")), "none of them goes through the importer")
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
