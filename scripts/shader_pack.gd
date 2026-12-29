@@ -43,7 +43,18 @@ static func start(tree: SceneTree) -> void:
 	print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
 	_next = 1
 	if _index.size() > 1:
-		BgTasks.add(_rest, "shaders brought along")
+		_later(tree)
+
+
+# (once the menu is up: writing them all is seconds of work for a slow PC, which has its hands full till then)
+static func _later(tree: SceneTree) -> void:
+	var main: Node = null
+	while main == null or not main.booted or main.loading != null:
+		await tree.process_frame
+		main = tree.get_first_node_in_group("main_game")
+		if BgTasks.stopping:
+			return
+	BgTasks.add(_rest, "shaders brought along")
 
 
 static func _rest() -> void:

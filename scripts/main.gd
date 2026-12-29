@@ -4699,7 +4699,7 @@ func _process(delta: float) -> void:
 	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
-	preload("res://scripts/cache_guard.gd").tick(mode != "menu" and (state == State.HIDING or state == State.HUNTING))
+	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not watching() and not (editor != null and (editor.active() or editor.testing))

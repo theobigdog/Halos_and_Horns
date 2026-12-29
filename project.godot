@@ -38,6 +38,10 @@ anti_aliasing/quality/msaa_3d=2
 ; a first round with new skins rewrote it dozens of times: each save copies the whole cache out of the graphics driver
 ; and writes it to disk). It is always saved in full at exit. scripts/cache_guard.gd caps the file's size.
 rendering_device/pipeline_cache/save_chunk_size_mb=32.0
+; What the camera sees is sorted out on the main thread, however many things stand on the map (Godot's own: over 1000 of them it shares that
+; out over its thread pool and waits). As a new player's map goes into the world, some 300 pipelines are asked for in the same picture, and
+; that pool makes them first: Last Call stood still for 16 to 22 s behind its loading screen (Dec 29).
+limits/spatial_indexer/threaded_cull_minimum_instances=65536
 
 [physics]
 
