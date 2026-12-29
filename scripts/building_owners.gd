@@ -618,6 +618,7 @@ const SCALABLE := {
 	"disco_ball_stand": true,
 	"dance_floor": true,
 	"sand_pile": true,
+	"power_button_bell": true,
 	"sconce_modern_updown": true,
 	"sconce_modern_globes": true,
 	"sconce_modern_shade": true,

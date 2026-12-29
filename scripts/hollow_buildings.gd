@@ -448,7 +448,7 @@ static var SandPile: GDScript:
 			SandPile = load("res://scripts/sand_pile.gd")
 		return SandPile
 const SANDPILES := ["sand_pile"]
-static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable)
+static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable but the service bell)
 	get:
 		if PowerTriggers == null:
 			PowerTriggers = load("res://scripts/power_triggers.gd")
@@ -566,7 +566,8 @@ static func scalable(kind: String) -> bool:
 		or Blankets.has(kind) or Stickers.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
-		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
+		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) \
+		or kind == "power_button_bell"   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
 static var Trees: GDScript:
 	get:
 		if Trees == null:
