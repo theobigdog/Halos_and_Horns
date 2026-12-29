@@ -19,6 +19,7 @@ uniform vec3 in_fold;
 varying flat float own;
 varying flat float half_size;
 varying flat vec3 skin;
+varying flat float shade;        // how much of the sun gets to it: little under an overhang, as on the skin it sits on
 varying vec3 mid;
 
 void vertex() {
@@ -26,6 +27,7 @@ void vertex() {
 	own = UV2.y;
 	half_size = UV2.x;
 	skin = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+	shade = mix(0.10, 1.0, smoothstep(-0.50, 0.30, normalize(NORMAL).y)) * mix(0.35, 1.0, smoothstep(0.25, 0.70, COLOR.r));
 	// (it breathes: a hand's breadth in a quarter of a minute, 240 times in the hour after which TIME starts again)
 	float s = UV2.x * big * (1.0 + 0.05 * sin(TIME * 6.2831853 * 240.0 / 3600.0 + own * 40.0));
 	mid = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -50,7 +52,7 @@ void fragment() {
 	vec3 n = normalize(vec3(k.x, -k.y, 0.55) * 0.75 + skin * 0.8 + vec3(0.0, 0.0, (b - 0.5) * 0.5));
 	NORMAL = n;
 	vec3 up = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	float open = clamp(COLOR.r * 0.8 + 0.25 * body, 0.0, 1.0);
+	float open = clamp(COLOR.r * 0.8 + 0.25 * body, 0.0, 1.0) * mix(0.72, 1.0, shade);
 	float sky = min(dot(cloud_sky, vec3(0.3, 0.5, 0.2)), 0.40) / 0.32;
 	EMISSION = mix(in_fold, in_open, smoothstep(0.15, 0.85, open)) * sky * (0.62 + 0.38 * (0.5 + 0.5 * up.y)) * (0.55 + 0.45 * open);
 	ALBEDO = vec3(1.0);
@@ -61,7 +63,7 @@ void light() {
 	vec3 sun = mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.3333))), 0.2) / PI;
 	const vec3 WRAP = vec3(0.45, 0.38, 0.32);
 	vec3 w = clamp((vec3(dot(NORMAL, LIGHT)) + WRAP) / (1.0 + WRAP), 0.0, 1.0);
-	DIFFUSE_LIGHT += sun * in_sun * w * (LIGHT_IS_DIRECTIONAL ? mix(0.3, 1.0, ATTENUATION) : ATTENUATION) * 0.95;
+	DIFFUSE_LIGHT += sun * in_sun * w * shade * (LIGHT_IS_DIRECTIONAL ? mix(0.3, 1.0, ATTENUATION) : ATTENUATION) * 0.95;
 }
 """
 

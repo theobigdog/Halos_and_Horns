@@ -12,7 +12,7 @@ const CloudHouses = preload("res://scripts/cloud_houses.gd")
 const Gates = preload("res://scripts/pearly_checkpoint.gd")
 
 const SPEC := {"sc": 0.8, "step": 0.055, "soft": 0.050}
-const TRIS := {"cloud_cottage": 9500, "cloud_villa": 14400, "cloud_tower": 10400}
+const TRIS := {"cloud_cottage": 9900, "cloud_villa": 14700, "cloud_tower": 13400}
 const DRAWN_IN := Vector3(0.09, 0.045, 0.09)
 # The gates' clouds are lower and one stands right beside them: smaller billows, a finer grid. TRIS, SHADE, VAPOR: what each look has to spend, with
 # what is left of a structure's 40,000 after the gates themselves (the glass and chrome one is the dearest).
@@ -134,6 +134,17 @@ func _foot(kind: String) -> void:
 		for b: Array in _billows(f, near, rng, pass_[0] * sc, pass_[1] * sc, pass_[2], pass_[3], pass_[4], sc, pass_[5], pass_[6]):
 			f.add(b[0], Vector3.ONE * float(b[1]), b[2])
 			some += 1
+	if gate < 0:
+		var was := f.d.duplicate()
+		for b: Array in _underside(f, CloudHouses.FOOT[kind], sc, rng.seed):
+			f.add(b[0], Vector3.ONE * float(b[1]), b[2])
+			some += 1
+		for y in f.ny:   # (only down there: the sides, and what one stands on, stay as they were)
+			var keep := smoothstep(-0.02, 0.36, f.o.y + y * f.h)
+			for z in (f.nz if keep > 0.0 else 0):
+				var i := (z * f.ny + y) * f.nx
+				for x in f.nx:
+					f.d[i + x] = lerpf(f.d[i + x], was[i + x], keep)
 	var raw := f.skin()
 	# what stands inside the house's plinth (the gates' marble) nobody sees
 	var hid: Vector2 = PLINTH.get(kind, Vector2.ZERO)
@@ -207,6 +218,42 @@ func _foot(kind: String) -> void:
 			shade[1].size() / 3, _agree(f, puffs, under, gate >= 0), (Time.get_ticks_msec() - t0) / 1000.0])
 
 
+# The billows run on under the rim (Dec 29): seen from below the sides stopped at an edge there and a bare dish began. They get smaller, flatter and
+# rarer toward the middle, till none are left, and are melted in more softly than those of the sides, which stay as they are.
+func _underside(f: Field, half: Vector2, sc: float, seed_: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ + 1000
+	var got := []
+	var out := []
+	for i in 14000:
+		var a := rng.randf() * TAU
+		var way := sqrt(rng.randf_range(0.01, 1.21))            # (1: under the rim)
+		var by := smoothstep(0.08, 0.90, way)
+		var r := lerpf(1.05, 0.30, pow(i / 14000.0, 0.45)) * rng.randf_range(0.88, 1.12) * sc
+		if rng.randf() > lerpf(0.25, 1.0, by):
+			continue
+		var p := Vector3(cos(a) * half.x * way, -1.6, sin(a) * half.y * way)
+		var ok := false
+		for s in 60:
+			var d := f.at(p)
+			if d < 0.004:
+				ok = true
+				break
+			p.y += d * 0.9
+			if p.y > 0.5:
+				break
+		if not ok:
+			continue
+		var n := f.out(p, r * 0.5)
+		if n.y > -0.30 or got.any(func(g: Array) -> bool: return p.distance_to(g[0]) < 0.66 * (r + float(g[1]))):
+			continue
+		got.append([p, r])
+		var up := minf(0.50 * r, 0.26) * lerpf(0.10, 1.0, by) * rng.randf_range(0.75, 1.15)
+		out.append([p + n * (up - r), r, 0.22 * r])
+	print("under the rim: %d" % out.size())
+	return out
+
+
 static func _none(n: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(n)
@@ -223,10 +270,13 @@ func _fluff(kind: String, vs: PackedVector3Array, known: Array, under: Callable,
 	var low := 0.06 if gate >= 0 else -0.25
 	var got := []
 	var large := 0
+	var where := range(vs.size())
+	if gate < 0:   # (the houses: only where one could go at all, else most tries are spent on what hangs under the rim)
+		where = where.filter(func(j: int) -> bool: return vs[j].y >= low and (known[0][j] as Vector3).y >= -0.85 and (known[0][j] as Vector3).y <= 0.86)
 	for i in 15000:
 		if i == 9000:
 			large = got.size()
-		var j := rng.randi() % vs.size()
+		var j: int = where[rng.randi() % where.size()]
 		var p := vs[j]
 		var n: Vector3 = known[0][j]
 		var s := lerpf(0.62, 0.30, pow(minf(i / 9000.0, 1.0), 0.5)) * rng.randf_range(0.85, 1.15) * by
