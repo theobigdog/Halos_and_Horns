@@ -417,7 +417,8 @@ func _point(what: String) -> void:
 	if what == _hot:
 		return
 	_hot = what
-	_stage.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if what != "" else Control.CURSOR_ARROW
+	# (a moment later: a new shape makes Godot send a mouse move of its own, and a click that just got here would be lost in it)
+	_stage.set_deferred("mouse_default_cursor_shape", Control.CURSOR_POINTING_HAND if what != "" else Control.CURSOR_ARROW)
 	for p in _plates.get_children():
 		p.light(p.what == what)
 	_ink.queue_redraw()

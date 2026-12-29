@@ -128,6 +128,11 @@ func plates() -> Array:
 	return its.stage._plates.get_children()
 
 
+# (for a check that failed)
+func _where() -> String:
+	return "" if m.windows.is_empty() and m.stack[-1][0] in ["realm", "info"] else " (at %s, windows %s, visible %s)" % [way(), m.windows.map(func(w): return [w["title"], w.get("path", "")]), m.visible]
+
+
 func way() -> Array:
 	return m.stack.map(func(e): return e[0])
 
@@ -391,9 +396,9 @@ func _mouse() -> void:
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
 	check(m.windows.is_empty() and m.at("land"), "the mouse's back button: the card closes")
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(m.at("realm"), "...then back to all three lands (%s)" % [way()])
+	check(m.at("realm"), "...then back to all three lands%s" % _where())
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(m.at("info"), "...then out (%s)" % [way()])
+	check(m.at("info"), "...then out%s" % _where())
 	its.pictures = true
 	await leave()
 
