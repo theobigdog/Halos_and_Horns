@@ -42,7 +42,8 @@ func _go() -> void:
 	var o := {}
 	for a in OS.get_cmdline_user_args():
 		o[a.trim_prefix("--").get_slice("=", 0)] = a.get_slice("=", 1)
-	out = o.get("out", "user://")
+	out = o.get("out", "res://tools/previews/menus")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	if o.has("size"):
 		size = Vector2i(int(o["size"].get_slice("x", 0)), int(o["size"].get_slice("x", 1)))
 	root.size = size
@@ -177,6 +178,11 @@ func _land(what: String, names: Array) -> void:
 	if card != "":
 		await _wait(1.5)
 		its.card(card)
+	await _wait(0.5)
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 30000 and not (its.shelf.has_all(its.shelf.names()) and (its.stage == null or its.stage.shelf.has_all(its.stage.shelf.names()))):
+		await process_frame
+	print("%s: its pictures after %.1f s more" % [what, (Time.get_ticks_msec() - t) / 1000.0])
 
 
 func _show(what: String, names: Array) -> void:

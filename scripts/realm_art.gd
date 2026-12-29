@@ -1,4 +1,4 @@
-# What the realm map (realm_map.gd) and the vote after a round (vote_screen.gd) are drawn with: their pictures, read in the
+# What the map pages (realm_map.gd, realm_pages.gd) and the vote after a round (vote_screen.gd) are drawn with: their pictures, read in the
 # background and let go again; the lands' colors and lettering; the framed cards; buttons, little signs, drifting motes.
 # Nothing of it is loaded before one of the two opens. The pictures are kept as the webp files they are (importer "keep"):
 # a second squeezing by the importer would only blur them, and this way they are never on the graphics card uncalled for.
@@ -12,7 +12,6 @@ const DIR := "res://assets/realms/"
 const INK := Color("0e0a0f")
 const IVORY := Color("f7efdf")
 const SOFT := Color("cbbfae")
-const CREAM := Color("ffe0a0")
 const PALE := Color("efe4d0")
 const LINE := Color(1.0, 0.8, 0.451, 0.45)
 const THIN := Color(1.0, 0.8, 0.451, 0.26)
@@ -142,7 +141,7 @@ const SIGNS := {
 	"back": '<path d="M19 12H5.500M11 5.500L4.800 12L11 18.500" fill="none" stroke="#f7efdf" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>',
 	"emblem": '<g transform="scale(.24)"><ellipse cx="50" cy="24" rx="30" ry="9.500" fill="none" stroke="#ffcf6e" stroke-width="7"/><path d="M18 40c-5 26 10 42 25 45-9-10-13-22-11-36M82 40c5 26-10 42-25 45 9-10 13-22 11-36" fill="#ff8a3c"/></g>',
 }
-const ERAS := {"old": "Medieval", "new": "Modern", "any": "Could go either way"}
+const ERAS := {"old": "Medieval", "new": "Modern", "any": "Medieval or modern"}
 static var _signs := {}
 
 
@@ -164,13 +163,6 @@ static func label(text: String, px: int, color := IVORY, bold := false) -> Label
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-# The same in the logo's lettering.
-static func heading(text: String, px: int, color := CREAM) -> Label:
-	var l := label(text, px, color)
-	l.add_theme_font_override("font", TitleArt.logo_font())
 	return l
 
 
@@ -234,25 +226,6 @@ static func pill(text: String, px := 14, color := PALE) -> Label:
 	var l := label(text, px, color, true)
 	l.add_theme_stylebox_override("normal", box(Color(0.063, 0.039, 0.063, 0.8), THIN, 1, 16, Vector2(12, 4)))
 	return l
-
-
-# A big dark panel with its two gold lines.
-class Pane extends Control:
-	var bg := Color(0.055, 0.039, 0.059, 0.92)
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var s := Art.box(bg, LINE, 2, 18)
-		s.shadow_color = Color(0, 0, 0, 0.5)
-		s.shadow_size = 30
-		s.shadow_offset = Vector2(0, 10)
-		draw_style_box(s, Rect2(Vector2.ZERO, size))
-		var inner := Art.box(Color(0, 0, 0, 0), Color(1.0, 0.8, 0.451, 0.2), 1, 12)
-		inner.draw_center = false
-		draw_style_box(inner, Rect2(Vector2.ZERO, size).grow(-7))
 
 
 # Big lettering: three colors from the top down, and for a land's name a thick dark edge with a thin light round it.
@@ -360,7 +333,6 @@ void fragment() {
 # A border is drawn round a picture 500 wide ("wide") or a card of 340 x 470 whose picture is 370 high ("tall"), with PAD
 # to spare on every side. Made by tools/realm_frames.
 const PAD := 40.0
-const WIDE := Vector2(500, 281)
 const TALL := Vector2(340, 470)
 const TALL_PIC := 370.0
 const CREST := Vector2(260, 170)      # its middle is at (130, 100), and that stands 8 over the card's upper edge
@@ -404,104 +376,6 @@ static func boat(on: CanvasItem, at: Vector2, k: float, color: Color, lean := 0.
 	on.draw_colored_polygon(hull, color)
 	hull.append(hull[0])
 	on.draw_polyline(hull, Color(0.27, 0.235, 0.27, 0.45), maxf(0.6 * k, 1.0), true)
-
-
-# A framed picture: a map's own card, and the rows of the lists.
-class Framed extends Control:
-	var shelf: Shelf
-	var land := "angel"
-	var pic := ""            # "": there is none
-	var crest := false
-	var caption := ""
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var k := size.x / WIDE.x
-		var back := Art.box(PLATE, PLATE, 0, ceili(18 * k))
-		draw_style_box(back, r.grow(14.0 * k))
-		var t := shelf.of(pic)
-		if t != null:
-			Art.fill(self, t, r)
-		elif pic == "":
-			Art.no_picture(self, r, size.x > 200.0)
-		else:
-			draw_rect(r, Color("241a20"))
-		if caption != "" and t != null:
-			var h := 40.0
-			draw_polygon(PackedVector2Array([Vector2(0, size.y - h), Vector2(size.x, size.y - h), size, Vector2(0, size.y)]),
-					PackedColorArray([Color(0.04, 0.02, 0.04, 0), Color(0.04, 0.02, 0.04, 0), Color(0.04, 0.02, 0.04, 0.85), Color(0.04, 0.02, 0.04, 0.85)]))
-			draw_string(TitleArt.font(TitleArt.UI_FONT_LIGHT_PATH), Vector2(16, size.y - 11), caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, IVORY)
-		var f := shelf.of("frames/wide_" + land)
-		if f != null:
-			draw_texture_rect(f, r.grow(PAD * k), false)
-		var c := shelf.of("frames/crest_" + land) if crest else null
-		if c != null:
-			draw_texture_rect(c, Rect2(Vector2(size.x * 0.5, -8.0 * k) - Vector2(130, 100) * k, CREST * k), false)
-
-
-# A map in a list: its framed picture small, its name and a line under it. With a check mark in front where one can choose
-# which are in.
-class Row extends Button:
-	const HIGH := 66.0
-	var thumb: Framed
-
-	static func make(shelf: Shelf, c: Dictionary, below: String, action: Callable, check := -1, sign := "") -> Row:
-		var r := Row.new()
-		Art.dress(r, false, 15, Vector2(10, 6), 13)
-		r.custom_minimum_size = Vector2(200, HIGH)
-		r.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		r.tooltip_text = c["name"]
-		r.pressed.connect(action)
-		var x := 12.0
-		if check >= 0:
-			var b := TextureRect.new()
-			b.name = "Check"
-			b.texture = Art.mark("box_on" if check else "box", 48)
-			b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			b.size = Vector2(22, 22)
-			b.position = Vector2(x, (HIGH - 22.0) * 0.5)
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			r.add_child(b)
-			x += 32.0
-		r.thumb = Framed.new()
-		r.thumb.shelf = shelf
-		r.thumb.land = c["land"]
-		r.thumb.pic = c["pic"]
-		r.thumb.size = Vector2(82, 46)
-		r.thumb.position = Vector2(x + 4.0, (HIGH - 46.0) * 0.5)
-		r.add_child(r.thumb)
-		x += 82.0 + 18.0
-		var words := VBoxContainer.new()
-		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_theme_constant_override("separation", 0)
-		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		words.offset_left = x
-		words.offset_right = -10.0 if sign == "" else -40.0
-		for l in [Art.label(c["name"], 16, Color.WHITE, true), Art.label(below, 13, SOFT)]:
-			if l.text != "":
-				l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				l.clip_text = true
-				words.add_child(l)
-		r.add_child(words)
-		if sign != "":
-			var t := TextureRect.new()
-			t.texture = Art.mark(sign, 48)
-			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-			t.offset_left = -34.0
-			t.offset_right = -10.0
-			t.offset_top = -12.0
-			t.offset_bottom = 12.0
-			r.add_child(t)
-		return r
-
-	func check(on: bool) -> void:
-		(get_node("Check") as TextureRect).texture = Art.mark("box_on" if on else "box", 48)
 
 
 # A card one can pick: Surprise me, the vote.
@@ -620,8 +494,8 @@ class Card extends Button:
 		var px := _fit_words(big, called, 35 * k, size.x - 26 * k)
 		draw_string(big, Vector2(0, (TALL_PIC + 47) * k), called, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, CARD_COLORS[land])
 		var small := TitleArt.ui_font()
-		px = _fit_words(small, under, 17 * k, size.x - 30 * k)
-		draw_string(small, Vector2(0, (TALL_PIC + 77) * k), under, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(1, 1, 1, 0.78))
+		px = _fit_words(small, under, 22 * k, size.x - 20 * k)
+		draw_string(small, Vector2(0, (TALL_PIC + 79) * k), under, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(1, 1, 1, 0.78))
 		if mine:
 			var words := "Your vote"
 			px = maxi(11, roundi(17 * k))

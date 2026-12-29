@@ -652,7 +652,7 @@ func _add_plate(p: Plate, at: Vector2, side: String) -> void:
 
 # Where a name may lie: on the screen, below the page's title and above its foot.
 func _inside(p: Control, at: Vector2) -> Vector2:
-	var most := size - p.size - Vector2(6, Kit.r(64.0))
+	var most := size - p.size - Vector2(6, Kit.r(64.0 if land == "" else 100.0))
 	return Vector2(clampf(at.x, 6.0, maxf(most.x, 6.0)), clampf(at.y, minf(Kit.r(196.0), most.y), maxf(most.y, 0.0)))
 
 

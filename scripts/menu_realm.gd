@@ -19,7 +19,7 @@ func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	var p: Dictionary = m.pages
-	p["realm"] = {"title": "The Map", "crumb": "Map", "sub": func(): return its().says("realm"), "shade": "none", "make": func(ui, _arg): its().realm(ui)}
+	p["realm"] = {"title": "The Map", "crumb": "Map", "shade": "none", "make": func(ui, _arg): its().realm(ui)}
 	var called := func() -> String: return LANDS[_told("land")]
 	p["land"] = {"title": called, "crumb": called, "sub": func(): return its().says(_told("land")), "shade": "none", "make": func(ui, k): its().one_land(ui, k)}
 	p["surprise"] = {"title": "Surprise Me", "crumb": "Surprise me", "sub": func(): return its().says("surprise"), "bg": [0, 0, 1.5, 0.8, 0.6], "make": func(ui, arg): its().surprise(ui, arg)}

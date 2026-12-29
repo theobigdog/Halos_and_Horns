@@ -162,7 +162,7 @@ func _run() -> void:
 	its = main.menu_pages["realm"].its()
 	var kept := {}
 	for k in ["last", "last_name", "home", "rotation"]:
-		kept[k] = main._settings.get_value("maps", k, null)
+		kept[k] = main._settings.get_value("maps", k) if main._settings.has_section_key("maps", k) else null
 	for s in SIZES:
 		await _fits(s)
 	root.size = Vector2i(1920, 1080)
@@ -176,6 +176,7 @@ func _run() -> void:
 	await _surprise()
 	await _to_play()
 	await _to_build()
+	await _every_button()
 	await _lobby()
 	await _guest()
 	await _paused()
@@ -386,12 +387,13 @@ func _mouse() -> void:
 	m.go("land", "demon")
 	await arrive()
 	its.card("res://maps/ash_island.json")
+	check(m.windows.size() == 1, "(a card is up)")
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
 	check(m.windows.is_empty() and m.at("land"), "the mouse's back button: the card closes")
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(m.at("realm"), "...then back to all three lands")
+	check(m.at("realm"), "...then back to all three lands (%s)" % [way()])
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(m.at("info"), "...then out")
+	check(m.at("info"), "...then out (%s)" % [way()])
 	its.pictures = true
 	await leave()
 
@@ -527,7 +529,7 @@ func _harbor_cards() -> void:
 	photo("user://maps/not_there_1.json").pressed.emit()
 	await frames()
 	check(m.windows[-1]["node"].find_child("Turn_next", true, false) == null, "a boat without one: no picture")
-	check(not "Medieval" in m.words() and not "Could go" in m.words() and "60 m across" in m.words() and "Dusk" in m.words(), "...and what its file says, as ever")
+	check(not "Medieval" in m.words() and not "modern" in m.words() and "60 m across" in m.words() and "Dusk" in m.words(), "...and what its file says, as ever")
 	m.shut()
 	check(pic_of.call("user://maps/not_there_1.json") == "", "...a paper boat on the page")
 	m.go("surprise", {"dealt": known_boats().map(func(e): return e["path"]) + ["user://maps/not_there_0.json"], "taken": -1, "pot": its.the_pot(), "at": 0})
@@ -672,6 +674,52 @@ func _to_build() -> void:
 	DirAccess.remove_absolute(made)
 	play._build = "new"
 	play._build_from = {}
+	await leave()
+
+
+# ---------------------------------------------------------------- no dead buttons
+
+# Whatever a button can change.
+func _state() -> String:
+	var told = m.stack[-1][1]
+	return str([way(), m.windows.size(), told, its.pictures, its.first, its._pic, main.map_path, main.map_pending(), main._settings.get_value("maps", "home", "")])
+
+
+# Every button of these pages, one at a time, each on a page of its own.
+func _every_button() -> void:
+	var dead := []
+	var pressed := 0
+	for what in ["realm", "angel", "amp", "demon", "harbor", "names", "boats", "card", "surprise", "taken", "next", "official"]:
+		var i := 0
+		while true:
+			await leave()
+			main._settings.set_value("maps", "home", "")
+			have(boats(12))
+			its.first = 0
+			its.pictures = not what in ["names", "boats"]
+			match what:
+				"realm": main.open_maps()
+				"card": m.go("land", "amp"); its.card(ACRE)
+				"surprise", "taken": m.go("surprise", {"dealt": MapData.BUILT_IN.slice(3, 6), "taken": 0 if what == "taken" else -1, "pot": its.the_pot(), "at": 0})
+				"next": m.go("play"); its.ask("begin", func(_e): pass)   # (picked, but not loaded: that is tried above)
+				"official": main.menu_pages["realm"].ask("official", func(_e): pass)
+				_: m.go("land", {"names": "demon", "boats": "harbor"}.get(what, what))
+			await arrive()
+			var all: Array = (m.windows[-1]["node"] if what == "card" else m._page).find_children("*", "BaseButton", true, false).filter(func(b):
+				return not b.disabled and not (b.get("chosen") == true) and not b.name in ["Back", "Plate"] and not str(b.name).begins_with("Way") and not (what == "taken" and b is Art.Card))
+			if i >= all.size():
+				break
+			var called := "%s: %s" % [what, all[i].name if not all[i].has_meta("words") else all[i].get_meta("words").text]
+			var was := _state()
+			all[i].pressed.emit()
+			await frames(1)
+			pressed += 1
+			if _state() == was:
+				dead.append(called)
+			i += 1
+			await until(func(): return not main.map_pending(), 60.0)
+	its.pictures = true
+	check(dead.is_empty() and pressed > 60, "every button on these pages does something (%d pressed)%s" % [pressed, "" if dead.is_empty() else ": not " + ", ".join(PackedStringArray(dead))])
 	await leave()
 
 

@@ -259,8 +259,6 @@ func ask(for_what: String, then := Callable(), on := "") -> void:
 
 func says(page: String) -> String:
 	match page:
-		"realm":
-			return "The host picks the map. You can look around, though." if m.base == "lobby" and not can_pick() else ""
 		"surprise":
 			return "Three random maps, any land. You get to pick." + (" After this round, everybody votes." if m.base == "lobby" and main.net != null and main.net.vote.how == MapVote.VOTE else "")
 		"harbor":
@@ -277,6 +275,14 @@ func realm(ui: Control) -> void:
 		var b := Kit.btn("Surprise me", m.go.bind("surprise", {}), "go")
 		var w := maxf(b.get_combined_minimum_size().x / Kit.u, 190.0)
 		m.put(ui, b, minf(m.wide() * 0.5 + 626.0, m.wide() - w - 100.0), m.high() - 206.0, w, 60)
+	elif m.base == "lobby":
+		var l := Kit.label("The host picks the map.\nYou can look around, though.", 26.0, Kit.CREAM)
+		l.name = "Look"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var p := Kit.panel(l, "dark", Vector2(22, 14))
+		m.put(ui, p, 0, 0, 10, 10)
+		p.reset_size()
+		p.position = Vector2(Kit.r(m.wide() - 100.0) - p.size.x, Kit.r(m.high() - 126.0) - p.size.y)
 
 
 # A land, the harbor or a map's place was clicked on the painting.
@@ -292,7 +298,7 @@ func _chosen(what: String) -> void:
 func one_land(ui: Control, k: String) -> void:
 	_begin(ui, true)
 	var none := k == "harbor" and boats.is_empty()
-	stage.go(k, not pictures, 0.62 if pictures or k == "harbor" else 0.0)
+	stage.go(k, not pictures, 0.62 if pictures or none else 0.8 if k == "harbor" else 0.0)   # (the boats lie on a picture of their own)
 	if none:
 		_no_boats(ui)
 		return
@@ -306,15 +312,19 @@ func one_land(ui: Control, k: String) -> void:
 		_come_up(m.body(ui, Kit.scroll(g, "land_" + k), 214.0, 80.0, w * 3.0 + 60.0 + 30.0))
 	elif k == "harbor":
 		_pier(ui)
-	var turn := Kit.link("See the pictures" if not pictures else "See them in the harbor" if k == "harbor" else "See them on the land", func():
+	var foot := []
+	if pier != null and boats.size() > BERTHS.size():
+		foot.append(Kit.link("More boats", func():
+			first = first + BERTHS.size() if first + BERTHS.size() < boats.size() else 0
+			pier.first = first))
+	foot.append(Kit.link("See the pictures" if not pictures else "See them in the harbor" if k == "harbor" else "See them on the land", func():
 		pictures = not pictures
-		m.redraw())
-	turn.name = "Turn"
-	_at_the_foot(ui, [turn])
+		m.redraw()))
+	_at_the_foot(ui, foot)
 	_first_one(ui)
 
 
-# In the bottom right corner, side by side.
+# In the bottom right corner, side by side. (The bottom middle is the lobby's: when the next round begins.)
 func _at_the_foot(ui: Control, of: Array) -> void:
 	var line := Kit.row(16)
 	for b in of:
@@ -337,8 +347,15 @@ func _first_one(ui: Control) -> void:
 	if not by_key:
 		return
 	for b in ui.find_children("Map_*", "BaseButton", true, false):
-		b.grab_focus.call_deferred()
+		_give_keys.call_deferred(weakref(b))
 		return
+
+
+# (a moment later: by then another page may be up)
+func _give_keys(to: WeakRef) -> void:
+	var b: Control = to.get_ref()
+	if b != null and b.is_inside_tree():
+		b.grab_focus()
 
 
 # A map as a big picture with its name on it. `on`: the chosen one.
@@ -511,14 +528,6 @@ func _pier(ui: Control) -> void:
 	var high: float = m.high() - 240.0 - 90.0
 	var wide: float = minf(high * SEA.x / SEA.y, m.wide() - 120.0)
 	m.put(ui, pier, (m.wide() - wide) * 0.5, 240, wide, wide * SEA.y / SEA.x)
-	if boats.size() > BERTHS.size():
-		var more := Kit.link("More boats", func():
-			first = first + BERTHS.size() if first + BERTHS.size() < boats.size() else 0
-			pier.first = first)
-		more.name = "More"
-		m.put(ui, more, m.wide() * 0.5, m.high() - 74.0, 10, 50)
-		more.reset_size()
-		more.position.x -= more.size.x * 0.5
 
 
 # ---------------------------------------------------------------- a map's card
@@ -533,7 +542,7 @@ func _words_of(e: Dictionary) -> Dictionary:
 	var out := {"id": id, "line": "", "where": "", "facts": [], "captions": []}
 	if not its.is_empty():
 		out["line"] = its[Data.LINE]
-		out["facts"] = [its[Data.SIZE], its[Data.TIME], its[Data.SKY]] + ([Art.ERAS[its[Data.ERA]]] if its[Data.ERA] != "any" else [])
+		out["facts"] = [its[Data.SIZE], its[Data.TIME], its[Data.SKY], Art.ERAS[its[Data.ERA]]]
 		out["captions"] = [its[Data.CAPTION], its[Data.CAPTION + 1]]
 		if e["built_in"]:
 			out["where"] = its[Data.SPOT]
@@ -612,7 +621,7 @@ func _card(box: Control, path: String) -> void:
 		if b is Button:
 			b.custom_minimum_size.y = Kit.r(62)
 	if by_key:
-		(go if go != null else home).grab_focus.call_deferred()
+		_give_keys.call_deferred(weakref(go if go != null else home))
 
 
 # The picture on a card, with an arrow at each side to the map's other one.
@@ -734,7 +743,7 @@ func surprise(ui: Control, arg: Dictionary) -> void:
 		from.position.x = (Kit.r(m.wide()) - from.size.x) * 0.5
 		y += from.size.y / Kit.u + 12.0
 	var foot := 34.0 + 20.0 + 62.0 + 84.0
-	var k: float = minf((m.high() - y - foot) / (470.0 + 28.0 + 108.0), (m.wide() - 80.0) / (3.0 * 396.0))
+	var k: float = minf((m.high() - y - foot) / (470.0 + 108.0 + 64.0), (m.wide() - 80.0) / (3.0 * 396.0))
 	shelf.want(Art.frames("tall"), Kit.on_screen(400.0 * k))
 	for i in arg["dealt"].size():
 		var e := entry(arg["dealt"][i])
