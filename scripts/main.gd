@@ -6572,6 +6572,32 @@ func _set_bot_down(bot: Node3D, target: Vector3) -> void:
 	tw.tween_property(bot, "global_position", Vector3(at.x - mid.x, target.y + lift, at.y - mid.y), 0.3)
 
 
+# Could they have it in their sights from where they are? From their own eyes, or from anywhere their camera may be, behind them and
+# around, in the open; from a step or two aside as well (they may be a moment further on). Any part of it will do.
+const SEEN_FROM := 1.5       # m aside
+
+func _could_aim_at(user: Node3D, prop: Node3D) -> bool:
+	var space := get_world_3d().direct_space_state
+	var form := str(prop.get_meta("prop_type", ""))
+	var size := PropLib.dims(form) * 0.45
+	var tall := PropLib.height(form)
+	var parts := [Vector3(0, tall * 0.5, 0), Vector3(0, tall * 0.95, 0)]
+	for sx: float in [-size.x, size.x]:
+		for sz: float in [-size.z, size.z]:
+			parts.append(Vector3(sx, tall * 0.85, sz))
+			parts.append(Vector3(sx, tall * 0.2, sz))
+	parts = parts.map(func(p: Vector3) -> Vector3: return prop.global_transform * p)
+	var head := ThrowStart.of(user, ThrowStart.tall(user) * 0.9)
+	var over := ThrowStart.of(user, ThrowStart.tall(user) + Player.CAMERA_ABOVE_HEAD)
+	var spots := [head, over]
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
+		spots.append(ThrowStart.reach(space, head, head + way * SEEN_FROM))
+		for up: float in [0.0, 0.6, 1.2]:
+			spots.append(ThrowStart.reach(space, over, over + way.rotated(way.cross(Vector3.UP).normalized(), up) * Player.THIRD_PERSON_DISTANCE))
+	return spots.any(func(from: Vector3) -> bool: return parts.any(func(to: Vector3) -> bool: return ThrowStart.open(space, from, to)))
+
+
 func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	if index < 0 or index >= props.size():
 		return
@@ -6581,6 +6607,9 @@ func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))):
 		return   # placed as "can't be possessed", or under the floor (copying its look is fine)
 	if user.global_position.distance_to(prop.global_position) > 12.0:
+		return
+	if user_key > 1 and not _could_aim_at(user, prop):
+		print("[decider] no way from there to see a %s: not possessed" % str(prop.get_meta("prop_type", "")))
 		return
 	var from: Vector3 = user.global_position
 	authority_release(user_key, from, user.rotation.y)

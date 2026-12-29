@@ -18,7 +18,7 @@ builtin_maps 992 211
 by_the_clock 13 8
 cache_guard 18 3
 carried 20 100
-cheaters 180 20
+cheaters 263 14
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274
@@ -64,8 +64,12 @@ guest_map 63 81
 haven 351 16
 heads 8 170
 home_facing 77 22
-honest_moves 108 173
-honest_things 235 217
+honest_climbs 337 258
+honest_hands 201 306
+honest_moves 90 231
+honest_moves_b 90 219
+honest_things 244 210
+honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
 host_checks 139 34
@@ -137,7 +141,7 @@ quick_presses 59 40
 quit 21 29
 realm_map 232 58
 relay_drop 21 78
-report 115 15
+report 118 15
 resized 47 21
 resort_pool 15 23
 ribs 11 137
