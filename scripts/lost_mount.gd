@@ -1,8 +1,8 @@
 # Mount Sock, the landmark of the map Lost & Found: a mountain of single lost socks, 8 m high. Kind "lf_mount" (lost_pieces.gd).
 # Origin: the floor in its middle, north = -z. True size only.
 #
-# Three ridges to walk up (south-east, south-west, north-west; the other faces are steep), a flat top, a slide down the south face (one
-# giant scarf; steeper than one can stand on, that is all there is to it), a tunnel from west to east through a chamber in its heart
+# Three ridges to walk up (south-east, south-west, north-west; the other faces are steep) and a giant scarf up the south face, 46 degrees all the
+# way (one stands on 50 at most: player.gd), a flat top, a tunnel from west to east through a chamber in its heart
 # (one giant sock: its cuff in the west, a hole in its toes in the east; an angel has to crouch) and a burrow from the north foot to the
 # chamber and out beside the slide (dark socks, demons only).
 #
@@ -11,9 +11,10 @@
 # map (UV) against its second (UV2), b how faded the socks are there. No particles, no instance uniforms.
 extends RefCounted
 
-const SIZE := Vector3(20.4, 8.2, 20.0)
+const SIZE := Vector3(20.4, 8.2, 20.6)
 const DIR := "res://assets/lost_found/"
 const PARTS := ["lm_heap", "lm_knit", "lm_socks"]
+const SLAB := 0.07                      # m from the line the scarf is laid along to where feet stand: as thick as the scarf
 const LAMP := Vector3(0.0, 1.95, 0.0)   # where the chamber's lamp hangs
 
 const TILT := """
@@ -149,7 +150,26 @@ static func meshes() -> Array:
 
 
 static func solids() -> Array:
-	return [[load(DIR + "mount_solid.res"), Vector3.ZERO]]
+	return [[load(DIR + "mount_solid.res"), Vector3.ZERO], [_under_scarf(), Vector3.ZERO]]
+
+
+# What the scarf lies on, all in one piece. (The heap's solid is made of triangles, and where two of them meet the engine takes the edge
+# for up to 5 degrees steeper than both: on a slope this near to the 50 one stands on, that was a wall, and whoever crossed one of those
+# edges stood still there for good. A slab has no edges on its way up.) The line is slide_y in tools/make_sock_mountain.py; it dives into
+# the heap where the scarf runs out at its foot, and to both sides.
+static func _under_scarf() -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	for z: float in [0.3, 0.9, 1.05, 1.2, 1.35, 1.5, 8.7]:
+		var bend := clampf((z - 0.9) / 0.6, 0.0, 1.0)
+		var steep := 1.027 * bend
+		var y := 8.0 - 1.027 * (0.3 * bend * bend + maxf(z - 1.5, 0.0)) + SLAB * sqrt(1.0 + steep * steep)
+		for side: float in [-1.0, 1.0]:
+			pts.append(Vector3(0.7 * side, y, z))
+			pts.append(Vector3(0.95 * side, y - 0.06, z))
+			pts.append(Vector3(0.95 * side, y - 0.5, z))
+	var c := ConvexPolygonShape3D.new()
+	c.points = pts
+	return c
 
 
 static func owns(b: String) -> bool:

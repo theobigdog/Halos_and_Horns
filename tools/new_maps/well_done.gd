@@ -7,6 +7,7 @@
 # beside the ovens, the hatches pantry to staff room and cold store to dish pit, and the dumbwaiter from the kitchen up to the balcony.
 # Rooms are shells of well_done_pieces.gd (_shell); every wall between two rooms has a side of its own in each. Heights: floor 0.02, loft
 # over the ovens and balcony 3.02. well_done_cut is the same map without its ceilings and upper walls, for a look from above.
+# A little train goes round the kitchen on the shelf up there, for the look of it (well_done_train.gd).
 # Every place and number is a first guess. Not used by the game.
 extends SceneTree
 
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	_kitchen()
 	_bakehouse()
 	_loft()
+	_train()
 	_pantry()
 	_staff()
 	_freezer()
@@ -448,6 +450,11 @@ func _loft() -> void:
 	P("dungeon/box_small", 11.2, -15.8, 30, y)
 	pile(["dungeon/box_small", "dungeon/box_small"], 11.2, -16.9, 4, y)
 	P("med_casks", 6.0, -15.6, 180, y)
+
+
+# The Hot Line: on the shelf high on the walls, right round the kitchen, the ovens and the bakehouse (one room to it: 23.69 m from wall to wall).
+func _train() -> void:
+	k.b("wd_train", 0.0, -12.0, 0, {"loose": true, "look": 1, "y": 3.75, "size": [3.9483, 1.0, 3.9483]})
 
 
 func _pantry() -> void:

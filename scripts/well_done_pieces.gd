@@ -18,15 +18,18 @@ const Mats = preload("res://scripts/well_done_shaders.gd")
 const N = preload("res://scripts/neon_shapes.gd")
 const NS = preload("res://scripts/neon_shaders.gd")
 const Neon = preload("res://scripts/neon_signs.gd")
+const Rail = preload("res://scripts/well_done_train.gd")
 
 const KINDS := {
 	"wd_wall": "Wall facing (kitchen, dining room, freezer, storeroom)", "wd_opening": "Doorway or low hatch in a wall facing",
 	"wd_ceiling": "Ceiling (kitchen, dining room, freezer, storeroom)", "wd_oven": "Great oven (run through)",
 	"wd_range": "Great range under a copper hood", "wd_rack": "Storage rack", "wd_sign": "Restaurant sign", "wd_stage": "Small stage with a curtain",
+	"wd_train": "Little train on its track, the Hot Line (nobody can be it)",
 }
 const SIZES := {
 	"wd_wall": Vector3(3.0, 3.0, 0.15), "wd_opening": Vector3(3.0, 3.0, 0.15), "wd_ceiling": Vector3(3.0, 0.5, 3.0), "wd_oven": Shapes.OVEN,
 	"wd_range": Shapes.RANGE, "wd_rack": Vector3(3.0, 2.64, 0.8), "wd_sign": Vector3(5.0, 1.5, 0.16), "wd_stage": Shapes.STAGE,
+	"wd_train": Rail.UNIT,
 }
 const LOOKS := {
 	"wd_wall": ["Kitchen: gray tile", "Dining room: walnut and damask", "Freezer: frosted panels", "Storeroom: limewashed brick"],
@@ -38,8 +41,9 @@ const LOOKS := {
 	"wd_rack": ["Timber", "Steel", "Steel, frosted"],
 	"wd_sign": ["Well Done, neon", "Tonight's specials", "Walk-in", "Order up"],
 	"wd_stage": ["Red velvet", "Violet velvet"],
+	"wd_train": ["On the floor", "On the shelf round a kitchen (its corners and its brass rail with it)"],
 }
-const FITTED := ["wd_wall", "wd_opening", "wd_ceiling", "wd_rack"]   # (made again at their size)
+const FITTED := ["wd_wall", "wd_opening", "wd_ceiling", "wd_rack", "wd_train"]   # (made again at their size)
 const KEPT := 160                                                   # sizes other than 1 kept ready: more than any one map has (Well Done: 124), for
                                                                     # map_cache.gd misses a new one that pushes an old one out
 
@@ -84,6 +88,7 @@ static func cats(kind: String) -> Array:
 		"wd_rack": return ["Kitchen", "Furniture"]
 		"wd_sign": return ["Signs", "Kitchen"]
 		"wd_stage": return ["Music", "Party"]
+		"wd_train": return ["Kitchen", "Decorations"]
 	return ["Kitchen", "Fences/pillars/walls"]
 
 
@@ -143,6 +148,11 @@ static func _fill(root: Node3D, kind: String, look: int, at: Vector3) -> void:
 		else:
 			Mats.dress(mi, e[0])
 		root.add_child(mi)
+	if kind == "wd_train":   # (its cars, which move)
+		var d := _dims(kind, at)
+		var t: Node3D = Rail.train(d.x, d.z, _car, Mats.dress)
+		t.set_meta(&"wd_part", true)
+		root.add_child(t)
 	var body := StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = 1
@@ -162,6 +172,8 @@ static func _dims(kind: String, at: Vector3) -> Vector3:
 		return Vector3(maxf(d.x, 0.3), maxf(d.y, 0.6), 0.15)
 	if kind == "wd_rack":
 		return Vector3(maxf(d.x, 0.6), maxf(d.y, 0.6), maxf(d.z, 0.35))
+	if kind == "wd_train":
+		return Vector3(maxf(d.x, 2.4), Rail.UNIT.y, maxf(d.z, 2.4))   # (no smaller than its own length goes round)
 	return d
 
 
@@ -186,18 +198,13 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 		"wd_range": Shapes.great_range(k)
 		"wd_rack": Shapes.rack(k, d.x, d.y, d.z, look)
 		"wd_stage": Shapes.stage(k, look)
+		"wd_train": Rail.track(k, d.x, d.z, look)
 		"wd_sign":
 			if look == 1:
 				Shapes.specials(k)
 			elif look > 1:
 				Shapes.plate(k, look)
-	var out := []
-	var names := k.keys()
-	names.sort()
-	for b: String in names:
-		var mesh := CP._end(k[b], true)
-		if mesh.get_surface_count() > 0:
-			out.append([b, mesh])
+	var out := _ended(k)
 	if kind == "wd_sign" and look == 0:
 		out.append(_well_done())
 	_cache[key] = [out, solids(kind, look, d)]
@@ -208,6 +215,30 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 	var done: Array = _cache[key]
 	_guard.unlock()
 	return done
+
+
+static func _ended(k: Dictionary) -> Array:
+	var out := []
+	var names := k.keys()
+	names.sort()
+	for b: String in names:
+		var mesh := CP._end(k[b], true)
+		if mesh.get_surface_count() > 0:
+			out.append([b, mesh])
+	return out
+
+
+# One car of the little train: [[bucket, mesh], ...]. (Kept with the pieces, so map_cache.gd has it too.)
+static func _car(what: String) -> Array:
+	var key := "wd_train car " + what
+	_guard.lock()
+	if not _cache.has(key):
+		var k := {}
+		Rail.car(k, what)
+		_cache[key] = [_ended(k), []]
+	var had: Array = _cache[key][0]
+	_guard.unlock()
+	return had
 
 
 # ---------------------------------------------------------------- the neon
@@ -283,10 +314,37 @@ static func _turned(mid: Vector3, s: Vector3, b: Basis) -> Array:
 	return _hull(pts)
 
 
+# The shelf high on a kitchen wall: over it a slope of 53 degrees, so nobody and nothing comes to rest up there, in the little train's way.
+static func _shelf(w: float) -> Array:
+	var y := Shapes.PLATE_RAIL
+	var pts := []
+	for x: float in [-w * 0.5, w * 0.5]:
+		for p: Vector2 in [Vector2(0.0, -0.04), Vector2(0.28, -0.04), Vector2(0.28, 0.02), Vector2(0.0, 0.39)]:
+			pts.append(Vector3(x, y + p.y, Shapes.HT + p.x))
+	return _hull(pts)
+
+
+# ...and its four rounded corners, which come with the train.
+static func _shelf_corners(w: float, d: float) -> Array:
+	var out := []
+	var r: float = Rail.BEND - (Rail.SHELF - Rail.INSET)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var c := Vector2(w * 0.5 - Rail.SHELF, d * 0.5 - Rail.SHELF)
+			for i in 4:   # (wedges: the curve bends inward, one hull would bridge it)
+				var pts := [Vector3(sx * c.x, -0.04, sz * c.y), Vector3(sx * c.x, 0.39, sz * c.y)]
+				for a: float in [PI * 0.125 * i, PI * 0.125 * (i + 1)]:
+					for y: float in [-0.04, 0.02]:
+						pts.append(Vector3(sx * (c.x - r + cos(a) * r), y, sz * (c.y - r + sin(a) * r)))
+				out.append(_hull(pts))
+	return out
+
+
 static func solids(kind: String, look: int, d: Vector3) -> Array:
 	var ht: float = Shapes.HT
 	match kind:
-		"wd_wall": return [_box(-d.x * 0.5, d.x * 0.5, 0.0, d.y, -ht, ht)] + ([_box(-d.x * 0.5, d.x * 0.5, Shapes.PLATE_RAIL - 0.04, Shapes.PLATE_RAIL + 0.1, ht, ht + 0.28)] if look == 0 and d.y > Shapes.PLATE_RAIL + 0.9 else [])
+		"wd_wall": return [_box(-d.x * 0.5, d.x * 0.5, 0.0, d.y, -ht, ht)] + ([_shelf(d.x)] if look == 0 and d.y > Shapes.PLATE_RAIL + 0.9 else [])
+		"wd_train": return _shelf_corners(d.x, d.z) if look == 1 else []
 		"wd_opening":
 			var o: Rect2 = Shapes.hole(d.x, d.y, Shapes.is_hatch(look))
 			var out := [_box(-d.x * 0.5, o.position.x, 0.0, d.y, -ht, ht), _box(o.end.x, d.x * 0.5, 0.0, d.y, -ht, ht), _box(o.position.x, o.end.x, o.end.y, d.y, -ht, ht)]
@@ -296,6 +354,8 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 					out.append(_turned(at * Vector3(e[1] * (e[2] + e[3]) * 0.5, e[4] * 0.5, -0.06), Vector3(e[3] - e[2], e[4], 0.14), at.basis))
 			elif Shapes.is_hatch(look):   # its slide, run up over it
 				out.append(_box(-o.size.x * 0.5 - 0.03, o.size.x * 0.5 + 0.03, o.end.y + 0.02, o.end.y + 0.98, ht, ht + 0.08))
+			if (look >= Shapes.WALK_IN or look % 4 == 0) and d.y > Shapes.PLATE_RAIL + 0.9:   # (the shelf goes on over a kitchen's doorway)
+				out.append(_shelf(d.x))
 			return out
 		"wd_ceiling":
 			var up: float = Shapes.ceiling_up(look)

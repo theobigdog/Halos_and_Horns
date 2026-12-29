@@ -921,8 +921,8 @@ static func _slide(k: Kit) -> void:
 			var a := PI * float(j) / 6.0
 			pts.append(Vector3(side * (SL_HALF - 0.04 - 0.1 * sin(a) * 0.0), SL_DECK + 0.2 + 0.5 * sin(a), SL_FRONT + 0.3 * (1.0 - cos(a)) * 0.5 + 0.02))
 		k.tube(fr, pts, 0.024, white, 8)
-	# legs under the chute, where it is about 0.7 m up, and a foot under its end
-	for e: Array in [[1.25, 0.03], [2.3, 0.02]]:
+	# legs under the chute; the last metre hangs free: at a pool it reaches out over the rim (Dec 28: the front pair stood in the stone)
+	for e: Array in [[0.6, 0.03], [1.5, 0.03]]:
 		var z: float = e[0]
 		var y := 0.0
 		for i in path.size() - 1:

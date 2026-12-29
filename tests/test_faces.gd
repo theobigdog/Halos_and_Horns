@@ -111,7 +111,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"lava_tube_w", "lava_tube_e", "lava_tube_n", "picker_shack",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
-		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage",   # (Dec 25: well_done_pieces.gd)
+		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage", "wd_train",   # (Dec 25: well_done_pieces.gd)
 		"mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "mu_dome", "mu_column", "mu_dino", "mu_pedestal", "mu_case", "queue_rope", "mu_desk", "mu_label", "mu_sign", "mu_shelf", "mu_stair", "mu_balcony", "mu_doors", "mu_bell", "mu_crates",   # (Dec 25: museum_pieces.gd)
 		"nr_tent", "nr_canvas", "nr_stall", "nr_kiosk", "nr_striker", "nr_wagon", "nr_stage", "nr_gate",   # (Dec 26: funfair_pieces.gd)
 		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
