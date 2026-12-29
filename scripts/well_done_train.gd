@@ -231,12 +231,12 @@ static func car(k: Dictionary, what: String) -> void:
 		"bin": _bin(k)
 
 
-# A pair of wheels: lids, so nobody sees that they don't turn.
+# A pair of wheels: lids, so nobody sees that they don't turn, shut on the inside too (one looks at the far ones under and between the cars).
 static func _wheels(k: Dictionary, x: float, r: float, col: Color) -> void:
 	var st := FK.s(k, "x_steel")
 	for sg: float in [-1.0, 1.0]:
 		FK.into(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sg), Vector3(x, r, sg * 0.0405)), func(t: SurfaceTool) -> void:
-			FK.turn(t, [[r + 0.0035, -0.002, W.al(W.DARK_STEEL, 0.4)], [r + 0.0035, 0.0, null, true], [r, 0.0005, W.al(W.STEEL, 0.7)], [r, 0.0095, null, true], [r * 0.8, 0.0105, col], [r * 0.3, 0.0095], [r * 0.22, 0.013, W.al(W.BRASS, 0.6)], [0.0, 0.0135]], 12))
+			FK.turn(t, [[0.0, -0.002, W.al(W.DARK_STEEL, 0.4)], [r + 0.0035, -0.002, null, true], [r + 0.0035, 0.0, null, true], [r, 0.0005, W.al(W.STEEL, 0.7)], [r, 0.0095, null, true], [r * 0.8, 0.0105, col], [r * 0.3, 0.0095], [r * 0.22, 0.013, W.al(W.BRASS, 0.6)], [0.0, 0.0135]], 12))
 	FK.sweep(st, [Vector3(x, r, -0.04), Vector3(x, r, 0.04)], [0.004, 0.004], W.al(W.DARK_STEEL, 0.3), 6, 0.0, Vector3.RIGHT, false)
 
 
@@ -484,10 +484,15 @@ static func _cheese(k: Dictionary) -> void:
 		var b := lerpf(from, to, float(i + 1) / n)
 		var t := y0 + h
 		FK.tri(ch, [Vector3(0, t, 0), rind, Vector2.ZERO], [p.call(a, r - 0.005, t), rind, Vector2(cos(a), sin(a)) * r], [p.call(b, r - 0.005, t), rind, Vector2(cos(b), sin(b)) * r], Vector3.UP)
-	for e: Array in [[from, -1.0], [to, 1.0]]:
+	for e: Array in [[from, -1.0], [to, 1.0]]:   # (the cut faces share every corner with the rind and the top: 1 mm short of them, one looked in past their edge)
 		var a: float = e[0]
+		var side := Vector3(-sin(a), 0, cos(a)) * float(e[1])
+		var c := []
+		for q: Array in [[0.0, 0.0], [r - 0.004, 0.0], [r, 0.004], [r, h - 0.005], [r - 0.005, h], [0.0, h]]:
+			c.append([p.call(a, q[0], y0 + float(q[1])), cut, Vector2(q[0], q[1])])
 		FK.grp(ch, 0.7 + 0.1 * float(e[1]))
-		FK.quad(ch, [Vector3(0, y0, 0), cut, Vector2(0, 0)], [p.call(a, r - 0.001, y0), cut, Vector2(r, 0)], [p.call(a, r - 0.001, y0 + h - 0.001), cut, Vector2(r, h)], [Vector3(0, y0 + h, 0), cut, Vector2(0, h)], Vector3(-sin(a), 0, cos(a)) * float(e[1]))
+		FK.quad(ch, c[0], c[1], c[2], c[3], side)
+		FK.quad(ch, c[0], c[3], c[4], c[5], side)
 	# the slice, lying in front, and a knife stuck in the top
 	var sl := FK.s(k, "x_cheese")
 	FK.chunk(sl, Vector3(0.062, y0 + 0.0055, 0.004), Vector3(0.024, 0.011, 0.034), 0.002, cut, Basis(Vector3.UP, 0.4), 0.3, 2)

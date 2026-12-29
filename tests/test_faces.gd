@@ -29,6 +29,7 @@ const Models = preload("res://scripts/models.gd")
 const KNOWN = preload("res://tests/faces_known.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const Rides = preload("res://scripts/rides.gd")
 const Ties = preload("res://tests/tie_check.gd")   # (faces at 45 degrees whose shader can't decide which way they look: Dec 22)
 # world-border rows, normal and "+rough" (Dec 21); their looks are lengths of run, each a different row of houses
 const ROWS := ["border:border_cottages", "border:border_cottages+rough", "border:border_houses+rough"]
@@ -112,6 +113,7 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"table_tomb", "mourning_angel",   # (Dec 23: acre_pieces.gd)
 		"uc_arch", "uc_crawl", "uc_column", "uc_column_tall", "uc_vault", "uc_stair", "uc_hearth", "uc_wine_rack", "uc_niche", "uc_door_arch", "uc_runner",   # (Dec 23: undercroft_pieces.gd)
 		"wd_wall", "wd_opening", "wd_ceiling", "wd_oven", "wd_range", "wd_rack", "wd_sign", "wd_stage", "wd_train",   # (Dec 25: well_done_pieces.gd)
+		"wd_train:at5.28", "wd_train:at8.21", "wd_train:at14.66", "wd_train:at23.45",   # (Dec 29: the little train further on, on each side and in a bend: turned otherwise, other rays find its cracks)
 		"mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "mu_dome", "mu_column", "mu_dino", "mu_pedestal", "mu_case", "queue_rope", "mu_desk", "mu_label", "mu_sign", "mu_shelf", "mu_stair", "mu_balcony", "mu_doors", "mu_bell", "mu_crates",   # (Dec 25: museum_pieces.gd)
 		"nr_tent", "nr_canvas", "nr_stall", "nr_kiosk", "nr_striker", "nr_wagon", "nr_stage", "nr_gate",   # (Dec 26: funfair_pieces.gd)
 		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
@@ -311,6 +313,7 @@ func _run() -> void:
 		var seen_geo := {}
 		for look in (looks if kind != "outhouse" or looks != [0, 1, 2, 3] else range(HB.Outhouse.LOOKS.size())):   # (twelve, nine of them shapes of their own: Dec 24)
 			var t0 := Time.get_ticks_msec()
+			Rides.preview_time = float(kind.get_slice(":at", 1)) if ":at" in kind else -1.0   # (it stands there for the whole scan)
 			var b: Node3D
 			if kind.begins_with("prop:"):
 				b = Node3D.new()   # (a prop has no looks: looks 1-3 come out the same and are skipped)
@@ -323,6 +326,11 @@ func _run() -> void:
 			elif kind.ends_with(":furled"):   # (an umbrella that folds up: parasol_fold.gd)
 				b = HB.make(kind.trim_suffix(":furled"), look)
 				b.get_node("Fold").set_open(true, true)   # (as a door, a furled one is an open one)
+			elif ":at" in kind:   # (what goes by the clock of the rides, so many seconds from its start)
+				b = HB.make(kind.get_slice(":at", 0), look)
+				for c in b.find_children("*", "Node3D", true, false):
+					if c.has_method("go"):
+						c.go(Rides.preview_time)
 			elif "#" in kind:
 				Models.set_style({"style": int(kind.get_slice("#", 1))})
 				b = Models.make_structure(kind.get_slice("#", 0), Vector3.ONE, look)
