@@ -254,7 +254,7 @@ func _the_foot() -> void:
 			await frames(4)
 			strip = root.get_meta("award_strip")
 			var on := []
-			for c in [m.button("Start the round"), m.button("Ready"), m.find_child("EscDoes", true, false), m.find_child("EscDoes", true, false).get_parent()]:
+			for c in [m.button("Start the round"), m.button("Ready")] + m.find_child("EscDoes", true, false).get_parent().get_children():
 				if c == null or not c.is_visible_in_tree() or c.get_global_rect().intersects(strip.get_global_rect()):
 					on.append(c)
 			check(strip.visible and not line.visible and m._pill == null and on.is_empty() and m.get_global_rect().encloses(strip.get_global_rect()),
@@ -352,7 +352,7 @@ func _made_by() -> void:
 				main.map_data = its
 				room(host, ["Ada", "Bram", "Cleo"])
 				main._to_build = host
-				main._house_told = {"told": true} if not host else {}
+				main._house_told = main.house_now() if not host else {}
 				m.redraw()
 				await frames(3)
 				var by: Label = m.find_child("By", true, false)
@@ -536,15 +536,17 @@ func _whole_sets() -> void:
 	var lobby = main.menu_pages["lobby"]
 	var named := func() -> Array: return lobby.finished_outfits("demon").map(func(e): return e[0]).filter(func(n): return n != "Your own mix")
 	var few: Array = named.call()
-	check(few.size() == unlocks.owned_starters("demon").size(), "with two starter sets: those (%s)" % [few])
 	var sets: Array = Characters.matching_sets("demon")
+	var own: int = unlocks.owned_starters("demon").size()
+	var whole := func() -> Array: return sets.filter(func(s): return unlocks.look_owned(s[1], "demon")).map(func(s): return s[0]).filter(func(n): return not n in few.slice(0, own))
+	check(own == 2 and few.size() >= 2 and few.slice(own) == whole.call(), "with two starter sets: those, then what else everybody has whole (%s)" % [few])
 	var new_one: Array = sets.filter(func(s): return not unlocks.look_owned(s[1], "demon"))[0]
 	for slot in ["head", "upper", "lower"]:
 		unlocks.grant([unlocks.item_for("demon", slot, new_one[1][slot])], false)
-	main.wardrobe_presets.append({"name": "Kept", "team": "demon", "outfit": lobby.finished_outfits("demon")[-1][1].duplicate(), "v": preload("res://scripts/look_backups.gd").V})
-	main.wardrobe_presets[-1]["outfit"]["skin"] = Characters.options("skin", "demon")[-1][0]
+	var last: Array = lobby.finished_outfits("demon")[-1]
+	main.wardrobe_presets.append({"name": "Kept", "team": "demon", "outfit": last[1].duplicate(), "v": preload("res://scripts/look_backups.gd").V})
 	var now: Array = named.call()
-	check(now == few + ["Kept", new_one[0]] or now == few + [new_one[0]], "a whole set more: it stands after the saved looks, by its name (%s)" % [now])
+	check(new_one[0] in now and now == few.slice(0, own) + ["Kept"] + whole.call().filter(func(n): return n != last[0]), "a whole set more: it stands after the saved looks, by its name, and one that is saved is there once (%s)" % [now])
 	lobby._wear("demon", lobby.finished_outfits("demon").filter(func(e): return e[0] == new_one[0])[0][1])
 	check(lobby._outfit_name("demon") == new_one[0], "...and can be worn")
 	main.wardrobe_presets.clear()
@@ -574,6 +576,7 @@ func _empty_place() -> void:
 	check(main.loadout["angel"] == ["", "cherub"] and main.player.loadout["angel"] == ["", "cherub"] and main._settings.get_value("skills", "angel") == ["", "cherub"], "...its place stays empty, and is saved so")
 	m._shut_all()
 	m.redraw()
+	await frames(3)
 	check(m.button("Pick a skill") != null and m.overflow() == "", "...the lobby says there is one to pick")
 	lobby.pick_skill("angel", "dash")
 	check(main.loadout["angel"] == ["dash", "cherub"], "...the next one picked goes there")

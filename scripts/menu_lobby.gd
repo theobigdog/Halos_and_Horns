@@ -87,25 +87,34 @@ func _lobby(ui: Control, _arg) -> void:
 	facts.name = "Facts"
 	facts.clip_text = true
 	facts.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var by := Kit.label("", 24.0, Kit.DIM)   # (who made the map, and who saved it: not for the game's own)
+	var by := Kit.label("", 24.0)   # (who made the map, and who saved it: not for the game's own)
 	by.name = "By"
 	by.clip_text = true
 	by.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	map.get_node("Words").add_child(by)
 	map.get_node("Words").add_child(facts)
+	var name_size := [Kit.f(44.0), Kit.f(36.0) if Kit.text > 1.15 else Kit.f(44.0)]   # (larger text: three lines have to stand on the smaller picture)
 	m.live.append(func():
-		by.text = "" if main.map_pending() else MapName.credits(str(main.map_data.get("author", "")), str(main.map_data.get("saved_by", "")))
-		by.visible = by.text != ""
+		var made := "" if main.map_pending() else MapName.credits(str(main.map_data.get("author", "")), str(main.map_data.get("saved_by", "")))
+		if made != by.text or by.visible != (made != ""):
+			by.text = made
+			by.visible = made != ""
+			map.get_node("Words/Called").add_theme_font_size_override("font_size", name_size[int(by.visible)])
 		facts.text = _facts())
 	mid.add_child(map)
 	var line := Kit.row(12)
 	var under := [["Next map", main.open_maps.bind("next")], ["Rotation", m.go.bind("maps", "rot")], ["House rules", m.go.bind("rules")]] if hosting else [["What's different here?", _different]]
 	if main.can_build_on():
 		under.push_front(["Back to building", main.back_to_building])
+	var words := 0.0
 	for b in under:
 		var its := Kit.btn(b[0], b[1])
-		Kit.fit(its, (w - 968.0 - 12.0 * (under.size() - 1)) / under.size() - 37.0)
+		words += its.get_theme_font("font").get_string_size(its.text, HORIZONTAL_ALIGNMENT_LEFT, -1, its.get_theme_font_size("font_size")).x
 		line.add_child(Kit.fill(its))
+	var room := Kit.r(w - 968.0 - 12.0 * (under.size() - 1) - 38.0 * under.size())
+	if words > room:   # (big writing: all of them a little smaller)
+		for its in line.get_children():
+			its.add_theme_font_size_override("font_size", floori(its.get_theme_font_size("font_size") * room / words))
 	mid.add_child(line)
 	mid.add_child(Kit.tall(_people()))
 	mid.add_child(_big_button())
@@ -615,11 +624,11 @@ func _skill_card(team: String, id: String) -> Control:
 		off.name = "Off_" + id
 		off.text = "×"
 		b.add_child(off)
-		off.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		off.set_anchors_preset(Control.PRESET_TOP_RIGHT)   # (under the ?: the name fills the foot of the card in big writing)
 		off.offset_left = -Kit.r(62)
 		off.offset_right = -Kit.r(12)
-		off.offset_top = -Kit.r(62)
-		off.offset_bottom = -Kit.r(12)
+		off.offset_top = Kit.r(68)
+		off.offset_bottom = Kit.r(118)
 	return b
 
 

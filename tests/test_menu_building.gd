@@ -97,7 +97,7 @@ func room(host: bool, to_build: bool, on := "") -> Node:
 	main._to_build = to_build
 	main.scoreboard_rows = []
 	for i in 3:
-		n.peers[i + 1] = {"name": ["Ada", "Bram", "Cleo"][i], "in_round": false, "role": "angel"}
+		n.peers[i + 1] = n._new_record(["Ada", "Bram", "Cleo"][i])
 		main.scoreboard_rows.append([["Ada", "Bram", "Cleo"][i], "angel", 20 + i, [], false, i == (0 if host else 1), i == 0])
 	main.online_lobby(["Ada", "Bram", "Cleo"], "lobby")
 	return n
@@ -117,6 +117,7 @@ func _back_again() -> void:
 	check(m.button("Back to building") == null, "...nor has a guest's")
 	var f := made("Bench Hill")
 	var net := room(true, true, f)
+	await frames(3)
 	check(m.button("Back to building") != null and m.overflow() == "", "a room that was opened for building has %s" % m.overflow())
 	check(m.stack.map(func(s): return s[0]) == ["main", "play", "create", "creative", "lobby"] and "Creative session" in m.words(), "...and its way back is by the Creative Session")
 	net.start_building()
@@ -183,6 +184,7 @@ func lock(f: String) -> void:
 
 func _taken() -> void:
 	var f := made("Bench Hill")
+	MapData.shared_dir = f.get_base_dir()   # (only a folder shared with friends has locks)
 	var net := room(true, true, f)
 	net.start_building()
 	net.build_end()
@@ -206,6 +208,7 @@ func _taken() -> void:
 	main.editor.dirty = false
 	main._show_menu("", [["main", null]])
 	main._editor_map = {}
+	MapData.shared_dir = ""
 	_clear()
 
 

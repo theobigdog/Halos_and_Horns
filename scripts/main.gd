@@ -4065,6 +4065,7 @@ func _on_last_built(go: Callable) -> void:
 	var m := _editor_map.duplicate(true)
 	var file: String = m.get("_path", "")
 	var unsaved: bool = m.get("_dirty", false)
+	var other := false
 	if m.get("_base", "") != "" and MapData.disk_sig(file) != m["_base"]:   # (somebody has saved it since)
 		var newer := {} if unsaved else MapData.load_file(file)
 		if newer.is_empty():
@@ -4072,10 +4073,11 @@ func _on_last_built(go: Callable) -> void:
 			unsaved = true
 		else:
 			m = newer
+			other = true
 	elif unsaved and MapData.lock_holder(file) != "":
 		file = ""
 	_when_map_ready(func():
-		if net == null or not is_same(map_data, net._built) or map_path != file:
+		if other or net == null or not is_same(map_data, net._built) or map_path != file:
 			load_map(m, file)
 		go.call()
 		if building_online and unsaved:
