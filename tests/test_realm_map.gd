@@ -1,7 +1,7 @@
-# The realm map (Dec 25: realm_map.gd, realm_pages.gd, realm_data.gd): every map of the game has its place, its words and
-# its pictures; at every size of window all of it can be read and pressed; the mouse and the keys get everywhere and back;
-# a guest can look but not pick; the harbor with no boats and with many; Surprise me; the pot; and it does in the game what
-# the drop-down list did.
+# The map pages (Dec 25, on the menus' frame since Dec 28: menu_realm.gd, realm_pages.gd, realm_map.gd, realm_data.gd): every map of the
+# game has its place, its words and its pictures; at every size all of it can be read and pressed; the mouse and the keys get everywhere
+# and back, from the main menu, the lobby and a paused round, and end where they came from; a guest can look but not pick; the harbor with
+# no boats and with many; Surprise me; and a map picked for something is that thing's map.
 #   godot --headless -s res://tests/test_realm_map.gd
 extends SceneTree
 
@@ -10,14 +10,16 @@ const Data = preload("res://scripts/realm_data.gd")
 const Art = preload("res://scripts/realm_art.gd")
 const MapVote = preload("res://scripts/map_vote.gd")
 const MapData = preload("res://scripts/map_data.gd")
-const SIZES := [[1920, 1080, 1.0], [1280, 720, 1.0], [1366, 768, 1.0], [1000, 700, 1.0], [3440, 1440, 1.0], [2560, 1440, 1.0], [1024, 768, 1.0], [1920, 1200, 1.0], [1920, 1080, 1.5], [1280, 720, 1.4]]
+const SIZES := [[1920, 1080, 1.0], [1920, 1080, 1.5], [3440, 1440, 1.0], [3440, 1440, 1.5], [1280, 720, 1.0], [1280, 720, 1.5], [1366, 768, 1.0], [2560, 1440, 1.0], [1920, 1200, 1.5], [1024, 768, 1.0]]
+const ACRE := "res://maps/restless_acre.json"
+const UNDER := "res://maps/undercroft.json"
 
-var USUAL := MapData.BUILT_IN.size() - MapVote.RESTING.size()   # the game's own maps in the pot from the start
+var USUAL := MapData.BUILT_IN.size() - MapVote.RESTING.size()   # the game's own maps in the rotation from the start
 var failures := 0
-var ours := MapData.BUILT_IN.size()   # all the game's own (with the two boats of _pot: ours + 2)
+var ours := MapData.BUILT_IN.size()   # all the game's own
 var main
-var page: Control
-var got := []
+var m            # main.menus
+var its          # realm_pages.gd
 
 
 func _initialize() -> void:
@@ -44,22 +46,21 @@ func until(what: Callable, seconds := 8.0) -> bool:
 	return true
 
 
-func press(key: Key, shift := false) -> void:
+func key(k: Key) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
-		e.keycode = key
-		e.physical_keycode = key
-		e.shift_pressed = shift
+		e.keycode = k
+		e.physical_keycode = k
 		e.pressed = down
 		root.push_input(e)
 	await frames()
 
 
 func click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-	var m := InputEventMouseMotion.new()
-	m.position = at
-	m.global_position = at
-	root.push_input(m, true)
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move, true)
 	await frames(1)
 	for down in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -90,70 +91,106 @@ func known_boats() -> Array:
 	return out
 
 
-func open(more := {}, boat_count := 0) -> Control:
-	got.clear()
-	var opts := {"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + boats(boat_count), "can_pick": true, "room": true, "here": MapData.BUILT_IN[0], "home": "", "pot": {}}
-	opts.merge(more, true)
-	page = RealmMap.open(root, opts)
-	page.closed.connect(func(): got.append(["closed"]))
-	page.picked.connect(func(p): got.append(["picked", p]))
-	page.home_picked.connect(func(p): got.append(["home", p]))
-	page.pot_changed.connect(func(p): got.append(["pot", p]))
-	return page
+# Which maps there are, till one leaves the pages.
+func have(more: Array) -> void:
+	its.maps = MapData.list_maps().filter(func(e): return e["built_in"]) + more
+	its.boats = more
+
+
+# The three lands, opened from Information, with these boats in the harbor.
+func open(more: Array = []) -> void:
+	await leave()
+	m.open("main")
+	m.go("info")
+	have(more)
+	m.press("Map")
+	await arrive()
+
+
+# Back at the main menu, and nothing of the pages is left.
+func leave() -> void:
+	m._shut_all()
+	m.jump(m.floor_at)
+	await frames(3)
 
 
 func arrive() -> void:
-	page._since = 99.0
-	if page._flying != null and page._flying.is_running():
-		page._flying.custom_step(9.0)
+	await frames(1)
+	var s = its.stage
+	if s != null and is_instance_valid(s):
+		s._since = 99.0
+		if s.flying():
+			s._flying.custom_step(9.0)
 	await frames()
 
 
-func all_buttons(on: Node) -> Array:
-	var out := []
-	for c in on.get_children():
-		if c is Control and not c.visible:
-			continue
-		if c is BaseButton:
-			out.append(c)
-		out.append_array(all_buttons(c))
-	return out
+func plates() -> Array:
+	return its.stage._plates.get_children()
 
 
-func words(on: Node) -> String:
-	var out := ""
-	for c in on.get_children():
-		if c is Control and not c.visible:
-			continue
-		if c is Label or c is Button:
-			out += c.text + "\n"
-		elif c is Art.Words:
-			out += c.text + "\n"
-		out += words(c)
-	return out
+# (for a check that failed)
+func _where() -> String:
+	return "" if m.windows.is_empty() and m.stack[-1][0] in ["realm", "info"] else " (at %s, windows %s, visible %s)" % [way(), m.windows.map(func(w): return [w["title"], w.get("path", "")]), m.visible]
 
 
-func button(text: String) -> BaseButton:
-	for b in all_buttons(page):
-		if b is Button and b.text == text:
+func way() -> Array:
+	return m.stack.map(func(e): return e[0])
+
+
+# The map's picture on the page.
+func photo(path: String) -> BaseButton:
+	for b in m._page.find_children("Map_*", "BaseButton", true, false):
+		if b.get_meta("path") == path:
 			return b
 	return null
 
 
+func focus() -> Control:
+	return root.gui_get_focus_owner()
+
+
+func on_top(c: Control) -> bool:
+	return c != null and (m.windows[-1]["node"] if not m.windows.is_empty() else m._page).is_ancestor_of(c)
+
+
 func _run() -> void:
 	_facts()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	while not main.booted:
+		await process_frame
+	await frames(4)
+	main._offer_due = false
+	m = main.menus
+	m._shut_all()
+	check(main.menu_pages["realm"]._pages == null, "the map pages aren't even loaded before one opens them")
+	its = main.menu_pages["realm"].its()
+	var kept := {}
+	for k in ["last", "last_name", "home", "rotation"]:
+		kept[k] = main._settings.get_value("maps", k) if main._settings.has_section_key("maps", k) else null
 	for s in SIZES:
 		await _fits(s)
 	root.size = Vector2i(1920, 1080)
-	root.content_scale_factor = 1.0
+	main.set_ui_scale(1.0)
+	await frames(3)
 	await _mouse()
+	await _pictures()
 	await _keys()
-	await _guest()
 	await _harbor()
 	await _harbor_cards()
 	await _surprise()
-	await _pot()
-	await _in_the_game()
+	await _to_play()
+	await _to_build()
+	await _every_button()
+	await _lobby()
+	await _guest()
+	await _paused()
+	for k in kept:
+		main._settings.set_value("maps", k, kept[k])
+	main._remember_map(main.map_path)
+	for k in kept:
+		main._settings.set_value("maps", k, kept[k])
+	main.SafeFile.save_config(main._settings, main.SETTINGS_PATH)
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -212,328 +249,298 @@ func _facts() -> void:
 
 # ---------------------------------------------------------------- at every size
 
-# Everything inside the window, nothing over anything else that can be pressed.
-func _look(what: String, on: Node, apart := true) -> Array:
-	var bad := []
-	var screen := root.get_visible_rect().grow(1.0)
-	var rects := []
-	for b: BaseButton in all_buttons(on):
-		var in_scroll := false
-		var p: Node = b.get_parent()
-		while p != page:
-			in_scroll = in_scroll or p is ScrollContainer or p is BaseButton
-			p = p.get_parent()
-		if in_scroll:
-			continue
-		var r := b.get_global_rect()
-		if not screen.encloses(r):
-			bad.append("%s: \"%s\" sticks out %s" % [what, b.text if b is Button else b, r])
-		for o in rects:
-			if apart and o[0].grow(-1.0).intersects(r.grow(-1.0)):
-				bad.append("%s: \"%s\" lies over \"%s\"" % [what, b.text, o[1]])
-		rects.append([r, b.text if b.text != "" else str(b.get("what"))])
-	return bad
-
-
-func _scrolls(on: Node) -> bool:
-	return on.find_children("*", "ScrollContainer", true, false).any(func(c): return c.get_v_scroll_bar().max_value > c.size.y + 0.5 or c.get_v_scroll_bar().visible)
-
-
 func _fits(s: Array) -> void:
 	root.size = Vector2i(s[0], s[1])
-	root.content_scale_factor = s[2]
+	main.set_ui_scale(s[2])
 	await frames(3)
 	var bad := []
-	open({}, 12)
-	await arrive()
-	bad.append_array(_look("full map", page))
-	for t in [page._title, page._line]:
-		for p in page._plates.get_children():
-			if t.get_global_rect().intersects(p.get_global_rect()):
-				bad.append("the title lies over %s" % p.what)
-	for k in Art.LANDS:
-		page.go(k)
-		await arrive()
-		bad.append_array(_look(k, page))
-		for p in page._plates.get_children():
-			if page._title.get_global_rect().intersects(p.get_global_rect()):
-				bad.append("%s: the land's name lies over %s" % [k, p.what])
-		for m in page.maps_of(k):
-			page.pick(m["path"])
+	var look := func(what: String) -> void:
+		var o: String = m.overflow()
+		if o != "":
+			bad.append("%s: %s" % [what, o])
+	# names on the painting: apart, and nothing written over them
+	var names := func(what: String) -> void:
+		var all := plates()
+		for i in all.size():
+			var r: Rect2 = all[i].get_global_rect().grow(-1.0)
+			if r.intersects(m._title.get_global_rect()) and r.position.y < m._title.get_global_rect().end.y - 12.0:
+				bad.append("%s: the title lies over %s" % [what, all[i].what])
+			for j in i:
+				if r.intersects(all[j].get_global_rect()):
+					bad.append("%s: %s lies over %s" % [what, all[i].what, all[j].what])
+	await open(known_boats() + boats(12))
+	look.call("the three lands")
+	names.call("the three lands")
+	for k in ["angel", "amp", "demon", "harbor"]:
+		for on_it in [false, true]:
+			its.pictures = not on_it
+			m.go("land", k)
 			await arrive()
+			look.call("%s%s" % [k, ", on the land" if on_it else ""])
+			if on_it:
+				names.call(k)
+			elif s[2] == 1.0 and s[0] * 10 >= s[1] * 16 and k != "harbor":   # (six maps at once, without scrolling)
+				var box: Rect2 = m._page.find_children("*", "ScrollContainer", true, false)[0].get_global_rect().grow(1.0)
+				for e in its.maps_of(k).slice(0, 6):
+					if not box.encloses(photo(e["path"]).get_global_rect()):
+						bad.append("%s: one has to scroll for %s" % [k, e["name"]])
+			m.back()
+			await arrive()
+		for e in its.maps_of(k).slice(0, 6):
+			its.card(e["path"])
 			await frames()
-			var card: Rect2 = page._card.get_global_rect()
-			if not root.get_visible_rect().encloses(card):
-				bad.append("%s: the card sticks out %s" % [m["name"], card])
-			if button("Play this map") == null or not card.encloses(button("Play this map").get_global_rect()):
-				bad.append("%s: no way to play it" % m["name"])
-			if page._room().y > 680.0 and _scrolls(page._card):
-				bad.append("%s: its words don't all fit on the card" % m["name"])
-			for p in page._plates.get_children():
-				if p.get_global_rect().intersects(card):
-					bad.append("%s: %s lies under the card" % [m["name"], p.what])
-			var at: Vector2 = page._on_screen(k, page._of[m["path"]]["at"].x, page._of[m["path"]]["at"].y) * page._k
-			if card.has_point(at) or not root.get_visible_rect().has_point(at):
-				bad.append("%s: the card hides the map itself" % m["name"])
-	for which in ["list", "harbor", "surprise", "pot"]:
-		page.show_page(which)
-		await frames(4)
-		bad.append_array(_look(which, page._over, which != "surprise"))
-		for c in page._over.get_children():
-			if c is Art.Pane and not root.get_visible_rect().encloses(c.get_global_rect()):
-				bad.append("%s: the page sticks out %s" % [which, c.get_global_rect()])
-		if which == "harbor" and page._room().y > 680.0:
-			var go := button("Play this map").get_global_rect()
-			for c in page._over.find_children("*", "ScrollContainer", true, false):
-				if c.is_ancestor_of(button("Play this map")) and not c.get_global_rect().encloses(go):
-					bad.append("harbor: the chosen boat's buttons are cut off %s" % go)
-		if which == "surprise" and page.pages._row.get_global_rect().intersects(page.pages._on[1].get_global_rect()):
-			bad.append("the cards lie over the buttons")
-	# the harbor with a map that has a card of its own, with few boats and with many
-	for many in [0, 12]:
-		page.close()
-		await frames()
-		open({"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + known_boats() + boats(many)})
-		await arrive()
-		for m in known_boats():
-			var which := "harbor, %s and %d more" % [m["name"], many]
-			page.pages.boat = m["path"]
-			page.show_page("harbor")
-			await frames(4)
-			bad.append_array(_look(which, page._over))
-			for c in page._over.get_children():
-				if c is Art.Pane and not root.get_visible_rect().encloses(c.get_global_rect()):
-					bad.append("%s: the page sticks out %s" % [which, c.get_global_rect()])
-			if page._room().y > 680.0:
-				for b in [button("Play this map"), button("Make home")]:
-					for c in page._over.find_children("*", "ScrollContainer", true, false):
-						if c.is_ancestor_of(b) and not c.get_global_rect().encloses(b.get_global_rect()):
-							bad.append("%s: \"%s\" is cut off %s" % [which, b.text, b.get_global_rect()])
-	page.close()
-	check(bad.is_empty(), "%d x %d%s: everything fits%s" % [s[0], s[1], "" if s[2] == 1.0 else " at %.1f" % s[2], "" if bad.is_empty() else "\n      " + "\n      ".join(PackedStringArray(bad.slice(0, 8)))])
+			look.call("%s's card" % e["name"])
+			var w: Rect2 = m.windows[-1]["node"].find_children("*", "PanelContainer", true, false)[0].get_global_rect()
+			if not root.get_visible_rect().encloses(w):
+				bad.append("%s: the card sticks out %s" % [e["name"], w])
+			m.shut()
+	its.pictures = true
+	m.go("surprise", {})
 	await frames()
+	look.call("Surprise me")
+	for c in its.cards:
+		if c.get_global_rect().intersects(m._page.get_node("Says").get_global_rect()) or c.get_global_rect().position.y < m._title.get_global_rect().end.y - 12.0:
+			bad.append("Surprise me: the cards lie over the writing")
+	m.stack[-1][1]["taken"] = 1
+	its._taken(m._page, m.stack[-1][1])
+	await frames()
+	look.call("Surprise me, one taken")
+	await leave()
+	have([])
+	m.go("land", "harbor")
+	await frames()
+	look.call("the empty harbor")
+	await leave()
+	have(boats(12))
+	main.open_maps("next")
+	for k in ["angel", "amp", "demon", "harbor"]:
+		m.press(Art.NAMES[k])
+		await frames()
+		look.call("a map to pick, %s" % k)
+	for which in ["official", "mine"]:
+		await leave()
+		have(known_boats() + boats(4))
+		main.menu_pages["realm"].ask(which, func(_e): pass)
+		await frames()
+		look.call("a map to build from, %s" % which)
+	await leave()
+	check(bad.is_empty(), "%d x %d%s: everything fits%s" % [s[0], s[1], "" if s[2] == 1.0 else ", text at %d %%" % (s[2] * 100.0), "" if bad.is_empty() else "\n      " + "\n      ".join(PackedStringArray(bad.slice(0, 8)))])
 
 
 # ---------------------------------------------------------------- the mouse
 
-func _screen(k: String, at: Vector2) -> Vector2:
-	return page._on_screen(k, at.x, at.y) * page._k
-
-
 # Somewhere on a map that its name doesn't cover. (On a name itself a pretend mouse is no good: without a real one in the
 # window, Godot forgets what is under it as soon as that moves, and names grow a little.)
 func _beside(path: String) -> Vector2:
-	var its: Dictionary = page._of[path]
-	for v: Vector2 in its["shape"]:
-		var at := its["at"].lerp(v, 0.7) as Vector2
-		if Geometry2D.is_point_in_polygon(at, its["shape"]) and page._plates.get_children().all(func(p): return not p.get_global_rect().has_point(_screen(page.land, at))):
-			return _screen(page.land, at)
+	var it: Dictionary = its.stage._of[path]
+	for v: Vector2 in it["shape"]:
+		var at := it["at"].lerp(v, 0.7) as Vector2
+		var seen: Vector2 = its.stage._on_screen(its.stage.land, at.x, at.y)
+		if Geometry2D.is_point_in_polygon(at, it["shape"]) and plates().all(func(p): return not p.get_global_rect().has_point(seen)):
+			return seen
 	return Vector2.ZERO
 
 
 func _mouse() -> void:
-	open({}, 3)
-	await arrive()
-	check(page._plates.get_child_count() == 4 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in words(page)) and "3 community maps" in words(page), "the full map: three lands and the harbor, with how many maps each has")
+	its.pictures = false
+	await open(boats(3))
+	check(way() == ["main", "info", "realm"], "Information: Map opens the three lands, a page like the others")
+	var s = its.stage
+	check(plates().size() == 4 and ["angel", "amp", "demon"].all(func(l: String) -> bool: return "%d maps" % Data.doc()["lands"][l]["maps"].size() in m.words()) and "3 community maps" in m.words(), "the full map: three lands and the harbor, with how many maps each has")
 	for k in ["cloud", "Halo Works", "Do Not Touch", "No Refunds", "idea", "Idea"]:
-		check(not k in words(page), "no word of \"%s\"" % k)
+		check(not k in m.words(), "no word of \"%s\"" % k)
 	# the & is a letter: its two holes are sea
-	var d: Dictionary = page._doc["lands"]["amp"]
-	check(page.at_point(page._on_screen("amp", 756, 409)) == "amp" and page.at_point(page._on_screen("amp", 720, 230)) != "amp", "the & is the &, not the water in its holes")
-	check(page.at_point(Vector2(5, 500)) == "", "the open sky is nothing")
-	await click(_screen("amp", Vector2(756, 409)))
-	check(page.land == "amp" and page.flying(), "a click on the &: off to the Human Heartland")
+	var d: Dictionary = s._doc["lands"]["amp"]
+	check(s.at_point(s._on_screen("amp", 756, 409)) == "amp" and s.at_point(s._on_screen("amp", 720, 230)) != "amp", "the & is the &, not the water in its holes")
+	check(s.at_point(Vector2(5, 500)) == "", "the open sky is nothing")
+	await click(s._on_screen("amp", 756, 409))
+	check(m.at("land") and m._title.text == "Human Heartland" and its.stage == s and s.land == "amp" and s.flying(), "a click on the &: off to the Human Heartland, over the same painting")
 	await arrive()
-	check(page._plates.get_child_count() == 6 and page.shelf.names().any(func(n): return n == "amp") and not page.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its six maps have their names, and only its pictures are there")
-	for m in page.maps_of("amp"):
-		var at: Dictionary = page._of[m["path"]]
-		check(page.at_point(page._on_screen("amp", at["at"].x, at["at"].y)) == m["path"], "%s can be clicked where it lies" % m["name"])
-	var acre := "res://maps/restless_acre.json"
-	await click(_beside(acre))
-	await arrive()
-	check(page.sel == acre and "Restless Acre" in words(page._card) and "64 m across" in words(page._card) and "Fog" in words(page._card) and "Medieval" in words(page._card), "a click on one: its card, with what it is like")
-	var was: String = page._card.get_child(0).pic
-	page._card.get_child(0).get_child(0).pressed.emit()
-	check(page._card.get_child(0).pic != was, "...and a second picture")
+	check(plates().size() == 6 and s.shelf.names().any(func(n): return n == "amp") and not s.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its six maps have their names, and only its pictures are there")
+	for e in s.maps_of("amp"):
+		var at: Dictionary = s._of[e["path"]]
+		check(s.at_point(s._on_screen("amp", at["at"].x, at["at"].y)) == e["path"], "%s can be clicked where it lies" % e["name"])
+	await click(_beside(ACRE))
+	check(m.windows.size() == 1 and ["Restless Acre", "64 m across", "Fog", "Medieval"].all(func(w): return w in m.words()), "a click on one: its card, with what it is like")
+	var seen: TextureRect = m.windows[-1]["node"].find_child("Seen", true, false)
+	var says: Label = m.windows[-1]["node"].find_child("Caption", true, false)
+	var card: Array = Data.CARDS["restless"]
+	var was: String = says.text
+	m.windows[-1]["node"].find_child("Turn_next", true, false).pressed.emit()
+	check(was == card[Data.CAPTION] and says.text == card[Data.CAPTION + 1] and its._hung.any(func(h): return h[0] == seen and h[1] == "cards/restless_2"), "...and a second picture, with what it shows")
+	m.press("Close")
+	check(m.windows.is_empty() and m.at("land"), "Close: back at its land")
 	var ideas: Array = d["ideas"] + d["open"]
-	check(ideas.all(func(i): return page.at_point(page._on_screen("amp", i["at"][0], i["at"][1])) == ""), "what is still under fog can't be clicked")
-	await click(_screen("amp", Vector2(1400, 420)))
-	check(page.sel == "" and page._card == null, "a click on the sea closes the card")
-	await arrive()
-	page.pick(acre)
-	await arrive()
-	button("Make home").pressed.emit()
-	check(got == [["home", acre]] and button("Your home map").disabled, "Make home")
-	button("Play this map").pressed.emit()
-	check(got.slice(1) == [["closed"], ["picked", acre]], "Play this map: the page is gone and the map is picked")
-	var gone: WeakRef = weakref(page.shelf)
-	page = null
+	check(ideas.all(func(i): return s.at_point(s._on_screen("amp", i["at"][0], i["at"][1])) == ""), "what is still under fog can't be clicked")
+	m.press("See the pictures")
+	check(its.pictures and its.maps_of("amp").all(func(e): return photo(e["path"]) != null) and plates().is_empty() and its.stage == s, "See the pictures: the same maps as pictures")
+	photo(ACRE).pressed.emit()
+	check(m.windows.size() == 1 and "Restless Acre" in m.words(), "...which open the same cards")
+	m.shut()
+	m.press("See them on the land")
+	check(plates().size() == 6 and not its.pictures, "See them on the land: the names again")
+	m.back()
+	check(m.at("realm") and its.stage == s and s.land == "", "Back: over the three lands again")
+	m.back()
+	var gone: WeakRef = weakref(s.shelf)
+	s = null
+	check(m.at("info"), "...then back where one came from")
 	await frames(4)
-	check(await until(func(): return gone.get_ref() == null), "...and none of its pictures is kept")
+	check(its.stage == null and its.maps.is_empty() and its.shelf.names().is_empty() and await until(func(): return gone.get_ref() == null), "...and none of the pictures is kept")
 
-	open()
+	await open()
+	m.go("land", "demon")
 	await arrive()
-	page.go("demon")
-	await arrive()
-	page.pick("res://maps/ash_island.json")
+	its.card("res://maps/ash_island.json")
+	check(m.windows.size() == 1, "(a card is up)")
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(page.sel == "" and page.land == "demon", "the mouse's back button: the card closes")
+	check(m.windows.is_empty() and m.at("land"), "the mouse's back button: the card closes")
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(page.land == "", "...then back to all three lands")
+	check(m.at("realm"), "...then back to all three lands%s" % _where())
 	await click(Vector2(960, 540), MOUSE_BUTTON_XBUTTON1)
-	check(got == [["closed"]], "...then out")
-	await frames()
+	check(m.at("info"), "...then out%s" % _where())
+	its.pictures = true
+	await leave()
+
+
+# The page is there at once; its pictures are read in the background and hung up when they are there.
+func _pictures() -> void:
+	await leave()
+	m.go("land", "angel")
+	var first: String = its.maps_of("angel")[0]["path"]
+	var pic: String = its.picture_of(its.entry(first))
+	check(photo(first) != null and its.shelf.of(pic) == null, "a land's page is there before its pictures are")
+	var seen: TextureRect = photo(first).find_child("Seen", true, false)
+	check(await until(func(): return is_instance_valid(seen) and seen.texture != null), "...and they come up by themselves")
+	m.redraw()
+	check(photo(first).find_child("Seen", true, false).texture != null, "a page made again has them at once")
+	m.jump(0)
+	await frames(3)
+	check(its.shelf.names().is_empty(), "gone with the page")
 
 
 # ---------------------------------------------------------------- the keys
 
-func _focus() -> Control:
-	return root.gui_get_focus_owner()
-
-
 func _keys() -> void:
-	open({}, 2)
-	await arrive()
-	await press(KEY_TAB)
-	check(_focus() != null and page.is_ancestor_of(_focus()), "Tab finds the first name")
+	await open(boats(2))
+	await key(KEY_TAB)
+	check(on_top(focus()), "Tab finds the first button")
 	var seen := {}
-	for i in 12:
-		seen[_focus()] = true
-		await press(KEY_TAB)
-		if _focus() == null or not page.is_ancestor_of(_focus()):
+	for i in 14:
+		seen[focus()] = true
+		await key(KEY_TAB)
+		if not on_top(focus()):
 			seen[null] = true
-	check(not seen.has(null) and seen.size() >= 7, "...and then all the others, and never leaves the page (%d)" % seen.size())
-	page._plates.get_child(2).grab_focus()
-	await press(KEY_ENTER)
-	check(page.land == "demon", "Enter on a land goes there")
+	check(not seen.has(null) and plates().all(func(p): return seen.has(p)) and seen.has(m.button("Surprise me")), "...and then all the others, every land among them, and never leaves the page (%d)" % seen.size())
+	plates()[2].grab_focus()
+	await key(KEY_ENTER)
+	check(m.at("land") and its.stage.land == "demon", "Enter on a land goes there")
 	await arrive()
-	check(_focus() != null and page._plates.is_ancestor_of(_focus()), "...and its first map has the keys")
-	await press(KEY_ENTER)
-	await arrive()
-	check(page._card != null and _focus() == button("Play this map"), "Enter on a map opens its card, on \"Play this map\"")
-	await press(KEY_ESCAPE)
-	check(page.sel == "" and page.land == "demon", "Escape: the card closes")
-	await press(KEY_ESCAPE)
-	check(page.land == "", "Escape: all three lands")
-	await arrive()
-	for which in ["list", "harbor", "surprise", "pot"]:
-		page.show_page(which)
-		await frames()
-		await press(KEY_TAB)
-		check(_focus() != null and page._over.is_ancestor_of(_focus()), "%s: the keys are on the page, not on the map under it" % which)
-	await press(KEY_ESCAPE)
-	check(page.over == "surprise", "Escape: from the pot to Surprise me")
-	await press(KEY_ESCAPE)
-	check(page.over == "" and got.is_empty(), "Escape: back to the map")
-	await press(KEY_ESCAPE)
-	check(got == [["closed"]], "Escape: out")
+	check(focus() != null and str(focus().name).begins_with("Map_"), "...and its first map has the keys")
+	await key(KEY_ENTER)
 	await frames()
-
-
-# ---------------------------------------------------------------- a guest
-
-func _guest() -> void:
-	open({"can_pick": false, "here": "", "here_name": "Last Call", "home": "res://maps/cloud_nine.json"}, 2)
+	check(m.windows.size() == 1 and focus() == m.button("Practice there"), "Enter on a map opens its card, on what one does with it")
+	await key(KEY_ESCAPE)
+	check(m.windows.is_empty() and m.at("land"), "Escape: the card closes")
+	await key(KEY_ESCAPE)
+	check(m.at("realm"), "Escape: all three lands")
 	await arrive()
-	check(not "Surprise me" in words(page) and "host" in words(page), "a guest: no Surprise me, and it says who picks")
-	page.go("amp", "res://maps/last_call.json")
-	await arrive()
-	check(button("Play this map") == null and button("Make home") == null and "The host picks the map." in words(page._card), "...a card to look at, nothing to press")
-	check("You're here now" in words(page._card), "...and where the room is right now")
-	page.play("res://maps/last_call.json")
-	check(got.is_empty(), "...and no way round it")
-	page.show_page("harbor")
+	m.press("Surprise me")
 	await frames()
-	check(button("Play this map") == null, "...nor in the harbor")
-	page.close()
-	await frames()
+	await key(KEY_ESCAPE)
+	check(m.at("realm"), "Escape: from Surprise me back to them")
+	await key(KEY_ESCAPE)
+	check(m.at("info"), "Escape: Information")
+	await key(KEY_ESCAPE)
+	check(m.at("main"), "Escape: the main menu")
+	await frames(3)
 
 
 # ---------------------------------------------------------------- the harbor
 
 func _harbor() -> void:
-	open()
+	await open()
+	check("No boats yet" in m.words(), "no community maps: the full map says so")
+	await click(its.stage._on_screen("harbor", 850, 330))
+	check(m.at("land") and m._title.text == "Community Harbor" and "Creative" in m.words(), "...and the harbor tells how to get some")
+	await open(boats(30))
+	m.go("land", "harbor")
 	await arrive()
-	check("No boats yet" in words(page), "no community maps: the full map says so")
-	await click(_screen("harbor", Vector2(850, 330)))
-	check(page.over == "harbor" and "Creative" in words(page._over) and button("Play this map") == null, "...and the harbor tells how to get some")
-	page.close()
-	await frames()
-	open({}, 30)
+	check(boats(30).all(func(e): return photo(e["path"]) != null), "thirty maps: all of them there, as pictures")
+	m.press("See them in the harbor")
 	await arrive()
-	page.show_page("harbor")
-	await frames(3)
-	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == 30, "thirty maps: all of them in the list")
-	check(page.pages._pier.here().size() == page.pages.BERTHS.size(), "...as many as fit in the picture")
-	button("More boats").pressed.emit()
+	check(its.pier.here().size() == its.BERTHS.size(), "in the harbor: as many as fit in the picture")
+	m.press("More boats")
 	await frames()
-	check(page.pages._pier.first == page.pages.BERTHS.size() and page.pages.boat == page.boats[page.pages.BERTHS.size()]["path"], "...and the rest of them sail in on \"More boats\"")
-	var pier: Control = page.pages._pier
-	await click(pier.get_global_transform() * (page.pages.BERTHS[2] * pier.size.x / page.pages.SEA.x))
-	var want: String = page.boats[page.pages.BERTHS.size() + 2]["path"]
-	check(page.pages.boat == want and "60 m across" in words(page._over) and "by Pip" in words(page._over), "a click on a boat shows what it is")
-	button("Play this map").pressed.emit()
-	check(got == [["closed"], ["picked", want]], "...and it can be played")
-	await frames()
+	check(its.pier.first == its.BERTHS.size(), "...and the rest of them sail in on \"More boats\"")
+	await click(its.pier.get_global_transform() * (its.BERTHS[2] * its.pier.size.x / its.SEA.x))
+	var want: Dictionary = its.boats[its.BERTHS.size() + 2]
+	check(m.windows.size() == 1 and m.windows[-1]["path"] == want["path"] and "60 m across" in m.words() and "by Pip" in m.words(), "a click on a boat shows what it is")
+	m.shut()
+	m.press("See the pictures")
 	# a real file, read in the background
 	var path := MapData.user_path_for("Real Boat", false)
-	var m := MapData.empty_map("Real Boat")
-	m["author"] = "Marrow"
-	MapData.save_file(m, path)
-	open({"maps": MapData.list_maps()})
-	await arrive()
-	page.pages.boat = path
-	page.show_page("harbor")
-	check(await until(func(): return "by Marrow" in words(page._over)), "who made it is read from its file")
+	var map := MapData.empty_map("Real Boat")
+	map["author"] = "Marrow"
+	MapData.save_file(map, path)
+	await leave()
+	main.open_maps()
+	m.go("land", "harbor")
+	check(photo(path) != null and await until(func(): return "by Marrow" in m.words()), "who made it is read from its file")
+	its.card(path)
+	check("by Marrow" in m.words() and "m across" in m.words(), "...and how big it is")
+	check(m.button("Practice there") != null, "...and it can be played")
+	await leave()
+	# one that isn't a map at all
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("{")
+	broken.close()
+	Data._heads.erase(path)
+	have([{"path": path, "name": "Real Boat", "built_in": false}])
+	m.go("land", "harbor")
+	its.card(path)
+	check(await until(func(): return "This file can't be read." in m.words()), "a file that is no map: its card says so, and nothing breaks")
+	await leave()
 	DirAccess.remove_absolute(path)
-	page.close()
-	await frames()
 
 
 # Two community maps have a card as the game's own maps have (Dec 26): RealmData.HARBOR_CARDS.
 func _harbor_cards() -> void:
-	open({"maps": MapData.list_maps().filter(func(m): return m["built_in"]) + known_boats() + boats(2)})
+	await open(known_boats() + boats(2))
+	m.go("land", "harbor")
 	await arrive()
-	for m in known_boats():
-		var id := Data.harbor_id(m["name"])
-		var its: Array = Data.HARBOR_CARDS[id]
-		page.show_map(m["path"])
-		await frames(3)
-		check(page.over == "harbor" and page.pages.boat == m["path"], "%s stays in the harbor" % m["name"])
-		var said := words(page._over)
-		check([its[Data.LINE], Art.ERAS[its[Data.ERA]], its[Data.TIME], its[Data.SKY], "by Somebody"].all(func(w): return w in said), "...with its line, its era, its time of day and sky, and who made it")
-		check("80 m across" in said, "...as big as its file says now")
-		var pic: Control = _big_picture()
-		check(pic != null and pic.pic == "cards/%s_1" % id and pic.caption == its[Data.CAPTION] and page.shelf.names().has("cards/%s_2" % id), "...its first picture, with what it shows")
-		if pic == null:
-			continue
-		pic.get_child(1).pressed.emit()
-		check(pic.pic == "cards/%s_2" % id and pic.caption == its[Data.CAPTION + 1], "...the arrow: the second one")
-		page.show_page("harbor")
+	var pic_of := func(path: String) -> String:
+		var seen: TextureRect = photo(path).find_child("Seen", true, false)
+		for h in its._hung:
+			if h[0] == seen:
+				return h[1]
+		return ""
+	for e in known_boats():
+		var id := Data.harbor_id(e["name"])
+		var known: Array = Data.HARBOR_CARDS[id]
+		check(photo(e["path"]) != null and pic_of.call(e["path"]) == "cards/%s_1" % id, "%s stays in the harbor, with its own picture" % e["name"])
+		photo(e["path"]).pressed.emit()
 		await frames()
-		check(_big_picture().pic == "cards/%s_2" % id, "...which stays when the page is built again")
-	page.pages._look_at("user://maps/not_there_1.json")
-	await frames(3)
-	check(_big_picture() == null or _big_picture().pic == "", "a boat without one: no picture")
-	check(not "Medieval" in words(page._over) and not "Could go" in words(page._over) and "60 m across" in words(page._over) and "Dusk" in words(page._over), "...and what its file says, as ever")
-	for which in ["harbor", "list", "pot"]:
-		page.show_page(which)
-		await frames(3)
-		var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-		var ok := true
-		for m in page.boats:
-			var id := Data.harbor_id(m["name"])
-			var its_row := rows.filter(func(r): return r.tooltip_text == m["name"])
-			ok = ok and its_row.size() == 1 and its_row[0].thumb.pic == ("cards/%s_1" % id if id != "" else "")
-			ok = ok and (id == "" or page.shelf.names().has("cards/%s_1" % id))
-		check(ok, "%s: a small picture for the two that have one, a paper boat for the others" % which)
-	page.pages.dealt = known_boats().map(func(m): return m["path"]) + ["user://maps/not_there_0.json"]
-	page.show_page("surprise")
-	await frames(3)
-	check(page.pages._on.map(func(c): return c.pic) == Data.HARBOR_CARDS.keys().map(func(id): return "cards/%s_1" % id) + [""] and page.pages._on.all(func(c): return c.land == "harbor"), "Surprise me: their pictures on the cards")
-	page.close()
+		var said: String = m.words()
+		check([known[Data.LINE], Art.ERAS[known[Data.ERA]], known[Data.TIME], known[Data.SKY], "by Somebody"].all(func(w): return w in said), "...with its line, its era, its time of day and sky, and who made it")
+		check("80 m across" in said, "...as big as its file says now")
+		var node: Node = m.windows[-1]["node"]
+		check(known[Data.CAPTION] in said and its.shelf.names().has("cards/%s_2" % id), "...its first picture, with what it shows")
+		node.find_child("Turn_next", true, false).pressed.emit()
+		check(node.find_child("Caption", true, false).text == known[Data.CAPTION + 1], "...the arrow: the second one")
+		m.again()
+		check(m.windows[-1]["node"].find_child("Caption", true, false).text == known[Data.CAPTION + 1], "...which stays when the card is made again")
+		m.shut()
+	photo("user://maps/not_there_1.json").pressed.emit()
 	await frames()
+	check(m.windows[-1]["node"].find_child("Turn_next", true, false) == null, "a boat without one: no picture")
+	check(not "Medieval" in m.words() and not "modern" in m.words() and "60 m across" in m.words() and "Dusk" in m.words(), "...and what its file says, as ever")
+	m.shut()
+	check(pic_of.call("user://maps/not_there_1.json") == "", "...a paper boat on the page")
+	m.go("surprise", {"dealt": known_boats().map(func(e): return e["path"]) + ["user://maps/not_there_0.json"], "taken": -1, "pot": its.the_pot(), "at": 0})
+	await frames(3)
+	check(its.cards.map(func(c): return c.pic) == Data.HARBOR_CARDS.keys().map(func(id): return "cards/%s_1" % id) + [""] and its.cards.all(func(c): return c.land == "harbor"), "Surprise me: their pictures on the cards")
+	await leave()
 	# the lobby's button (main.gd gives it the map's name too)
 	var icons := {}
 	for called in ["Battleground", "Duck Pond Deluxe"]:
@@ -542,117 +549,189 @@ func _harbor_cards() -> void:
 	check(icons.get("Battleground") == Art._thumbs.get("cards/battleground_1") and icons.get("Battleground") != null and icons.get("Duck Pond Deluxe") == Art.mark("boat", 48), "...its own picture, and a boat for a map without one")
 
 
-# The chosen boat's picture (not the small ones of the list).
-func _big_picture() -> Control:
-	for c in page._over.find_children("*", "Control", true, false):
-		if c is Art.Framed and c.crest:
-			return c
-	return null
-
-
-# ---------------------------------------------------------------- Surprise me, and the pot
+# ---------------------------------------------------------------- Surprise me
 
 func _surprise() -> void:
-	open({"votes": true}, 2)
+	main._settings.set_value("maps", "rotation", {"out": [], "in": []})
+	await open(boats(2))
+	var now: String = main._shown_map()
+	m.press("Surprise me")
+	await frames()
+	var told: Dictionary = m.stack[-1][1]
+	var d: Array = told["dealt"].duplicate()
+	check(d.size() == 3 and d.all(func(p): return p in MapData.BUILT_IN) and not now in d, "three cards from the game's own maps, not the one we're on")
+	check("%d maps" % USUAL in m.words() and "Three random maps" in m.words(), "...and the words that go with it")
+	its.cards[0].pressed.emit()
+	check(told["taken"] == -1, "a card still face down can't be taken")
+	await until(func(): return its.cards.all(func(c): return c.face_up()))
+	its.cards[1].pressed.emit()
+	check("it is. Hide well." in m.words() and its.cards[1].end == "won" and its.cards[0].end == "lost", "one is taken")
+	its.cards[2].pressed.emit()
+	check(told["taken"] == 1, "...and that is that")
+	m.redraw()
+	check(m.stack[-1][1]["dealt"] == d and "it is. Hide well." in m.words() and its.cards[1].end == "won", "the page made again: the same cards, the same one taken")
+	m.press("Show it on the map")
 	await arrive()
-	button("Surprise me").pressed.emit()
-	await frames()
-	var d: Array = page.pages.dealt.duplicate()
-	check(d.size() == 3 and d.all(func(p): return p in MapData.BUILT_IN) and not MapData.BUILT_IN[0] in d, "three cards from the game's own maps, not the one we're on")
-	check("After this round, everybody votes." in words(page._over) and "%d maps" % USUAL in words(page._over), "...and the words that go with it")
-	page.pages._take(0)
-	check(page.pages.chosen == -1, "a card still face down can't be taken")
-	await until(func(): return page.pages._on.all(func(c): return c.face_up()))
-	page.pages._take(1)
-	check("it is. Hide well." in words(page._over) and page.pages._on[1].end == "won" and page.pages._on[0].end == "lost", "one is taken")
-	page.pages._take(2)
-	check(page.pages.chosen == 1, "...and that is that")
-	button("Show it on the map").pressed.emit()
-	await arrive()
-	check(page.over == "" and page.sel == d[1] and page._card != null, "Show it on the map")
-	page.show_page("surprise")
-	await until(func(): return page.pages._on.all(func(c): return c.face_up()))
-	d = page.pages.dealt.duplicate()
-	page.pages._take(0)
-	button("Play this map").pressed.emit()
-	check(got == [["closed"], ["picked", d[0]]], "Play this map")
-	await frames()
+	check(m.at("land") and its.land_of(d[1]) == its.stage.land and its.stage.lit == d[1] and not its.pictures and plates().size() == its.maps_of(its.stage.land).size(), "Show it on the map: its land, with its place lit")
+	its.pictures = true
+	m.back()
+	check(m.at("realm"), "...and back over the three lands")
+	m.press("Surprise me")
+	told = m.stack[-1][1]
+	await until(func(): return its.cards.all(func(c): return c.face_up()))
+	m.press("Deal again")
+	check(m.at("surprise") and told["taken"] == -1 and told["dealt"].size() == 3 and its.cards.all(func(c): return not c.face_up()), "Deal again: three cards, face down again")
+	# what an older version of the game has kept of the rotation counts here as well
+	main._settings.set_value("maps", "rotation", {"out": MapData.BUILT_IN.slice(3), "in": ["user://maps/away_on_the_shared_folder.json", "user://maps/not_there_1.json"]})
+	m.redraw()
+	var pot: Array = its.the_pot()
+	check(told["dealt"].all(func(p): return p in pot) and "user://maps/not_there_1.json" in pot and not MapData.BUILT_IN[5] in pot and "%d maps" % pot.size() in m.words(), "dealt from the maps in the rotation, as it was saved")
+	main._settings.set_value("maps", "rotation", {"out": [], "in": []})
+	m.redraw()
+	await until(func(): return its.cards.all(func(c): return c.face_up()))
+	d = m.stack[-1][1]["dealt"].duplicate()
+	its.cards[0].pressed.emit()
+	m.press("Practice there")
+	check(m.at("practice") and await until(func(): return main.map_path == d[0] and not main.map_pending(), 60.0), "Practice there: the Practice page, with that map")
+	await leave()
 
 
-func _pot() -> void:
-	open({"pot": {"out": [], "in": ["user://maps/away_on_the_shared_folder.json"]}}, 2)
-	await arrive()
-	page.show_page("surprise")
-	await frames()
-	button("Choose the maps").pressed.emit()
-	await frames(3)
-	var rows := all_buttons(page._over).filter(func(b): return b is Art.Row)
-	check(rows.size() == ours + 2 and "%d maps in the pot" % USUAL in words(page._over), "every map with a check mark or without (the Playground without: Dec 26)")
-	var order: Array = (Art.LANDS + ["harbor"]).map(func(k): return page.maps_of(k).map(func(m): return m["path"])).reduce(func(a, b): return a + b, [])
-	rows.append(rows.pop_at(order.find("res://maps/playground.json")))   # (it last, the two boats before it)
-	rows[0].pressed.emit()
-	rows[-2].pressed.emit()
-	check(got.size() == 2 and got[1][1]["out"].size() == 1 and "user://maps/not_there_1.json" in got[1][1]["in"], "one out, a boat in: kept at once")
-	check("user://maps/away_on_the_shared_folder.json" in got[1][1]["in"], "...and a map that isn't here right now keeps its check mark")
-	for i in range(1, USUAL - 2):
-		rows[i].pressed.emit()
-	var kept: Dictionary = page.ask["pot"]
-	check(got[-1][1]["out"].size() == USUAL - 2 and button("Deal from this list").disabled == false, "down to three")
-	rows[USUAL - 1].pressed.emit()
-	check("Three is the minimum" in words(page._over) and button("Deal from this list").disabled and page.ask["pot"] == kept, "fewer than three won't do")
-	button("Only what's in the game").pressed.emit()
-	check(got[-1][1]["out"].is_empty() and "%d maps in the pot" % USUAL in words(page._over) and not "res://maps/playground.json" in got[-1][1]["in"], "Only what's in the game")
-	rows[-1].pressed.emit()
-	check(got[-1][1]["in"].has("res://maps/playground.json") and "%d maps in the pot" % (USUAL + 1) in words(page._over), "the host may put the Playground in by hand")
-	button("Check all").pressed.emit()
-	check(got[-1][1]["in"].size() == 4 and "%d maps in the pot" % (ours + 2) in words(page._over), "Check all")
-	button("Deal from this list").pressed.emit()
-	await frames()
-	check(page.over == "surprise" and "%d maps" % (ours + 2) in words(page._over), "...and the cards come from that")
-	page.close()
-	await frames()
-
-
-# ---------------------------------------------------------------- in the game itself
+# ---------------------------------------------------------------- from the main menu, to play on it
 
 # Is that button on the menu's page, to be seen?
 func _on_menu(called: String) -> bool:
-	main.menus.refresh()
-	return main.menus.button(called) != null and main.menus.button(called).is_visible_in_tree()
+	m.refresh()
+	return m.button(called) != null and m.button(called).is_visible_in_tree()
 
 
-func _in_the_game() -> void:
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
-	while not main.booted:
-		await process_frame
-	await frames(4)
-	var keep_last = main._settings.get_value("maps", "last", "")
-	var keep_home = main._settings.get_value("maps", "home", "")
-	main.menus.go("play")
-	main.menus.go("create")
-	main.menus.go("practice")
+func _to_play() -> void:
+	await leave()
+	m.go("play")
+	m.go("create")
+	m.go("practice")
 	check(_on_menu(main.map_data["name"]), "Practice Alone says which map it is (%s)" % main.map_data["name"])
-	main.menus.press(main.map_data["name"])
-	check(main.tutorial is RealmMap and main.tutorial.can_pick(), "...and opens the realm map")
-	page = main.tutorial
-	page.go("demon", "res://maps/undercroft.json")
-	button("Play this map").pressed.emit()
-	check(await until(func(): return main.map_path == "res://maps/undercroft.json" and not main.map_pending(), 60.0) and main.mode == "menu", "a map picked for something settles the map, and nothing starts yet")
+	m.press(main.map_data["name"])
+	check(m.at("next") and m._title.text == "Pick a Map", "...and opens the maps to pick from")
+	check(photo(main.map_path) != null and photo(main.map_path).chosen, "...at the land of the one in use, which wears the horns")
+	for k in ["angel", "amp", "demon", "harbor"]:
+		check(m.press(Art.NAMES[k]) and m.stack[-1][1]["land"] == k and its.maps_of(k).all(func(e): return photo(e["path"]) != null), "%s: all its maps" % Art.NAMES[k])
+	m.press("Heinous Hellscape")
+	photo(UNDER).pressed.emit()
+	check(m.at("practice") and way() == ["main", "play", "create", "practice"], "one is picked, and the page it was for is back")
+	check(await until(func(): return main.map_path == UNDER and not main.map_pending(), 60.0) and main.mode == "menu", "...the map is settled, and nothing starts yet")
 	await frames(3)
-	check(main.tutorial == null and main.menus.at("practice") and _on_menu("The Undercroft"), "...back at the page it was opened from, which names it")
-	main.menus.open("main")
-	main.menus.go("info")
-	main.menus.press("Map")
-	page = main.tutorial
-	page.go("amp", "res://maps/last_resort.json")
-	button("Play this map").pressed.emit()
-	check(await until(func(): return main.mode == "practice" and main.map_path == "res://maps/last_resort.json", 60.0), "a map picked in the menu: Practice starts there")
-	check(main.tutorial == null and main._remembered_map() == "res://maps/last_resort.json", "...the page is gone, and the game remembers the map")
-	main._show_menu("")
-	await frames(3)
+	check(_on_menu("The Undercroft"), "...the page names it")
+	m.press("Click the map for another one")
+	check(m.at("next"), "the line under it opens them too")
+	m.press("Surprise me")
+	await until(func(): return its.cards.all(func(c): return c.face_up()))
+	its.cards[2].pressed.emit()
+	var won: String = m.stack[-1][1]["dealt"][2]
+	check(m.press("Take this one") and way() == ["main", "play", "create", "practice"], "Surprise me from there: taken, and back at Practice")
+	check(await until(func(): return main.map_path == won and not main.map_pending(), 60.0), "...with that map")
+	m.press(main.map_data["name"])
+	await key(KEY_ESCAPE)
+	check(way() == ["main", "play", "create", "practice"], "Escape instead: back at Practice, nothing picked")
+	# from Information: look around, and practice there if one likes it
+	await leave()
+	m.go("info")
+	m.press("Map")
+	m.go("land", "amp")
+	photo("res://maps/last_resort.json").pressed.emit()
+	check(m.button("Practice there") != null and m.button("Make it my home map") != null and m.button("Close") != null, "a card from Information: Practice there, Make it my home map, Close")
+	m.press("Make it my home map")
+	check(main._settings.get_value("maps", "home", "") == "res://maps/last_resort.json" and m.button("This is your home map") != null and m.button("This is your home map").disabled and "Last Resort is your home map now." in m.said, "Make it my home map: kept, and the card says so")
+	m.press("Practice there")
+	check(m.at("practice") and m.windows.is_empty() and main.mode == "menu", "Practice there: the Practice page, where one picks a side")
+	check(await until(func(): return main.map_path == "res://maps/last_resort.json" and not main.map_pending(), 60.0) and _on_menu("The Last Resort"), "...with that map on it")
+	check(main._remembered_map() == "res://maps/last_resort.json", "...and the game remembers it")
+	m.back()
+	check(m.at("land"), "Back from there: the map again")
+	await leave()
 
-	# in a lobby, as the host (no socket is opened for it)
+
+# "Start from an official map" and "from one of mine" of a Creative Session.
+func _to_build() -> void:
+	var made := MapData.user_path_for("Mine To Build On", false)
+	MapData.save_file(MapData.empty_map("Mine To Build On"), made)
+	m.go("play")
+	m.go("create")
+	m.go("creative")
+	var play = main.menu_pages["play"]
+	play._build = "official"
+	play._build_from = {}
+	m.redraw()
+	m.press("Pick a map")
+	check(m.at("next") and m.button("Holy Horizon") != null and m.button("Community Harbor") == null and m.button("Surprise me") == null, "an official map to build on: the three lands, not the harbor, no surprises")
+	m.press("Human Heartland")
+	photo(ACRE).pressed.emit()
+	check(way() == ["main", "play", "create", "creative"] and play._build_from.get("path", "") == ACRE and _on_menu("Restless Acre"), "...picked, and back at the Creative Session, which names it")
+	m.press("Restless Acre")
+	check(photo(ACRE) != null and photo(ACRE).chosen, "...and there it wears the horns")
+	m.back()
+	play._build = "mine"
+	play._build_from = {}
+	m.redraw()
+	m.press("Pick a map")
+	check(m.at("next") and photo(made) != null and photo(ACRE) == null and m.button("Holy Horizon") == null, "one of mine: only those")
+	photo(made).pressed.emit()
+	check(m.at("creative") and play._build_from.get("path", "") == made, "...picked, and back")
+	DirAccess.remove_absolute(made)
+	play._build = "new"
+	play._build_from = {}
+	await leave()
+
+
+# ---------------------------------------------------------------- no dead buttons
+
+# Whatever a button can change.
+func _state() -> String:
+	var told = m.stack[-1][1]
+	return str([way(), m.windows.size(), told, its.pictures, its.first, its._pic, main.map_path, main.map_pending(), main._settings.get_value("maps", "home", "")])
+
+
+# Every button of these pages, one at a time, each on a page of its own.
+func _every_button() -> void:
+	var dead := []
+	var pressed := 0
+	for what in ["realm", "angel", "amp", "demon", "harbor", "names", "boats", "card", "surprise", "taken", "next", "official"]:
+		var i := 0
+		while true:
+			await leave()
+			main._settings.set_value("maps", "home", "")
+			have(boats(12))
+			its.first = 0
+			its.pictures = not what in ["names", "boats"]
+			match what:
+				"realm": main.open_maps()
+				"card": m.go("land", "amp"); its.card(ACRE)
+				"surprise", "taken": m.go("surprise", {"dealt": MapData.BUILT_IN.slice(3, 6), "taken": 0 if what == "taken" else -1, "pot": its.the_pot(), "at": 0})
+				"next": m.go("play"); its.ask("begin", func(_e): pass)   # (picked, but not loaded: that is tried above)
+				"official": main.menu_pages["realm"].ask("official", func(_e): pass)
+				_: m.go("land", {"names": "demon", "boats": "harbor"}.get(what, what))
+			await arrive()
+			var all: Array = (m.windows[-1]["node"] if what == "card" else m._page).find_children("*", "BaseButton", true, false).filter(func(b):
+				return not b.disabled and not (b.get("chosen") == true) and not b.name in ["Back", "Plate"] and not str(b.name).begins_with("Way") and not (what == "taken" and b is Art.Card))
+			if i >= all.size():
+				break
+			var called := "%s: %s" % [what, all[i].name if not all[i].has_meta("words") else all[i].get_meta("words").text]
+			var was := _state()
+			all[i].pressed.emit()
+			await frames(1)
+			pressed += 1
+			if _state() == was:
+				dead.append(called)
+			i += 1
+			await until(func(): return not main.map_pending(), 60.0)
+	its.pictures = true
+	check(dead.is_empty() and pressed > 60, "every button on these pages does something (%d pressed)%s" % [pressed, "" if dead.is_empty() else ": not " + ", ".join(PackedStringArray(dead))])
+	await leave()
+
+
+# ---------------------------------------------------------------- in a lobby
+
+func _lobby() -> void:
+	# as the host (no socket is opened for it)
 	main._make_net()
 	main.net.set_process(false)
 	main.net.set_physics_process(false)
@@ -664,30 +743,55 @@ func _in_the_game() -> void:
 	await frames(3)
 	check(_on_menu(main.map_data["name"]), "the lobby's picture names the map")
 	check(_on_menu("Next map") and _on_menu("Rotation"), "...and the host has the next map and the rotation")
-	main.menus.press(main.map_data["name"])
-	page = main.tutorial
-	check(page is RealmMap and page.can_pick() and page.ask["room"], "it opens the realm map")
-	page.go("demon", "res://maps/undercroft.json")
-	button("Make home").pressed.emit()
-	check(main._settings.get_value("maps", "home", "") == "res://maps/undercroft.json", "Make home there is the lobby's Make home")
-	button("Play this map").pressed.emit()
-	check(await until(func(): return main.map_path == "res://maps/undercroft.json" and not main.map_pending(), 60.0), "Play this map: the host's game loads it")
+	m.press("Next map")
+	check(m.at("next") and m._title.text == "Pick the Next Map" and photo(main.map_path) != null and photo(main.map_path).chosen, "Next map: the maps to pick from, horns on the one the room is on")
+	await key(KEY_ESCAPE)
+	check(m.at("lobby"), "Escape: the lobby")
+	m.press("Next map")
+	m.press("Heinous Hellscape")
+	photo(UNDER).pressed.emit()
+	check(m.at("lobby"), "a picture is clicked: the lobby is back at once")
+	check(await until(func(): return main.map_path == UNDER and not main.map_pending(), 60.0), "...and the host's game loads it")
 	await frames(3)
-	check(_on_menu("The Undercroft") and main.mode == "online" and main.menus.shows("lobby"), "...and the lobby says so")
-	main.open_maps()
-	page = main.tutorial
-	check(str(page.ask["here"]) == "res://maps/undercroft.json", "opened again: it knows where we are")
+	check(_on_menu("The Undercroft") and main.mode == "online" and m.shows("lobby"), "...and the lobby says so")
+	m.press("The Undercroft")
+	check(m.at("realm") and its.here == UNDER, "the picture of the map opens the three lands, which know where we are")
+	m.go("land", "demon")
+	photo(UNDER).pressed.emit()
+	check("You're here now" in m.words() and m.button("Play this one next") != null and m.button("Practice there") == null, "a card there: Play this one next, no Practice")
+	m.press("Make it my home map")
+	check(main._settings.get_value("maps", "home", "") == UNDER, "...and the home map")
+	m.shut()
+	for left in ["realm", "lobby"]:
+		await key(KEY_ESCAPE)
+		check(m.at(left), "Escape: %s" % left)
+	m.press("Next map")
+	m.press("Surprise me")
+	main.net.vote.how = MapVote.VOTE
+	m.redraw()
+	check("After this round, everybody votes." in m.words() and m.button("Out of %d maps. Choose the maps" % its.the_pot().size()) != null, "Surprise me in the lobby: from the maps in the rotation, and it says that everybody votes later")
+	await until(func(): return its.cards.all(func(c): return c.face_up()))
+	its.cards[0].pressed.emit()
+	var won: String = m.stack[-1][1]["dealt"][0]
+	check(m.press("Play this one next") and m.at("lobby"), "...one is taken, and the lobby is back")
+	check(await until(func(): return main.map_path == won and not main.map_pending(), 60.0), "...with that map")
 	# ...a slice at a time, as with a window (headless runs build a map at once)
+	main.change_map(UNDER)
+	await until(func(): return main.map_path == UNDER and not main.map_pending(), 60.0)
 	main._in_slices = true
-	page.go("amp", "res://maps/everything_must_go.json")
-	button("Play this map").pressed.emit()
-	check(main.map_pending() and main._map_screen != null and main.map_path == "res://maps/undercroft.json", "built in slices: the loading screen is up, the old map still there")
-	check(await until(func(): return not main.map_pending() and main._map_screen == null, 90.0), "...and then it is done")
-	check(main.map_path == "res://maps/everything_must_go.json" and _on_menu("Everything Must Go") and main.menus.shows("lobby"), "...the new map is there, and so is the lobby")
 	main.open_maps()
-	page = main.tutorial
-	page.go("amp", "res://maps/playground.json")
-	button("Play this map").pressed.emit()
+	m.go("land", "amp")
+	photo("res://maps/everything_must_go.json").pressed.emit()
+	m.press("Play this one next")
+	check(main.map_pending() and main._map_screen != null and main.map_path == UNDER, "built in slices: the loading screen is up, the old map still there")
+	main.open_maps()
+	check(not m.at("realm"), "...and the map pages don't open over it")
+	check(await until(func(): return not main.map_pending() and main._map_screen == null, 90.0), "...and then it is done")
+	check(main.map_path == "res://maps/everything_must_go.json" and _on_menu("Everything Must Go") and m.shows("lobby"), "...the new map is there, and so is the lobby")
+	main.open_maps()
+	m.go("land", "amp")
+	photo("res://maps/playground.json").pressed.emit()
+	m.press("Play this one next")
 	await frames(5)
 	main.mode = "menu"   # (the lobby left meanwhile)
 	check(await until(func(): return main._map_screen == null, 30.0), "the lobby left while it builds: the loading screen goes")
@@ -696,18 +800,65 @@ func _in_the_game() -> void:
 	main._map_hurry = false
 	main._in_slices = false
 	main.mode = "online"
+	main.online_lobby([main.my_name], "lobby")
 	main.open_maps()
-	page = main.tutorial
-	main._hide_menus()
-	main.close_tutorial()   # (as online_round_start does)
-	check(main.tutorial == null, "a round beginning closes it")
+	check(m.at("realm") and main._over_the_lands(), "while the painting is up nothing is built behind it")
+	m.go("land", "angel")
+	main.online_lobby([main.my_name, "Pip"], "lobby")
+	check(m.at("land"), "somebody joins: the host is still on the page")
+	its.card(MapData.BUILT_IN[0])
+	main._hide_menus()   # (as online_round_start does)
+	await frames(3)
+	check(m.base == "" and m.windows.is_empty() and its.stage == null and not main._over_the_lands() and not its._held, "a round beginning closes it, card and all")
 
-	# as a guest
+
+func _guest() -> void:
 	main.net.is_host = false
 	main.online_lobby([main.my_name, "Pip"], "lobby")
 	check(_on_menu("Playground") and not _on_menu("Next map"), "a guest reads the map's name, and may look at all of them")
-	main.menus.press("Playground")
-	check(main.tutorial != null and not main.tutorial.can_pick(), "...but not pick")
-	main.close_tutorial()
-	main._settings.set_value("maps", "last", keep_last)
-	main._settings.set_value("maps", "home", keep_home)
+	m.press("Playground")
+	await arrive()
+	check(m.at("realm") and m.button("Surprise me") == null and "The host picks the map." in m.words(), "a guest: no Surprise me, and it says who picks")
+	m.go("land", "amp")
+	photo("res://maps/playground.json").pressed.emit()
+	check(m.button("Play this one next") == null and m.button("Practice there") == null and m.button("Take this one") == null and "The host picks the map." in m.words(), "...a card to look at, nothing to pick")
+	check("You're here now" in m.words(), "...and where the room is right now")
+	check(m.button("Make it my home map") != null, "...and the home map is one's own")
+	var was: String = main.map_path
+	its.choose(UNDER)
+	await frames()
+	check(main.map_path == was and not main.map_pending() and m.windows.size() == 1, "...and no way round it")
+	m.shut()
+	main.open_maps("next")
+	check(not m.at("next"), "...nor by the host's page")
+	m.jump(m.floor_at)
+	check(m.at("lobby"), "...and back in the lobby")
+	main._show_menu("")
+	await frames(3)
+
+
+# ---------------------------------------------------------------- in a round of Practice
+
+func _paused() -> void:
+	main.start_practice()
+	await frames(3)
+	m.open("esc")
+	check(m.press("Map") and m.at("realm"), "paused in Practice: Map opens the three lands")
+	await arrive()
+	check(m.button("Surprise me") == null and not "host" in m.words(), "...to look around: nothing to pick, and no word of a host")
+	await click(its.stage._on_screen("demon", 936, 589))
+	check(m.at("land") and its.stage.land == "demon", "...with the mouse as in the menus")
+	photo(UNDER).pressed.emit()
+	check(m.button("Practice there") == null and m.button("Play this one next") == null and m.button("Close") != null, "...a card without a way out of the round")
+	await key(KEY_ESCAPE)
+	check(m.windows.is_empty() and m.at("land"), "Escape: the card closes")
+	await key(KEY_ESCAPE)
+	check(m.at("realm"), "Escape: the three lands")
+	await key(KEY_ESCAPE)
+	check(m.at("esc") and main.mode == "practice", "Escape: the paused menu")
+	await key(KEY_ESCAPE)
+	check(m.base == "" and main.mode == "practice", "Escape: the round goes on")
+	await frames(3)
+	check(its.stage == null and its.maps.is_empty(), "...and nothing of the map is left")
+	main._show_menu("")
+	await frames(3)

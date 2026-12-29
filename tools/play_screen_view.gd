@@ -39,8 +39,6 @@ func _go() -> void:
 	if not main.booted:
 		await main.boot_done
 	await _secs(0.5)
-	if main.tutorial != null:
-		main.tutorial.queue_free()
 	if _args.has("rewards"):
 		await _rewards()
 		OS.kill(OS.get_process_id())

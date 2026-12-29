@@ -90,7 +90,7 @@ func _lobby(ui: Control, _arg) -> void:
 	m.live.append(func(): facts.text = _facts())
 	mid.add_child(map)
 	var line := Kit.row(12)
-	for b in ([["Next map", m.go.bind("maps", "next")], ["Rotation", m.go.bind("maps", "rot")], ["House rules", m.go.bind("rules")]] if hosting else [["What's different here?", _different]]):
+	for b in ([["Next map", main.open_maps.bind("next")], ["Rotation", m.go.bind("maps", "rot")], ["House rules", m.go.bind("rules")]] if hosting else [["What's different here?", _different]]):
 		line.add_child(Kit.fill(Kit.btn(b[0], b[1])))
 	mid.add_child(line)
 	mid.add_child(Kit.tall(_people()))

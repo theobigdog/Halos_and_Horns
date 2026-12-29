@@ -69,8 +69,6 @@ static func _need(ui: Control, c: Control) -> Vector2:
 # ---------------------------------------------------------------- the Tutorials
 
 func open_tutorial(start := "") -> void:
-	if main.tutorial != null:
-		return   # (the map, or another screen as old as that one, lies over it all)
 	var to := _lesson_of(start)
 	_under = []
 	if m.base == "":   # (a round is on, and one stands at the shrine: over it)

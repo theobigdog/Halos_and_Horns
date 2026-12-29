@@ -49,8 +49,6 @@ func _go() -> void:
 	if not main.booted:
 		await main.boot_done
 	await frames(5)
-	if main.tutorial != null:
-		main.tutorial.queue_free()
 	main.open_editor()
 	await frames(5)
 	var ed = main.editor

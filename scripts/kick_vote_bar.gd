@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _vote().get("part", 0) != 1 or main.menus.has_page("settings") or main.tutorial != null or main.menus.base == "over" or main.chat_edit.visible:   # ("over": a lesson lies over it)
+	if _vote().get("part", 0) != 1 or main.menus.has_page("settings") or main.menus.base == "over" or main.chat_edit.visible:   # ("over": a lesson lies over it)
 		return
 	for yes in [true, false]:
 		if event.is_action_pressed("vote_yes" if yes else "vote_no"):

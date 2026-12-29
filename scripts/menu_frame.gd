@@ -43,7 +43,6 @@ var _made: Array = []      # what _page was made for
 var _title: Label
 var _plate_was := ""
 var _tween: Tween
-var _hidden := false     # an older screen lies over it
 
 
 func setup(m, files: Dictionary) -> void:
@@ -166,14 +165,10 @@ func shows(which: String) -> bool:
 	return base == which and visible
 
 
-# Under an older screen, or nothing to show: out of sight.
+# Nothing to show: out of sight.
 func sync() -> void:
-	var was := _hidden
-	_hidden = base != "" and _covered()
-	visible = base != "" and not _hidden
+	visible = base != ""
 	_clear_view(base == "")
-	if was and visible:
-		redraw()   # (another outfit, another name, a quest claimed...)
 
 
 # What the play screen writes (the gauges, the toasts, the disguise's name) isn't drawn under a menu: it says which side one is on. What
@@ -189,10 +184,6 @@ func _clear_view(on: bool) -> void:
 			break
 		if c is CanvasItem and not c is ColorRect and c != main.waiting_game:
 			c.visibility_layer = 1 if on else 0
-
-
-func _covered() -> bool:
-	return main.tutorial != null
 
 
 # ---------------------------------------------------------------- the page

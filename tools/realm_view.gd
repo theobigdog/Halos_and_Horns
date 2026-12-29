@@ -1,23 +1,18 @@
-# Pictures of the realm map and the vote (realm_map.gd, vote_screen.gd), hidden and silent, at any size of window.
-#   powershell -File tools\render_hidden.ps1 --resolution 1920x1080 -s res://tools/realm_view.gd '--' '--shots=full,angel'
-#        '--sizes=1920x1080,1000x700@1.5' --out=C:/x/r          pictures: C:/x/r_1920x1080_full.png ... ("@1.5": the
+# Pictures of the vote (vote_screen.gd) and what the painted map costs (realm_map.gd), hidden and silent, at any size of window.
+# (Pictures of the map pages: tools/menu_view.gd.)
+#   powershell -File tools\render_hidden.ps1 --resolution 1920x1080 -s res://tools/realm_view.gd '--' '--shots=vote,vote_won'
+#        '--sizes=1920x1080,1000x700@1.5' --out=C:/x/r          pictures: C:/x/r_1920x1080_vote.png ... ("@1.5": the
 #        interface that much bigger, as in Settings)
-#   by itself, in an empty window (15 s for all of them; --boats=N community maps, made up for the picture):
-#        full, hover_angel|amp|demon|harbor, angel, amp, demon, card:<id>, card2:<id> (its second picture), hover:<id>,
-#        harbor, harbor:<id> (the boat with that card chosen, RealmData.HARBOR_CARDS), harbor2:<id>, list, surprise, surprise_won, pot, guest, vote, vote_counts, vote_tie, vote_draw, vote_won
-#        --cards: the community maps that have a card lie in the harbor too, and surprise and the vote show them
-#   --game: inside the real game: menu, menu_map (opened from it), change:<map file> (that map picked: the
-#        loading screen, and how long it took)
-#   --time: how long it takes to open, to fly to each land and back, the longest frames, the graphics memory
+#   by itself, in an empty window: vote, vote_counts, vote_tie, vote_draw, vote_won
+#        --cards: with the community maps that have a card
+#   --game: inside the real game: change:<map file> (that map picked: the loading screen, and how long it took)
+#   --time: how long the map takes to open, to fly to each land and back, the longest frames, the graphics memory
 # The game's own pictures show this PC's player name: never hand one on uncut.
 extends SceneTree
 
 const RealmMap = preload("res://scripts/realm_map.gd")
 const Data = preload("res://scripts/realm_data.gd")
 const MapData = preload("res://scripts/map_data.gd")
-const NAMES := ["Barrel Boulevard", "The Leaning Bakery", "Cheese Cellar", "Two Trees and a Tractor", "Grandma's Attic, but Bigger", "Castle Crumb", "Pumpkin Parking",
-		"Mostly Stairs", "Duck Pond Deluxe", "The Long Lunch", "Sofa Canyon", "Goat Bridge", "Lamp Forest", "The Wrong Museum"]
-const MAKERS := ["Pip", "Marrow", "Juno", "Tilly", "Oskar"]
 
 var on: Node
 var page: Control
@@ -101,37 +96,10 @@ func _go() -> void:
 	OS.kill(OS.get_process_id())
 
 
-func _opts(what: String) -> Dictionary:
-	var maps: Array = MapData.list_maps().filter(func(m): return m["built_in"])
-	if _arg("cards", "") != "":
-		for id: String in Data.HARBOR_CARDS:
-			var its: Array = Data.HARBOR_CARDS[id]
-			var file := "user://maps/%s.json" % id
-			maps.append({"path": file, "name": its[Data.SPOT], "built_in": false, "shared": true})
-			Data.keep(file, 0, {"by": MAKERS[maps.size() % MAKERS.size()], "half": its[Data.SIZE].to_float() * 0.5, "time": "day", "weather": "clear", "pieces": 200, "shrine": true})
-	for i in int(_arg("boats", "0")):
-		var path := "user://maps/made_up_%d.json" % i
-		maps.append({"path": path, "name": NAMES[i % NAMES.size()], "built_in": false, "shared": i % 3 == 2})
-		Data.keep(path, 0, {"by": MAKERS[i % MAKERS.size()], "half": 24.0 + i * 3 % 26, "time": ["day", "dusk", "night"][i % 3], "weather": ["sunny_cloudy", "rain", "snow", "clear"][i % 4],
-				"pieces": 200, "shrine": true})
-	return {"maps": maps, "can_pick": what != "guest", "room": true, "votes": true, "here": "res://maps/playground.json", "home": "res://maps/cloud_nine.json", "pot": {}}
-
-
 func _wait(until: Callable, most := 6.0) -> void:
 	var t := Time.get_ticks_msec()
 	while not until.call() and Time.get_ticks_msec() - t < most * 1000.0:
 		await process_frame
-
-
-func _there() -> void:
-	await _wait(func(): return page._lit >= 1.0 and not page.flying() and (page.land == "" or page._mix[page.land] >= 1.0) and page.shelf.has_all(page.shelf.names()))
-
-
-func _point_at(p: Vector2) -> void:
-	var e := InputEventMouseMotion.new()
-	e.position = p * page._k
-	e.global_position = e.position
-	root.push_input(e, true)
 
 
 func _shot(what: String, size: String) -> void:
@@ -139,74 +107,15 @@ func _shot(what: String, size: String) -> void:
 		await _vote(what)
 	elif _arg("game", "") != "":
 		await _game(what)
-	else:
-		await _page(what)
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var path := "%s_%s_%s.png" % [_arg("out", "realm"), size, what.replace(":", "_")]
 	root.get_texture().get_image().save_png(path)
 	print("saved %s" % path)
-	if page != null:
-		page.close()
-		page = null
 	if on.vote_screen != null:
 		on.vote_screen.close()
 	await process_frame
-
-
-func _page(what: String) -> void:
-	page = RealmMap.open(root, _opts(what))
-	await _there()
-	var id := what.get_slice(":", 1)
-	var path := ""
-	for p in page._of:
-		if page._of[p].get("id", "") == id:
-			path = p
-	match what.get_slice(":", 0):
-		"hover_angel", "hover_amp", "hover_demon", "hover_harbor":
-			var k := what.trim_prefix("hover_")
-			var tag: Array = page._doc["harbor"]["lamp"] if k == "harbor" else {"angel": [800, 640], "amp": [756, 409], "demon": [936, 589]}[k]
-			_point_at(page._on_screen(k, tag[0], tag[1]))
-		"angel", "amp", "demon":
-			page.go(what)
-		"card", "card2":
-			page.go(page._of[path]["land"], path)
-			await _there()
-			if what.begins_with("card2"):
-				page._pic = 1
-				page._drop_card()
-				page._make_card()
-		"hover":
-			page.go(page._of[path]["land"])
-			await _there()
-			_point_at(page._on_screen(page.land, page._of[path]["at"].x, page._of[path]["at"].y))
-		"harbor", "harbor2":
-			if ":" in what:
-				page.pages.boat = "user://maps/%s.json" % id
-			page.show_page("harbor")
-			if what.begins_with("harbor2"):
-				page.pages._pic = 1
-				page.show_page("harbor")
-		"list", "pot":
-			page.show_page(what)
-		"surprise":
-			_table()
-			page.show_page(what)
-		"surprise_won":
-			_table()
-			page.show_page("surprise")
-			await create_timer(1.6).timeout
-			page.pages._take(1)
-	await create_timer(0.2).timeout
-	await _there()
-	await create_timer(1.6 if what == "surprise" else 0.6).timeout
-
-
-# --cards: both of them on the table, one of the game's own between them.
-func _table() -> void:
-	if _arg("cards", "") != "":
-		page.pages.dealt = ["user://maps/battleground.json", "res://maps/restless_acre.json", "user://maps/holy_haven.json"]
 
 
 func _vote(what: String) -> void:
@@ -245,11 +154,7 @@ func _game(what: String) -> void:
 	await _wait(func(): return not on.map_pending(), 90.0)
 	on.menus.open("main")   # (the shot before this one)
 	match what.get_slice(":", 0):
-		"menu_map":
-			on.open_maps()
-			page = on.tutorial
-			await _there()
-		"change":   # (as main.pick_map does it, without the Practice after it)
+		"change":   # (as main.pick_map does it)
 			on._in_slices = true
 			_long.clear()
 			var t := Time.get_ticks_msec()
@@ -261,36 +166,29 @@ func _game(what: String) -> void:
 
 func _time() -> void:
 	var before := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED))
-	_long.clear()
-	var t := Time.get_ticks_msec()
-	page = RealmMap.open(root, _opts("full"))
-	var called := Time.get_ticks_msec() - t
-	await _wait(func(): return page.shelf.has_all(page._land_pictures("world")))
-	print("opens in %d ms, all three lands there after %d ms, frames over 33 ms: %s" % [called, Time.get_ticks_msec() - t, _long])
-	await create_timer(0.6).timeout
-	print("the full map takes %.0f MB (the card says %.0f)" % [page.shelf.bytes() / 1048576.0, (int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) - before) / 1048576.0])
-	for k in ["angel", "amp", "demon"]:
-		_long.clear()
-		t = Time.get_ticks_msec()
-		page.go(k)
-		await _wait(func(): return page._mix[k] >= 1.0)
-		print("%s: there after %d ms, %.0f MB, frames over 33 ms: %s" % [k, Time.get_ticks_msec() - t, page.shelf.bytes() / 1048576.0, _long])
-		_long.clear()
-		page.go("")
-		await create_timer(1.6).timeout
-		print("   back: %.0f MB, frames over 33 ms: %s" % [page.shelf.bytes() / 1048576.0, _long])
-	for w in ["list", "harbor", "surprise", "pot"]:
-		_long.clear()
-		page.show_page(w)
-		await create_timer(1.2).timeout
-		print("%s: %.0f MB, frames over 33 ms: %s" % [w, page.shelf.bytes() / 1048576.0, _long])
-		page.show_page("")
+	var maps: Array = MapData.list_maps().filter(func(m): return m["built_in"])
 	for again in 3:   # (what stays the first time: the letters of the page's own font sizes; it may not grow)
-		if again > 0:
-			page = RealmMap.open(root, _opts("full"))
-			await _wait(func(): return page.shelf.has_all(page._land_pictures("world")))
-			await create_timer(0.5).timeout
-		page.close()
+		_long.clear()
+		var t := Time.get_ticks_msec()
+		page = RealmMap.make(maps, maps[0]["path"])
+		root.add_child(page)
+		page.go("")
+		var called := Time.get_ticks_msec() - t
+		await _wait(func(): return page.shelf.has_all(page._land_pictures("world")))
+		print("opens in %d ms, all three lands there after %d ms, frames over 33 ms: %s" % [called, Time.get_ticks_msec() - t, _long])
+		await create_timer(0.6).timeout
+		print("the full map takes %.0f MB (the card says %.0f)" % [page.shelf.bytes() / 1048576.0, (int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) - before) / 1048576.0])
+		for k in ["angel", "amp", "demon", "harbor"] if again == 0 else []:
+			_long.clear()
+			t = Time.get_ticks_msec()
+			page.go(k)
+			await _wait(func(): return page._mix[k] >= 1.0)
+			print("%s: there after %d ms, %.0f MB, frames over 33 ms: %s" % [k, Time.get_ticks_msec() - t, page.shelf.bytes() / 1048576.0, _long])
+			_long.clear()
+			page.go("")
+			await create_timer(1.6).timeout
+			print("   back: %.0f MB, frames over 33 ms: %s" % [page.shelf.bytes() / 1048576.0, _long])
+		page.queue_free()
 		page = null
 		await create_timer(0.5).timeout
 		print("closed: %.1f MB more than before" % ((int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) - before) / 1048576.0))

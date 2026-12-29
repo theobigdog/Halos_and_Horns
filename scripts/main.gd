@@ -378,7 +378,7 @@ func _ready() -> void:
 	next_round.main = self
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
-			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
+			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "realm": "res://scripts/menu_realm.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
 			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
@@ -811,7 +811,7 @@ func _setup_input() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if tutorial != null or menus != null and menu_pages["info"].reading():
+	if menus != null and menu_pages["info"].reading():
 		return   # (their own keys are taken before this; R or G must not reach the round behind them)
 	if menus.base != "" and menus.stack.size() > menus.floor_at + 1:
 		return   # (the same on every page further in than Esc's own)
@@ -852,7 +852,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _any_panel_open() -> bool:
 	return menus.base != "" \
 			or (_solo_popup != null and _solo_popup.visible) \
-			or tutorial != null or shrine_panel.visible or chat_edit.visible
+			or shrine_panel.visible or chat_edit.visible
 
 
 # Testing a map from Creative, on your own or as the host of a build-together test round: the angel's wait is only the
@@ -909,7 +909,6 @@ func _refresh_mouse() -> void:
 # Every skill and power-up in a short live scene, with a narrator. Pages of the menus now, as are the Lore and the News
 # (menu_info.gd). Opened from the main menu, from the "?" beside a skill (lobby, shrine), from Esc in a round, and offered once,
 # at the very first start. They touch nothing of the round; when it needs you (it begins, the shrine closes) they go by themselves.
-var tutorial: Control = null          # an older screen that lies over the menus, while one is open: the realm map (open_maps)
 var tutorial_voice := true            # the narrator speaks (saved)
 var _offer_due := false               # the question at the very first start is not answered yet (saved)
 
@@ -922,42 +921,32 @@ func open_tutorial(start := "") -> void:
 
 # Is a lesson, the Lore book or the realm map open? What is made ahead in the menus waits for them: they move, and it would stop them.
 func watching() -> bool:
-	return tutorial != null or menu_pages.has("info") and menu_pages["info"].moving()
+	return menu_pages.has("info") and menu_pages["info"].moving() or _over_the_lands()
 
 
 # ---------- the realm map, and which map comes next (Dec 25) ----------
-# Every map as a place on the pictures of three lands (realm_map.gd). A pick in the main menu starts Practice there, one in
-# the lobby is the host's; the others may only look. Kept in `tutorial`, above. After a round everybody may
-# vote (map_vote.gd on the host, vote_screen.gd shows it).
+# Every map as a place on the pictures of three lands: pages of the menus (menu_realm.gd). A map picked in the main menu is the one
+# for the next game, one in the lobby is the host's; the others may only look. After a round everybody may vote (map_vote.gd on the
+# host, vote_screen.gd shows it).
 const MapVote = preload("res://scripts/map_vote.gd")
 var vote_screen: Control = null
 
-func open_maps() -> void:
-	if tutorial != null or _map_screen != null:
-		return
-	var host: bool = mode == "online" and net != null and net.is_host
-	tutorial = load("res://scripts/realm_map.gd").open(hud_layer, {"can_pick": host or mode == "menu", "room": mode == "online", "here": _shown_map(),
-			"here_name": str(map_data.get("name", "")), "home": str(_settings.get_value("maps", "home", "")),
-			"pot": _settings.get_value("maps", "rotation", {}), "votes": host and net.vote.how == MapVote.VOTE})
-	tutorial.closed.connect(_tutorial_closed)
-	tutorial.picked.connect(pick_map)
-	tutorial.home_picked.connect(_make_home)
-	tutorial.pot_changed.connect(func(pot: Dictionary):
-		_settings.set_value("maps", "rotation", pot)
-		SafeFile.save_config(_settings, SETTINGS_PATH))
-	if title_screen != null:
-		title_screen.hold(true)
-	_refresh_mouse()
+# `how`: "next" to pick one, "" to look around (or to pick, from a page that is about a game to come).
+func open_maps(how := "") -> void:
+	if _map_screen == null:
+		menu_pages["realm"].open(how)
+
+
+# One of those pages is up that fly over the painting: nothing is built behind it, or it would stutter.
+func _over_the_lands() -> bool:
+	return menus != null and menus.visible and (menus.at("realm") or menus.at("land") or menus.at("surprise"))
 
 
 func pick_map(path: String) -> void:
 	if mode == "menu":
 		_remember_map(path)
 		_settings.set_value("maps", "last_name", map_name(path))
-		if menus.stack.size() > 1 and menus.stack[-1][0] != "info":   # (picked for the game one is about to begin)
-			_map_behind_menu(path)
-		else:
-			change_map(path, start_practice)
+		_map_behind_menu(path)
 	elif mode == "online" and net != null and net.is_host and state == State.LOBBY and not building_online:
 		_remember_map(path)
 		net.vote.picked_by_hand()
@@ -1068,7 +1057,7 @@ func _host_map_now() -> void:
 func _make_home(path: String) -> void:
 	_settings.set_value("maps", "home", path)
 	SafeFile.save_config(_settings, SETTINGS_PATH)
-	_toast("Home map: %s" % map_name(path), 2.5)
+	menus.say("%s is your home map now." % map_name(path))
 
 
 func map_name(path: String) -> String:
@@ -1130,20 +1119,10 @@ func online_vote_done(card: int, end: int, counts: Array) -> void:
 
 
 func close_tutorial() -> void:
-	if tutorial != null:
-		tutorial.close()
 	if menus.base == "over":   # (a lesson over a round, at the shrine)
 		menus.close()
 
 
-func _tutorial_closed() -> void:
-	tutorial = null
-	if title_screen != null:
-		title_screen.hold(false)
-	_refresh_mouse()
-
-
-# The very first start: would you like to see it? Skipping is as easy as saying yes, and it is never asked again.
 func _offer_tutorial() -> void:
 	if not _offer_due or mode != "menu" or not menus.windows.is_empty():
 		return

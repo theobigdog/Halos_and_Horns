@@ -227,11 +227,8 @@ func _how() -> void:
 
 # A button for the map to play now. That is picked on the map itself (main.open_maps), never in the rotation.
 func _to_the_map(b: String, from: String, what: String) -> void:
-	check(menus.press(b) and not menus.at("rotation") and (main.tutorial != null or not menus.at(from)), "%s leads to the map" % what)
-	if main.tutorial != null:
-		main.tutorial.close()
-	else:
-		menus.esc()
+	check(menus.press(b) and not menus.at("rotation") and not menus.at(from), "%s leads to the map" % what)
+	menus.esc()
 	await frames(3)
 	check(menus.at(from) and menus.visible, "...and back")
 
