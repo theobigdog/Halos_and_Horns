@@ -90,7 +90,7 @@ const PAGES := {
 		{"key": "vote_no", "name": "Vote no", "says": "The same vote: they stay."},
 	]},
 	"creative": {"name": "Creative", "says": "Building maps.", "rows": [
-		{"words": "These keys can't be changed. The box at the bottom of Creative shows the ones you can use at that moment."},
+		{"words": "These keys can't be changed."},
 		{"set": "shared_maps", "name": "Shared maps folder", "kind": "folder", "says": "A folder that OneDrive, Dropbox or Google Drive keeps the same on your friends' PCs. Its maps show up next to yours."},
 		{"list": [
 			["Getting around", [["Right mouse", "hold it to look around"], ["W A S D", "fly"], ["Space", "up"], ["Ctrl", "down (with right mouse)"],
@@ -99,11 +99,11 @@ const PAGES := {
 				["Alt + wheel", "bigger, smaller"], ["Ctrl + wheel", "another look"], ["Esc", "let go of it"]]],
 			["Selecting", [["Ctrl + click", "select more than one"], ["Ctrl + G", "group"], ["Ctrl + Shift + G", "ungroup"], ["Alt + click", "one piece of a group"],
 				["K", "lock or unlock"], ["Del", "remove"]]],
+			["Linking and powering", [["Ctrl + L", "link a switch to what it powers"], ["Ctrl + Shift + L", "unlink"]]],
 			["Changing", [["G", "move"], ["R", "rotate"], ["T", "resize"], ["V", "make it longer"], ["C", "its corners"], ["X  Y  Z", "one direction only"],
 				["L", "its own directions"], ["Shift or Alt", "hold: no snapping"], ["Enter", "done"]]],
 			["Nudging", [["Arrows", "a step"], ["Alt + arrows", "1 cm"], ["Shift + arrows", "up to the next piece"]]],
-			["Copying and saving", [["Ctrl + D", "duplicate"], ["Ctrl + C / V", "copy, paste"], ["Ctrl + Z / Y", "undo, redo"], ["Ctrl + S", "save"],
-				["Ctrl + L", "link a switch to things"], ["Ctrl + Shift + L", "unlink"]]],
+			["Copying and saving", [["Ctrl + D", "duplicate"], ["Ctrl + C / V", "copy, paste"], ["Ctrl + Z / Y", "undo, redo"], ["Ctrl + S", "save"]]],
 		]},
 	]},
 	"help": {"name": "Help & version", "says": "When something goes wrong, and what is new.", "rows": [
