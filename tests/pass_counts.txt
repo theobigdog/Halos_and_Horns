@@ -22,8 +22,8 @@ cache_guard 18 3
 camera 18 7
 carried 20 100
 cheaters 265 14
-choir_colors 367 41
 choice_voucher 86 22
+choir_colors 823 48
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274

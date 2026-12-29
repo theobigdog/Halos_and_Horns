@@ -1854,7 +1854,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Rides.recolor(hb, Color(p["color"]))
 			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 				HollowBuildings.Disco.recolor(hb, Color(p["color"]))
-			elif p.has("color") and HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 28)
+			elif p.has("color") and PropLib.ChoirColors.label(p["kind"], int(p.get("look", 0))) != "":   # (Dec 28; the signs: Dec 29)
 				HollowBuildings.ChoirPieces.paint(hb, p["kind"], int(p.get("look", 0)), Color(p["color"]))
 			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.set_still(hb, true)   # (Ted, Dec 10: a ride that stands still)
