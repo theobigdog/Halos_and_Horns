@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.23.0", "date": "December 30", "title": "Box 27", "look": "hv", "map": "snowed_in",
+		"says": "A bell is missing, and you are the new clerk: a small mystery on paper waits in the Truce Hall, halfway between heaven and hell on the map. Close the case, and you may pick one piece for your Wardrobe, any piece you like.",
+		"also": "Also: colors for stools, benches and signs, and a ducky with an evil laugh."},
 	{"version": "0.22.1", "date": "December 29", "title": "Safer saves", "look": "hv", "map": "lost_found",
 		"says": "A big Windows update could lock you out of everything you had earned. It can't anymore.",
 		"also": "And a save the game can't open is now kept, never written over."},
