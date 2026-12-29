@@ -1909,7 +1909,7 @@ func _run() -> void:
 	# Settings from Creative: the panel shows (it lives on the HUD layer Creative hides), and Esc closes it
 	main.open_settings_from_editor()
 	await frames(2)
-	check(main.settings_screen != null and main.settings_screen.is_visible_in_tree(), "Settings opens over Creative and can be seen")
+	check(main.menus.at("settings") and main.menus.is_visible_in_tree(), "Settings opens over Creative and can be seen")
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.keycode = KEY_ESCAPE
@@ -1917,9 +1917,9 @@ func _run() -> void:
 	Input.parse_input_event(esc)
 	for d1_f in 40:   # (a slow machine takes its input a few frames late)
 		await frames(1)
-		if main.settings_screen == null:
+		if not main.menus.at("settings"):
 			break
-	check(main.settings_screen == null and ed.ui.visible and not main.hud_layer.visible, "...and Esc goes back to building, everything still there")
+	check(main.menus.base == "" and ed.ui.visible and not main.hud_layer.visible, "...and Esc goes back to building, everything still there")
 	ed.dirty = false
 	ed._try_exit()
 	await frames(3)

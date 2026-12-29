@@ -142,7 +142,7 @@ quick_presses 59 40
 quit 23 47
 realm_map 232 58
 relay_drop 21 78
-report 123 15
+report 139 20
 resized 47 21
 resort_pool 15 23
 ribs 11 137
@@ -161,7 +161,7 @@ saves 62 8
 seen_online 73 82
 set_bonuses 301 7
 set_flames 26 45
-settings 74 21
+settings 121 40
 shop_props 477 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67
@@ -179,7 +179,7 @@ stack_net.sh:relay 11 37
 stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
-steam_build 49 12
+steam_build 51 12
 steam_peer 81 44 varies
 still.sh 6 66
 stood_still 14 13

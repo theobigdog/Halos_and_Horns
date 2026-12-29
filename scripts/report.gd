@@ -1,5 +1,5 @@
 # "Save a report" (Dec 27): a player whose game hangs or lags never finds the log folder. One text with this PC, the
-# settings, the frame rate, the pings and the logs of this run and the last few, for the player to read (report_screen.gd) and
+# settings, the frame rate, the pings and the logs of this run and the last few, for the player to read (menu_report.gd) and
 # save as ONE file on their desktop. Nothing is ever sent: giving the file to somebody is up to them.
 # Names, room codes, addresses, keys and folders are taken out on the way: report_scrub.gd.
 #

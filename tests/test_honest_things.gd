@@ -521,17 +521,20 @@ func _settings() -> void:
 				p.test_input = {"dir": Vector2.from_angle(n * 1.1), "run": true, "jump": i % 25 < 3}
 				await _tell()
 			if n % 4 == 0:
+				main.menus.open("esc")
 				main.open_settings()
 			main.set_setting(e[0], e[1])
 			clock += [0.0, 0.3, 0.9, 1.4][n % 4]      # (a standstill, most likely in mid-air)
 			if n % 4 == 3:
 				main.close_settings()
+				main.close_pause()
 			n += 1
 		main.close_settings()
+		main.close_pause()
 		for id in kept:
 			main.set_setting(id, kept[id])
 		p.test_input = {}
-		check(main.settings_screen == null, "the Settings screen is shut again")
+		check(main.menus.base == "", "Settings and the paused menu are shut again")
 		await _clean("the settings changed in the middle of a round, %s" % who)
 
 

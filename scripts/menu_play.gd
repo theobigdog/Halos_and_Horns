@@ -68,7 +68,7 @@ func _main(ui: Control, _arg) -> void:
 func _version() -> void:
 	m.window("Version " + main.game_version, func(box: VBoxContainer):
 		var u = main.updater
-		var l := Kit.label("You have the newest version." if u.state == "idle" else u.note if u.note != "" else "A newer version is ready.", 28.0, Kit.CREAM, true)
+		var l := Kit.label(main.menu_pages["settings"].version_says(), 28.0, Kit.CREAM, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
 		var line := Kit.row(34)

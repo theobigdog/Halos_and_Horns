@@ -116,9 +116,9 @@ func _back_to_the_start() -> void:
 	check(m.at("play"), "...from every page")
 	main.open_settings()
 	await frames(2)
-	check(not m.visible, "Settings lie over the menu")
+	check(m.visible and m.at("settings"), "Settings are a page too")
 	await press(KEY_ESCAPE)
-	check(main.settings_screen == null and m.visible and m.at("play"), "...and Esc goes back to where they were opened")
+	check(m.visible and m.at("play"), "...and Esc goes back to where they were opened")
 
 
 func _in_a_room() -> void:

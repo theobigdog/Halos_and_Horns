@@ -1,4 +1,4 @@
-# "Save a report" (scripts/report.gd, report_scrub.gd, report_screen.gd). Above all: nobody's name, room code, address, key or
+# "Save a report" (scripts/report.gd, report_scrub.gd, menu_report.gd). Above all: nobody's name, room code, address, key or
 # folder may be in the text, from this run's log or from an earlier one's, whose players this run never met.
 #   godot --headless --fixed-fps 60 -s res://tests/test_report.gd
 # Every name here is invented. A print that is new or was changed is tried by `_every_print`: if a name comes through, give
@@ -7,7 +7,6 @@ extends SceneTree
 
 const Scrub = preload("res://scripts/report_scrub.gd")
 const Report = preload("res://scripts/report.gd")
-const View = preload("res://tools/settings_view.gd")
 const DIR := "user://report_test"
 
 # As people type them: spaces, marks, accents, and words the log itself uses.
@@ -407,30 +406,30 @@ func _twice() -> void:
 	main.close_report()
 	main.open_report()
 	for i in 1200:
-		if main.report_screen._text != "":
+		if main.menu_pages["report"]._text != "":
 			break
 		await process_frame
-	check(logs.call(main.report_screen._text) == logs.call(alone), "a window closed at once and opened again has the whole text")
+	check(logs.call(main.menu_pages["report"]._text) == logs.call(alone), "a page closed at once and opened again has the whole text")
 	main.close_report()
 	await frames(5)
 
 
-# ---------------------------------------------------------------- the window
+# ---------------------------------------------------------------- the page
 
 func _window() -> void:
 	main.report.log_path = DIR + "/godot.log"
 	main.my_name = "Wobbletop"
 	main.join_address = "KX4PZ"
-	# from Settings, over the menu
-	main.open_settings()
-	var b: Array = main.settings_screen.find_children("*", "Button", true, false).filter(func(x): return "report" in x.text)
-	check(b.size() == 1, "Settings has its button")
+	root.size = Vector2i(1920, 1080)
+	# from Settings, in the main menu
+	main.open_settings("help")
 	await frames(2)
-	var on: Array = main.settings_screen.find_children("*", "Button", true, false).filter(func(x): return x != b[0] and x.is_visible_in_tree() and x.get_global_rect().intersects(b[0].get_global_rect()))
-	check(on.is_empty(), "...in a place of its own (%s)" % [on.map(func(x): return x.text)])
-	b[0].pressed.emit()
-	var s = main.report_screen
-	check(s != null and s.is_visible_in_tree() and not main.settings_screen.visible and main._any_panel_open(), "it opens over Settings")
+	check("Save a report" in main.menus.words() and main.menus.button("Make one") != null and main.menus.button("Make one").is_visible_in_tree(), "Settings has its button")
+	check(main.menus.overflow() == "", "...in a place of its own (%s)" % main.menus.overflow())
+	main.menus.press("Make one")
+	var s = main.menu_pages["report"]
+	check(main.menus.at("report") and main.menus.has_page("settings") and s.paper.is_visible_in_tree() and main._any_panel_open(), "it opens, a step further than Settings")
+	check(s.save_button.disabled and "One moment" in s.paper.text, "...nothing can be saved while the logs are read")
 	s.report = Desk.new(main.report)   # (never the real desktop)
 	for i in 600:
 		if s._text != "":
@@ -444,14 +443,26 @@ func _window() -> void:
 	s.typed.text_changed.emit(s.typed.text)
 	check(s.paper.text.count("it froze as I fell") == 1 and not Report.NOTHING_SAID in s.paper.text, "what is typed goes in")
 	check(s.report.files.is_empty(), "nothing is written before Save")
+	s.paper.scroll_vertical = 40
+	main.menus.redraw()   # (another size of the window, or of the writing)
+	await frames(2)
+	check(s.typed.text == "it froze as I fell" and s.paper.text.count("it froze as I fell") == 1 and s.paper.scroll_vertical == 40.0, "...made anew it is all still there, as far down as one was")
 	s.save_button.pressed.emit()
 	check(s.report.files == [s.paper.text] and "Nothing was sent" in s._told.text and s.report.shown == 1, "Save writes what is shown, and shows the file")
 	s.save_button.pressed.emit()
-	check(s.report.files.size() == 1 and s.report.shown == 2, "...pressed again it only shows it")
+	check(s.report.files.size() == 1 and s.report.shown == 2 and main.menus.button("Show the file") == s.save_button, "...pressed again it only shows it")
+	s.typed.text = "it froze as I fell, twice"
+	s.typed.text_changed.emit(s.typed.text)
+	check(main.menus.button("Save the file") == s.save_button and s.paper.text.count("twice") == 1, "...more typed after that: another file to save")
+	s.typed.text_submitted.emit(s.typed.text)
+	check(s.report.files.size() == 2 and s.report.files[1] == s.paper.text, "...Enter saves it too")
 	await press(KEY_ESCAPE)
-	check(main.report_screen == null and main.settings_screen != null and main.settings_screen.visible, "Esc goes back to Settings, and no further")
+	check(main.menus.at("settings") and main.menu_pages["settings"].page == "help", "Esc goes back to Settings, and no further")
 	await press(KEY_ESCAPE)
-	check(main.settings_screen == null and main.menus.shows("main"), "...and again to the menu")
+	check(main.menus.at("main") and main.menus.shows("main"), "...and again to the menu")
+	main.open_report()
+	check(s.typed.text == "" and s.saved == "" and s._text == "", "opened again: a new one")
+	main.close_report()
 	# from a round
 	main.start_practice()
 	await frames(5)
@@ -459,35 +470,39 @@ func _window() -> void:
 	var wrong: BaseButton = main.menus.button("Something wrong?")
 	check(main.menus.shows("esc") and wrong != null and wrong.is_visible_in_tree() and wrong.get_meta("says").text == "Save a report", "the paused round has its button")
 	wrong.pressed.emit()
-	check(main.report_screen != null and not main.menus.shows("esc") and not main.player.input_enabled, "...and it opens over that")
+	check(main.menus.at("report") and not main.player.input_enabled, "...and it opens over that")
 	for i in 600:
-		if main.report_screen._text != "":
+		if s._text != "":
 			break
 		await process_frame
-	check("practice, hiding" in main.report_screen.paper.text or "practice, hunting" in main.report_screen.paper.text, "...it says what was being played")
+	check("practice, hiding" in s.paper.text or "practice, hunting" in s.paper.text, "...it says what was being played")
+	var round_was: Node = main.round_root
+	await press(KEY_R)
+	check(main.round_root == round_was, "...R doesn't start the round over behind it")
 	await press(KEY_ESCAPE)
-	check(main.report_screen == null and main.menus.shows("esc"), "...Esc goes back to the paused round")
+	check(main.menus.at("esc"), "...Esc goes back to the paused round")
 	main.open_report()
 	main._show_menu("")
 	await frames(2)
-	check(main.report_screen == null and main.menus.shows("main"), "the round ends behind it: it goes, and the menu is there")
+	check(not main.menus.has_page("report") and main.menus.shows("main"), "thrown out of the round behind it: it goes, and the menu is there")
 	# every size
-	for want in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3440, 1440), Vector2i(1024, 768)]:
-		var vp := SubViewport.new()
-		vp.size = want
-		root.add_child(vp)
-		var it = load("res://scripts/report_screen.gd").show_on(vp, main, main.report)
-		for i in 600:
-			if it._text != "":
-				break
-			await process_frame
-		it.report = Desk.new(main.report)
-		it.save()
+	main.open_report()
+	for i in 600:
+		if s._text != "":
+			break
+		await process_frame
+	s.report = Desk.new(main.report)
+	s.save()
+	for want in [[1280, 720, 1.0], [1920, 1080, 1.0], [3440, 1440, 1.0], [1024, 768, 1.0], [1920, 1080, 1.5], [1280, 720, 1.5]]:
+		root.size = Vector2i(want[0], want[1])
+		main.set_ui_scale(want[2])
 		await frames(3)
-		check(View.overflow(it) == "all fits", "%d x %d: %s" % [want.x, want.y, View.overflow(it)])
-		var under: Array = it.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree() and l.get_global_rect().end.x > it.paper.get_global_rect().position.x)
+		check(main.menus.overflow() == "", "%d x %d at %d%%: %s" % [want[0], want[1], roundi(want[2] * 100.0), main.menus.overflow()])
+		var under: Array = main.menus._page.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree() and s.typed.get_parent().is_ancestor_of(l) and l.get_global_rect().end.x > s.paper.get_global_rect().position.x)
 		check(under.is_empty(), "...and nothing of the left runs in under the text %s" % [under.map(func(l): return l.text.left(30))])
-		vp.free()
+		check(s.save_button.is_visible_in_tree() and s._told.get_global_rect().end.y < main.menus.size.y - 1.0 and s.paper.get_visible_line_count() > 8, "...the button, what it says after and enough of the text are there")
+	main.set_ui_scale(1.0)
+	main.close_report()
 
 
 class Desk extends RefCounted:   # (report.gd with a desktop that isn't there)
@@ -555,12 +570,13 @@ func _crashed() -> void:
 	check(line != null and line.is_visible_in_tree() and main.menus.shows("main"), "the title screen says so in one line")
 	check(main.menus.overflow() == "", "...where nothing covers it (%s)" % main.menus.overflow())
 	line.pressed.emit()
-	check(main.report_screen != null and not main.report_offered, "...which opens it, and is gone")
+	var s = main.menu_pages["report"]
+	check(main.menus.at("report") and not main.report_offered, "...which opens it, and is gone")
 	for i in 600:
-		if main.report_screen._text != "":
+		if s._text != "":
 			break
 		await process_frame
-	check("It had been running for 14.0 minutes" in main.report_screen.paper.text and "hunting, on Battleground" in main.report_screen.paper.text, "...and the report says where that game was")
+	check("It had been running for 14.0 minutes" in s.paper.text and "hunting, on Battleground" in s.paper.text, "...and the report says where that game was")
 	main.close_report()
 	await frames(2)
 	r.set_process(false)

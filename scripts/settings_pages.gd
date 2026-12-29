@@ -1,28 +1,23 @@
-# What is in Settings & Controls (settings_screen.gd draws it): the pages, their rows and every word on them.
+# What is in Settings & Controls (menu_settings.gd draws it): the pages, their rows and every word on them.
 # A row is one of:
 #   {"set": id, "name", "says", "kind"}   a setting. main.gd's setting(id) and set_setting(id, value) read and change it.
-#        "choice"   "of": [[label, value, what it means], ...]
-#        "slider"   "from", "to", "step", and "shown": how its number is written ("%": 1.0 is 100%; "pt": as it is)
+#        "choice"   "of": [[label, value, what it means], ...]  (more than five of them: one by one, with - and +)
+#        "slider"   "from", "to", "step", and "shown": how its number is written ("%": 1.0 is 100%; "pt": 22 pt)
 #        "switch"   on or off
 #        "folder"   a folder on this PC
 #   {"key": action, "name", "says"}       a key of keybinds.gd (an action may stand on more than one page)
 #   {"fixed": "Esc", "name", "says"}      a key that can't be changed
-#   {"head": text}                        a heading
+#   {"head": text}, {"words": text}       a heading, a few words
 #   {"sample": "text" / "chat"}           writing in the size that was picked
 #   {"list": [[heading, [[key, what it does], ...]], ...]}   keys that are only there to be read
+#   {"help": "report" / "version"}        those two of the last page
 # A new key needs a line in keybinds.gd ACTIONS and a row here; a new setting a row here, its default in `default_of`, and its
 # line in main.gd's setting, set_setting, _load_settings and _save_settings. tests/test_settings.gd fails without.
 extends RefCounted
 
 const Perf = preload("res://scripts/perf.gd")
-const TitleArt = preload("res://scripts/title_art.gd")
 
-# [id, name, what the page is about, its rows, its colors ("" / "angel" / "demon")], under the headings of the list
-const GROUPS := [
-	["Game", ["graphics", "sound", "text"]],
-	["Mouse and keys", ["moving", "angel", "demon", "both", "online", "creative"]],
-]
-
+# id -> its name, what it is about (on pointing at the name), its rows; in the order of the list
 const PAGES := {
 	"graphics": {"name": "Graphics", "says": "How good the game looks, and how fast it runs.", "rows": [
 		{"set": "graphics", "name": "Quality", "kind": "choice", "says": "", "of": [
@@ -61,14 +56,14 @@ const PAGES := {
 		{"key": "sneak", "name": "Sneak", "says": "Hold it to creep along, crouched."},
 		{"key": "toggle_view", "name": "First / third person", "says": "See through your own eyes, or from behind."},
 	]},
-	"angel": {"name": "Playing an angel", "says": "What your hands do while you hunt.", "color": "angel", "rows": [
+	"angel": {"name": "Playing an angel", "says": "What your hands do while you hunt.", "rows": [
 		{"key": "shoot", "name": "Throw a blessing", "says": "Throws what you hold at whatever you aim at."},
 		{"key": "skill_1", "name": "Skill 1", "says": "The first of the two skills you picked."},
 		{"key": "rmb", "name": "Skill 2", "says": "The second."},
 		{"key": "melee", "name": "Melee", "says": "Hit whatever is right in front of you."},
 		{"key": "free_look", "name": "Look around", "says": "Hold it to look round, yourself included, without turning. You can't aim meanwhile."},
 	]},
-	"demon": {"name": "Playing a demon", "says": "What your claws do while you hide.", "color": "demon", "rows": [
+	"demon": {"name": "Playing a demon", "says": "What your claws do while you hide.", "rows": [
 		{"key": "shoot", "name": "Become a prop", "says": "Turns you into the prop you aim at. As a prop, hold it to be a demon again."},
 		{"key": "skill_1", "name": "Skill 1", "says": "The first of the two skills you picked. To fly, hold it."},
 		{"key": "rmb", "name": "Skill 2", "says": "The second. To fly, hold it."},
@@ -94,7 +89,8 @@ const PAGES := {
 		{"key": "vote_yes", "name": "Vote yes", "says": "While the host is away, the players can vote on kicking somebody: they go."},
 		{"key": "vote_no", "name": "Vote no", "says": "The same vote: they stay."},
 	]},
-	"creative": {"name": "Creative", "says": "Building maps. These keys can't be changed; the box at the bottom of Creative shows the ones you can use at that moment.", "rows": [
+	"creative": {"name": "Creative", "says": "Building maps.", "rows": [
+		{"words": "These keys can't be changed. The box at the bottom of Creative shows the ones you can use at that moment."},
 		{"set": "shared_maps", "name": "Shared maps folder", "kind": "folder", "says": "A folder that OneDrive, Dropbox or Google Drive keeps the same on your friends' PCs. Its maps show up next to yours."},
 		{"list": [
 			["Getting around", [["Right mouse", "hold it to look around"], ["W A S D", "fly"], ["Space", "up"], ["Ctrl", "down (with right mouse)"],
@@ -110,14 +106,15 @@ const PAGES := {
 				["Ctrl + L", "link a switch to things"], ["Ctrl + Shift + L", "unlink"]]],
 		]},
 	]},
+	"help": {"name": "Help & version", "says": "When something goes wrong, and what is new.", "rows": [
+		{"help": "report", "name": "Save a report", "says": "One file with your PC, the frame rate and the logs, for when something goes wrong."},
+		{"help": "version"},
+	]},
 }
 
 
 static func ids() -> Array:
-	var out := []
-	for g in GROUPS:
-		out.append_array(g[1])
-	return out
+	return PAGES.keys()
 
 
 static func rows(page: String) -> Array:
@@ -166,4 +163,4 @@ static func same(a: Variant, b: Variant) -> bool:
 static func written(row: Dictionary, value: float) -> String:
 	if row["shown"] == "%":
 		return "Off" if value < 0.005 else "%d%%" % roundi(value * 100.0)
-	return str(roundi(value))
+	return "%d pt" % roundi(value)
