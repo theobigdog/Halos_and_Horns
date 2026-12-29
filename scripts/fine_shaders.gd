@@ -348,6 +348,28 @@ vec3 lemons176(vec2 q, float pw) {
 	return col;
 }
 // a cushion's print at q (metres), dx and dy a pixel's two steps over it: seen aslant, several looks along the long one
+// From a point on a unit ball to the nearest of PEBBLES points strewn evenly over it, along a spiral (a spherical Fibonacci
+// lattice; its inverse, after Keinert and others, 2015: only the four corners round the point need looking at).
+const float PEBBLES = 5000.0;
+vec3 pebble163(vec3 p) {
+	const float PHI = 1.6180339887;
+	float k = max(2.0, floor(log2(PEBBLES * 6.2831853 * 0.5 * 2.2360680 * max(1.0 - p.z * p.z, 0.0001)) / log2(PHI + 1.0)));
+	float fk = pow(PHI, k) / 2.2360680;
+	vec2 f = vec2(round(fk), round(fk * PHI));
+	vec2 ka = 2.0 * f / PEBBLES;
+	vec2 kb = 6.2831853 * (fract((f + 1.0) * PHI) - (PHI - 1.0));
+	mat2 ib = mat2(vec2(ka.y, -ka.x), vec2(kb.y, -kb.x)) / (ka.y * kb.x - ka.x * kb.y);
+	vec2 c = floor(ib * vec2(atan(p.y, p.x), p.z - 1.0 + 1.0 / PEBBLES));
+	vec3 best = vec3(9.0);
+	for (int s = 0; s < 4; s++) {
+		float i = clamp(dot(f, c + vec2(float(s & 1), float(s >> 1))), 0.0, PEBBLES - 1.0);
+		float a = 6.2831853 * fract(i * PHI);
+		float z = 1.0 - (2.0 * i + 1.0) / PEBBLES;
+		vec3 q = vec3(vec2(cos(a), sin(a)) * sqrt(max(1.0 - z * z, 0.0)), z) - p;
+		if (dot(q, q) < dot(best, best)) { best = q; }
+	}
+	return best;
+}
 vec3 print175(int which, vec2 q, vec2 dx, vec2 dy) {
 	float lx = length(dx); float ly = length(dy);
 	vec2 far = lx > ly ? dx : dy;
@@ -4269,6 +4291,31 @@ void fragment() {
 	}
 	// (end 124)
 	// ---- 170-174: chairs and toys for the pool (pool_props.gd)
+	if (mode == 163) {                     // a basketball's hide: pebbles packed all over it, each a little dome (no UVs: nothing meets at a pole)
+		vec3 p = normalize(lp);
+		float R = length(lp);
+		float step163 = R * sqrt(12.566 / PEBBLES);   // (from one pebble to the next: 9.5 mm on a ball twice a real one's size)
+		float k = clamp(1.9 - 2.5 * w / step163, 0.0, 1.0);
+		float top = 0.62;
+		if (k > 0.0) {
+			vec3 to = pebble163(p) * R;                // (to the middle of this pebble)
+			float r = length(to) / step163;
+			float x = clamp((r - 0.08) / 0.50, 0.0, 1.0);
+			top = mix(top, 1.0 - x * x * (3.0 - 2.0 * x), k);
+			vec3 g = to / max(length(to), 0.00001) * (6.0 * x * (1.0 - x)) * 0.36 * k;
+			g -= p * dot(g, p);
+			N = normalize(N - (VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * g, 0.0)).xyz);
+			NORMAL = N;
+		}
+		// ...and from further off than one can count them, the hide's own unevenness, coarser and coarser
+		float mid = mix(0.5, n3(lp * 105.0 + sd), seen(105.0, w));
+		float big = fb(lp * 17.0 + sd);
+		col *= 0.60 + 0.54 * top + (0.12 + 0.36 * (1.0 - k)) * (mid - 0.5) + 0.14 * (big - 0.5);
+		col = mix(col, col * vec3(1.06, 1.03, 0.98) + 0.03, top * smoothstep(0.45, 0.75, big) * 0.5);   // (rubbed pale where it has been bounced most)
+		rough = mix(0.88, 0.54, top);
+		spec = 0.42;
+		glow = COLOR.rgb * 0.05 * fres;
+	}
 	if (mode == 170) {                     // blown-up vinyl (u metres along the nearest weld, v metres from it, 9 and more: none near; alpha 1 the taut film, 0 a weld's flat hem)
 		float e = max(0.0007, w * 0.7);
 		float hem = 1.0 - smoothstep(0.1, 0.4, al);
