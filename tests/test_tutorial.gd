@@ -236,6 +236,17 @@ func _first_start() -> void:
 	check(main.menus.at("tutorials") and main.menus.windows.is_empty(), "Show me opens them")
 	main.menus.open("main")
 	await frames(2)
+	# a save the game couldn't open (progress.gd): said once
+	main._tell_of_kept_save()
+	check(main.menus.windows.is_empty(), "nothing is said of a save that opened")
+	main.NetGame.Progress.trouble = true
+	main._tell_of_kept_save()
+	await frames(2)
+	check(main.menus.windows.size() == 1 and main.menus.button("All right") != null and main.menus.overflow().is_empty(), "a save that wouldn't open: the player is told, and all of it can be read")
+	main.menus.press("All right")
+	await frames(2)
+	main._tell_of_kept_save()
+	check(main.menus.windows.is_empty() and main.menus.at("main"), "...once")
 
 
 # ---------------------------------------------------------------- over a round
