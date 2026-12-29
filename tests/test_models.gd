@@ -1745,6 +1745,16 @@ func _run() -> void:
 	var n42_bike: Node3D = Models.car_lights("city/car_motorcycle")
 	check(n42_bike.find_children("*", "SpotLight3D", true, false).size() == 1, "a motorcycle has one headlight")
 	n42_bike.free()
+	# (Dec 29: the pickup's lamps go round its corners, so the lens itself glows, not a round disc laid on it)
+	var n42_truck: Node3D = Models.car_lights("city/car_pickup")
+	var n42_shown: Array = n42_truck.find_children("*", "MeshInstance3D", true, false).filter(func(l): return (l as MeshInstance3D).visible)
+	check(n42_truck.find_children("*", "SpotLight3D", true, false).size() == 2 and n42_truck.find_children("*", "OmniLight3D", true, false).size() == 2 and n42_shown.size() == 2
+			and n42_shown.all(func(l): return (l as MeshInstance3D).mesh is ArrayMesh), "the pickup's lamps light up in their own shape, two beams in front and two red lamps behind")
+	n42_truck.free()
+	var n42_box := AABB()
+	for n42_p: Vector3 in Models.faces("city/car_pickup"):
+		n42_box = n42_box.expand(n42_p)
+	check(n42_box.size.x <= 2.3 and n42_box.size.y <= 2.1 and n42_box.size.z <= 6.5, "...and it stands on no more ground than a parking space on the old maps has (%s)" % n42_box.size)
 	# the waterfall (Ted, Dec 2 / Dec 8): four looks, a cliff to bump into, open water, room behind the curtain, a loop of sound
 	var wf_ok := 0
 	var wf_W = HollowBuildings.Waterfall
