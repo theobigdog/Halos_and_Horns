@@ -181,7 +181,7 @@ stay_put 25 50
 steam_build 49 12
 steam_peer 81 44 varies
 still.sh 6 66
-stood_still 14 13
+stood_still 15 30
 switches 69 1
 tent 18 9
 throw_legs 120 29
