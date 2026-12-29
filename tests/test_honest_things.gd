@@ -26,7 +26,7 @@ func _run() -> void:
 	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "placed": _placed, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "two_spots": _two_spots, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
@@ -91,8 +91,8 @@ func _clean(what: String) -> void:
 	main.player.test_input = {}
 	for i in 400:   # (till they stand still, and a good while after)
 		await _tell()
-	for i in 600:   # (and till no line is quiet just now: what they stand on may go on)
-		if clock > maxf(maxf(float(gap[1]), float(hangs[1])), blocked) + 0.2:
+	for i in 600:   # (and till no line is quiet just now: what they stand on may go on. Nor a host waiting for the first word from where it put them: net_game.gd MOVED_WAIT)
+		if clock > maxf(maxf(float(gap[1]), float(hangs[1])), blocked) + 0.2 and hosts.all(func(h) -> bool: return float(h.peers[7].get("moved_wait", 0.0)) + 0.2 < clock):
 			break
 		await _tell()
 	var bad := []
@@ -149,6 +149,71 @@ func _placed() -> void:
 			hangs = [clock, clock + randf_range(0.7, 2.5)]
 			await _roam(goals, 3.5)
 		await _clean("put beside a hot tub at %s just when a line goes quiet" % s)
+
+
+# On Halo Works' belts, at the hatches they go through: walking, jumping and carried, everything that fits, and an angel, who
+# is held up at the demons'.
+func _hatches() -> void:
+	main.load_map(MapData.load_file("res://maps/halo_works.json"))
+	var y := 0.65
+	var places := {
+		"the demons' hatch": [Vector3(22.1, y, 8.6), Vector3(22.1, y, 7.4), Vector3(21.7, y, 8.35), Vector3(22.5, y, 8.35), Vector3(21.7, y, 7.65), Vector3(22.5, y, 7.65),
+				Vector3(22.1, y, 8.3), Vector3(22.0, y, 9.5), Vector3(22.0, y, 6.6), Vector3(23.4, 0.1, 8.5)],
+		"the big hatch": [Vector3(-12.3, y, -0.5), Vector3(-13.7, y, -0.5), Vector3(-12.65, y, -0.1), Vector3(-12.65, y, -0.9), Vector3(-13.35, y, -0.1), Vector3(-13.35, y, -0.9),
+				Vector3(-12.7, y, -0.5), Vector3(-11.5, y, -0.5), Vector3(-14.5, y, -0.5), Vector3(-12.3, 0.1, 0.8)]}
+	for what: String in places:
+		var goals: Array = places[what]
+		for form: String in ["", "angel", "apple"] + (["crate", "barrel", "pumpkin"] if what == "the big hatch" else []):
+			var role := "angel" if form == "angel" else "demon"
+			await _round(role)
+			_watch(role)
+			for go in 5:
+				_put(goals[go % goals.size()], "" if form == "angel" else form)
+				await _roam(goals, 6.0, go % 2 == 0)
+				main.player.test_input = {}
+				for i in 90:   # (and just carried along)
+					await _tell()
+			_verdict("%s of a belt, %s" % [what, form if form != "" else "a demon"])
+
+
+# Two hatches on Halo Works, the same words every time: a demon the belt takes in under the low edge, standing up (as a player's own
+# game said it), and a crate that turns in the big one (made up). And who is too big stays out.
+func _two_spots() -> void:
+	main.load_map(MapData.load_file("res://maps/halo_works.json"))
+	var under := [Vector3(22.001, 0.618, 8.338), Vector3(22.0, 0.615, 8.318), Vector3(21.999, 0.608, 8.297), Vector3(21.999, 0.602, 8.286), Vector3(21.999, 0.591, 8.229),
+			Vector3(21.998, 0.567, 8.124), Vector3(21.998, 0.577, 8.114), Vector3(21.997, 0.575, 8.101), Vector3(21.996, 0.62, 7.57), Vector3(21.997, 0.62, 7.513), Vector3(21.997, 0.62, 7.265)]
+	var turns := []
+	for i in 12:
+		turns.append([Vector3(-12.9 + i * 0.01, 0.621, -0.5), minf(i * 0.1, 0.6)])
+	for i in 12:
+		turns.append([Vector3(-12.78 + i * 0.03, 0.621, -0.5), maxf(0.6 - i * 0.1, 0.0)])
+	var through := range(20).map(func(i: int) -> Vector3: return Vector3(22.0, 0.621, 8.65 - i * 0.07))
+	for it: Array in [["a demon under the edge of the small hatch", "demon", "", under, true], ["a crate that turns in the big hatch", "demon", "crate", turns, true],
+			["a barrel through the small hatch", "demon", "barrel", through, false], ["an angel through the small hatch", "angel", "", through, false]]:
+		await _round(it[1])
+		_watch(it[1])
+		var h = hosts[0]
+		var rec: Dictionary = h.peers[7]
+		var words: Array = (it[3] as Array).map(func(w) -> Array: return w if w is Array else [w, 0.0])
+		rec["form"] = it[2]
+		h._place(rec, words[0][0])
+		for i in 150:   # (long there)
+			h.clock += 1.0 / 30.0
+			h.c_state(words[0][0], words[0][1], it[2], false, false, Transform3D.IDENTITY, -1.0, -1.0)
+		var before: int = h.cheat_log.size()
+		for w: Array in words:
+			h.clock += 1.0 / 30.0
+			h.c_state(w[0], w[1], it[2], false, false, Transform3D.IDENTITY, -1.0, -1.0)
+		var log: Array = Array(h.cheat_log).slice(before)
+		var there: float = (rec["valid_pos"] as Vector3).distance_to(words[-1][0])
+		if it[4]:
+			check(before == 0 and log.is_empty() and there < 0.05, "%s: the host leaves them be, and they get where they are going (%.2f m off, %s)" % [it[0], there, log])
+		else:
+			check(before == 0 and there > 1.0, "%s: too big, and stays on this side (%.2f m off, %s)" % [it[0], there, log])
+		for other in hosts:
+			other._clear_remotes()
+			other.free()
+		hosts = []
 
 
 func _courts() -> void:
@@ -610,6 +675,15 @@ func _rides() -> void:
 			["conveyor_belt", [Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(3, 0, 3), Vector3(-3, 0, -3), Vector3(0, 0, 1)]], ["big_wheel", [Vector3(0, 0, 0.5), Vector3(2, 0, 1), Vector3(-2, 0, 1), Vector3(0, 0, 6), Vector3(5, 0, 3)]]]:
 		_map([{"type": "building", "kind": e[0], "pos": [0, 0, 0]}])
 		await _about_there("a " + e[0], e[1], Vector3(0.5, 0.05, 7), 30.0, [LEAPER, JUMPER, WALKER, ["demon", ["possess", "fly"], "crate"], ["demon", ["possess", "teleport"], "apple"]])
+	# (last, on the big wheel's hand rail, their middle beside it: all that holds them up is a bar thinner than they are)
+	for z: float in [3.41, 3.19]:
+		await _round("angel")
+		_watch("angel", LEAPER[1])
+		_put(Vector3(-0.99, 3.65, z))
+		for i in 240:
+			await _tell()
+		check(main.player.is_on_floor() and main.player.global_position.y > 3.4, "they stand on the hand rail at %s" % main.player.global_position)
+		await _clean("still, on the big wheel's hand rail")
 
 
 func _pads() -> void:

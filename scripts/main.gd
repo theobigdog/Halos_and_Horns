@@ -2822,7 +2822,9 @@ func _scattered(seed_value: int) -> Array:
 
 
 func _reset_round_props(seed_value: int) -> void:
+	FrameProbe.note("waiting for what was being made ahead")   # (both named in the log if the game stood still for them: standstill.gd)
 	OffMain.wait()   # (props being made ahead for a map just left)
+	FrameProbe.note("the round's props")
 	round_theme = ROUND_THEMES[absi(seed_value) % ROUND_THEMES.size()]
 	Models.TownFronts.TownWindows.set_round(seed_value)   # (each round a new night: other town windows lit)
 	if round_root:
@@ -2876,6 +2878,7 @@ func _reset_round_props(seed_value: int) -> void:
 		settle.autostart = true
 		settle.timeout.connect(func(): _settle_props())
 		round_root.add_child(settle)
+	FrameProbe.note("after the round's props")
 	# (every belt and big wheel is at its start when the round begins, on all screens alike: by the host's clock, net_game.gd s_round_start)
 	Rides.round_begins(get_tree(), net.ride_zero if mode == "online" and net != null else Rides.host_now())
 	HoopCheer.watch(self)

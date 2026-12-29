@@ -1,5 +1,5 @@
 # A game that stands still says so in its log every time, with what held it up (scripts/standstill.gd, frame_probe.gd).
-#   godot --headless -s res://tests/test_stood_still.gd      (real speed: some 5 s)
+#   godot --headless -s res://tests/test_stood_still.gd      (real speed: some 30 s)
 extends SceneTree
 
 const Standstill = preload("res://scripts/standstill.gd")
@@ -124,10 +124,30 @@ func _go() -> void:
 	scrub.learn(line)
 	check(scrub.clean("WARNING: [steam] no messages read for 3.3 s (Steam kept the line up)") != "", "...and the line of messages not read")
 	check(scrub.clean(line) == line and scrub.left_out == 0, "a report shows the line as it is (%s)" % scrub.clean(line))
-	print("%d failures" % failures)
 	game.queue_free()
 	await process_frame
+	await _round_start()
+	print("%d failures" % failures)
+	await process_frame
 	quit(1 if failures > 0 else 0)
+
+
+# A round that starts before all its props have been made once: the real game, whose log then names them.
+func _round_start() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	while not main.booted:
+		await process_frame
+	for i in 5:
+		await process_frame
+	watch = main.get_node("Standstill")
+	watch.stood = 0.1
+	watch.said.clear()
+	main.start_practice()
+	main.start_round()
+	await _pictures()
+	check(watch.said.any(func(l: String) -> bool: return l.contains("the round's props ")), "a round whose props weren't made yet: they are named (%s)" % [watch.said])
+	load("res://scripts/bg_tasks.gd").finish_all()
 
 
 func _pictures() -> void:

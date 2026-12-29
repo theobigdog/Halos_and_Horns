@@ -67,7 +67,8 @@ guest_map 63 81
 haven 351 16
 heads 8 170
 home_facing 77 22
-honest_climbs 337 258
+honest_belts 49 131
+honest_climbs 351 268
 honest_hands 201 306
 honest_moves 90 231
 honest_moves_b 90 219
@@ -75,7 +76,7 @@ honest_things 244 210
 honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
-host_checks 139 34
+host_checks 146 36
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24
@@ -200,7 +201,7 @@ steam_build 51 12
 steam_peer 81 44 varies
 steps_and_clouds 22 11
 still.sh 6 66
-stood_still 14 13
+stood_still 15 30
 switches 69 1
 tent 18 9
 throw_legs 120 29

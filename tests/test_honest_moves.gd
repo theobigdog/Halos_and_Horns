@@ -229,6 +229,7 @@ func _watch(role: String, skills: Array = []) -> void:
 		var body: Node3D = h._get_or_make_remote(rec["eid"])   # (the host's copy of them, which it asks whether anything holds it up)
 		body.snap = true
 		body.collision_layer = 0                               # (three of them stand where the real one is)
+		body.add_collision_exception_with(p)                   # (...who isn't there in a real match: asked what holds it up, the copy was pushed off a thin rail by them)
 		hosts.append(h)
 
 
@@ -251,7 +252,7 @@ func _tell() -> void:
 	ups += maxf(at.y - last.y, 0.0)
 	last = at
 	if tick % 2 == 1:
-		var word := [at, p.possessed_type, p.flying, p.prop_pose(), p.ride_at]
+		var word := [at, p.possessed_type, p.flying, p.prop_pose(), p.ride_at, p.shown_yaw(), p.sneaking]
 		held[0].append([clock] + word)
 		held[1].append([ceilf(clock * 10.0) / 10.0] + word)
 		if randf() < 0.004:
@@ -270,7 +271,7 @@ func _tell() -> void:
 		h.clock = clock
 		while not held[n].is_empty() and float(held[n][0][0]) <= clock:
 			var w: Array = held[n].pop_front()
-			h.c_state(w[1], 0.0, w[2], w[3], false, w[4], -1.0, w[5])
+			h.c_state(w[1], w[6], w[2], w[3], w[7], w[4], -1.0, w[5])
 		while not acts[n].is_empty() and float(acts[n][0][0]) <= clock:
 			(acts[n].pop_front()[1] as Callable).call(h)
 
