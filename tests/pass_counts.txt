@@ -63,6 +63,7 @@ guest_map 63 168
 haven 72 15
 heads 8 233
 home_facing 77 20
+honest_belts 45 110
 honest_climbs 337 258
 honest_hands 201 306
 honest_moves 90 231

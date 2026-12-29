@@ -3484,15 +3484,20 @@ func _taken_on(rec: Dictionary, t: float) -> Dictionary:
 # well be free there, low down.) Leaning over, a disguise lies some way in between: it is refused only where it wouldn't fit however it
 # lay. And where they were stuck already (they changed shape there), any way out is good.
 const HATCH_LOOK := 0.3      # m between two looks along the way: less than any wall and body together
+const HATCH_SUNK := 0.1      # m somebody in their own body may be pressed into the belt there (first guess)
+const HATCH_LEAN := 0.9      # m from where they last fitted: that near they are only pressed against its edge, or slide along it; the far side is over 1 m on (first guess)
 
-func _too_big_there(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, passed: float, t: float) -> bool:
+func _too_big_there(rec: Dictionary, pos: Vector3, yaw: float, form: String, pose: Transform3D, passed: float, t: float) -> bool:
 	if Rides.with_paths(get_tree()).is_empty() or _carried_through(rec, pos, t):
 		return false
 	if form != rec.get("form", ""):
 		if rec["valid_pos"].distance_to(pos) <= main.Player.COPY_NUDGE:
 			return false   # (they changed shape there, whatever it is they are in)
 		form = rec.get("form", "")   # (they came as what they were)
-	var ways: Array = [Bodies.solid(rec["role"], sneaking)]
+	# (in their own body: where they could crouch through. A belt takes one who stands under a low edge too, on their own screen,
+	# pressed some way into the belt: then its sill isn't in their way either)
+	var low := Bodies.solid(rec["role"], true)
+	var ways: Array = [low, [low[0], (low[1] as Transform3D).translated(Vector3.UP * HATCH_SUNK)]]
 	if form != "":
 		if not PropLib.TYPES.has(form):
 			return false
@@ -3614,6 +3619,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			return   # a late update from before the host moved them
 		if problem.begins_with("under") and t - float(rec.get_or_add("under_at", t)) < UNDER_FOR:
 			return   # (their own game squeezed them into the floor, and has them out again at once)
+		if problem.begins_with("going into") and Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < HATCH_LEAN:
+			return   # (a belt presses them against the edge of a hatch: for everybody else they stay where they still fitted)
 		if t - rec["last_correct"] > 0.3:
 			rec["last_correct"] = t
 			if main.lost_at(rec["valid_pos"]):
@@ -3726,7 +3733,7 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 		return "under the ground %s" % _short(pos)
 	if _through_wall(rec, pos, form, gap, t, pose, max_speed * gap + ROOM_SPARE + dash + pushed):
 		return "going through a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
-	if _too_big_there(rec, pos, yaw, form, sneaking, pose, gap, t):
+	if _too_big_there(rec, pos, yaw, form, pose, gap, t):
 		return "going into a wall%s (from %s to %s)" % [" as a " + form if form != "" else "", _short(from), _short(pos)]
 	return ""
 
