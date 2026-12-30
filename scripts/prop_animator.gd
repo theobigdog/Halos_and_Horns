@@ -125,7 +125,7 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
-		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
+		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle", "w_vend", "w_stuck": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		LostProps.BROLLY: _toggle_act(odd)   # (Dec 28: lost_props.gd)

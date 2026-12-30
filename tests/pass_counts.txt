@@ -49,7 +49,7 @@ edges 36 63
 effects 153 32
 electronics 119 6
 even_pictures 6 24
-faces 1167 685
+faces 1171 685
 fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
@@ -146,10 +146,10 @@ password_net.sh:relay 17 45
 piece_cache 25 39
 piece_copies 42 58
 ping_true 9 54
-place_front 453 45
+place_front 513 45
 pool 119 8
 portals 34 92
-power 88 40
+power 97 40
 practice_start 45 118
 prop_fit 47 24
 prop_tell 882 91
@@ -223,7 +223,7 @@ tropics 93 5
 tutorial 62 40
 twin_props 147 20
 twin_props_net.sh 124 176
-twin_props_net.sh:relay 117 183
+twin_props_net.sh:relay 124 183
 umbrellas 80 27
 underfoot 22 19
 unlocks 125 13

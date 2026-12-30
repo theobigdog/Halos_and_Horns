@@ -139,7 +139,7 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/lost_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("yard_"):
 		out = load("res://scripts/yard_props.gd").cats(name)   # (Dec 22)
-	if name in ["waiting_chair", "office_chair", "file_box", "water_cooler", "office_plant"]:
+	if name in ["waiting_chair", "office_chair", "file_box", "water_cooler", "office_plant", "snack_machine", "snack_machine_empty"]:
 		out = load("res://scripts/office_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("pool_"):
 		out = load("res://scripts/pool_props.gd").cats(name)   # (Dec 24)

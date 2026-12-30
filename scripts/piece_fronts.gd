@@ -47,6 +47,11 @@ furniture/pictureframe_small_* furniture/shelf_* medieval/ladder_wall restaurant
 apron_* tv_flat_mounted clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted painting window
 """
 
+# ...and those whose origin is not at their foot but in their middle or at their top: placed by it, half of a sign was in the ground.
+const MIDDLE := """
+tn_sign disco_ball power_pull_* power_plate_ceiling_*
+"""
+
 static var _lists := {}
 
 
@@ -77,6 +82,10 @@ static func _in(list: String, kind: String) -> bool:
 
 static func hangs(kind: String) -> bool:
 	return _in(HANGS, kind)
+
+
+static func from_middle(kind: String) -> bool:
+	return _in(MIDDLE, kind)
 
 
 static func has(kind: String) -> bool:

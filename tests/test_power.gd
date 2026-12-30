@@ -142,6 +142,9 @@ func _run() -> void:
 		trig("power_lever_floor_medieval", [8, 0, 4]),
 		trig("power_button_modern", [30, 0, 10], 3),
 		trig("mu_bell", [30, 2, 14], 3),
+		trig("power_button_bell", [-30, 0, 4]).merged({"size": [10, 10, 10]}),
+		trig("power_button_bell", [-24, 1, 4]).merged({"size": [0.4, 0.4, 0.4]}),
+		trig("power_button_modern", [-20, 1, 4]).merged({"size": [3, 3, 3]}),
 	]
 	main.load_map(MapData.clean({"pieces": pieces}))
 	main.role = "demon"
@@ -268,6 +271,26 @@ func _run() -> void:
 	player.global_position = lever.global_position + Vector3(0, -1.0, 6.0)
 	await frames(3)
 	check(PowerLinks.pick(player) == null, "...and from 6 m away, nothing")
+
+	# ---- a service bell comes in any size (Sara, Dec 29), and the largest and a tiny one ring like any other ----
+	var bells: Array = PowerLinks.all_triggers().filter(func(tr) -> bool: return tr.kind == "power_button_bell")
+	var modern: Array = PowerLinks.all_triggers().filter(func(tr) -> bool: return tr.kind == "power_button_modern" and tr.global_position.x < -10.0)
+	check(bells.size() == 2 and modern.size() == 1 and modern[0].scale.is_equal_approx(Vector3.ONE), "the map has its two bells; the other switches keep their one size")
+	for b in bells:
+		var k: float = b.scale.x
+		check(is_equal_approx(k, 10.0) or is_equal_approx(k, 0.4), "a bell %.1f times as large" % k)
+		player.global_position = Vector3(b.global_position.x, 0.02, b.global_position.z + 0.115 * k + 0.75)
+		player.rotation.y = 0.0
+		await frames(4)
+		check(PowerLinks.pick(player) == b, "...in front of you it is the one (%.2f m from its button)" % player.global_position.distance_to(b.reach_point()))
+		check(PowerLinks.reach_ok(b, player.global_position), "...the host lets you ring it")
+		var y0: float = b.reach_point().y
+		b.used()
+		var least := y0
+		for i in 14:
+			await physics_frame
+			least = minf(least, b.reach_point().y)
+		check(absf(y0 - least - 0.011 * k) < 0.003 * k, "...its button goes down %.1f cm" % ((y0 - least) * 100.0))
 
 	# ---- a 3-way switch (Ted, Dec 14): only the trigger worked moves, everything it powers switches ----
 	var c0 := int(L1["count"])

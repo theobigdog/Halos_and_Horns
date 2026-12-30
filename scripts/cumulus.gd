@@ -105,7 +105,7 @@ void fragment() {
 	cone = sqrt(clamp(1.0 - COLOR.r, 0.0, 1.0));
 	keep = (1.0 - 0.8 * COLOR.g) * (1.0 - crease) * (0.66 + 0.34 * smoothstep(0.0, 0.5, high)) * (0.42 + 0.58 * smoothstep(-0.45, 0.55, up.y)) * (0.92 + 0.14 * c.a);
 	float thin = 1.0 - clamp(dot(n, VIEW), 0.0, 1.0);
-	rim = pow(thin, 2.4) * (0.35 + 0.65 * COLOR.b);
+	rim = pow(thin, 2.4) * (0.35 + 0.65 * COLOR.b) * (1.0 - 0.92 * smoothstep(0.15, 0.55, COLOR.g) * smoothstep(0.25, -0.15, up.y));   // (none from below, deep in a fold: a glint there looked like a gap)
 	float sky = min(dot(cloud_sky, vec3(0.3, 0.5, 0.2)), 0.40) / 0.32;
 	EMISSION = mix(in_fold, in_open, smoothstep(0.15, 0.85, open)) * sky * (0.62 + 0.38 * (0.5 + 0.5 * up.y)) * (0.55 + 0.45 * open);
 	if (!FRONT_FACING) {   // (its inside, should one ever look past a frayed edge into it: between the skin's sunny color and its shady one)

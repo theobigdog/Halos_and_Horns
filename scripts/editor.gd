@@ -784,7 +784,34 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 	if t == "building" and str(p["kind"]) in ["wet_street", "light_string", "leaf_fall", "dry_grass", "beach_foam"]:   # (nothing solid in them to click)
 		_add_pick_box(n, HollowBuildings.size(p["kind"]) * (MapData.vec(p["size"]) if p.has("size") else Vector3.ONE))
 	HollowBuildings.Plants.pickable(n)   # (bushes and water plants too: brush.gd leaves them no body to click)
+	if t in ["building", "model"] and not _felt(n):
+		_add_feel(n)
 	return n
+
+
+# Has it anything the mouse can feel? A poster, a museum label, a carpet and a table tennis net are nothing solid in a game, and once
+# placed they could never be selected again (Sara, Dec 29).
+func _felt(n: Node) -> bool:
+	for c in n.get_children():
+		if c is CollisionObject3D and not c is Area3D and (c as CollisionObject3D).collision_layer & 1 != 0 and c.get_children().any(func(s: Node) -> bool: return s is CollisionShape3D and s.shape != null):
+			return true
+		if _felt(c):
+			return true
+	return false
+
+
+# ...so here they get a body round what one sees of them. "soft": what is placed, dragged or dropped goes on through it, as it would in a game.
+func _add_feel(n: Node3D) -> void:
+	var box := _box_in(n)
+	if not box.has_volume() and box.size == Vector3.ZERO:
+		return
+	var mid := box.get_center()
+	box.size = box.size.max(Vector3.ONE * 0.04)
+	_add_pick_box(n, box.size, mid.y - box.size.y * 0.5)
+	var body := n.get_child(-1) as StaticBody3D
+	body.position = Vector3(mid.x, 0.0, mid.z)
+	body.set_meta("soft", true)
+	n.set_meta("feel", true)
 
 
 # ...and into the scene, as piece number `i`.
@@ -1333,6 +1360,7 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 			return
 	_begin_change(tag if tag != "" else "%d:%s" % [i, key])
 	var p := piece(i)
+	var foot := _stands_at(i) if key == "look" else INF
 	if value is Vector3:
 		p[key] = [snappedf(value.x, 0.001), snappedf(value.y, 0.001), snappedf(value.z, 0.001)]
 	else:
@@ -1341,6 +1369,9 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	if i == selected and outline.pulling:   # (the round corners' slider in hand: roughly until it is let go)
 		_refresh_pulled(i)
 	else:
+		_refresh_piece(i)
+	if foot < INF and _boxes.has(i):   # (another sign, higher or lower: it goes on standing)
+		piece(i)["pos"][1] = snappedf(foot - (_boxes[i] as AABB).position.y, 0.001)
 		_refresh_piece(i)
 	if i == selected and key in SHARE_KEYS:
 		# the same look / colour / light setting on every selected piece of the same kind
@@ -1354,6 +1385,20 @@ func set_value(i: int, key: String, value, tag := "") -> void:
 	if i == selected:
 		_sync_inspector()
 	_after_change()
+
+
+# The height of the floor a sign or a poster stands on by its lower edge, INF if it hangs or is anything else (its origin is its middle).
+func _stands_at(i: int) -> float:
+	var p := piece(i)
+	if p.get("type") != "building" or not Fronts.from_middle(p["kind"]) or p.has("rot") and (p["rot"][0] != 0.0 or p["rot"][2] != 0.0) or is_locked(i) or not _boxes.has(i) or not is_instance_valid(nodes[i]):
+		return INF
+	var at := MapData.vec(p["pos"])
+	var low := at.y + (_boxes[i] as AABB).position.y
+	var from := (nodes[i] as Node3D).to_global(Vector3(0, 0, 0.05))   # (a hair in front, where a wall behind it isn't in the way)
+	var q := PhysicsRayQueryParameters3D.create(from, Vector3(from.x, low - 0.02, from.z))
+	q.exclude = _soft_bodies()
+	var hit := root.get_world_3d().direct_space_state.intersect_ray(q)
+	return low if not hit.is_empty() and absf((hit["position"] as Vector3).y - low) < 0.025 or hit.is_empty() and absf(low) < 0.025 else INF
 
 
 # ---- Locked pieces (Sara, Dec 13: "after you place a structure it can be locked in place and not accidentally
@@ -1759,7 +1804,7 @@ func _soft_bodies() -> Array:
 	for i in mini(nodes.size(), map["pieces"].size()):   # (asked at every move of the mouse: only the foam and clouds are looked into)
 		var p := piece(i)
 		var n = nodes[i]
-		if ((p["type"] == "ground" and int(p.get("look", 0)) in soft) or (p["type"] == "water" and p.get("wade", false) == true) or (p["type"] == "building" and p["kind"] in ["blanket", "sticker"])) and is_instance_valid(n):
+		if ((p["type"] == "ground" and int(p.get("look", 0)) in soft) or (p["type"] == "water" and p.get("wade", false) == true) or (p["type"] == "building" and p["kind"] in ["blanket", "sticker"]) or (is_instance_valid(n) and (n as Node).has_meta("feel"))) and is_instance_valid(n):
 			for b in (n as Node).find_children("*", "StaticBody3D", true, false):
 				if b.has_meta("soft") or b.has_meta("pick_only"):
 					out.append((b as StaticBody3D).get_rid())
@@ -1795,7 +1840,34 @@ func _place_point(screen_pos: Vector2) -> Vector3:
 		_wall = Fronts.wall(hit["normal"])
 		if _wall != Vector3.ZERO:   # (its back on the wall, wherever the grid is)
 			p += _wall * (_wall.dot(hit["position"] - p) + _back_of(placing))
+	if Fronts.from_middle(placing):
+		p.y = _clear_of(p, _span_of(placing), hit.get("normal", Vector3.UP), _wall)
 	return p
+
+
+# Where a thing whose origin isn't at its foot (a sign's is its middle, a disco ball's its top) goes, so that nothing of it is in what it is
+# put on: standing on a floor, against the underside of a ceiling, and on a wall as pointed at, but no lower than the floor below it.
+func _clear_of(p: Vector3, span: Vector2, normal: Vector3, wall: Vector3) -> float:
+	if wall == Vector3.ZERO:
+		return p.y - (span.y if normal.y < -0.3 else span.x)
+	var from := p + wall * 0.05
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * minf(span.x, -0.01))
+	q.exclude = _soft_bodies()
+	var floor_hit := root.get_world_3d().direct_space_state.intersect_ray(q)
+	return p.y if floor_hit.is_empty() else (floor_hit["position"] as Vector3).y - span.x
+
+
+var _spans := {}   # kind -> x: how far its lowest point is above its origin (less than 0: below), y: its highest
+
+
+func _span_of(kind: String) -> Vector2:
+	if not _spans.has(kind):
+		var n := _make_node(_new_piece(kind, Vector3.ZERO), -1)
+		_boxes.erase(-1)
+		var box := _box_in(n)
+		_spans[kind] = Vector2(box.position.y, box.end.y)
+		n.free()
+	return _spans[kind]
 
 
 # How far a thing that hangs on a wall has its back behind its middle (measured on one, once).
@@ -2257,6 +2329,8 @@ func _rest_height(p: Dictionary) -> float:
 		return 0.3
 	if p["type"] == "window":
 		return float(p["size"][1]) / 2.0
+	if p["type"] == "building" and Fronts.from_middle(p["kind"]) and p == piece(selected) and _boxes.has(selected):
+		return maxf(-(_boxes[selected] as AABB).position.y, 0.0)   # (a sign: from its middle down to its lower edge)
 	return 0.0
 
 

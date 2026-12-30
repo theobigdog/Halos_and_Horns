@@ -338,7 +338,7 @@ const KINDS := {
 	"tn_window": "Office windows with blinds", "tn_glass": "Office glass wall or railing", "tn_floor": "Office floor (carpet, vinyl)", "tn_ceiling": "Office ceiling with lamps",
 	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
 	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
-	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
+	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (scenery)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
 	# (Dec 26: the map Lost & Found, a lost-property warehouse: lost_pieces.gd; labels as in its KINDS)
 	"lf_barn": "Great barn from the inside (56 x 48 m)", "lf_wall": "Barn partition", "lf_opening": "Barn doorway",
 	"lf_hatch": "Barn staff hatch (both teams, crouching)", "lf_vent": "Barn vent (demons only)", "lf_beltgate": "Baggage hatches for a conveyor belt",
@@ -448,7 +448,7 @@ static var SandPile: GDScript:
 			SandPile = load("res://scripts/sand_pile.gd")
 		return SandPile
 const SANDPILES := ["sand_pile"]
-static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable)
+static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable but the service bell)
 	get:
 		if PowerTriggers == null:
 			PowerTriggers = load("res://scripts/power_triggers.gd")
@@ -566,7 +566,8 @@ static func scalable(kind: String) -> bool:
 		or Blankets.has(kind) or Stickers.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
-		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
+		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) \
+		or kind == "power_button_bell"   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
 static var Trees: GDScript:
 	get:
 		if Trees == null:

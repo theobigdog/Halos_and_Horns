@@ -152,6 +152,44 @@ func _run() -> void:
 		ed.placing = ""
 	check(JSON.stringify(ed.map["pieces"]) == kept, "the pieces that were on the map are as they were")
 
+	# nothing of a sign is in the ground, whichever sign it is, and what is nothing solid in a game can still be clicked here (Sara, Dec 29)
+	var low := func(i: int) -> float: return (MapData.vec(ed.piece(i)["pos"]) + ed._box_in(ed.nodes[i]).position).y
+	var kept_n: int = ed.map["pieces"].size()
+	for kind: String in ["building:tn_sign", "building:disco_ball", "building:power_pull_modern", "building:mu_label", "building:choir_runner", "building:pong_net"]:
+		put(kind, look(Vector3(0, 0, 3), 0.0))
+		check(absf(low.call(ed.selected)) < 0.01, "%s put on the floor stands on it (%.3f)" % [kind, low.call(ed.selected)])
+		var i: int = ed.selected
+		for lk in (15 if kind == "building:tn_sign" else 1):
+			ed.select(i)
+			if lk > 0:
+				ed.set_value(i, "look", lk, "look")
+			check(absf(low.call(i)) < 0.01, "%s, look %d: still on the floor (%.3f)" % [kind, lk, low.call(i)])
+			ed.select(-1)
+			await frames(2)
+			var mid: Vector3 = ed.nodes[i].global_transform * ed._box_in(ed.nodes[i]).get_center()
+			var on := look(mid, 0.0, 2.5, 1.0)
+			ed._click(on)
+			check(ed.selected == i, "%s, look %d: a click on it selects it" % [kind, lk])
+			ed._end_drag(false)
+		ed.select(i)
+		ed.delete_selected()
+	# a poster over a crate-high wall foot: pointed at 10 cm above the floor it goes no deeper than the floor; under a ceiling it hangs below
+	var foot := put("building:tn_sign", look(Vector3(1, 0.1, -12), 0.0, 5.0, 0.2))
+	check(low.call(ed.selected) > -0.01 and front_of(foot).dot(Vector3.BACK) > 0.999, "pointed at the foot of a wall: on the wall, down to the floor (%.3f)" % low.call(ed.selected))
+	ed.set_value(ed.selected, "look", 1, "look")
+	check(absf(low.call(ed.selected)) < 0.01, "...and with another picture too (%.3f)" % low.call(ed.selected))
+	ed.delete_selected()
+	var high := put("building:tn_sign", look(Vector3(1, 2.0, -12), 0.0, 5.0, 0.2))
+	var was_y := float(high["pos"][1])
+	ed.set_value(ed.selected, "look", 1, "look")
+	check(absf(float(ed.piece(ed.selected)["pos"][1]) - was_y) < 0.001 and absf(was_y - 2.0) < 0.05, "one that hangs keeps its middle where it was pointed at (%.2f)" % was_y)
+	# dragged across the floor by the mouse it goes on standing
+	ed.delete_selected()
+	put("building:tn_sign", look(Vector3(0, 0, 3), 0.0))
+	check(absf(ed._rest_height(ed.piece(ed.selected)) - 0.329) < 0.03, "dragged over the floor it stands on its lower edge (%.3f)" % ed._rest_height(ed.piece(ed.selected)))
+	ed.delete_selected()
+	check(ed.map["pieces"].size() == kept_n, "and all of them are gone again")
+
 	# copy and paste: turned the way the one copied is, whichever way one looks
 	at = look(Vector3(0, 0, 3), 90.0)
 	var a := put("prop:tv_flat_stand", at)

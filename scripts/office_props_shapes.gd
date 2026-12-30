@@ -40,6 +40,11 @@ static func build(id: String) -> Array:
 			parts["Leaves"] = Pen.new()
 			at["Leaves"] = Vector3(0, 0.30, 0)
 			_office_plant(parts["Body"], parts["Leaves"])
+		"snack_machine", "snack_machine_empty":
+			var ps: Dictionary = load("res://scripts/snack_machine.gd").parts(id == "snack_machine")
+			for n: String in ps:
+				parts[n] = ps[n][0]
+				at[n] = ps[n][1]
 	var out := []
 	var box := AABB()
 	for part: String in parts:
@@ -50,6 +55,9 @@ static func build(id: String) -> Array:
 		var b := mesh.get_aabb()
 		b.position += at.get(part, Vector3.ZERO)
 		box = b if part == "Body" else box.merge(b)
+	var glass: ArrayMesh = (parts["Body"] as Pen).meshes()[1]   # (a snack machine's window: a mesh of its own, as it is looked through)
+	if glass != null:
+		out.append(["Pane", glass, Vector3.ZERO])
 	return [out, Vector3(-box.get_center().x, -box.position.y, -box.get_center().z), box.size]
 
 
