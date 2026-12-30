@@ -84,6 +84,7 @@ const FAMILIES := {
 	"prop:market_crate_oranges": "Market crate", "prop:market_crate_peppers": "Market crate", "prop:market_crate_corn": "Market crate", "prop:market_crate_eggplants": "Market crate",   # (Dec 27: market_props.gd)
 	"prop:rowboat_red": "Little rowing boat", "prop:rowboat_teal": "Little rowing boat", "prop:rowboat_wood": "Little rowing boat", "prop:rowboat_charred": "Little rowing boat",   # (Dec 28: boat_props.gd)
 	"prop:camera_red": "Instant camera", "prop:camera_teal": "Instant camera", "prop:camera_black": "Instant camera",   # (Dec 28: camera_props.gd)
+	"prop:cutout_angel_medieval": "Wooden cutout", "prop:cutout_angel_modern": "Wooden cutout", "prop:cutout_demon_medieval": "Wooden cutout", "prop:cutout_demon_modern": "Wooden cutout",   # (Dec 29: cutout_props.gd)
 }
 
 
