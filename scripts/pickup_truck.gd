@@ -9,7 +9,8 @@
 # corners it runs on round the nose to the middle of the grille, and round the tail to the middle of the tailgate. `wall()`
 # says where a point of the drawing is in space, `inset()` how far the panel lies in at a height (the crease, the lean of
 # the cab). Doors, windows, lamps and seams are drawn on the same wall, so they follow every curve. The bonnet is a second
-# surface (`hood_y`), the windscreen, roof and back of the cab a third (`cab_top`); rolled edges join them to the wall.
+# surface (`hood_y`), the windscreen, roof and back of the cab a third (`cab_at`); rolled edges join them to the wall.
+# What you bump into is a plainer truck of its own, `solid()`, read off the same surfaces: change them and it follows.
 extends RefCounted
 
 const V = preload("res://scripts/vehicles.gd")
@@ -34,6 +35,8 @@ const GAP := 0.02         # between cab and bed
 const RAIL := 1.41        # the top of the bed's sides
 const FLOOR := 0.83       # the bed's floor
 const RAIL_IN := 0.1      # from the outside of the bed to the inside of its rail
+const TUB_X := 0.52       # the inside of the wheel tubs in the bed
+const TUB_R := 0.715
 
 const SILVER := Color(0.7, 0.72, 0.74)
 const RUBBER := Color(0.055, 0.055, 0.06)
@@ -52,13 +55,17 @@ static func _nose_table() -> void:
 		return
 	var n := 96
 	var at := 0.0
+	var line := PackedVector2Array()   # (put in place whole: another thread may be asking)
+	var far := PackedFloat32Array()
 	for i in n + 1:
 		var a := PI * 0.5 * i / n
 		var p := Vector2(HW * pow(cos(a), 2.0 / NOSE_P) if i < n else 0.0, NOSE_AT + (NOSE - NOSE_AT) * pow(sin(a), 2.0 / NOSE_P))
 		if i > 0:
-			at += p.distance_to(_nose[i - 1])
-		_nose.append(p)
-		_nose_u.append(NOSE_AT + at)
+			at += p.distance_to(line[i - 1])
+		line.append(p)
+		far.append(NOSE_AT + at)
+	_nose_u = far
+	_nose = line
 
 
 static func u_front() -> float:   # the middle of the grille
@@ -431,7 +438,7 @@ static func _wall_panels(b: Dictionary, paint: Color, us: Array, ys: Array, uf: 
 			for j in 2:
 				var n := Vector3(0, 0, -float(e[1]))
 				_both_q(b["body"], rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], n, n, n, n, paint.darkened(0.15) if j == 0 else V.WELL)
-	# inside the wheel arches, from the panel's edge in (matt and solid: what the "tyres" are)
+	# inside the wheel arches, from the panel's edge in
 	for az: float in [AX_F, AX_R]:
 		var pts: Array = V._arch_pts(az, WR, ARCH, SILL)
 		for i in pts.size() - 1:
@@ -636,7 +643,7 @@ static func _bed(b: Dictionary, paint: Color, ub: float) -> void:
 	# the front of the bed: a wall of its own behind the cab
 	var xin := HW - RAIL_IN
 	V._bx(b["body"], Vector3(0, (FLOOR + RAIL) * 0.5, c1 - 0.03), Vector3((xin + 0.03) * 2.0, RAIL - FLOOR, 0.06), paint)
-	# ---- the liner: floor, walls (from under the rail), solid like the paint it lies on (the "tyres" are solid and matt)
+	# ---- the liner: floor, walls (from under the rail)
 	var st: SurfaceTool = b["tyres"]
 	var z0 := TAIL + RAIL_IN
 	var z1 := c1 - 0.06
@@ -649,7 +656,7 @@ static func _bed(b: Dictionary, paint: Color, ub: float) -> void:
 	V._fq(st, Vector3(-xin, yt, z1 - 0.004), Vector3(xin, yt, z1 - 0.004), Vector3(xin, yt, z1), Vector3(-xin, yt, z1), Vector3.UP, LINER)
 	var rib := LINER.lightened(0.035)
 	var mt: SurfaceTool = b["matte"]
-	var wx := 0.52   # (the inside of the wheel tubs)
+	var wx := TUB_X
 	for i in 8:   # (ribs down the floor, between the tubs)
 		V._sb(mt, Vector3((i - 3.5) * 0.125, FLOOR + 0.004, (z0 + z1) * 0.5), Vector3(0.055, 0.02, z1 - z0 - 0.1), 0.007, rib, Basis(), 1)
 	for z: float in _steps(z0 + 0.28, z1 - 0.2, 0.42):   # (and up the sides and the front)
@@ -662,7 +669,7 @@ static func _bed(b: Dictionary, paint: Color, ub: float) -> void:
 	for y: float in [FLOOR + 0.15, FLOOR + 0.31]:   # (the tailgate's inside: two pressings)
 		V._sb(mt, Vector3(0, y, z0 + 0.003), Vector3(xin * 1.6, 0.05, 0.018), 0.006, rib, Basis(), 1)
 	# the wheel tubs: half-round humps with a flat inner side
-	var R := 0.715
+	var R := TUB_R
 	var a0 := asin((FLOOR - WR) / R)
 	var n := 18
 	for k in n:
@@ -909,9 +916,7 @@ static func _wheel(b: Dictionary, c: Vector3, s: float) -> void:
 	V._spin(b["tyres"], c, ax, [Vector2(lip, e - 0.012), Vector2(lip - 0.006, e + 0.006), Vector2(lip - 0.018, e + 0.008), Vector2(lip - 0.03, e - 0.004), Vector2(lip - 0.042, e - 0.045), Vector2(lip - 0.058, e - 0.056)], n,
 			[rim, rim.lightened(0.15), rim.lightened(0.1), rim.darkened(0.12), rim.darkened(0.2)], true)
 	V._spin(b["tyres"], c, ax, [Vector2(lip - 0.058, e - 0.056), Vector2(0.15, e - 0.03)], n, rim.darkened(0.03))
-	# (the hub stands out past the tyre: drawn, not solid, or whoever runs along the truck hangs on it; a plain disc behind it is)
-	V._spin(b["tyres"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.0, e - 0.03)], few, V.DARK)
-	V._spin(b["matte"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.138, e - 0.012), Vector2(0.128, e - 0.008), Vector2(0.074, e - 0.012), Vector2(0.07, e + 0.02), Vector2(0.058, e + 0.032), Vector2(0.0, e + 0.034)], few,
+	V._spin(b["tyres"], c, ax, [Vector2(0.15, e - 0.03), Vector2(0.138, e - 0.012), Vector2(0.128, e - 0.008), Vector2(0.074, e - 0.012), Vector2(0.07, e + 0.02), Vector2(0.058, e + 0.032), Vector2(0.0, e + 0.034)], few,
 			[rim.darkened(0.15), rim.lightened(0.05), rim.darkened(0.06), rim.darkened(0.1), rim.lightened(0.1), rim])
 	for k in 6:
 		var a := TAU * (k + 0.5) / 6.0 + PI / 6.0
@@ -990,3 +995,132 @@ static func _under(b: Dictionary) -> void:
 	V._tb(b["matte"], [Vector3(0, 0.52, 1.5), Vector3(0, WR, AX_R + 0.1)], 0.04, V.DARK, 10, false)
 	V._tb(b["trim"], [Vector3(-0.24, 0.5, 1.0), Vector3(-0.26, 0.49, -1.1), Vector3(-0.62, 0.52, -2.1), Vector3(-0.66, 0.53, TAIL + 0.12), Vector3(-0.66, 0.52, TAIL - 0.08)], 0.032, V.GREY, 10)
 	V._sb(b["trim"], Vector3(-0.25, 0.49, -0.2), Vector3(0.2, 0.14, 0.75), 0.06, V.GREY.darkened(0.2), Basis(), 2)
+
+
+# ---------------------------------------------------------------- what you bump into
+
+const SOLID_WR := 0.49    # (its tyres, a hair smaller, so that they don't stand in the ground)
+
+
+# The truck as a body feels it (Dec 29): the same surfaces in a few hundred triangles, its sides one flat face from the tail to
+# the nose, straight past the wheels. As drawn, crease, arches, tyres and hubs are a row of small edges, and whoever ran along
+# it with a shoulder to it was held up at each of them, or for good at a hub (tests/test_run_round.gd).
+static func solid() -> PackedVector3Array:
+	var out: Array[Vector3] = []
+	var ft := 1.45                          # (from here on the side ends in the bonnet's rolled edge, before it in the cab)
+	var uf := u_front()
+	var ub := u_back()
+	var c := TAIL + TAIL_R
+	var front := [CAB_BACK, 0.5, ft, 2.05, NOSE_AT]
+	for x: float in [0.95, 0.92, 0.85, 0.68, 0.36]:
+		front.append(u_at_x(x))
+	front.append(uf)
+	var back := [ub, c - PI * 0.5 * TAIL_R, c - PI / 3.0 * TAIL_R, c - PI / 6.0 * TAIL_R, c, -1.5, CAB_BACK]
+	# the sides, and the floor under it all
+	var rows := []
+	var under := []
+	for u: float in front:
+		var top := fender_top(u) if u >= ft else BELT
+		rows.append([_felt(u, SILL, 0.0), _felt(u, CREASE, 0.0), _felt(u, 1.13, inset(1.13)), _felt(u, top, inset(top))])
+		under.append([_felt(u, SILL, 0.0), _felt(u, SILL, 0.0) * Vector3(0, 1, 1)])
+	_felt_sheet(out, rows)
+	_felt_sheet(out, under)
+	rows = []
+	under = []
+	for u: float in back:
+		rows.append([_felt(u, SILL, 0.0), _felt(u, CREASE, 0.0), _felt(u, 1.13, inset(1.13)), _felt(u, RAIL - 0.05, inset(RAIL - 0.05)), _felt(u, RAIL, 0.055),
+				_felt(u, RAIL, RAIL_IN), _felt(u, FLOOR, RAIL_IN)])
+		under.append([_felt(u, SILL, 0.0), _felt(u, SILL, 0.0) * Vector3(0, 1, 1)])
+	_felt_sheet(out, rows)
+	_felt_sheet(out, under)
+	# the bonnet, over its rolled edge
+	rows = []
+	for u: float in front:
+		if u < ft:
+			continue
+		var r := _roll(u)
+		var a := _felt(u, fender_top(u), inset(fender_top(u)))
+		var n := plan_out(u)
+		var e := Vector2(maxf(a.x - n.x * r.x, 0.0), a.z - n.y * r.x)
+		var top := hood(e)
+		var mid := a * 0.25 + Vector3(a.x, hood_y(a.x, a.z), a.z) * 0.5 + top * 0.25
+		rows.append([a, mid, top, hood(Vector2(e.x * 0.5, e.y)), hood(Vector2(0.0, e.y))])
+	_felt_sheet(out, rows)
+	# the cab: windscreen, roof and back, rolled at the edge, and the sides under it
+	rows = []
+	var side := PackedVector2Array([Vector2(CAB_BACK, BELT), Vector2(0.5, BELT), Vector2(ft, fender_top(ft))])
+	for e: Array in _fewer_rows(_cab_edge(), 0.009):
+		var a := wall(e[0])
+		var x := (e[1] as Vector3).x - float(e[3])
+		rows.append([a, a * 0.25 + (e[1] as Vector3) * 0.5 + cab_at(x, e[2]) * 0.25, cab_at(x, e[2]), cab_at(x * 0.5, e[2]), cab_at(0.0, e[2])])
+		if (e[0] as Vector2).y > BELT + 0.01 and (e[0] as Vector2).x > CAB_BACK + 0.001:
+			side.append(e[0])
+	_felt_sheet(out, rows)
+	var idx := Geometry2D.triangulate_polygon(side)
+	for t in range(0, idx.size() - 2, 3):
+		_felt_tri(out, wall(side[idx[t]]), wall(side[idx[t + 1]]), wall(side[idx[t + 2]]))
+	# the bed: its floor, the wall behind the cab, the wheel tubs
+	var xin := HW - RAIL_IN
+	var z0 := TAIL + RAIL_IN
+	var z1 := CAB_BACK - GAP * 0.5 - 0.06
+	_felt_sheet(out, [[Vector3(xin, FLOOR, z0), Vector3(0, FLOOR, z0)], [Vector3(xin, FLOOR, z1), Vector3(0, FLOOR, z1)], [Vector3(xin, RAIL, z1), Vector3(0, RAIL, z1)],
+			[Vector3(xin, RAIL, CAB_BACK), Vector3(0, RAIL, CAB_BACK)]])
+	rows = []
+	var a0 := asin((FLOOR - WR) / TUB_R)
+	for k in 9:
+		var a := lerpf(a0, PI - a0, k / 8.0)
+		var p := Vector2(AX_R + TUB_R * cos(a), WR + TUB_R * sin(a))
+		rows.append([Vector3(xin, p.y, p.x), Vector3(TUB_X, p.y, p.x), Vector3(TUB_X, FLOOR, p.x)])
+	_felt_sheet(out, rows)
+	# the tyres, as far as they stand out below: level with the sides
+	var hang := asin((SILL - WR) / SOLID_WR)
+	for az: float in [AX_F, AX_R]:
+		rows = []
+		for k in 11:
+			var a := lerpf(hang, -PI - hang, k / 10.0)
+			var p := Vector2(az + SOLID_WR * cos(a), WR + SOLID_WR * sin(a))
+			var mid := Vector2(az, SILL)
+			var x1 := HW - 0.004
+			rows.append([Vector3(x1, mid.y, mid.x), Vector3(x1, p.y, p.x), Vector3(x1 - WW, p.y, p.x), Vector3(x1 - WW, mid.y, mid.x)])
+		_felt_sheet(out, rows)
+	return PackedVector3Array(out)
+
+
+# A point of the side at height y, `d` in from the outline.
+static func _felt(u: float, y: float, d: float) -> Vector3:
+	var o := plan(u)
+	var n := plan_out(u)
+	return Vector3(maxf(o.x - n.x * d, 0.0), y, o.y - n.y * d)
+
+
+static func _felt_tri(out: Array[Vector3], a: Vector3, b: Vector3, c: Vector3) -> void:
+	if (b - a).cross(c - a).length() < 0.00002:
+		return
+	for s: float in [1.0, -1.0]:
+		for p: Vector3 in [a, b, c]:
+			out.append(p * Vector3(s, 1, 1))
+
+
+static func _felt_sheet(out: Array[Vector3], rows: Array) -> void:
+	for i in rows.size() - 1:
+		for j in (rows[i] as Array).size() - 1:
+			_felt_tri(out, rows[i][j], rows[i + 1][j], rows[i + 1][j + 1])
+			_felt_tri(out, rows[i][j], rows[i + 1][j + 1], rows[i][j + 1])
+
+
+# Only the rows of `_cab_edge()` whose middle point the line between its neighbours would miss by more than `by`.
+static func _fewer_rows(all: Array, by: float) -> Array:
+	if all.size() < 3:
+		return all
+	var a: Vector2 = all[0][2]
+	var b: Vector2 = all[all.size() - 1][2]
+	var most := 0.0
+	var at := 0
+	for i in range(1, all.size() - 1):
+		var d := Geometry2D.get_closest_point_to_segment(all[i][2], a, b).distance_to(all[i][2])
+		if d > most:
+			most = d
+			at = i
+	if most <= by:
+		return [all[0], all[all.size() - 1]]
+	return _fewer_rows(all.slice(0, at + 1), by) + _fewer_rows(all.slice(at), by).slice(1)

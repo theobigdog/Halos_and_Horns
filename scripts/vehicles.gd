@@ -1376,6 +1376,18 @@ static func _pickup(root: Node3D, id: String) -> void:
 		var mi := root.get_node_or_null(lens)
 		if mi != null:
 			mi.set_meta("whole_lens", true)
+	for part in ["Body", "Tyres"]:   # (solid is a plainer truck: smooth to run along)
+		root.get_node(part).set_meta("no_collide", true)
+	root.set_meta("solid", _pickup_solid())
+
+
+static var _pickup_felt := PackedVector3Array()
+
+
+static func _pickup_solid() -> PackedVector3Array:
+	if _pickup_felt.is_empty():
+		_pickup_felt = load("res://scripts/pickup_truck.gd").solid()
+	return _pickup_felt
 
 
 static func _pickup_meshes() -> Array:
