@@ -209,6 +209,98 @@ void fragment() {
 }
 """
 
+# A sea with a beach (water_deep.gd "shore"; Dec 29): out at sea it is the thin sheet to the eye (water_sheet.gd, over the turquoise
+# bed it had there: both in one, so nothing under it shows), and toward the shore it clears until the sand lies open under it.
+# How clear comes with the mesh (COLOR.g), so it costs a weak PC what the sheet did: ONE pass, no look at the depth buffer.
+# COLOR.r: which body of water it is, as in SURFACE, whose ripples these are too.
+const SHORE := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back;
+
+uniform int rings = 0;       // (as in SURFACE)
+uniform vec4 ring[32];
+uniform vec4 ring2[32];
+uniform vec4 ringed = vec4(0.0);
+varying vec3 wp;
+varying float clear;
+varying flat float body;
+uniform vec3 bed_color = vec3(0.320, 0.805, 0.790);   // (as seen: #5cf7ee as it looked under the sheet, matched by pictures)
+""" + _NOISE + """
+float waves(vec2 p) {        // (water_sheet.gd's, without its flow)
+	float t = TIME;
+	vec2 a = p + vec2(vn(p * 0.6 + t * 0.07), vn(p * 0.6 - t * 0.06 + 31.0)) * 0.9;
+	float h = vn(a * 1.5 + vec2(t * 0.16, t * 0.09)) * 0.44;
+	h += vn(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * a * 3.6 - vec2(t * 0.26, -t * 0.15)) * 0.24;
+	h += vn(mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * a * 8.0 + vec2(-t * 0.4, t * 0.46)) * 0.1;
+	return h;
+}
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	clear = COLOR.g;
+	body = COLOR.r * 255.0;
+}
+void fragment() {
+	float far = length(VERTEX);
+	float calm = 1.0 - smoothstep(18.0, 60.0, far) * 0.8;
+	float e = 0.04 + far * 0.002;
+	float h = waves(wp.xz);
+	vec2 g = vec2(waves(wp.xz + vec2(e, 0.0)) - h, waves(wp.xz + vec2(0.0, e)) - h) / e * 0.2 * calm;
+	float wet = 0.0;
+	float froth = 0.0;
+	vec2 out_of = max(ringed.xy - wp.xz, wp.xz - ringed.zw);
+	if (rings > 0 && max(out_of.x, out_of.y) < 0.0) {
+		float fine = 1.0 - smoothstep(0.05, 0.16, length(fwidth(wp.xz)));
+		for (int i = 0; i < rings; i++) {
+			if (abs(ring2[i].y - body) > 0.5) {
+				continue;
+			}
+			float age = ring[i].z;
+			vec2 d = wp.xz - ring[i].xy;
+			float r = length(d);
+			float w = 0.13 + 0.2 * age;
+			float run = r - ring2[i].x - age * 0.85;
+			float x = run / w;
+			if (abs(x) > 2.6) {
+				continue;
+			}
+			float s = ring[i].w * exp(-age * 1.35) * (1.0 - smoothstep(1.9, 2.4, age)) / sqrt(1.0 + r * 1.3) * exp(-x * x);
+			wet += s * cos(run * 27.0);
+			g += d / max(r, 0.02) * s * (-sin(run * 27.0) * 0.42 - cos(run * 27.0) * x / w * 0.03) * mix(0.35, 1.0, fine);
+			froth = max(froth, ring[i].w * (1.0 - smoothstep(0.0, 0.6, age)) * (1.0 - smoothstep(0.0, 0.10 + age * 0.35, abs(r - ring2[i].x - age * 0.3))));
+		}
+		wet *= fine;
+		if (froth > 0.0) {
+			float lace = vn(wp.xz * 17.0 + body) * 0.6 + vn(wp.xz * 41.0) * 0.4;
+			froth = smoothstep(0.30, 0.72, clamp(froth, 0.0, 1.0) * (0.15 + 1.35 * lace)) * (0.35 + 0.65 * fine);
+		}
+	}
+	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge = pow(1.0 - face, 3.0);
+	float crest = smoothstep(0.52, 0.66, h) * calm;
+	// out at sea: the sheet's own colors...
+	vec3 col = mix(vec3(0.10, 0.33, 0.43), vec3(0.15, 0.42, 0.51), smoothstep(0.2, 0.65, h));
+	col = mix(col, vec3(0.50, 0.70, 0.80), edge * 0.55) + vec3(0.05, 0.08, 0.08) * crest;
+	float a = mix(0.74, 0.93, edge);
+	col = mix(pow(bed_color, vec3(2.2)), pow(max(col, vec3(0.0)), vec3(2.2)), a);   // ...and what showed through it
+	// by the shore: hardly more than a tint and the sky lying on it
+	float c = smoothstep(0.0, 1.0, clear);
+	vec3 shoal = mix(vec3(0.10, 0.62, 0.66), vec3(0.50, 0.76, 0.84), edge * 0.6) + vec3(0.08, 0.10, 0.10) * crest;
+	col = mix(col, pow(shoal, vec3(2.2)), c * 0.8);
+	SPECULAR = 0.6 * mix(a, 1.0, c);
+	a = mix(1.0, mix(0.22, 0.62, edge) + 0.10 * crest, c);
+	// the ripples' own light and shade, and the froth (as in SURFACE)
+	col = mix(col, vec3(0.49, 0.75, 0.83), clamp(wet * 0.62, 0.0, 0.6));
+	col *= 1.0 - clamp(-wet * 0.55, 0.0, 0.45);
+	col = mix(col, vec3(0.75, 0.87, 0.89), froth * 0.7);
+	a = clamp(max(a + abs(wet) * 0.35, froth * 0.7), 0.0, 1.0);
+	ALBEDO = col;
+	ROUGHNESS = mix(0.07, 0.5, froth);
+	ALPHA = a;
+}
+"""
+
 # The bed: sand combed by the water, pebbles lying in it, and (not on a mirror) the net of light the waves throw on it.
 const BED := """
 shader_type spatial;
