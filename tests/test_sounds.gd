@@ -111,8 +111,10 @@ func _props_play() -> void:
 	check(nobodys.is_empty() and played.size() == PropAnimSounds.FILES.size() - 1, "each of the props' %d recordings is played by a prop (not: %s)" % [PropAnimSounds.FILES.size(), nobodys])
 	check(loud.is_empty(), "...none louder than it is made for %s" % [loud])
 	check(PropAnimSounds.FILES.all(func(n): return n in Sfx.FILES and PropAnimSounds.get_sound(n) == Sfx.file(n)), "...and is the file itself, with its highs")
-	# (Dec 30: these all had one creak made in code. What is still made: the demon's "hm" in the outhouse, the eyes behind the books)
-	var kinds := {"lid": 11, "t_open": 1, "fridge": 3, "m_door": 1, "o_peek": 12, "m_wobble": 2, "m_spin": 1, "m_look": 1, "m_roll": 1, "m_whirl": 1, "secret": 2, "sofabed": 1, "recline": 1}
+	# (Dec 30: these all had a creak made in code. What is still made: the demon's "hm" in the outhouse, the eyes behind the books,
+	# the propane tank's gas, its knocks and its last click)
+	var kinds := {"lid": 11, "t_open": 1, "fridge": 3, "m_door": 1, "o_peek": 12, "m_wobble": 2, "m_spin": 1, "m_look": 1, "m_roll": 1, "m_whirl": 1, "secret": 2, "sofabed": 1, "recline": 1,
+			"p_fold": 4, "w_tip": 1, "coffee_menu_board": 1, "g_hiss": 1, "h_closet": 1}   # (the last five had a hinge made in code)
 	var many := {}
 	var made := {}
 	for id: String in PropAnims.TABLE:
@@ -124,8 +126,8 @@ func _props_play() -> void:
 					made[s[1]] = true
 	var left := made.keys()
 	left.sort()
-	check(many == kinds and left == ["eyes_wake", "o_hm"],
-			"the chests, fridges, outhouses and the others that shared one made creak have real sounds now, all %d of them (%s; made in code: %s)" % [many.values().reduce(func(a, b): return a + b, 0), many, left])
+	check(many == kinds and left == ["eyes_wake", "foam_more", "o_hm", "y_clank", "y_latch"],
+			"the chests, fridges, outhouses and the others that had a made creak have real sounds now, all %d of them (%s; made in code: %s)" % [many.values().reduce(func(a, b): return a + b, 0), many, left])
 
 
 func _who_gets_what() -> void:

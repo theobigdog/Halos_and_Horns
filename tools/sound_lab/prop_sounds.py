@@ -76,6 +76,19 @@ FILES = dict(
     # the couch with a bed in it, the recliner
     sofabed_out=(735969, 1.745, 2.62, dict(hp=80, fin=.01, fout=.3)), sofabed_in=(735969, 11.05, 11.8, dict(hp=80, fin=.12, fout=.12)),
     recliner_up=(512435, 7.36, 8.02, dict(hp=130, fin=.02, fout=.1)), recliner_down=(512435, 2.34, 3.45, dict(hp=60, fin=.05, fout=.4)),
+    # the last five with the hinge squeak made in code (picked Dec 30)
+    # the canvas deck chairs: a wooden folding chair, an umbrella's cloth, a beach chair's click
+    deck_creaks=(553273, .09, .92, dict(hp=110, fin=.02, fout=.1)), deck_canvas_out=(208890, .25, 1.08, dict(hp=70, fin=.04, fout=.2)),
+    deck_click=(863143, 2.572, 2.72, dict(hp=350, fout=.08)), deck_canvas_in=(181909, 11.2, 12.1, dict(hp=70, fin=.03, fout=.25)),
+    # the waiting room chair: a swivel chair's squeak, a metal chair falling
+    wait_chair_squeaks=(678400, 3.262, 3.84, dict(hp=260, fin=.006, fout=.05, gate=30)), wait_chair_falls=(411525, .88, 1.52, dict(hp=90, fout=.2)),
+    # the chalkboard on its frame: three short creaks, a real blackboard struck
+    board_creak_a=(158199, 1.66, 1.93, dict(hp=150, fout=.08)), board_creak_b=(158199, 5.36, 5.7, dict(hp=150, fout=.1)), board_creak_c=(158199, .11, .5, dict(hp=150, fout=.12)),
+    board_stops=(719735, 6.113, 6.4, dict(hp=90, fout=.1)), board_settles=(719735, 6.808, 7.03, dict(hp=110, fout=.08)),
+    # the propane tank's valve: a garden tap, nine half steps lower
+    valve_opens=(641598, 3.655, 3.93, dict(semis=-9, hp=250, fin=.02, fout=.08)), valve_shuts=(641598, 5.285, 5.57, dict(semis=-9, hp=250, fin=.03, fout=.06)),
+    # the closet falling shut: an old door
+    closet_groans=(478600, 9.215, 9.64, dict(hp=150, fout=.09)),
 )
 # dB over the piece as cut() leaves it (all equally loud); True: dulled
 LEVEL = dict(
@@ -99,6 +112,9 @@ LEVEL = dict(
     handcart_creak_a=(7.4, False), handcart_creak_b=(6.4, False), wheel_spins=(0.7, True), book_tips=(4.6, True), books_part=(7.6, False),
     books_close=(5.6, False), book_home=(4.6, True), sofabed_out=(3.4, False), sofabed_in=(3.4, False), recliner_up=(1, False),
     recliner_down=(5, False),
+    deck_creaks=(-.9, True), deck_canvas_out=(1.1, True), deck_click=(.1, False), deck_canvas_in=(3.1, True), wait_chair_squeaks=(-3, False),
+    wait_chair_falls=(2, False), board_creak_a=(.5, False), board_creak_b=(-1.5, False), board_creak_c=(-2.5, False), board_stops=(-2.5, False),
+    board_settles=(-9.5, False), valve_opens=(-3.6, False), valve_shuts=(-7.6, False), closet_groans=(-.6, False),
 )
 # what a 3D player at -9 dB does to its sound 2 m away: [Hz, dB] (measured with through_bus.gd)
 DULL = [[0, 0], [2000, .3], [3000, .5], [4000, -.9], [5000, -3.6], [6000, -6.0], [7000, -7.2], [8000, -7.7], [22050, -7.4]]

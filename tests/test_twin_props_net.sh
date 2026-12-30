@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A demon in a bicycle, a tricycle, any of the clocks or a giant made small is just like the real one beside him, on every screen
-# (Dec 27; the devil ducky, whose laugh is another at every other press, eight with real recordings, and the wooden cutouts, whose taunt is another at every press: Dec 29 and 30): the same parts, the hands at the same time, the pendulums together, the same size, the same sounds as loud and as often.
+# (Dec 27; the devil ducky, whose laugh is another at every other press, ten with real recordings, and the wooden cutouts, whose taunt is another at every press: Dec 29 and 30): the same parts, the hands at the same time, the pendulums together, the same size, the same sounds as loud and as often.
 # And the little train under the ceiling whistles at the same moment on every screen (Dec 29).
 # Three copies of the game on this computer, on tests/test_twin_row.json: Abe hosts, Ben is the demon, Cal an angel; Dee joins in the
 # middle, when he is something small already. What happens is in tests/twin_probe.gd.
@@ -19,13 +19,13 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=366 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=378 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 336 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=231 --hunt=4 \
+timeout 348 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=243 --hunt=4 \
 	--map=res://tests/test_twin_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -37,13 +37,13 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 join() {
-	timeout 321 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
+	timeout 333 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
 	PIDS+=($!)
 }
 join Ben
 sleep 0.5
 join Cal
-for i in $(seq 460); do
+for i in $(seq 490); do
 	grep -q 'twin: the last one' "$OUT/Ben.log" && break
 	sleep 0.5
 done
@@ -59,7 +59,7 @@ alike() {   # two lists of sounds: the same ones, as loud, each within 0.2 s of 
 	[ -n "$1" ] && printf '%s\n%s\n' "$1" "$2" | awk '{for (i = 1; i <= NF; i++) a[NR, i] = $i; n[NR] = NF}
 		END {ok = n[1] == n[2]; for (i = 1; i <= n[1]; i++) {split(a[1, i], p, ":"); split(a[2, i], q, ":"); d = p[3] - q[3]; if (p[1] != q[1] || p[2] != q[2] || d > 2 || d < -2) ok = 0} exit !ok}'
 }
-TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 toy_chest_blue toy_train toy_chest_pink pool_ducky_devil yard_chair_red laundry_sock_jar laundry_change pool_ball_sunset dungeon/chest restaurant/fridge_A med_dummy tool_box cutout_demon_medieval cutout_angel_modern med_tankard@0.3"
+TYPES="sport_bicycle sport_tricycle clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted clock_grandfather clock_mantel clock_castle clock_angel clock_coffin cutlery_fork@0.25 toy_chest_blue toy_train toy_chest_pink pool_ducky_devil yard_chair_red laundry_sock_jar laundry_change pool_ball_sunset dungeon/chest restaurant/fridge_A med_dummy tool_box house_closet waiting_chair cutout_demon_medieval cutout_angel_modern med_tankard@0.3"
 for t in $TYPES; do
 	who="host Ben Cal"
 	[ $t = med_tankard@0.3 ] && who="$who Dee"

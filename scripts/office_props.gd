@@ -79,7 +79,7 @@ static func built_size(id: String) -> Vector3:
 
 static func sounds(kind: String) -> Array:
 	match kind:
-		"w_tip": return [[0.05, "y_creak", -13.0], [1.1, "y_clack", -8.0], [1.32, "y_clack", -15.0]]
+		"w_tip": return [[0.12, "wait_chair_squeaks", -9.0], [1.1, "wait_chair_falls", -9.0]]
 		"w_spin": return [[0.05, "casters", -9.0], [2.2, "casters_click", -9.0]]
 		"w_lid": return [[0.05, "rustle", -11.0], [0.7, "rustle", -14.0], [1.52, "thump", -13.0]]
 		"w_glug": return [[0.1, "glug", -8.0], [0.95, "glug", -11.0]]

@@ -132,6 +132,17 @@ Creaks.wav"](https://freesound.org/people/craigsmith/sounds/481882/) by craigsmi
 by craigsmith, ["Book_Take_Shelf_PutBack.wav"](https://freesound.org/people/LamaMakesMusic/sounds/403569/) by LamaMakesMusic, ["Recliner Couch
 Closes"](https://freesound.org/people/dbdarby/sounds/512435/) by dbdarby, and once more "Wood - Steel on Wood 1" by ldezem.
 
+And the last five that had a hinge's squeak made in code (the canvas deck chairs, the waiting room chair, the chalkboard menu, the propane tank's valve and the closet
+falling shut): real recordings from freesound.org, cut and leveled for this game, the tap played lower.
+Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["Beach chair (SoundAction 165)"](https://freesound.org/people/alexarje/sounds/863143/) by alexarje,
+["sfx-creaks-1.wav"](https://freesound.org/people/davilca/sounds/158199/) by davilca, ["Blackboard_hit"](https://freesound.org/people/IliasFlou/sounds/719735/) by
+IliasFlou, ["Squeaky Outdoor Tap"](https://freesound.org/people/iainmccurdy/sounds/641598/) by iainmccurdy.
+All **CC0 1.0** (public domain): ["chair creeks 2.wav"](https://freesound.org/people/itinerantmonk108/sounds/553273/) by itinerantmonk108, ["umbrella, open,
+close.wav"](https://freesound.org/people/monotraum/sounds/208890/) by monotraum, ["Umbrella Open.wav"](https://freesound.org/people/CapsLok/sounds/181909/) by CapsLok,
+["chair squeak.wav"](https://freesound.org/people/Sweer_Paradox/sounds/678400/) by Sweer_Paradox, ["Foldable metal chair
+falling.wav"](https://freesound.org/people/happy_boozer/sounds/411525/) by happy_boozer and ["Door Creak"](https://freesound.org/people/brunoboselli/sounds/478600/)
+by brunoboselli.
+
 Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
 game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**
 ([**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/)), half of the angels' swings are

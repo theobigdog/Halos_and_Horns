@@ -125,9 +125,12 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
-		"w_tip", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
+		"w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
-		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
+		"p_fold":   # (real recordings, Dec 30: pressed again, what still sounds stops)
+			_hush()
+			_toggle_act(odd)
+		"p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		LostProps.BROLLY: _toggle_act(odd)   # (Dec 28: lost_props.gd)
 		"n_lid":   # (Dec 27: toy_props.gd; pressed again, the creak or the roll still sounding stops)
 			_hush()
@@ -148,7 +151,7 @@ func press(n: int) -> void:
 		"p_laugh":   # (Dec 29: pool_props.gd; pressed again while it laughs, it stops and laughs the other way)
 			_hush()
 			_tool_act()
-		"w_spin", "w_vend", "w_stuck", "p_squeak", "p_wobble", "p_bounce", "p_puff", "t_open", "m_spin", "m_roll", "m_door", "m_wobble", "m_look", "m_whirl", "o_peek":
+		"w_spin", "w_vend", "w_stuck", "p_squeak", "p_wobble", "p_bounce", "p_puff", "w_tip", "t_open", "m_spin", "m_roll", "m_door", "m_wobble", "m_look", "m_whirl", "o_peek":
 			# (real recordings, Dec 29 and 30: pressed again, what still sounds stops)
 			_hush()
 			_tool_act()

@@ -23,7 +23,7 @@ and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but five, the bagpipe drones,
-the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), and 17 of the props'
+the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), and 21 of the props'
 at the end (CC BY 4.0 or 3.0); credits below:
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
@@ -165,7 +165,23 @@ books        freesound.org 403569, "Book_Take_Shelf_PutBack.wav" by LamaMakesMus
 sofa bed     freesound.org 735969, "Sofa bed" by MaslovyTygr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: sofabed_out, sofabed_in.
              https://freesound.org/people/MaslovyTygr/sounds/735969/
 recliner     freesound.org 512435, "Recliner Couch Closes" by dbdarby: recliner_up, recliner_down. https://freesound.org/people/dbdarby/sounds/512435/
-(what some forty of the props say on E, and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's own previews)
+folding seat freesound.org 553273, "chair creeks 2.wav" by itinerantmonk108: deck_creaks. https://freesound.org/people/itinerantmonk108/sounds/553273/
+umbrellas    freesound.org 208890, "umbrella, open, close.wav" by monotraum: deck_canvas_out. https://freesound.org/people/monotraum/sounds/208890/
+             freesound.org 181909, "Umbrella Open.wav" by CapsLok: deck_canvas_in. https://freesound.org/people/CapsLok/sounds/181909/
+beach chair  freesound.org 863143, "Beach chair (SoundAction 165)" by alexarje, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut:
+             deck_click. https://freesound.org/people/alexarje/sounds/863143/
+swivel chair freesound.org 678400, "chair squeak.wav" by Sweer_Paradox: wait_chair_squeaks.
+             https://freesound.org/people/Sweer_Paradox/sounds/678400/
+metal chair  freesound.org 411525, "Foldable metal chair falling.wav" by happy_boozer: wait_chair_falls.
+             https://freesound.org/people/happy_boozer/sounds/411525/
+short creaks freesound.org 158199, "sfx-creaks-1.wav" by davilca, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: board_creak_a to
+             _c. https://freesound.org/people/davilca/sounds/158199/
+blackboard   freesound.org 719735, "Blackboard_hit" by IliasFlou, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: board_stops,
+             board_settles. https://freesound.org/people/IliasFlou/sounds/719735/
+garden tap   freesound.org 641598, "Squeaky Outdoor Tap" by iainmccurdy, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut and played
+             lower: valve_opens, valve_shuts. https://freesound.org/people/iainmccurdy/sounds/641598/
+old door     freesound.org 478600, "Door Creak" by brunoboselli: closet_groans. https://freesound.org/people/brunoboselli/sounds/478600/
+(what some seventy of the props say on E, and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's own previews)
 matches      freesound.org 256803, "Striking a Match 5" by HunteR4708: teleport_out. https://freesound.org/people/HunteR4708/sounds/256803/
              freesound.org 172146, "Strike a Match" by Kacko282: teleport_out. https://freesound.org/people/Kacko282/sounds/172146/
 gas stove    freesound.org 256510, "Gas Start" by HunteR4708: teleport_out, fire_burst. https://freesound.org/people/HunteR4708/sounds/256510/
