@@ -10,6 +10,7 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	# To say in it: A demon press for your own maps: old horns go in, new horns come out, and it's another pair every time you pull its lever.
 	{"version": "0.24.0", "date": "December 30", "title": "A new map", "look": "hl", "map": "battle",
 		"says": "Battleground polished: half a medieval village, half hell already, and a bridge of bones in between. And the quiet skills have a sound now, like Teleport.",
 		"also": "Also: random skills, balls that bounce, cutouts that talk back, and a sea to wade in at The Last Resort."},

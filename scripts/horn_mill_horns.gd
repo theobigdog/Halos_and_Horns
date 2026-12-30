@@ -3,9 +3,11 @@
 # meters and more, and seven full pairs would be as heavy as the whole mill may be.
 #
 # Made once, and kept on disk with the pieces of the characters (piece_cache.gd), whose hash of a crown's sources says when to make them again.
+# They come ready built with the game, as the stock sets do (body_pack.gd): making all twelve takes two seconds, reading them a tenth of one.
 extends RefCounted
 
 const PieceCache = preload("res://scripts/piece_cache.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 
 # In the order they come out of the mill, stroke by stroke. The first six stand on it as a round starts: 0 in front, then 11, 10, 9, 8, 7.
 const KINDS := ["ibex", "serpent", "croissant", "spine", "chili", "scorpion", "batwing", "kudu", "tentacle", "beetle", "hands", "ruby"]
@@ -15,26 +17,50 @@ const MAKE := 6              # one more whenever _thinned changes
 
 static var _have := {}       # kind -> [[name, mesh, material, where, casts a shadow, extra_cull_margin, a scrap of the mesh: one triangle,
                              # what glows over it while it is hot], ...]
-static var _guard := Mutex.new()
+static var _guard := Mutex.new()     # for _have, never held for long
+
+
+# The Wardrobe's script a pair comes from.
+static func source(kind: String) -> String:
+	return "res://scripts/tall/crowns/horns_%s.gd" % kind
 
 
 # What a pair is made of: see _have.
 static func parts(kind: String) -> Array:
-	_guard.lock()
-	var had = _have.get(kind)
+	var had = _known(kind)
+	if had != null:
+		return had
+	# The kept pieces are the body builder's too, and it may be in the middle of a body. No blind wait for it: what it asks the renderer is
+	# answered by the main thread, so the two would wait for each other for good.
+	var lock: Mutex = load("res://scripts/characters.gd").build_lock
+	BgTasks.serve_until(func() -> bool: return not lock.try_lock())
+	had = _known(kind)     # (made by somebody else meanwhile)
 	if had == null:
 		had = _made(kind)
+		_guard.lock()
 		_have[kind] = had
+		_guard.unlock()
+	lock.unlock()
+	return had
+
+
+static func _known(kind: String) -> Variant:
+	_guard.lock()
+	var had = _have.get(kind)
 	_guard.unlock()
 	return had
 
 
+# As if none had been asked for yet (body_pack.gd: to see which come with the game).
+static func forget() -> void:
+	_guard.lock()
+	_have.clear()
+	_guard.unlock()
+
+
 static func _made(kind: String) -> Array:
-	var path := "res://scripts/tall/crowns/horns_%s.gd" % kind
-	var lock: Mutex = load("res://scripts/characters.gd").build_lock   # (the kept pieces are the body builder's too)
-	lock.lock()
+	var path := source(kind)
 	var n := PieceCache.node("mill horns %s %d %d" % [kind, MAKE, LIGHT], PieceCache.source_hash(path), func() -> Node3D: return _thinned(load(path).crown(head())))
-	lock.unlock()
 	var out := []
 	var films := {}
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):

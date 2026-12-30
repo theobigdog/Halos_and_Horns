@@ -58,6 +58,7 @@ func _run() -> void:
 			only = arg.trim_prefix("--only=")
 	if only in ["", "still"]:
 		_weight()
+		_waits()
 		_sound()
 		_crawl()
 		_rests()
@@ -92,6 +93,29 @@ func _weight() -> void:
 			sum += pairs[(s + i) % pairs.size()]
 		most = maxi(most, sum)
 	check(most < 40000 and pairs.min() > 400, "its heaviest six pairs on it, it has %d triangles" % most)
+
+
+# The first mill of a game while the body builder is in the middle of a body and asks the renderer something, which only the main thread
+# answers: it waits its turn, and they don't wait for each other for good. (If they do, this suite never ends.)
+func _waits() -> void:
+	var lock: Mutex = load("res://scripts/characters.gd").build_lock
+	var said := []
+	var builder := Thread.new()
+	builder.start(func() -> void:
+		lock.lock()
+		said.append("at it")
+		OS.delay_msec(150)
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nuniform float asked = 1.0;\nvoid fragment() { ALBEDO = vec3(asked); }"
+		said.append(sh.get_shader_uniform_list().size())
+		lock.unlock())
+	while said.is_empty():
+		OS.delay_msec(1)
+	HM.Horns.forget()
+	var got: int = HM.Horns.parts("kudu").size()
+	var after := said.duplicate()
+	builder.wait_to_finish()
+	check(got > 0 and after == ["at it", 1], "made while the body builder is at work, its horns wait for that, and both get done")
 
 
 func _sound() -> void:

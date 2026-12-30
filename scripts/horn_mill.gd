@@ -253,6 +253,8 @@ func _dress(table: Node3D, n: int, swapped: bool) -> void:
 			h.set_meta(&"pair", -1)
 			table.add_child(h)
 			_holders.append(h)
+		for kind: String in Horns.KINDS:      # (all twelve now, so that nobody's pull of the lever has to wait for a pair)
+			Horns.parts(kind)
 	var want := {}   # pair -> its stand, or -1: ready, unseen
 	for i in STANDS:
 		want[posmod(pair_on(i, n, swapped), Horns.KINDS.size())] = i

@@ -52,9 +52,10 @@ const CROWN_CODE := ["_crown_for", "tilt_crown", "crown_hull", "_crown", "HALO_S
 const CHARACTERS_PATH := "res://scripts/characters.gd"
 const HORNS_PATH := "res://scripts/horn_crowns.gd"
 # (followed from a skin's script: never these. characters.gd is hashed by the parts above; the Wardrobe's own files
-# don't draw a piece; the owner-only set is never baked)
+# don't draw a piece, nor does what keeps the pieces, whose table of hashes would be hashed into itself and never be right
+# (the Horn Mill's horns are kept too); the owner-only set is never baked)
 const NOT_FOLLOWED := ["res://scripts/characters.gd", "res://scripts/wardrobe.gd", "res://scripts/outfit_thumbs.gd",
-	"res://scripts/wardrobe_pieces.gd", "res://scripts/sara/"]
+	"res://scripts/wardrobe_pieces.gd", "res://scripts/piece_cache.gd", "res://scripts/sara/"]
 
 
 # ---------------- names ----------------

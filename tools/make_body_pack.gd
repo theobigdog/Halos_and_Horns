@@ -1,5 +1,5 @@
-# Builds every stock set's pieces once and puts them in assets/bodies/, where a release carries them (piece_cache.gd
-# SHIPPED), so a new player's PC doesn't have to build them. Not in git (about 100 MB): the release workflow runs this
+# Builds every stock set's pieces (and the horns on the Horn Mill) once and puts them in assets/bodies/, where a release
+# carries them (piece_cache.gd SHIPPED), so a new player's PC doesn't have to build them. Not in git (about 100 MB): the release workflow runs this
 # before it exports, and anyone may run it here. Only the pieces that are missing are built, so after one skin changed it
 # is quick; files nothing asks for any more are deleted.
 #   <godot console exe> --headless -s res://tools/make_body_pack.gd                (builds what is missing)
@@ -98,6 +98,10 @@ func _work() -> void:
 		if rig != null:
 			rig.free()
 		print("[body_pack] %s %s: %d built, %d ms" % [all[i][0], all[i][1]["head"], PieceCache.saved_keys.size() - before, Time.get_ticks_msec() - t])
+	if DirAccess.make_dir_absolute(WORK + "claims/mill") == OK:
+		var before := PieceCache.saved_keys.size()
+		BodyPack.mill_horns()
+		print("[body_pack] the Horn Mill's horns: %d built" % (PieceCache.saved_keys.size() - before))
 	var note := FileAccess.open(WORK + "asked_%d" % OS.get_process_id(), FileAccess.WRITE)
 	note.store_var({"asked": PieceCache.asked, "skeletons": PieceCache.skeletons, "never": PieceCache._never})
 	note.store_var("whole")   # (read back last: a builder that died leaves none)

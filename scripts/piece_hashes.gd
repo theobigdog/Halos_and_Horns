@@ -1,9 +1,9 @@
-# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script (and "crowns"):
+# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script, the Horn Mill's horns' (and "crowns"):
 # a hash of its source and everything it loads, which piece_cache.gd keeps built pieces under.
 extends RefCounted
 
 const HASHES := {
-	"crowns": "8a557ed0dd876b75a8a9c5032c9d5eb0877777df",
+	"crowns": "426fba283afe4a372826799eac736c2210aba9d2",
 	"res://scripts/tall/knight.gd": "f32ce79dc4d7496142613b5717d0341023d2ab19",
 	"res://scripts/tall/knight_bare.gd": "eefd2681b81ff11eebb28c98644d3234672a4f79",
 	"res://scripts/tall/knight_amari.gd": "137133360373d8e1cb21b843de6e2756bbe2f844",
@@ -145,4 +145,16 @@ const HASHES := {
 	"res://scripts/tall/basics/pleats_angel.gd": "17d474bc5f6f81275454ee6b814114cf0b7c1234",
 	"res://scripts/tall/basics/cargo_demon.gd": "c095ec8502d887930a0253f7cd5266e2fb887a2c",
 	"res://scripts/tall/basics/leggings_demon.gd": "b5f5364359ebd12f9d3c1e2a532dd21e3734a843",
+	"res://scripts/tall/crowns/horns_ibex.gd": "4004b520a51aa645cbc78a2ccebbd56dadb11291",
+	"res://scripts/tall/crowns/horns_serpent.gd": "f8170e82bc4056b814b04ebd8f07bf086883cd80",
+	"res://scripts/tall/crowns/horns_croissant.gd": "0ac38278a72b5785532b14a990d5e701fb376441",
+	"res://scripts/tall/crowns/horns_spine.gd": "dd275d4bd199734befcc337815f98ea10cc94eb4",
+	"res://scripts/tall/crowns/horns_chili.gd": "e048100d036b3fdb443b9f4b23f8d11d5196f79a",
+	"res://scripts/tall/crowns/horns_scorpion.gd": "9e7c7c806d1f813c005161a7d5716faa98ce5d2e",
+	"res://scripts/tall/crowns/horns_batwing.gd": "cf15446ffadd9a7408c504975116f35a00b6ac3d",
+	"res://scripts/tall/crowns/horns_kudu.gd": "c29dfdfd6696b2cb7ffe9e1dfd29cbb99766e9d9",
+	"res://scripts/tall/crowns/horns_tentacle.gd": "00ad454b779f3672845acb33418523f063f75423",
+	"res://scripts/tall/crowns/horns_beetle.gd": "d07e8cdf604d633c7779facd65d68b6e5c42f097",
+	"res://scripts/tall/crowns/horns_hands.gd": "6f31277fa103d47097373cd4c14d4ad2d4af7a82",
+	"res://scripts/tall/crowns/horns_ruby.gd": "65c195a1a8665e69e278f405a44058563d0105ba",
 }
