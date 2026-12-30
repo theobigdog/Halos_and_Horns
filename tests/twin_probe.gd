@@ -13,8 +13,8 @@ const POURS := 3.0   # (that much later comes the last one's turn: the button fo
 # (One button for all of them, so a chest stands shut before his turn only after an even number of presses: not two chests in a row.)
 const TYPES := ["sport_bicycle", "sport_tricycle", "clock_school_mounted", "clock_cuckoo_mounted", "clock_halo_mounted", "clock_horns_mounted",
 		"clock_grandfather", "clock_mantel", "clock_castle", "clock_angel", "clock_coffin", "cutlery_fork@0.25",
-		"toy_chest_blue", "toy_train", "toy_chest_pink", "pool_ducky_devil", "med_tankard@0.3"]
-const JOINS_IN := 0.5   # s: he presses that much after the button as the devil ducky, which laughs as the real one just did, as whoever joins in would
+		"toy_chest_blue", "toy_train", "toy_chest_pink", "pool_ducky_devil", "cutout_demon_medieval", "cutout_angel_modern", "med_tankard@0.3"]
+const JOINS_IN := 0.5   # s: he presses that much after the button as the devil ducky and the wooden cutouts, which say what the real one just did, as whoever joins in would
 const SMALL := {"chest": Vector3(-6, 0, 10), "train": Vector3(-2, 0, 10)}   # giants of the map's own, made small
 
 var main
@@ -143,7 +143,7 @@ func step(p) -> void:
 				p.force_possess(TYPES[i])
 				if last:
 					print("twin: the last one")
-			if _was == TYPES[i] and _now() - _since > 2.2 + (JOINS_IN if TYPES[i] == "pool_ducky_devil" else 0.0) and _once("press %d" % i, true):
+			if _was == TYPES[i] and _now() - _since > 2.2 + (JOINS_IN if TYPES[i] == "pool_ducky_devil" or TYPES[i].begins_with("cutout_") else 0.0) and _once("press %d" % i, true):
 				if not p.try_animate() and PropLib.PropAnims.can_animate(TYPES[i]):
 					print("twin: E refused as %s" % TYPES[i])
 		elif main.net.is_host and _was == TYPES[i] and _now() - _since > 2.2 and _once("button %d" % i, true):

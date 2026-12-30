@@ -23,7 +23,7 @@ const RING := 0.130
 const TILT := 0.27                            # (rad: its front hangs lower, so it reads as a ring from in front)
 
 const IRON := Color(0.10, 0.095, 0.09, 1.0)
-const ZINC := Color(0.66, 0.67, 0.69, 0.6)
+const ZINC := Color(0.66, 0.67, 0.69, 0.0)   # (alpha 0: brushed; polished it is black wherever it is in the shade)
 const YELLOW := Color(0.94, 0.66, 0.08, 1.0)
 
 
@@ -252,10 +252,10 @@ static func _new(what: String, p, ground: float) -> void:
 		o.append(Vector2(back - 0.024 - 0.066 * (1.0 - cos(a)), foot + 0.238 - 0.200 * sin(a)))
 	o.append_array([Vector2(back - 0.098, foot + 0.030), Vector2(back - 0.098, foot)])
 	ply.call(Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)), Vector3.ZERO), o, SHEET, Color(0, 0.50, 1))
-	# two steel angles, three screws each
+	# two steel angles, three screws each (`block`, not `board`, which polishes every face: black in the shade)
 	for x: float in [-0.112, 0.112]:
-		p.board("x_steel", Vector3(x, foot + 0.036, back - 0.0012), Vector3(0.036, 0.072, 0.0026), ZINC, 0.0008)
-		p.board("x_steel", Vector3(x, foot + 0.0012, back - 0.034), Vector3(0.036, 0.0026, 0.068), ZINC, 0.0008)
+		p.block("x_steel", Vector3(x, foot + 0.036, back - 0.0012), Vector3(0.036, 0.072, 0.0026), 0.0008, ZINC, 1)
+		p.block("x_steel", Vector3(x, foot + 0.0012, back - 0.034), Vector3(0.036, 0.0026, 0.068), 0.0008, ZINC, 1)
 		_screw(p, Coffee._lay(Vector3(0, 0, -1), Vector3(x, foot + 0.054, back - 0.0024)))
 		_screw(p, Coffee._lay(Vector3(0, 0, -1), Vector3(x, foot + 0.026, back - 0.0024)))
 		_screw(p, Transform3D(Basis(), Vector3(x, foot + 0.0024, back - 0.050)))
