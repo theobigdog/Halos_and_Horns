@@ -13,7 +13,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const KINDS := ["ibex", "serpent", "croissant", "spine", "chili", "scorpion", "batwing", "kudu", "tentacle", "beetle", "hands", "ruby"]
 const LIGHT := 640           # triangles for each horn of a pair, about
 const LONG := 0.035          # m, on a head of the usual size: a piece of a horn as long as this is not left out
-const MAKE := 6              # one more whenever _thinned changes
+const MAKE := 7              # one more whenever _thinned changes
 
 static var _have := {}       # kind -> [[name, mesh, material, where, casts a shadow, extra_cull_margin, a scrap of the mesh: one triangle,
                              # what glows over it while it is hot], ...]
@@ -111,11 +111,33 @@ static func head() -> PackedVector3Array:
 
 
 static func _thinned(n: Node3D) -> Node3D:
+	var both := {}
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var own := mi.material_override
+		if not both.has(own):
+			both[own] = _both_sides(own)
+		mi.material_override = both[own]
 		var full := mi.mesh as ArrayMesh
 		if full != null and full.get_surface_count() == 1:
 			mi.mesh = _light(full, LIGHT * (1 if mi.name.begins_with("HornL") or mi.name.begins_with("HornR") else 2))
 	return n
+
+
+# The same material, drawn on the back too: on a stand the open foot of a horn can be seen, which hair and head hide on a demon, and with so few
+# triangles one here and there shows its back. (A copy: the Wardrobe's own stays as it is.)
+static func _both_sides(own: Material) -> Material:
+	var had := own as ShaderMaterial
+	if had == null or "cull_disabled" in had.shader.code:
+		return own
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = had.shader.code.replace("render_mode ", "render_mode cull_disabled, ")
+	m.render_priority = had.render_priority
+	for u: Dictionary in had.shader.get_shader_uniform_list():
+		var v = had.get_shader_parameter(u.name)
+		if v != null:
+			m.set_shader_parameter(u.name, v)
+	return m
 
 
 # The same surface with fewer triangles: some of its corners, each as it was, so whatever its shader reads there is still right.

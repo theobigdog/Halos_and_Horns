@@ -167,8 +167,7 @@ void fragment() {
 
 # The film for horns whose own shader is `code` ("": for any that stand still).
 static func film(code := "") -> String:
-	var two := "cull_disabled" in code
-	var head := "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, shadows_disabled%s;\n" % (", cull_disabled" if two else "")
+	var head := "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_disabled;\n"     # (as the horns are drawn)
 	if code == "":
 		return head + HEAT_FUNCS + "void vertex() {" + HEAT_VERTEX + HEAT_OUT + "}\n" + HEAT_FRAGMENT
 	var own := code.substr(code.find(";", code.find("render_mode")) + 1)      # (after its render modes; up to its surface)

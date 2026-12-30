@@ -52,7 +52,7 @@ edges 36 63
 effects 153 55
 electronics 119 6
 even_pictures 6 24
-faces 1191 813
+faces 1192 813
 fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
@@ -81,7 +81,7 @@ honest_things 244 210
 honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
-horn_mill 11 200
+horn_mill 11 40
 host_checks 187 60
 host_rules 186 64
 host_sets 95 30
@@ -122,7 +122,7 @@ menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 67 120
 menus 148 115
-models 2280 263
+models 2284 263
 mouse_hold 14 8
 movers 91 56
 movers_net.sh 33 73

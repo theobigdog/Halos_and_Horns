@@ -397,8 +397,9 @@ static func _twelve(st: SurfaceTool, prof: Array, col: Color, seed := 0.3) -> vo
 			along = next
 
 
-# A pair of small horns on a face, cast in one with a boss: the mill's mark. c: the middle of its foot; h: how tall.
-static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps := 4, n := 5) -> void:
+# A pair of small horns on a face, cast in one with a boss: the mill's mark. c: the middle of its foot; h: how tall; free: it stands on something
+# and is seen from behind too, so its boss lies flat under it.
+static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps := 4, n := 5, free := false) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var pts := []
 		var rad := []
@@ -407,7 +408,20 @@ static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps 
 			pts.append(xf * Vector3(sx * h * (0.14 + 0.5 * sin(t * 2.35)), h * (0.1 + 0.9 * pow(t, 1.35)) - h * 0.1 * sin(t * PI), h * 0.05))
 			rad.append(maxf(h * 0.125 * pow(1.0 - t, 0.72), h * 0.012))
 		FK.sweep(st, pts, rad, col, n, 0.3, xf.basis.z)
-	HP._dome(st, xf * Vector3(0, h * 0.13, 0), xf.basis.z, h * 0.17, col, 8, 0.7)
+	HP._dome(st, xf.origin if free else xf * Vector3(0, h * 0.13, 0), xf.basis.y if free else xf.basis.z, h * 0.17, col, 8, 0.7)
+
+
+# The end of a bar (HP._bar from a to b) that is let into nothing.
+static func _plug(st: SurfaceTool, a: Vector3, b: Vector3, r: float, col: Color, n: int) -> void:
+	var d := (b - a).normalized()
+	var u := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := d.cross(u)
+	var pt := func(j: int) -> Array:
+		var way := Vector2.from_angle(TAU * j / n)
+		return [b + (u * way.x + v * way.y) * r, col, way * r]
+	FK.grp(st, 0.2)
+	for j in range(1, n - 1):
+		FK.tri(st, pt.call(0), pt.call(j), pt.call(j + 1), d)
 
 
 # On the boiler's skin: a, how far round from the front (radians), y above its middle, `off` clear of it.
@@ -477,7 +491,7 @@ static func _base(k: Dictionary) -> void:
 		var at := _corner(s, FOOT - 0.012)
 		HP._bar(m, at + Vector3(0, 0.0, 0), at + Vector3(0, 0.88, 0), 0.05, IRON, 8)
 		for y: float in [0.13, 0.8]:
-			_lathe(m, at + Vector3(0, y, 0), [[0.047, 0.0, BRASS], [0.07, 0.026], [0.047, 0.052]], 8)
+			_lathe(m, at + Vector3(0, y, 0), [[0.043, 0.0, BRASS], [0.07, 0.026], [0.043, 0.052]], 8)
 	_twelve(m, [[FOOT - 0.01, 0.868, 0.5], [FOOT + 0.03, 0.88, 0.85], [FOOT + 0.03, 0.898, 0.85], [FOOT - 0.01, 0.91, 0.5]], BRASS)
 	_twelve(p, [[FOOT - 0.012, 0.905, 0.5], [FOOT - 0.012, 0.92, 0.4], [FOOT - 0.045, TOP, 0.3, true], [FOOT - 0.1, TOP, 1.0, true], [2.28, TOP, 1.0]], BLACK)
 
@@ -522,7 +536,7 @@ static func _rails(k: Dictionary) -> void:
 		HP._bl(p, post, Vector3(-0.032, TOP - 0.01, -0.032), Vector3(0.032, RAIL + 0.075, 0.032), COAL, "yY")
 		HP._bl(m, post, Vector3(-0.047, TOP - 0.01, -0.047), Vector3(0.047, TOP + 0.045, 0.047), BRASS, "Y")
 		HP._bl(m, post, Vector3(-0.043, RAIL + 0.07, -0.043), Vector3(0.043, RAIL + 0.1, 0.043), BRASS, "")
-		_mark(m, post * Transform3D(Basis(), Vector3(0, RAIL + 0.095, 0)), 0.15, BRASS, 3, 4)
+		_mark(m, post * Transform3D(Basis(), Vector3(0, RAIL + 0.095, 0)), 0.15, BRASS, 3, 4, true)
 	# what it says to whoever comes near
 	for e: Array in [[0, "OLD HORNS IN, NEW HORNS OUT", 1.24], [8, "KEEP TAILS CLEAR", 0.9], [3, "KEEP TAILS CLEAR", 0.9]]:
 		var xf := _side(e[0], RAIL_AT)
@@ -538,7 +552,7 @@ static func _tower(k: Dictionary) -> void:
 	var m := FK.s(k, "hp_metal")
 	var neck := BOILER.y - 1.24
 	_lathe(p, Vector3.ZERO, [[0.84, TABLE + 0.012, BLACK], [0.98, TABLE + 0.012], [0.98, TABLE + 0.06, null, true], [0.95, TABLE + 0.09, null, true], [0.83, TABLE + 0.2], [0.76, TABLE + 0.34], [TOWER, TABLE + 0.5, RED, true],
-			[TOWER, neck - 0.32], [0.76, neck - 0.22, BLACK, true], [0.88, neck - 0.08], [1.05, neck + 0.02], [1.09, neck + 0.04, null, true], [1.09, neck + 0.17, null, true], [1.05, neck + 0.2, null, true], [0.7, neck + 0.2]], 36)
+			[TOWER, neck - 0.32], [0.76, neck - 0.22, BLACK, true], [0.88, neck - 0.08], [1.05, neck + 0.02], [1.09, neck + 0.04, null, true], [1.09, neck + 0.17, null, true], [1.05, neck + 0.2, null, true], [0.0, neck + 0.2]], 36)
 	_lathe(m, Vector3.ZERO, [[0.978, TABLE + 0.012, BRASS], [1.004, TABLE + 0.034], [0.978, TABLE + 0.062]], 36)
 	_lathe(m, Vector3.ZERO, [[1.085, neck + 0.072, BRASS], [1.118, neck + 0.105], [1.085, neck + 0.138]], 36)
 	for y: float in [TABLE + 0.52, 2.55, 3.35, neck - 0.36]:
@@ -582,7 +596,7 @@ static func _boiler(k: Dictionary) -> void:
 		for i in 9:
 			var a := lerpf(-1.45, -0.3, i / 8.0)
 			pts.append(_at_skin(Vector3(cos(a) * sx, sin(a), -0.2).normalized(), 0.018))
-		HP._strap(p, pts, Vector3(0, 0, 1), 0.3, 0.075, BLACK, false)
+		HP._strap(p, pts, Vector3(0, 0, sx), 0.3, 0.075, BLACK, false)     # (its side turned round with it, or the left one's outer face is the one left out)
 		for i: int in [4, 6, 8]:
 			for z: float in [-0.095, 0.095]:
 				var at: Vector3 = (pts[i] as Vector3).lerp(pts[i - 1], 0.35)
@@ -590,7 +604,7 @@ static func _boiler(k: Dictionary) -> void:
 				HP._dome(m, at + out.normalized() * 0.036 + Vector3(0, 0, z), out.normalized(), 0.032, BRASS, 7)
 	# the socket under its chin: black, a brass ring round its mouth, and the bell's neck comes out of it
 	var chin := Vector3(0, BELL_AT.y + 1.43, STAND)
-	_lathe(p, chin, [[0.2, 0.05, COAL], [0.36, -0.01], [0.42, -0.01, BLACK, true], [0.42, 0.2], [0.36, 0.29], [0.2, 0.32], [0.0, 0.32]], 24)
+	_lathe(p, chin, [[0.165, 0.05, COAL], [0.36, -0.01], [0.42, -0.01, BLACK, true], [0.42, 0.2], [0.36, 0.29], [0.2, 0.32], [0.0, 0.32]], 24)
 	HP._ring(m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), chin + Vector3(0, 0.02, 0)), 0.435, Vector2(0.05, 0.045), BRASS, 24, 6)
 	# on top of it, a safety valve
 	var top := _at_skin(Vector3(0, 1, -0.16).normalized(), -0.02)
@@ -733,7 +747,7 @@ static func _name(k: Dictionary) -> void:
 		for e: Array in [[1.0, Vector3(sx, 0, 0)]]:
 			var at := xf * Vector3(sx * 1.0, 0, 0)
 			var out := xf.basis.x * sx
-			_lathe(m, at, [[0.105, -0.01, BRASS], [0.105, 0.03], [0.08, 0.045]], 16, out)
+			_lathe(m, at, [[0.0, -0.01, BRASS], [0.105, -0.01, null, true], [0.105, 0.03], [0.08, 0.045]], 16, out)
 			FK.into(FK.s(k, "hm_turn"), Transform3D(F._aim(out), at), func(t: SurfaceTool) -> void:
 				FK.turn(t, [[0.078, 0.04, _al(Color(0.75, 0.13, 0.07), 0.7)], [0.074, 0.09], [0.045, 0.125], [0.0, 0.135]], 14, SH.LAMP * 10.0 + 0.3))
 
@@ -764,8 +778,13 @@ static func _back(k: Dictionary) -> void:
 		FK.quad(fire, q[0], q[1], q[2], q[3], xf.basis.z)
 	for sg: float in [-1.0, 1.0]:   # hinges, and the bar that keeps it shut
 		HP._bx(m, xf, Vector3(-0.66, 0.24 * sg - 0.035, 0.075), Vector3(-0.3, 0.24 * sg + 0.035, 0.135), IRON, 0.008)
-		HP._bar(m, xf * Vector3(-0.62, 0.24 * sg - 0.06, 0.1), xf * Vector3(-0.62, 0.24 * sg + 0.06, 0.1), 0.035, BRASS, 10)
+		var low := xf * Vector3(-0.62, 0.24 * sg - 0.06, 0.1)
+		var high := xf * Vector3(-0.62, 0.24 * sg + 0.06, 0.1)
+		HP._bar(m, low, high, 0.035, BRASS, 10)
+		_plug(m, low, high, 0.035, BRASS, 10)
+		_plug(m, high, low, 0.035, BRASS, 10)
 	HP._bar(m, xf * Vector3(0.2, -0.27, 0.15), xf * Vector3(0.62, -0.27, 0.15), 0.024, BRASS, 8)
+	_plug(m, xf * Vector3(0.2, -0.27, 0.15), xf * Vector3(0.62, -0.27, 0.15), 0.024, BRASS, 8)
 	HP._dome(m, xf * Vector3(0.2, -0.27, 0.15), -xf.basis.x, 0.04, BRASS, 10, 0.9)
 	# the gauge, and two pipes from the base to the boiler, one with a wheel to turn
 	var g := _gauge()
@@ -886,7 +905,7 @@ static func ram(k: Dictionary) -> void:
 	# what it says to whoever is under it
 	var xf := Transform3D(Basis(), Vector3(0, 0.45, BELL))
 	HP._bx(p, xf, Vector3(-0.27, -0.085, -0.075), Vector3(0.27, 0.085, 0.02), COAL, 0.008)
-	F.mitred(m, 0.54, 0.17, [[0.0, 0.0, 0.5], [0.004, 0.011, 0.7], [0.013, 0.011, 0.7], [0.017, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 0, 0.02)))
+	F.mitred(m, 0.524, 0.154, [[0.0, 0.0, 0.5], [0.004, 0.011, 0.7], [0.013, 0.011, 0.7], [0.017, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 0, 0.02)))
 	HP._word(k, "HOLD STILL", xf, Vector3(0, 0, 0.0205), 0.075, LETTER, 0.44)
 
 
