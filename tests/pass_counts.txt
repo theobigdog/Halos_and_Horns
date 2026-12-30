@@ -96,7 +96,7 @@ kept_out 85 71
 kitchen 29 7
 kitchen_train 22 19
 lava_swamp 113 51
-legend_hidden 48 18
+legend_hidden 52 18
 life_size 67 18
 light_solids 33 34
 lobby_floor 35 38
