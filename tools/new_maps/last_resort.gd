@@ -205,7 +205,7 @@ func sea() -> void:
 	# one sheet of water, out to the horizon: from the lighthouse the scenery's own darker sea shows nowhere, and its islands and boats stand
 	# in ours. One wades in it, up to the ankles, as far as the wall (Dec 29: it was a sheet one walked on); it is clear by the beach and
 	# lets nobody see into it further out (water_deep.gd "shore"), so the block
-	# under it, its bed, shows only there. (A plain block: laid with the beach's own sand the sea cost a weak PC 6 to 14 % more)
+	# under it, its bed, shows only there. (A plain block: under the water nobody sees the grain of real sand)
 	k.other({"type": "block", "pos": [0, BED - 0.06, 0], "size": [400, 0.12, 400], "color": BED_LOOK})
 	k.other({"type": "water", "pos": [0, SEA + 0.03 - DEEP, 0], "size": [4000, 0.06, 4000], "depth": DEEP, "wade": true, "bare": true, "shore": clear_line()})
 
@@ -245,7 +245,7 @@ func beach() -> void:
 		var from: float = LAPS[i - 1][0] - 2.2 if i > 0 else -99.0
 		paint("sand", 0.0, LAPS[i][1], south_half, func(x, z): return out(x, z) < float(LAPS[i][0]) + wash(x, z, i) and out(snappedf(x, 2.0), snappedf(z, 2.0)) > from, {"smooth": 1.5, "color": "#" + DRY.lerp(WET, float(i) / (LAPS.size() - 1)).to_html(false)})
 	for i in UNDER.size():
-		# (cheap ones, on Medium each cost a weak card 3 % of a frame: it begins only just under the edge of the one before, as the card works
+		# (kept cheap: it begins only just under the edge of the one before, as the card works
 		# out what lies hidden too, and does without the mixing at its edges, which nobody sees under the water)
 		var j: int = i + LAPS.size()
 		var before: float = UNDER[i - 1][0] if i > 0 else LAPS[-1][0]
