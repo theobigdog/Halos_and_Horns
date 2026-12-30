@@ -76,7 +76,7 @@ func press(n: int) -> void:
 		"lamp":
 			_set_lit(_default_on() != odd)
 			_sound("chain", -12.0)
-		"lid": _lid()
+		"lid": _lid()   # (this one, the fridge, the sofa bed and the recliner: SAYS)
 		"fridge": _fridge()
 		"oven": _oven(odd)
 		"bite": _bite()
@@ -148,7 +148,8 @@ func press(n: int) -> void:
 		"p_laugh":   # (Dec 29: pool_props.gd; pressed again while it laughs, it stops and laughs the other way)
 			_hush()
 			_tool_act()
-		"w_spin", "w_vend", "w_stuck", "p_squeak", "p_wobble", "p_bounce", "p_puff":   # (real recordings, Dec 29: pressed again, what still sounds stops)
+		"w_spin", "w_vend", "w_stuck", "p_squeak", "p_wobble", "p_bounce", "p_puff", "t_open", "m_spin", "m_roll", "m_door", "m_wobble", "m_look", "m_whirl", "o_peek":
+			# (real recordings, Dec 29 and 30: pressed again, what still sounds stops)
 			_hush()
 			_tool_act()
 		"p_slats", "p_boing", "p_bob", "p_dance": _tool_act()
@@ -586,6 +587,33 @@ func _sound(sound_name: String, db := -8.0, at := Vector3.ZERO) -> void:
 	asp.play()
 
 
+# What the acts further down say that have no kit with a list of its own: [when, sound, dB], or two such lists for one that stays as it is left
+# (out, back). Real recordings (Dec 30); pressed again, what still sounds stops.
+const SAYS := {
+	"lid": [[0.0, "n_creak", -6.1], [1.36, "n_shut", -4.1]],
+	"fridge": [[0.0, "fridge_opens", -9.0], [2.15, "fridge_shut", -5.0]],
+	"sofabed": [[[0.0, "sofabed_out", -9.0]], [[0.0, "sofabed_in", -9.0]]],
+	"recline": [[[0.0, "recliner_up", -9.0]], [[0.0, "recliner_down", -9.0]]],
+}
+
+
+func _say(rows: Array) -> void:
+	_hush()
+	if quiet:
+		return
+	var t := _tween("say")
+	var at := 0.0
+	for r: Array in rows:
+		if r[0] <= 0.0:
+			_sound(r[1], r[2])
+			continue
+		t.tween_interval(r[0] - at)
+		t.tween_callback(_sound.bind(r[1], r[2]))
+		at = r[0]
+	if at == 0.0:
+		t.kill()   # (nothing left to wait for)
+
+
 # A tune starts over when E is pressed again: the one still playing stops (Dec 26, electronics_props.gd).
 func _hush() -> void:
 	for c in get_children():
@@ -797,8 +825,7 @@ func _lid() -> void:
 	t.tween_property(pv, "rotation:x", -0.85, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)   # (Dec 13: far enough to see the empty inside)
 	t.tween_interval(0.8)
 	t.tween_property(pv, "rotation:x", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_sound("creak", -12.0)
-	t.tween_callback(_sound.bind("latch", -9.0))
+	_say(SAYS["lid"])
 	if _p.has("src"):
 		t.tween_callback(_trunk_open.bind(false))
 
@@ -822,7 +849,7 @@ func _fridge() -> void:
 	t.tween_method(swing, 0.0, 1.25, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_interval(1.5)
 	t.tween_method(swing, 1.25, 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_sound("creak", -16.0)
+	_say(SAYS["fridge"])
 	# a little food tumbles out
 	var foods := ["restaurant/food_ingredient_tomato", "restaurant/food_ingredient_carrot", "restaurant/food_ingredient_cheese",
 			"restaurant/food_ingredient_onion"]
@@ -1515,7 +1542,7 @@ func _sofabed(out: bool) -> void:
 			bed.visible = false
 			for s in _p["seat"]:
 				s.visible = true)
-	_sound("creak", -18.0)
+	_say(SAYS["sofabed"][0 if out else 1])
 
 
 func _recline(up: bool) -> void:
@@ -1547,7 +1574,7 @@ func _recline(up: bool) -> void:
 	else:
 		t.tween_property(pv, "rotation:x", PI * 0.5, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		t.tween_callback(func(): pv.visible = false)
-	_sound("creak", -18.0)
+	_say(SAYS["recline"][0 if up else 1])
 
 
 # ---------- the classic pickle and the new props ----------
@@ -2691,6 +2718,8 @@ func _shelf_act() -> void:
 		return
 	_p["act_last"] = -1.0
 	var T: float = Bookshelves.ACT_TIME[e["kind"]]
+	if e["kind"] == "secret":
+		_hush()   # (real recordings: Dec 30)
 	var tw := _tween("shelf")
 	tw.tween_method(_shelf_act_at, 0.0, T, T)
 

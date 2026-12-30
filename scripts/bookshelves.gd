@@ -526,7 +526,7 @@ static func sounds(kind: String) -> Array:
 	match kind:
 		"flutter": return [[0.05, "rustle", -12.0], [0.7, "rustle", -9.0], [1.3, "rustle", -9.0], [1.9, "rustle", -10.0], [3.2, "thump", -16.0]]
 		"chomp": return [[0.1, "gnash_growl", -10.0], [1.07, "gnash_snap", -9.0], [1.49, "gnash_snap", -9.0], [1.91, "gnash_snap", -7.0], [2.85, "thump", -16.0]]
-		"secret": return [[0.12, "latch", -8.0], [0.6, "creak", -14.0], [1.1, "eyes_wake", -14.0], [2.85, "creak", -14.0], [3.4, "latch", -10.0]]
+		"secret": return [[0.09, "book_tips", -5.0], [0.58, "books_part", -9.0], [1.1, "eyes_wake", -14.0], [2.8, "books_close", -9.0], [3.21, "book_home", -5.0]]
 		"topple": return [[0.2, "clatter", -12.0], [0.75, "thump", -13.0], [2.5, "rustle", -14.0]]
 	return [[0.02, "chain", -8.0], [0.35, "clatter", -14.0], [0.7, "chain", -9.0], [1.6, "thump", -15.0]]
 

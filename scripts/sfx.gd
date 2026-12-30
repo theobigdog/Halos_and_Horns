@@ -41,6 +41,11 @@ const FILES := [
 	"striker_mallet", "striker_up", "striker_bell", "striker_down", "striker_home",
 	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
 	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
+	# (...and what used to be one creak made in code for them all: Dec 30)
+	"toolbox_opens", "toolbox_swings", "toolbox_shut", "fridge_opens", "fridge_shut", "cage_opens", "cage_shut",
+	"outhouse_latch", "outhouse_opens", "outhouse_pulled", "outhouse_slams", "casks_lean", "casks_land", "casks_settle",
+	"dummy_struck", "dummy_creak_a", "dummy_creak_b", "dummy_creak_c", "scarecrow_turns", "scarecrow_back", "handcart_creak_a", "handcart_creak_b", "wheel_spins",
+	"book_tips", "books_part", "books_close", "book_home", "sofabed_out", "sofabed_in", "recliner_up", "recliner_down",
 	"closet_gasp", "closet_hangers",
 	# (the skills that had no sound, the melee, a Minion's end: skill_fx.gd, and vanish_ in the user's own ears alone, main.gd)
 	"teleport_out", "teleport_in", "fire_burst", "leap", "minion_pop", "vanish_on", "vanish_off",

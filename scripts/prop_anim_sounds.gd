@@ -1,5 +1,5 @@
 # Sounds for animated props (Ted's prop list, Nov 26): a lamp's chain click, a lighter's click, chewing,
-# a cork pop, a chest's creak and latch, coins, a keg's glug, a squirt, scribbling, a gas burner, the
+# a cork pop, coins, a keg's glug, a squirt, scribbling, a gas burner, the
 # oven's ding, a rocking chair's creak, a fuse's fizz and the big KABOOM. All quiet (Ted: "quiet click",
 # "quiet clatter"...), short, synthesized here from fixed-seed noise and tones (no samples), and cached.
 extends RefCounted
@@ -18,6 +18,11 @@ const FILES := [
 	"striker_mallet", "striker_up", "striker_bell", "striker_down", "striker_home",
 	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
 	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
+	# (the props that all had the one creak made in code: Dec 30)
+	"toolbox_opens", "toolbox_swings", "toolbox_shut", "fridge_opens", "fridge_shut", "cage_opens", "cage_shut",
+	"outhouse_latch", "outhouse_opens", "outhouse_pulled", "outhouse_slams", "casks_lean", "casks_land", "casks_settle",
+	"dummy_struck", "dummy_creak_a", "dummy_creak_b", "dummy_creak_c", "scarecrow_turns", "scarecrow_back", "handcart_creak_a", "handcart_creak_b", "wheel_spins",
+	"book_tips", "books_part", "books_close", "book_home", "sofabed_out", "sofabed_in", "recliner_up", "recliner_down",
 ]
 
 static var _cache := {}
@@ -32,7 +37,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"ding": return Sfx.file("prop_ding")
 		"s_bell": return Sfx.file("bicycle_bell")
 		"s_honk": return Sfx.file("bulb_horn")
-		"n_creak": return Sfx.file("toy_lid_creak")   # (the toy chest and the toy train, toy_props.gd: tools/sound_lab/toy_sounds.py, Dec 27)
+		"n_creak": return Sfx.file("toy_lid_creak")   # (the toy chest and the toy train, toy_props.gd: tools/sound_lab/toy_sounds.py, Dec 27; every other chest and trunk, Dec 30)
 		"n_shut": return Sfx.file("toy_lid_shut")
 		"n_tap": return Sfx.file("toy_lid_tap")
 		"n_wheels": return Sfx.file("toy_train_roll")
@@ -61,8 +66,6 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"gag": buf = _chew(rng, true)
 			"clatter": buf = _clatter(rng, 5, 1.0)
 			"pop": buf = _pop(rng)
-			"creak": buf = _creak(rng, 0.45, 260.0)
-			"latch": buf = _latch(rng)
 			"glug": buf = _glug(rng)
 			"squirt": buf = _squirt(rng)
 			"scribble": buf = _scribble(rng)
@@ -152,7 +155,7 @@ static func warm_up() -> void:
 
 
 static func _make_all() -> void:
-	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch",
+	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop",
 			"glug", "squirt", "scribble", "rush", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
@@ -318,13 +321,6 @@ static func _creak(rng: RandomNumberGenerator, seconds: float, hz: float) -> Pac
 		var saw := fposmod(ph / TAU, 1.0) * 2.0 - 1.0
 		var grit := 0.6 + 0.4 * sin(t * 90.0 + sin(t * 23.0) * 3.0)
 		b[i] = saw * grit * sin(minf(t / seconds, 1.0) * PI) * 0.35
-	return b
-
-
-static func _latch(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.25)
-	_tick(b, 0.0, 900.0, 1.6, 40.0, rng)    # the lid landing
-	_tick(b, 0.05, 2600.0, 1.0, 70.0, rng)  # the latch clicking shut
 	return b
 
 

@@ -1,6 +1,6 @@
 """The props' real sounds: coins, squeaky toys, balls, the snack machine, the striker, china, hinges, and the ceiling train's whistle, cut from CC0 and
 CC BY recordings on freesound.org (Dec 29; who made them: assets/sfx/README.txt and CREDITS.md). Files only: nothing here plays anything.
-    python prop_sounds.py <folder(s) with the recordings, <sound id>.ogg, split by ;> <folder for the files>
+    python prop_sounds.py <folder(s) with the recordings, <sound id>.ogg, split by ;> <folder for the files> [names, to make only those]
 How loud each one is, is in the file (LEVEL), not in the props' lists: a 3D player takes the highs off whatever it plays softly (at 2 m: 8 dB off
 everything over 6 kHz at volume_db -9, 29 dB at -20), so all of them are played at about -9, as they were when they were picked by ear.
 Where a file can't be that loud, the engine's own dulling is done here (DULL), and the game plays it at -5; what still sticks out is held down.
@@ -48,6 +48,34 @@ FILES = dict(
     scale_chain_a=(733601, .48, 1.3, dict(lp=9000)), scale_chain_b=(733601, 3.15, 3.9, dict(lp=9000)),
     # the ceiling train
     train_whistle=(98853, 13.0, 14.75, dict(hp=300)),
+    # the props that all had the same creak made in code (picked Dec 30)
+    # a red metal toolbox: a hinge that squeaks both ways, the lid of a real one
+    toolbox_opens=(472805, .17, .56, dict(hp=250, fin=.03, fout=.08)), toolbox_swings=(472805, .572, .95, dict(hp=250, fin=.02, fout=.08)),
+    toolbox_shut=(154370, 2.378, 2.78, dict(hp=90, fout=.12)),
+    # fridges, full of bottles
+    fridge_opens=(403527, .42, 1.95, dict(hp=110, fin=.03, fout=.3)), fridge_shut=(403527, 3.478, 3.9, dict(hp=60, fout=.15)),
+    # the iron cage's door
+    cage_opens=(729281, 1.96, 2.9, dict(hp=170, fin=.05, fout=.18)), cage_shut=(729281, 2.93, 4.25, dict(hp=170, fin=.12, fout=.35)),
+    # the outhouses' door: its latch, pushed, pulled, slammed
+    outhouse_latch=(370731, 3.93, 4.22, dict(hp=200, fin=.01, fout=.08)), outhouse_opens=(661539, .02, .8, dict(hp=150, fin=.02, fout=.2)),
+    outhouse_pulled=(661539, .585, 1.05, dict(hp=150, fin=.01, fout=.12)), outhouse_slams=(661539, 2.548, 3.35, dict(hp=70, fout=.35)),
+    # the ale casks and the oak throne: up on one side, down, and down again
+    casks_lean=(590171, .1, .64, dict(hp=150, fin=.02, fout=.08)), casks_land=(520146, 8.352, 8.7, dict(hp=60, fout=.12)), casks_settle=(520146, 6.418, 6.8, dict(hp=60, fout=.12)),
+    # the training dummy: struck, then swinging back and forth
+    dummy_struck=(386226, 0, .42, dict(hp=60, fin=.001, fout=.15)), dummy_creak_a=(25925, 2.45, 2.94, dict(hp=170, fin=.01, fout=.05)),
+    dummy_creak_b=(25925, 2.96, 3.42, dict(hp=170, fin=.01, fout=.05)), dummy_creak_c=(25925, 3.44, 3.78, dict(hp=170, fin=.01, fout=.08)),
+    # the scarecrow's head, one way and the other
+    scarecrow_turns=(481882, 18.1, 18.7, dict(hp=150, fin=.004, fout=.04)), scarecrow_back=(481882, 8.44, 9.3, dict(hp=150, fin=.004, fout=.05)),
+    # the handcart of straw
+    handcart_creak_a=(437086, 8.62, 9.12, dict(hp=110, fin=.03, fout=.12)), handcart_creak_b=(437086, 13.64, 14.14, dict(hp=110, fin=.03, fout=.12)),
+    # the spinning wheel: a lathe with a treadle
+    wheel_spins=(58496, 4.2, 7.15, dict(hp=150, fin=.35, fout=.9)),
+    # the oak bookcases: a book tips out, two slide apart, back, and home
+    book_tips=(403569, 7.13, 7.4, dict(hp=80, fin=.01, fout=.06)), books_part=(403569, 7.49, 8.05, dict(hp=110, fin=.01, fout=.1)), books_close=(403569, 13.5, 13.98, dict(hp=110, fin=.05, fout=.1)),
+    book_home=(403569, 10.7, 11.12, dict(hp=70, fin=.04, fout=.12)),
+    # the couch with a bed in it, the recliner
+    sofabed_out=(735969, 1.745, 2.62, dict(hp=80, fin=.01, fout=.3)), sofabed_in=(735969, 11.05, 11.8, dict(hp=80, fin=.12, fout=.12)),
+    recliner_up=(512435, 7.36, 8.02, dict(hp=130, fin=.02, fout=.1)), recliner_down=(512435, 2.34, 3.45, dict(hp=60, fin=.05, fout=.4)),
 )
 # dB over the piece as cut() leaves it (all equally loud); True: dulled
 LEVEL = dict(
@@ -64,6 +92,13 @@ LEVEL = dict(
     cheese_knife=(7.2, False), cheese_out=(5.2, True), cheese_back=(1.2, True), chair_folds=(-3.3, False), casters=(-4.8, False),
     casters_click=(-8.8, False), cart_rattles=(-2.1, False), wicker=(2, True), scale_chain_a=(0.4, True), scale_chain_b=(4.4, True),
     train_whistle=(10, False),
+    toolbox_opens=(5.2, False), toolbox_swings=(2.2, False), toolbox_shut=(3.2, True), fridge_opens=(4.6, False), fridge_shut=(0.6, True),
+    cage_opens=(5.9, False), cage_shut=(7.9, False), outhouse_latch=(0.8, False), outhouse_opens=(5.8, False), outhouse_pulled=(1.8, False),
+    outhouse_slams=(6.8, True), casks_lean=(7.4, False), casks_land=(2.4, True), casks_settle=(1.4, False), dummy_struck=(5.6, True),
+    dummy_creak_a=(-0.4, True), dummy_creak_b=(-3.4, True), dummy_creak_c=(-3.4, False), scarecrow_turns=(6.4, False), scarecrow_back=(1.4, True),
+    handcart_creak_a=(7.4, False), handcart_creak_b=(6.4, False), wheel_spins=(0.7, True), book_tips=(4.6, True), books_part=(7.6, False),
+    books_close=(5.6, False), book_home=(4.6, True), sofabed_out=(3.4, False), sofabed_in=(3.4, False), recliner_up=(1, False),
+    recliner_down=(5, False),
 )
 # what a 3D player at -9 dB does to its sound 2 m away: [Hz, dB] (measured with through_bus.gd)
 DULL = [[0, 0], [2000, .3], [3000, .5], [4000, -.9], [5000, -3.6], [6000, -6.0], [7000, -7.2], [8000, -7.7], [22050, -7.4]]
@@ -113,9 +148,11 @@ def dulled(x):
     return np.fft.irfft(f * lab.db(np.interp(hz, *zip(*DULL))), len(x) + 8192)[4096:-4096]
 
 
-def make(src, level=LEVEL):
+def make(src, level=LEVEL, only=()):
     out = {}
     for n, (i, a, b, how) in FILES.items():
+        if only and n not in only:
+            continue
         x = cut(recording(src, i)[int(a * SR):int(b * SR)].copy(), **how)
         db, dull = level.get(n, (0, False))
         x = (dulled(x) if dull else x) * lab.db(db)
@@ -127,15 +164,16 @@ def make(src, level=LEVEL):
     return out
 
 
-def main(src, dst):
+def main(src, dst, *only):
     os.makedirs(dst, exist_ok=True)
-    for n, x in make(src).items():
+    made = make(src, LEVEL, only)
+    for n, x in made.items():
         wav = os.path.join(dst, n + '.wav')
         sf.write(wav, x, SR)
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(dst, n + '.ogg')], check=True)
         os.remove(wav)
-    print(len(FILES), 'files')
+    print(len(made), 'files')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:])

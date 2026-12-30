@@ -64,7 +64,7 @@ The piano on the music store's awning is a real one, "Upright Piano, Knight" fro
 
 The service bell on a counter is one stroke of a real bell: "Bike bell 1" by pallen33 (freesound.org, sound 405628), **CC0 1.0** (public domain).
 
-The toy chest and the toy train are real recordings from freesound.org. The lid creaks with
+The toy chest and the toy train are real recordings from freesound.org, and so are the lids of all the other chests and trunks. The lid creaks with
 ["creaky 05.wav"](https://freesound.org/people/tim.kahn/sounds/144451/) by tim.kahn,
 [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/) (cut shorter, with fades). The rest are **CC0 1.0** (public domain): the lid falls shut with
 ["Wooden Chest Closed Soft"](https://freesound.org/people/LewisEmmott5/sounds/732683/) by LewisEmmott5 and knocks with
@@ -115,6 +115,22 @@ by Brokenphono, ["Sounds For Earthquakes - Spoon Cup Plate.wav"](https://freesou
 qubodup, ["Unfolding metal chair.wav"](https://freesound.org/people/SpliceSound/sounds/188219/) by SpliceSound, ["E5_office chair with
 castors.mp3"](https://freesound.org/people/Iamgiorgio/sounds/371371/) by Iamgiorgio, ["metal rattle push"](https://freesound.org/people/squarfington/sounds/815604/) by
 squarfington, ["chains_hang"](https://freesound.org/people/C_Sander/sounds/733601/) by C_Sander.
+
+A dozen more, which all had the same creak made in code before (a toolbox, the fridges, an iron cage, the outhouses, the ale casks and the oak throne, a training
+dummy, a scarecrow, a handcart, a spinning wheel, the oak bookcases, the couch with a bed in it and the recliner), are real recordings from freesound.org too, cut
+and leveled for this game.
+Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["Iron Gate and Hard Stop"](https://freesound.org/people/fordps3/sounds/729281/) by fordps3,
+["Wooden door creak and slam"](https://freesound.org/people/jmoey139/sounds/661539/) by jmoey139,
+["chair_sitting_2.wav"](https://freesound.org/people/FreqMan/sounds/25925/) by FreqMan, ["Treadle Metalworking
+Lathe.wav"](https://freesound.org/people/Benboncan/sounds/58496/) by Benboncan, ["Sofa bed"](https://freesound.org/people/MaslovyTygr/sounds/735969/) by MaslovyTygr.
+All **CC0 1.0** (public domain): ["sqweaker.wav"](https://freesound.org/people/cedeo/sounds/472805/) by cedeo, ["tool box
+closing.wav"](https://freesound.org/people/semccab/sounds/154370/) by semccab,
+["Fridge_Filled_Open_Close_Bottles.wav"](https://freesound.org/people/LamaMakesMusic/sounds/403527/) by LamaMakesMusic, ["Shed door
+latch.mp3"](https://freesound.org/people/Jadester64/sounds/370731/) by Jadester64, ["Creaking in Room 8.wav"](https://freesound.org/people/Greg_Surr/sounds/590171/)
+by Greg_Surr, ["Wooden-Barrel_One-Hit_5"](https://freesound.org/people/cwmcnutt/sounds/520146/) by cwmcnutt, ["R22-34-Light Wood
+Creaks.wav"](https://freesound.org/people/craigsmith/sounds/481882/) by craigsmith, ["G52-23-Old Wagon.wav"](https://freesound.org/people/craigsmith/sounds/437086/)
+by craigsmith, ["Book_Take_Shelf_PutBack.wav"](https://freesound.org/people/LamaMakesMusic/sounds/403569/) by LamaMakesMusic, ["Recliner Couch
+Closes"](https://freesound.org/people/dbdarby/sounds/512435/) by dbdarby, and once more "Wood - Steel on Wood 1" by ldezem.
 
 Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
 game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**
