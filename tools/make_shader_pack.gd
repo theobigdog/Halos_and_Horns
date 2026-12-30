@@ -270,7 +270,24 @@ func _pack(blocks: Array, size: int) -> void:
 	f.store_buffer(all)
 	f.close()
 	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, seen.size(), blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
+	_marks()
 	quit()
+
+
+# A fingerprint of each group of them, to hold a pack made on another card beside this one: the names, and the names with what is in the files.
+func _marks() -> void:
+	var by := {}
+	for b in ShaderPack.read_index(ShaderPack.FILE):
+		for f in ShaderPack.files_of(ShaderPack.FILE, b):
+			var h := HashingContext.new()
+			h.start(HashingContext.HASH_SHA256)
+			h.update(f[1])
+			by.get_or_add(f[0].get_base_dir(), {})[f[0]] = h.finish().hex_encode()
+	for g in by:
+		var names: Array = by[g].keys()
+		names.sort()
+		print("[shader_pack] %s: %d, names %s, files %s" % [g.left(44), names.size(), "\n".join(names).sha256_text().left(16),
+				"\n".join(names.map(func(n): return n + by[g][n])).sha256_text().left(16)])
 
 
 func _block(n: int, raw: PackedByteArray, files: Array) -> Array:
