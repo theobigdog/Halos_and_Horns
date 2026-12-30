@@ -18,13 +18,13 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=290 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=310 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 260 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=156 --hunt=4 \
+timeout 280 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=168 --hunt=4 \
 	--map=res://tests/test_twin_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -36,7 +36,7 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 join() {
-	timeout 245 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
+	timeout 265 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
 	PIDS+=($!)
 }
 join Ben

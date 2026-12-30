@@ -80,7 +80,17 @@ static func sawn(p, bucket: String, q: Transform3D, loops: Array, tris: PackedIn
 	by.resize(all.size())
 	by.fill(bevel)
 	var face := all.duplicate()
-	for go in 12:   # (less where a point is too thin for it, or a triangle would turn over)
+	for go in 20:   # (less where a point is too thin for it, or a triangle would turn over)
+		var at0 := 0   # (its width changes slowly along an edge, or a short one would be twisted)
+		for l: PackedVector2Array in loops:
+			for k in l.size() * 4:
+				var i := k % l.size() if k < l.size() * 2 else l.size() - 1 - k % l.size()
+				var a := at0 + i
+				var b := at0 + (i + 1) % l.size()
+				var most := all[a].distance_to(all[b]) * 0.35
+				by[a] = minf(by[a], by[b] + most)
+				by[b] = minf(by[b], by[a] + most)
+			at0 += l.size()
 		for i in all.size():
 			face[i] = all[i] - out[i] * by[i]
 		var fine := true
@@ -91,6 +101,18 @@ static func sawn(p, bucket: String, q: Transform3D, loops: Array, tris: PackedIn
 				fine = false
 				for j in 3:
 					by[tris[i + j]] *= 0.55
+		var start := 0   # (nor may the bevel itself turn over: at the end of a narrow slit, where the edges are shorter than it is wide)
+		for l: PackedVector2Array in loops:
+			for i in l.size():
+				var a := start + i
+				var b := start + (i + 1) % l.size()
+				var e := (all[b] - all[a]).orthogonal() * -turns   # (into the wood)
+				var g := (face[b] - face[a]).orthogonal() * -turns
+				if e.dot(g) <= 0.0 or e.dot(face[a] - all[a]) <= 0.0 or e.dot(face[b] - all[b]) <= 0.0 or g.dot(face[a] - all[a]) <= 0.0 or g.dot(face[b] - all[b]) <= 0.0:
+					fine = false
+					by[a] *= 0.55
+					by[b] *= 0.55
+			start += l.size()
 		if fine:
 			break
 	var h := thick * 0.5
