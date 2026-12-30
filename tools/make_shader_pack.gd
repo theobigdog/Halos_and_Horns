@@ -3,12 +3,11 @@
 # It plays through all of that with nothing in 3D drawn: Godot turns a shader's text into its file as soon as it is given it. So it needs a
 # Vulkan card, or Mesa's one in software, but hardly uses it. The user folder must be a new one: what a run leaves in its shader_cache is what
 # goes in, in the order it was asked for.
-# Then a second run packs them, without a window, once the game is gone: with a card in software all it has loaded is in the computer's own
-# memory, and the packers beside it were too much for the release workflow's 16 GB (it was shut down).
-#   Linux:    export XDG_DATA_HOME=<empty folder>
-#             xvfb-run -a godot --audio-driver Dummy -s res://tools/make_shader_pack.gd
-#             godot --headless -s res://tools/make_shader_pack.gd -- --pack
-#   Windows:  tools\make_shader_pack.ps1     (both; hidden, in a user folder of its own)
+# It does so in several runs, one after another: this one, without a window, starts them (MAPS maps each, the skins and props by themselves) and
+# packs what they left. With a card in software all a game has loaded is in the computer's own memory, and every map leaves some of it there: one
+# run for everything, and the packers beside it, took all the release workflow's computer has, and it was shut down.
+#   Linux:    XDG_DATA_HOME=<empty folder> xvfb-run -a godot --headless -s res://tools/make_shader_pack.gd
+#   Windows:  tools\make_shader_pack.ps1     (hidden, in a user folder of its own)
 #   ... -- --maps=last_resort,last_call      (only these: a trial)
 extends SceneTree
 
@@ -21,6 +20,9 @@ const BLOCK := 32 * 1024 * 1024   # (unpacked: the game unpacks one at a time)
 const LEVEL := 19
 const PRESETS := [2, 1, 0, 3]      # Medium first: most new players get that one
 const MOST_MS := 600000            # for one map
+const MOST_RUN := 1500000          # ...and for one run of several
+const MAPS := 9                    # in one run
+const FOUND := WORK + "found"      # what the runs before found: `steps`, `first_steps`, `seen`, and whether that was all
 
 class Main extends "res://scripts/main.gd":
 	func _refresh_mouse() -> void:   # (never asks for it)
@@ -33,11 +35,20 @@ var t0 := 0
 var seen := {}
 var steps := []   # [what it was, [files new with it]]
 var first_steps := 0   # so many of them are the first block
+var only := PackedStringArray()   # --maps=
+var _is_all := false
+var part := -1                    # which of the runs this is (-1: the one that starts them)
 
 
 func _init() -> void:
-	if "--pack" in OS.get_cmdline_user_args():
-		_pack.call_deferred()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--maps="):
+			only = a.trim_prefix("--maps=").split(",", false)
+		elif a.begins_with("--run="):
+			part = a.trim_prefix("--run=").to_int()
+	t0 = Time.get_ticks_msec()
+	if part < 0:
+		_all.call_deferred()
 	else:
 		_go.call_deferred()
 
@@ -46,21 +57,60 @@ func _say(w: String) -> void:
 	print("[shader_pack] %6.1f s  %s (%.1f GB of memory left)" % [(Time.get_ticks_msec() - t0) / 1000.0, w, OS.get_memory_info().available / 1073741824.0])
 
 
+# One run after another, each in a window, till one says that was all; then the packing.
+func _all() -> void:
+	if not ShaderPack.on_disk().is_empty() or FileAccess.file_exists(FOUND):
+		_stop("%s has shaders in it already: run it with a new user folder" % OS.get_user_data_dir())
+		return
+	DirAccess.make_dir_recursive_absolute(WORK)
+	var n := 0
+	var all := false
+	while not all:
+		var args := ["--path", ProjectSettings.globalize_path("res://"), "--audio-driver", "Dummy", "--resolution", "64x64",
+				"--log-file", ProjectSettings.globalize_path(WORK + "run%d.log" % n)]
+		if OS.get_name() == "Windows":
+			args.append_array(["--position", "-32000,-32000"])
+		args.append_array(["-s", "res://tools/make_shader_pack.gd", "--", "--run=%d" % n])
+		if not only.is_empty():
+			args.append("--maps=" + ",".join(only))
+		_say("run %d" % (n + 1))
+		var id := OS.create_process(OS.get_executable_path(), args)
+		var t := Time.get_ticks_msec()
+		while id > 0 and OS.is_process_running(id):
+			if Time.get_ticks_msec() - t > MOST_RUN:
+				OS.kill(id)
+			await create_timer(0.5).timeout
+		if _found() != n + 1:
+			_stop("run %d didn't get through" % (n + 1))
+			return
+		all = _is_all
+		n += 1
+	await _gather()
+
+
+# What the runs so far found -> how many runs that was.
+func _found() -> int:
+	var f := FileAccess.open(FOUND, FileAccess.READ)
+	if f == null:
+		return 0
+	var had: Array = f.get_var()
+	steps = had[1]
+	first_steps = had[2]
+	seen = had[3]
+	_is_all = had[4]
+	return had[0]
+
+
 func _go() -> void:
-	t0 = Time.get_ticks_msec()
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "vulkan":
 		_stop("this needs a window and Vulkan (not --headless)")
 		return
+	if _found() != part:
+		_stop("run %d comes after %d others: start it without --run" % [part + 1, part])
+		return
 	for f in ShaderPack.on_disk():
 		seen[f] = true   # (the engine's own few, made before our first line runs: a player's are too)
-	if seen.size() > 30:
-		_stop("%s has shaders in it already: run it with a new user folder" % ProjectSettings.globalize_path(ShaderPack.TO))
-		return
 	_say("on " + RenderingServer.get_video_adapter_name())
-	var only := PackedStringArray()
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--maps="):
-			only = a.trim_prefix("--maps=").split(",", false)
 	root.disable_3d = true
 	node_added.connect(func(n): if n is SubViewport: n.disable_3d = true)
 	AudioServer.set_bus_mute(0, true)
@@ -76,21 +126,27 @@ func _go() -> void:
 	var maps: Array = main.MapData.BUILT_IN.duplicate()
 	if not only.is_empty():
 		maps = maps.filter(func(m): return m == main.MapData.BUILT_IN[0] or m.get_file().get_basename() in only)
+	if part == 0:
+		for p in PRESETS:
+			await _map(maps[0], p)
+		# (what fx_warmup.gd draws once in the quiet moments of the menus, without its waiting: what every round needs, and in the last run the rest)
+		while FxWarmup.busy:
+			FxWarmup.under_screen = true
+			await process_frame
+		await _note("what every round draws")
+		first_steps = steps.size()
+	var from := 1 + part * MAPS
 	for p in PRESETS:
-		await _map(maps[0], p)
-	# (what fx_warmup.gd draws once in the quiet moments of the menus, without its waiting: what every round needs, and at the end the rest)
-	while FxWarmup.busy:
-		FxWarmup.under_screen = true
-		await process_frame
-	await _note("what every round draws")
-	first_steps = steps.size()
-	for p in PRESETS:
-		for m in maps.slice(1):
+		for m in maps.slice(from, from + MAPS):
 			await _map(m, p)
-	if only.is_empty():
+	var maps_done := from + MAPS >= maps.size()
+	var last := maps_done and not only.is_empty() or from >= maps.size()
+	if last and only.is_empty():
 		await _the_rest()
-	if _gather():
-		main.close_game()
+	var f := FileAccess.open(FOUND, FileAccess.WRITE)
+	f.store_var([part + 1, steps, first_steps, seen, last])
+	f.close()
+	main.close_game()
 
 
 func _the_rest() -> void:
@@ -147,8 +203,8 @@ func _note(what: String) -> void:
 	_say("%s: %d new, %d in all" % [what, new.size(), seen.size()])
 
 
-# The files unpacked, one after another, in blocks.
-func _gather() -> bool:
+# The files unpacked, one after another, in blocks; and those packed.
+func _gather() -> void:
 	DirAccess.make_dir_recursive_absolute(WORK)
 	var blocks := []
 	var raw := PackedByteArray()
@@ -161,7 +217,7 @@ func _gather() -> bool:
 			var u := ShaderPack.unpacked(b)
 			if u.is_empty() or ShaderPack.packed(u) != b:
 				_stop("%s doesn't come out the same again: has Godot's file changed?" % name)
-				return false
+				return
 			files.append([name, u.size()])
 			raw.append_array(u)
 			if raw.size() >= BLOCK:
@@ -174,25 +230,13 @@ func _gather() -> bool:
 			files = []
 	if not files.is_empty():
 		blocks.append(_block(blocks.size(), raw, files))
-	var f := FileAccess.open(WORK + "blocks", FileAccess.WRITE)
-	f.store_var([blocks, seen.size(), size])
-	f.close()
-	_say("%d blocks to pack" % blocks.size())
-	return true
+	await _pack(blocks, size)
 
 
-# The second run: each block packed as tight as it goes by another Godot (the level is a project setting), a few at a time.
-func _pack() -> void:
-	t0 = Time.get_ticks_msec()
-	var f := FileAccess.open(WORK + "blocks", FileAccess.READ)
-	if f == null:
-		_stop("nothing to pack in %s: the run with a window comes first, in the same user folder" % ProjectSettings.globalize_path(WORK))
-		return
-	var had: Array = f.get_var()
-	var blocks: Array = had[0]
-	f.close()
+# Each block packed as tight as it goes by another Godot (the level is a project setting), a few at a time.
+func _pack(blocks: Array, size: int) -> void:
 	var own := ProjectSettings.globalize_path(WORK)
-	f = FileAccess.open(WORK + "project.godot", FileAccess.WRITE)
+	var f := FileAccess.open(WORK + "project.godot", FileAccess.WRITE)
 	f.store_string("config_version=5\n\n[application]\n\nconfig/name=\"shader packer\"\n\n[compression]\n\nformats/zstd/compression_level=%d\nformats/zstd/long_distance_matching=true\n" % LEVEL)
 	f.close()
 	f = FileAccess.open(WORK + "squeeze.gd", FileAccess.WRITE)
@@ -225,7 +269,7 @@ func _pack() -> void:
 	f.store_var(blocks)
 	f.store_buffer(all)
 	f.close()
-	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, had[1], blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, had[2] / 1048576.0])
+	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, seen.size(), blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
 	quit()
 
 
