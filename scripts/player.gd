@@ -2293,6 +2293,19 @@ func _try_ledge_grab() -> void:
 	slim.height = h - 0.1
 	if not _fits(slim, h, false, to):
 		return
+	# ...and all the way up there, from the head they have now to where it is once they stand (Dec 30: the line up went through the crack
+	# between a roof and its gutter, or began above what was over somebody ducked, and the pull-up took them through the eaves)
+	var thin := CapsuleShape3D.new()   # (a slim one stops at every sill under a roof)
+	thin.radius = 0.1
+	thin.height = _form_height - 0.1
+	var rise := PhysicsShapeQueryParameters3D.new()
+	rise.shape = thin
+	rise.transform.origin = feet + Vector3.UP * (_form_height * 0.5)
+	rise.motion = Vector3.UP * (to.y + h - feet.y - _form_height)
+	rise.collision_mask = 1
+	rise.exclude = _not_us()
+	if space.cast_motion(rise)[0] < 1.0:
+		return
 	clear_dash()
 	_dash_grab = 0.0
 	_mantle_from = feet

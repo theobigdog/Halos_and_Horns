@@ -86,6 +86,7 @@ func _run() -> void:
 				break
 	check(through == 0, "an angel at a corner of walls, %d goes from both sides: through it %d times %s (%d climbs)" % [TRIALS, through, where, climbs])
 	check(climbs > 5, "...and they did climb")
+	await _under_the_eaves(p)
 	# ...and a real ledge is still climbed
 	p._mantle_time = 0.0
 	p.clear_dash()
@@ -102,3 +103,57 @@ func _run() -> void:
 	p.test_input = {}
 	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# Under a roof that hangs over, with a crack between it and its gutter right over the middle of them: the look for something over their head went up
+# through the crack, and the pull-up took them through the roof (Last Call and No Refunds, Dec 30). A sill under a wall's top doesn't stop them.
+func _under_the_eaves(p: Node3D) -> void:
+	var c := Vector3(8.0, 0.0, -6.0)
+	var parts := [_solid(c + Vector3(0, 1.95, -0.2), Vector3(5, 3.9, 0.4)), _solid(c + Vector3(0, 4.045, 0.52), Vector3(5, 0.1, 0.24))]
+	var roof := _solid(Vector3.ZERO, Vector3(5, 0.12, 1.6))
+	roof.rotation.x = atan(0.62)
+	roof.global_position = c + Vector3(0, 4.57, -0.39)   # (its lower end 33 cm out from the wall, the gutter from 40 cm on)
+	parts.append(roof)
+	var went := await _grabs(p, c + Vector3(0, 2.0, 0.352), 3.5)
+	check(went[0] == 0 and went[1] < c.y + 2.6, "an angel under the eaves doesn't pull themself up through the roof (%d grabs, %.1f m up)" % went)
+	for b: Node in parts:
+		b.free()
+	parts = [_solid(c + Vector3(0, 1.95, -0.4), Vector3(5, 3.9, 0.8)), _solid(c + Vector3(0, 3.55, 0.1), Vector3(5, 0.1, 0.2))]
+	went = await _grabs(p, c + Vector3(0, 1.78, 0.352))
+	check(went[0] == 1 and went[1] > c.y + 3.8, "...and up onto a wall with a sill 20 cm out under its top they do (%d grabs, %.1f m up)" % went)
+	for b: Node in parts:
+		b.free()
+	await physics_frame
+
+
+func _solid(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	b.add_child(shape)
+	main.add_child(b)
+	b.global_position = at
+	return b
+
+
+# [how often they took hold, how high they came] in 0.75 s of pushing at the wall from there, going up at `up` m/s at first
+func _grabs(p: Node3D, from: Vector3, up := 0.0) -> Array:
+	for i in 2:
+		await physics_frame
+	p._mantle_time = 0.0
+	p.clear_dash()
+	p.global_position = from
+	p.velocity = Vector3.UP * up
+	p.rotation.y = 0.0
+	p.pivot.rotation = Vector3.ZERO
+	p.test_input = {"dir": Vector2(0, -1), "run": false, "jump": false, "sneak": false}
+	var grabs := 0
+	var top := -INF
+	for k in 45:
+		var hung: bool = p._mantle_time > 0.0
+		await physics_frame
+		if p._mantle_time > 0.0 and not hung:
+			grabs += 1
+		top = maxf(top, p.global_position.y)
+	return [grabs, top]

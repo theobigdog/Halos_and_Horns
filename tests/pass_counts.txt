@@ -230,7 +230,7 @@ unlocks 125 13
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
-walls 3 23
+walls 5 23
 wardrobe 58 71
 wardrobe_tiers 24 16
 wardrobe_view 43 27
