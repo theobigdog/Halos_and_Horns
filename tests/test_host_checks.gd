@@ -10,6 +10,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 const Skills = preload("res://scripts/skills.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const Bounce = preload("res://scripts/bounce.gd")
+const Bodies = preload("res://scripts/bodies.gd")
 
 const RATE := 30.0        # reports a second
 
@@ -313,6 +314,51 @@ func block(at: Vector3, size: Vector3) -> StaticBody3D:
 	return b
 
 
+# Somebody else, or something loose, a little in them on the host's screen (it has everybody where they were a moment ago): that takes nobody
+# off what they stand on, from whichever side. And it holds nobody up who stands on nothing.
+func _crowded(wall: Node3D) -> void:
+	var top := Vector3(wall.global_position.x + 0.25, 6.001, 2)
+	var wide: float = (Bodies.make_shape("angel") as CapsuleShape3D).radius * 2.0
+	for what: String in ["somebody else", "a loose barrel"]:
+		for deep: float in [0.05, 0.15, 0.4]:
+			var off := []          # from which sides they were said to float...
+			var late := []         # ...and what they were let get away with, with nothing under them
+			for side in 8:
+				var way := Vector3.RIGHT.rotated(Vector3.UP, side * TAU / 8.0)
+				for air: Vector3 in [Vector3.ZERO, Vector3(0, 0, 40), Vector3(0.21, -2.0, 0)]:      # (on it, out in the open, beside it)
+					var at := top + air
+					up_there("angel", at)
+					var other: PhysicsBody3D
+					if what == "somebody else":
+						other = net._get_or_make_remote(net._new_eid())
+						other.snap = true
+						other.net = net
+						other.apply_state(at + way * (wide - deep), 0.0, "", "angel")
+					else:
+						other = RigidBody3D.new()
+						other.freeze = true
+						other.add_to_group("prop")
+						var cs := CollisionShape3D.new()
+						cs.shape = CylinderShape3D.new()
+						(cs.shape as CylinderShape3D).radius = wide * 0.5
+						cs.position.y = 1.0
+						other.add_child(cs)
+						main.add_child(other)
+						other.global_position = at + way * (wide - deep)
+					await physics_frame
+					await physics_frame
+					var took := caught_after(func(_t: float) -> Vector3: return at, 6.0)
+					if air == Vector3.ZERO and took >= 0.0:
+						off.append(side * 45)
+					elif air != Vector3.ZERO and (took < 2.9 or took > 3.2):
+						late.append([side * 45, air, took])
+					net._clear_remotes()
+					if is_instance_valid(other) and not other.is_queued_for_deletion():
+						other.queue_free()
+			check(off.is_empty(), "on a thin wall with %s %.2f m in them: no floating, from whichever side %s" % [what, deep, off])
+			check(late.is_empty(), "...and with nothing under them, or only a wall beside them, it still is, as soon as ever %s" % [late.slice(0, 4)])
+
+
 # Up at `v` m/s from `from`, and down again, as player.gd falls; `clock`: real seconds -> how much of them their game ran.
 func thrown_up(from: Vector3, v: float, clock := at_once) -> Callable:
 	var g: float = main.player.gravity * main.player.tuning["gravity_scale"]
@@ -596,6 +642,7 @@ func _floating() -> void:
 	up_there("angel", beside)
 	var held := caught_after(func(_t: float) -> Vector3: return beside, 12.0)
 	check(held > 2.9 and held < 3.2, "hanging beside a wall, touching it: after %.1f s" % held)
+	await _crowded(wall)
 	wall.queue_free()
 	roof.queue_free()
 	await physics_frame

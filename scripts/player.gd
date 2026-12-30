@@ -1024,6 +1024,8 @@ func _physics_step(delta: float) -> void:
 	var rests := global_position
 	var going := velocity
 	move_and_slide()
+	if _thrown_aside(rests, going, delta):
+		_step_again(rests, going, delta)
 	if _pressed_into_a_wall(rests, delta):
 		global_position = rests
 		velocity = going
@@ -2030,6 +2032,57 @@ func _wet_jump(on_floor: bool) -> bool:
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
+# Round things that graze an edge: now and then the engine takes it that they are deep in it, and frees them up to 1.4 m in one step, the wrong
+# way, through a wall too (Dec 30: cups and barrels at a garden wall, one go in ten; the host then put them back). Nothing was in us where we
+# were, so there was nothing to free us from: back there, and the step again in a shape it gets right. What we do stand in still lets us out.
+const FREED := 0.15        # m further in one step than we were going (first guess)
+const CLEAR_BY := 0.02     # m: less than that in us is only touching us
+const SIDES := 24          # of what stands in for a round thing
+static var _stand_ins := {}   # [how wide, how high] -> that shape
+
+func _thrown_aside(rests: Vector3, going: Vector3, delta: float) -> bool:
+	var by := global_position - rests
+	var most := (going.length() + get_platform_velocity().length()) * delta + FREED
+	if by.length() <= most or shape_node.shape == null or shape_node.disabled:
+		return false
+	if by.y < 0.0 and Vector2(by.x, by.z).length() <= most and -by.y <= most + floor_snap_length:
+		return false   # (down onto the floor, a stair or a slope)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = Unstick._slimmer(shape_node.shape, CLEAR_BY)
+	q.transform = shape_node.global_transform.translated(-by)
+	q.collision_mask = collision_mask
+	q.exclude = _not_in_way()
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _step_again(rests: Vector3, going: Vector3, delta: float) -> void:
+	var own := shape_node.shape
+	global_position = rests
+	velocity = going
+	shape_node.shape = _stand_in(own)
+	move_and_slide()
+	shape_node.shape = own
+	if _thrown_aside(rests, going, delta):
+		global_position = rests
+		velocity = going
+
+
+static func _stand_in(shape: Shape3D) -> Shape3D:
+	if not shape is CylinderShape3D:
+		return Unstick._slimmer(shape, CLEAR_BY * 0.5)
+	var key := [shape.radius, shape.height]
+	if not _stand_ins.has(key):
+		var points := PackedVector3Array()
+		var out: float = shape.radius / cos(PI / SIDES)
+		for i in SIDES:
+			for up: float in [-0.5, 0.5]:
+				points.append(Vector3(cos(TAU * i / SIDES) * out, shape.height * up, sin(TAU * i / SIDES) * out))
+		var many := ConvexPolygonShape3D.new()
+		many.points = points
+		_stand_ins[key] = many
+	return _stand_ins[key]
+
+
 # Something that moves has got into us while a wall holds us up (goods riding on behind us, a crate shoved our way, somebody walking into
 # us): the engine works a body out of whatever is deepest in it first, and that took us into the wall, 5 to 30 mm a step (Dec 28: a crate
 # at a belt's hatch it is too wide for). Then they go through us, till they are clear of us (_unpin), and we do
@@ -2363,6 +2416,19 @@ func _try_ledge_grab() -> void:
 	slim.radius = _body_radius() * MANTLE_SLIM
 	slim.height = h - 0.1
 	if not _fits(slim, h, false, to):
+		return
+	# ...and all the way up there, from the head they have now to where it is once they stand (Dec 30: the line up went through the crack
+	# between a roof and its gutter, or began above what was over somebody ducked, and the pull-up took them through the eaves)
+	var thin := CapsuleShape3D.new()   # (a slim one stops at every sill under a roof)
+	thin.radius = 0.1
+	thin.height = _form_height - 0.1
+	var rise := PhysicsShapeQueryParameters3D.new()
+	rise.shape = thin
+	rise.transform.origin = feet + Vector3.UP * (_form_height * 0.5)
+	rise.motion = Vector3.UP * (to.y + h - feet.y - _form_height)
+	rise.collision_mask = 1
+	rise.exclude = _not_us()
+	if space.cast_motion(rise)[0] < 1.0:
 		return
 	clear_dash()
 	_dash_grab = 0.0
@@ -3048,6 +3114,8 @@ static func step_onto(who: CharacterBody3D, wanted: Vector3, delta: float) -> fl
 	var land := KinematicCollision3D.new()
 	if not who.test_move(over, Vector3.DOWN * (lift + 0.05), land):
 		return 0.0   # nothing to stand on
+	if Vector2(land.get_travel().x, land.get_travel().z).length() > FREED:
+		return 0.0   # (straight down is all it should go: _thrown_aside)
 	if land.get_normal().y < 0.7:
 		# the round bottom may have caught the edge itself: look for flat ground further in instead
 		if not _flat_up_there(who, over.origin, into):
@@ -3086,7 +3154,10 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 	var hit := move_and_collide(step, true)
 	if hit != null and hit.get_travel().length() < step.length() * 0.5:
 		return   # (a corner)
+	var was := global_position
 	move_and_collide(step)
+	if _thrown_aside(was, on, delta):
+		global_position = was
 	velocity.x = on.x
 	velocity.z = on.z
 

@@ -38,8 +38,38 @@ var day := 0.0                     # the rides' clock (rides.gd), at the start: 
 class Host extends NetGame:
 	var clock := 1000.0
 	var dashes_refused := 0
+	var trail: Array[String] = []      # (the good line's: where they were, and whether it saw them stand, every sixth of a second for four)
 	func now() -> float:
 		return clock
+	# (what was about somebody said to float: it comes once in hours, and no two runs go alike)
+	func _note_cheat(id: int, what: String, counts := true) -> void:
+		super(id, what, counts)
+		if not what.begins_with("floating"):
+			return
+		var rec: Dictionary = peers[id]
+		var p = main.player
+		var body = remotes.get(rec["eid"])
+		print("  they are %s at %.3v, floor %s, wall %s, going %.2v; the host's copy is %s at %.3v" % [p.possessed_type, p.global_position, p.is_on_floor(), p.is_on_wall(), p.velocity, body.form, body.global_position])
+		for i in p.get_slide_collision_count():
+			var c = p.get_slide_collision(i)
+			print("  touch %s, %.2v at %.3v" % [_thing(c.get_collider()), c.get_normal(), c.get_position()])
+		var q := PhysicsTestMotionParameters3D.new()
+		q.from = Transform3D(body.global_basis, p.global_position)
+		q.motion = Vector3.DOWN * 2.5
+		q.margin = 0.01
+		q.recovery_as_collision = true
+		q.max_collisions = 6
+		for turn in 2:
+			var hit := PhysicsTestMotionResult3D.new()
+			PhysicsServer3D.body_test_motion(body.get_rid(), q, hit)
+			print("  down%s: %.3v" % [" without the loose in them" if turn == 1 else "", hit.get_travel()])
+			for i in hit.get_collision_count():
+				print("    %s, %.2v, %.3f deep" % [_thing(hit.get_collider(i)), hit.get_collision_normal(i), hit.get_collision_depth(i)])
+			q.exclude_bodies = _loose_in(body, q.from)
+		for l: String in trail:
+			print("  before: " + l)
+	static func _thing(o: Object) -> String:
+		return "nothing" if o == null else "%s %s %s" % [o.get_class(), o.get("name"), o.get_meta("prop_type", "")]
 
 
 # (every host asks "who is this from": always 7. Nothing is really sent.)
@@ -271,6 +301,12 @@ func _tell() -> void:
 		if clock > float(hangs[1]) + 2.0 and randf() < 0.01:
 			hangs = [clock, clock + randf_range(0.7, 2.5)]
 		held[4].append([maxf(clock, hangs[1])] + word)
+	if tick % 10 == 0:
+		var good: Host = hosts[0]
+		var rec: Dictionary = good.peers[7]
+		good.trail.append("%.2v going %.1v, floor %s, stands %s, %.1f s in the air" % [at, p.velocity, p.is_on_floor(), good._stands(rec, at), rec["air_time"]])
+		if good.trail.size() > 24:
+			good.trail.pop_front()
 	for n in LINES.size():
 		var h = hosts[n]
 		h.clock = clock

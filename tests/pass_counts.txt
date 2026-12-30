@@ -23,7 +23,7 @@ by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
 carried 20 100
-cheaters 265 14
+cheaters 268 14
 choice_voucher 86 22
 choir_colors 926 48
 clocks 115 6
@@ -81,7 +81,7 @@ honest_things 244 210
 honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
-host_checks 187 60
+host_checks 199 60
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24
@@ -92,7 +92,7 @@ information 35 25
 instruments 21 17
 jingle 53 15
 jingle_seen 82 51
-kept_out 85 71
+kept_out 89 71
 kitchen 29 7
 kitchen_train 22 19
 lava_swamp 113 51
@@ -237,7 +237,7 @@ village_street 97 15
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
-walls 3 23
+walls 5 23
 wardrobe 58 71
 wardrobe_tiers 24 16
 wardrobe_view 43 27
