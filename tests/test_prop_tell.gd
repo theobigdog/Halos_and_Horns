@@ -7,6 +7,7 @@
 #   10. a decoy that walks into things, beside whoever sent it out, 11. a heavy one that is shoved into something else: that goes as far,
 #   12. shoved off an edge with another prop at its foot, 13. a decoy whose middle is past an edge, beside its owner there, 14. one that walks by the Custom rules, as they do.
 #   15. onto a bank steeper than anybody can stand on, and one just less steep.
+#   16. low things that a decoy steps up onto, coming a hair higher or lower each time, or that somebody stands on or in as they are shoved.
 #   godot --headless --fixed-fps 60 -s res://tests/test_prop_tell.gd
 #        (-- --table: only the numbers, no checks; --only=into,onto: only these; --cost: how long a blast among many props takes)
 # On other screens: tests/test_prop_tell_net.sh.
@@ -36,7 +37,7 @@ func _run() -> void:
 	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
 			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked],
 			["walks", _decoy_walks], ["passes", _passed_on], ["edge", _off_an_edge], ["past", _past_an_edge], ["rules", _by_the_rules],
-			["bank", _down_a_bank], ["ledge", _on_a_ledge]]:
+			["bank", _down_a_bank], ["ledge", _on_a_ledge], ["low", _low_ones]]:
 		if only.is_empty() or part[0] in only:
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -703,6 +704,92 @@ func _decoy_walks() -> void:
 			await frames(3)
 		same("a decoy walks into a %s" % t, went, 0.2, 0.2, 0.2)
 	player.unpossess()
+
+
+# ---------------------------------------------------------------- low things, and whoever is on them (Dec 30)
+# A decoy steps up onto what is low, and shoves it. It came down on the demon's own body, slimmer than the prop as they go with a shove, and touching
+# that (by chance: how high it came, to a tenth of a mm) it held them against the floor. They stayed where the real one slides on for meters.
+
+const LOW := ["books", "weapon_sword", "pie_cherry", "fruit_banana_scale", "flour_sack"]
+const COMES_AT := [0.0, 0.0003, 0.002, 0.004]   # m over the floor: old code held most of them at three of these
+
+func _low_ones() -> void:
+	print("\n%-38s | %-26s | %-26s | %-26s" % (["a decoy walks over it, coming so high"] + WHO))
+	player.unpossess()
+	for t: String in LOW:
+		for y: float in COMES_AT:
+			var went := []
+			for who in 3:
+				var at := Vector3(-11.5, 0, LANES[1])
+				player.global_position = Vector3(16, 0.02, 16)
+				var it: Node3D = real(t, at) if who == 0 else bot(t, at) if who == 1 else player
+				if who == 2:
+					await hide_as(t, at)
+				var m := decoy("crate", at + Vector3.LEFT * (PropLib.dims(t).x * 0.5 + 1.6))
+				await frames(12)
+				m.global_position.y = y
+				m.bumped.connect(func(thing: Node, _push: Vector3): m._bump_ready[thing] = INF)   # (once: when it may again goes by the clock, and this runs faster)
+				var watching := watch.bind([it], 130)
+				m.walk_to(Vector3(30, 0, LANES[1]))
+				_in_steps(20, func():
+					m.stop()
+					m._fidget_timer = INF)
+				went.append((await watching.call())[0])
+				await clear([it, m])
+			same("%s, %.1f mm" % [t, y * 1000.0], went, 0.1, 0.03, 0.1)
+			if not table:
+				check(went[0][0].origin.distance_to(went[0][-1].origin) > 0.1, "...and the real one did go (%.2f m)" % went[0][0].origin.distance_to(went[0][-1].origin))
+	# one it can stand on, it stands on: it sank 10 cm into a demon (who had been shoved before, or was just now). And one that rocks lifts it
+	for how: Array in [["flour_sack", false], ["flour_sack", true], ["weapon_shield_round", false]]:
+		var t: String = how[0]
+		var before: bool = how[1]
+		var highest := []
+		for who in 2:
+			var at := Vector3(-11.5, 0, LANES[1])
+			player.global_position = Vector3(16, 0.02, 16)
+			var it: Node3D = real(t, at) if who == 0 else player
+			if who == 1:
+				await hide_as(t, at)
+			if before:
+				main.bump(it, Vector3(0.5, 0, 0), null)
+				await frames(60)
+			var m := decoy("crate", at + Vector3.LEFT * 2.0)
+			await frames(12)
+			m.walk_to(at + Vector3.LEFT * 0.2)
+			highest.append(0.0)
+			for i in 60:
+				await physics_frame
+				highest[who] = maxf(highest[who], m.global_position.y)
+			await clear([it, m])
+		if not table:
+			check(highest.min() > PropLib.height(t) - 0.01 and absf(highest[0] - highest[1]) < 0.03,
+					"a decoy gets up on a %s, not into it%s (%.2f m; on a real one %.2f)" % [t, ", shoved before" if before else "", highest[1], highest[0]])
+	# somebody else (on this screen a body that is put where the line last said) stands on them, or in them, as the shove comes
+	for t: String in ["books", "band_violin"]:
+		var h := PropLib.height(t)
+		for y: float in [0.0, h * 0.5 + 0.0003, h + 0.0003]:
+			var went := []
+			for who in 3:
+				var at := Vector3(-11.5, 0, LANES[1])
+				player.global_position = Vector3(16, 0.02, 16)
+				var it: Node3D = real(t, at) if who == 0 else player if who == 1 else decoy(t, at)
+				if who == 1:
+					await hide_as(t, at)
+				await frames(12)
+				var on := _other_as("crate", Vector3(-11.7, y, LANES[1]))
+				on.global_position = Vector3(-11.7, y, LANES[1])
+				var watching := watch.bind([it], 110)
+				main.bump(it, Vector3(4.4, 0, 0), null)
+				_in_steps(25, on.queue_free)
+				went.append((await watching.call())[0])
+				await clear([it])
+			same("a %s shoved with somebody on it, %.0f mm up" % [t, y * 1000.0], went, 0.1, 0.03, 0.1, ["a real prop", "a player", "a decoy"])
+	player.unpossess()
+
+
+func _in_steps(n: int, then: Callable) -> void:
+	await frames(n)
+	then.call()
 
 
 # ---------------------------------------------------------------- a heavy thing slides into another: that goes as far, whoever the heavy one is (Dec 26)

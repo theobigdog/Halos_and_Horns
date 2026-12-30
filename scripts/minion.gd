@@ -124,6 +124,20 @@ func pop() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	var us = game.get("player") if game != null else null
+	if us == null or us.get("minion") != self:
+		us = null
+	if us != null:
+		us.full_size(true)   # (player.gd)
+	_step(delta)
+	if is_instance_valid(us):
+		us.full_size(false)
+		if _shove != null:
+			us.passed_by(self)
+
+
+func _step(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
 		pop()
@@ -521,15 +535,35 @@ func shove(impulse: Vector3, drops := false) -> void:
 	_under_us.forget()
 	_tip.forget()
 	if _shove == null:
-		var slim := Shoved.slimmer(form, Player.SLIMMER)
-		_shape.shape = slim[0]
-		_shape.position.y -= slim[1]
+		_slim = Shoved.slimmer(form, Player.SLIMMER)
+		_full = false
+		_shape.shape = _slim[0]
+		_shape.position.y -= _slim[1]
 		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift, drops)
 	_shove.hit(impulse)
 
 
 func goes_with_a_shove() -> bool:
 	return _shove != null
+
+
+# Going with one we are slimmer (player.gd _slim), but not to whoever sent us out, in their step.
+var _slim := []        # [our shape then, by how much]
+var _slim_at := Transform3D()
+var _full := false
+
+func full_size(on: bool) -> void:
+	if _shove == null and on or _slim.is_empty() or on == _full:
+		return
+	_full = on
+	if on:
+		var solid := solid_shape()
+		_slim_at = _shape.transform
+		_shape.shape = solid[0]
+		_shape.global_transform = solid[1]
+	else:
+		_shape.shape = _slim[0]
+		_shape.transform = _slim_at
 
 
 # A loose prop on the move goes by our box as it would by the real one: it mustn't push us (player.gd passed_by). If it is what we lie on, we wait.
@@ -553,7 +587,7 @@ var _walks_by := {}
 
 func _meets(thing: PhysicsBody3D, near: float) -> bool:
 	var t := FromUnder.looks_like(thing)
-	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) > -near
+	return t != "" and DoorLeaf._into(FromUnder.middle(thing, t), Vector3.ZERO, PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) > -near
 
 
 func _top_of(thing: Node3D) -> float:
@@ -565,8 +599,8 @@ func _top_of(thing: Node3D) -> float:
 func _been_by() -> void:
 	for n in _walks_by.keys():
 		if is_instance_valid(n):
-			if (n.has_node("Knock") or _top_of(n) > global_position.y + _tall() * 0.5) and _meets(n, Player.TOUCHING) or _meets(n, 0.0):
-				continue
+			if FromUnder.looks_like(n) != "" and ((n.has_node("Knock") or Shoved.goes(n) or _top_of(n) > global_position.y + _tall() * 0.5) and _meets(n, Player.TOUCHING) or _meets(n, 0.0)):
+				continue   # (somebody who has changed back stands in our way as they are)
 			if not n in _went_through:
 				remove_collision_exception_with(n)
 		_walks_by.erase(n)
@@ -653,6 +687,7 @@ func _end_shove() -> void:
 	_lies_at = global_position if _shove.rests() else Vector3.INF
 	_shove.end()
 	_shove = null
+	_slim = []
 	_shape.shape = PropLib.make_shape(form)
 	_box_lies()
 
