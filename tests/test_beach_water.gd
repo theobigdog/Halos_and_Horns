@@ -1,6 +1,6 @@
 # The sea of The Last Resort (Dec 29; water_deep.gd "shore"): one wades in it up to the ankles as far as the map's wall, so nobody can step
 # up onto it; it is one sheet, clear by the beach, that nobody sees into further out; its key is kept only when it makes sense, and other water has none
-# of it; a real prop, a practice demon and a disguise lie in it alike, and nothing small is drowned in it; whoever wades stirs it.
+# of it; a real prop, a practice demon, a disguise and a decoy lie in it alike, and nothing small is drowned in it; whoever wades stirs it.
 #   godot --headless --fixed-fps 60 -s res://tests/test_beach_water.gd
 extends SceneTree
 
@@ -199,15 +199,19 @@ func _alike() -> void:
 		player.velocity = Vector3.ZERO
 		player.rotation.y = 0.0
 		player.force_possess(kind)
+		main._spawn_my_minion(where + Vector3(3.0, BED, 0), PropLib.type_names().find(kind))
+		var decoy: Node3D = player.minion
+		decoy.steering = true   # (it stays where it is)
 		await frames(90)
-		var y := [Ripples.measure(real)[0].y, Ripples.measure(bot)[0].y, Ripples.measure(player)[0].y]
-		check(absf(y[0] - y[1]) < 0.012 and absf(y[0] - y[2]) < 0.012, "%s lies in it alike: a real one, a practice demon, a disguise (%.3f, %.3f, %.3f)" % [kind, y[0], y[1], y[2]])
+		var y := [Ripples.measure(real)[0].y, Ripples.measure(bot)[0].y, Ripples.measure(player)[0].y, Ripples.measure(decoy)[0].y]
+		check(absf(y[0] - y[1]) < 0.012 and absf(y[0] - y[2]) < 0.012 and absf(y[0] - y[3]) < 0.012, "%s lies in it alike: a real one, a practice demon, a disguise, a decoy (%.3f, %.3f, %.3f, %.3f)" % ([kind] + y))
 		if kind in SMALL:
 			var tall: float = PropLib.half_tall(kind, Basis()) * 2.0
 			print("INFO  %s: %.2f m tall, %.2f m of it over the water" % [kind, tall, tall - (SEA - BED)])
 		real.queue_free()
 		main.props.erase(real)
 		bot.queue_free()
+		decoy.queue_free()
 		await frames(3)
 	player.unpossess()
 
