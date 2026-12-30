@@ -11,7 +11,7 @@ const PieceCache = preload("res://scripts/piece_cache.gd")
 const KINDS := ["ibex", "serpent", "croissant", "spine", "chili", "scorpion", "batwing", "kudu", "tentacle", "beetle", "hands", "ruby"]
 const LIGHT := 640           # triangles for each horn of a pair, about
 const LONG := 0.035          # m, on a head of the usual size: a piece of a horn as long as this is not left out
-const MAKE := 5              # one more whenever _thinned changes
+const MAKE := 6              # one more whenever _thinned changes
 
 static var _have := {}       # kind -> [[name, mesh, material, where, casts a shadow, extra_cull_margin, a scrap of the mesh: one triangle,
                              # what glows over it while it is hot], ...]
@@ -97,17 +97,22 @@ static func _light(full: ArrayMesh, want: int) -> ArrayMesh:
 	var arr := full.surface_get_arrays(0)
 	if arr[Mesh.ARRAY_INDEX] == null or (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() <= want * 3:
 		return full
-	var st := SurfaceTool.new()
-	st.create_from(full, 0)
-	var few := st.generate_lod(0.05, want * 3)
-	if few.size() > want * 4:    # (cut stones share no corners, so nothing can be merged: the biggest of them, then; and a croissant can do without its flakes)
-		few = _biggest(_pieces(arr, few), want)
-	else:                        # (what is long but thin went altogether: a scorpion's sting. Back it comes, as plain as can be)
+	var few := PackedInt32Array()
+	var goal := want * 3
+	for go in 2:
+		var st := SurfaceTool.new()
+		st.create_from(full, 0)
+		few = st.generate_lod(0.05, goal)
+		if few.size() > want * 4:    # (cut stones share no corners, so nothing can be merged: the biggest of them, then; and a croissant can do without its flakes)
+			few = _biggest(_pieces(arr, few), want)
+			break
+		# (what is long but thin went altogether: a scorpion's sting. Back it comes, as plain as can be)
 		var left := {}
 		for i in few:
 			left[i] = true
 		var gone := _pieces(arr, arr[Mesh.ARRAY_INDEX]).filter(func(e: Array) -> bool: return e[2] > LONG and not Array(e[1]).any(func(i: int) -> bool: return left.has(i)))
 		gone.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+		var back := PackedInt32Array()
 		for e: Array in gone:
 			var piece: PackedInt32Array = e[1]
 			if piece.size() > 60 * 3:
@@ -116,8 +121,12 @@ static func _light(full: ArrayMesh, want: int) -> ArrayMesh:
 				st.clear()
 				st.create_from_arrays(one)
 				piece = st.generate_lod(0.05, 60 * 3)
-			if few.size() + piece.size() <= want * 3.6:
-				few.append_array(piece)
+			if back.size() + piece.size() <= want * 0.6:
+				back.append_array(piece)
+		few.append_array(back)
+		if back.is_empty() or few.size() <= want * 3:
+			break
+		goal = want * 3 - back.size()      # (once more, with room for that)
 	return full if few.is_empty() else _some(full, arr, few)
 
 

@@ -696,7 +696,7 @@ static func _chimneys(k: Dictionary) -> void:
 		FK.sweep(m, pts, rad, col, 14, 0.3, Vector3.BACK, false)
 		for e: Array in [[0.035, 0.05, 0.07, 22], [0.66, 0.026, 0.055, 16]]:
 			var way := (_chimney(sx, e[0] + 0.02) - _chimney(sx, e[0] - 0.02)).normalized()
-			HP._ring(m, _face(way, _chimney(sx, e[0])), _fat(e[0]) + 0.004, Vector2(e[1], e[2]), BRASS, e[3], 5)
+			HP._ring(m, _face(way, _chimney(sx, e[0])), _fat(e[0]) + 0.004, Vector2(e[1], e[2]), BRASS, e[3], 4)
 		var tip := _chimney(sx, 1.0)
 		var up := (tip - _chimney(sx, 0.97)).normalized()
 		_lathe(m, tip, [[_fat(1.0) - 0.004, -0.12, BRASS], [0.22, -0.055], [0.24, 0.015], [0.205, 0.065], [0.155, 0.045], [0.135, -0.1, COAL, true], [0.13, -0.2]], 20, up)
@@ -776,7 +776,8 @@ static func _back(k: Dictionary) -> void:
 		for y: float in [2.02, 3.62]:
 			_lathe(m, Vector3(x, y, -0.84), [[0.05, 0.0, IRON], [0.085, 0.006], [0.085, 0.05], [0.05, 0.056]], 10)
 		_lathe(m, Vector3(x, 5.1, -0.55), [[0.1, -0.02, IRON], [0.1, 0.065], [0.05, 0.075]], 10, Vector3.FORWARD)
-		HP._handwheel(k, HP._on(Vector3.FORWARD, 0.0, Vector3(x, 2.35 if sx < 0.0 else 2.6, -0.895)), 0.13, Color(0.62, 0.1, 0.07, 0.3))
+		if sx < 0.0:
+			HP._handwheel(k, HP._on(Vector3.FORWARD, 0.0, Vector3(x, 2.35, -0.895)), 0.13, Color(0.62, 0.1, 0.07, 0.3))
 
 
 # Where its breath comes from: a ring of steam round the bell's rim, a column of smoke out of each chimney.
@@ -823,7 +824,7 @@ static func table(k: Dictionary) -> void:
 	for i in TEETH:
 		_tooth(m, Transform3D(Basis(Vector3.UP, TAU * i / TEETH), Vector3.ZERO), 0.2)
 	for r: float in [2.4, 1.24]:
-		_lathe(m, Vector3.ZERO, [[r + 0.022, TABLE - 0.002, BRASS], [r + 0.013, TABLE + 0.012], [r - 0.013, TABLE + 0.012], [r - 0.022, TABLE - 0.002]], 60 if r > 2.0 else 40)
+		_lathe(m, Vector3.ZERO, [[r + 0.022, TABLE - 0.002, BRASS], [r, TABLE + 0.013], [r - 0.022, TABLE - 0.002]], 60 if r > 2.0 else 40)
 	for i in STANDS:
 		var a := TAU * i / STANDS
 		var b := Basis(Vector3.UP, a)
@@ -839,10 +840,10 @@ static func table(k: Dictionary) -> void:
 		_lathe(m, at, [[0.322, PLATE - 0.05, BRASS], [0.353, PLATE - 0.028], [0.322, PLATE - 0.006]], 18)
 		_lathe(m, at, [[0.352, TABLE + 0.014, BRASS], [0.383, TABLE + 0.03], [0.352, TABLE + 0.046]], 18)
 		FK.into(m, Transform3D(b.scaled(Vector3.ONE * HEAD), at + Vector3(0, CROWN + 0.16 * HEAD, 0)), func(t: SurfaceTool) -> void:
-			FK.egg(t, Vector3(0.105, 0.135, 0.12), HEADS, 8, 15, 0.3, func(d: Vector3) -> float: return -0.16 * maxf(-d.y, 0.0) * (1.0 - absf(d.z)) + 0.05 * maxf(d.z, 0.0) * maxf(-d.y, 0.0)))
+			FK.egg(t, Vector3(0.105, 0.135, 0.12), HEADS, 9, 18, 0.3, func(d: Vector3) -> float: return -0.16 * maxf(-d.y, 0.0) * (1.0 - absf(d.z)) + 0.05 * maxf(d.z, 0.0) * maxf(-d.y, 0.0)))
 
 
-# One tooth of the table: broader at its root, its outer edges broken.
+# One tooth of the table: broader at its root, its outer edges broken. (No underside: the base hides it from everywhere.)
 static func _tooth(st: SurfaceTool, xf: Transform3D, seed: float) -> void:
 	var r0 := 2.485
 	var r1 := 2.645
@@ -858,8 +859,6 @@ static func _tooth(st: SurfaceTool, xf: Transform3D, seed: float) -> void:
 	FK.quad(st, pt.call(-tip, y1 - c, r1), pt.call(tip, y1 - c, r1), pt.call(tip, y1, r1 - c), pt.call(-tip, y1, r1 - c), xf.basis * Vector3(0, 1, 1))
 	FK.grp(st, seed)
 	FK.quad(st, pt.call(-tip, y1, r1 - c), pt.call(tip, y1, r1 - c), pt.call(root, y1, r0), pt.call(-root, y1, r0), Vector3.UP)
-	FK.grp(st, seed)
-	FK.quad(st, pt.call(-tip, y0, r1), pt.call(tip, y0, r1), pt.call(root, y0, r0), pt.call(-root, y0, r0), Vector3.DOWN)
 	for sg: float in [-1.0, 1.0]:
 		FK.grp(st, seed)
 		FK.quad(st, pt.call(sg * root, y0, r0), pt.call(sg * tip, y0, r1), pt.call(sg * tip, y1 - c, r1), pt.call(sg * root, y1, r0), xf.basis * Vector3(sg, 0, 0.15))
@@ -904,8 +903,11 @@ static func solids() -> Array:
 	out.append(HP._hull(ring.call(FOOT, CRAWL.y), Vector3(0, TOP - CRAWL.y, 0)))
 	# everything inside the railing: solid to whoever comes near, and the camera looks past. Over it a steep roof, so nobody stands in the air
 	# there; the tower; and where the bell goes up and down
-	for g: Array in [HP._hull(ring.call(RAIL_AT + 0.03, TOP), Vector3(0, RAIL + 0.03 - TOP, 0)), HP._hull(ring.call(RAIL_AT + 0.03, RAIL + 0.03) + ring.call(1.16, 4.4)),
-			HP._hull(range(8).map(func(i: int) -> Vector3: return Vector3(sin(TAU * (i + 0.5) / 8.0) * 0.69, RAIL, STAND + cos(TAU * (i + 0.5) / 8.0) * 0.69)), Vector3(0, 3.1, 0))]:
+	# (its slopes are all steeper than anybody can stand on, the bell's too: they end under the tower's head and in the chin)
+	var bell := []
+	for e: Array in [[RAIL, 0.69], [4.4, 0.69], [5.15, 0.3]]:
+		bell.append_array(range(8).map(func(i: int) -> Vector3: return Vector3(sin(TAU * (i + 0.5) / 8.0) * float(e[1]), e[0], STAND + cos(TAU * (i + 0.5) / 8.0) * float(e[1]))))
+	for g: Array in [HP._hull(ring.call(RAIL_AT + 0.03, TOP), Vector3(0, RAIL + 0.03 - TOP, 0)), HP._hull(ring.call(RAIL_AT + 0.03, RAIL + 0.03) + ring.call(1.0, BOILER.y - 1.19)), HP._hull(bell)]:
 		g.append(true)
 		out.append(g)
 	out.append(HP._hull(ring.call(TOWER, TOP), Vector3(0, 3.45, 0)))

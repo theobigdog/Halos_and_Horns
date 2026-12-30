@@ -123,6 +123,18 @@ game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benbonc
 Invisibility comes off with ["cape-swoosh"](https://freesound.org/people/CosmicEmbers/sounds/161415/) by **CosmicEmbers**
 ([**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/)). The rest are **CC0 1.0** (public domain): matches and a gas stove by HunteR4708 and Kacko282,
 a hard blow by Mikes-MultiMedia, firecrackers by j1987, a bedsheet by kyles, bamboo sticks by Evan_McLoud and Sadiquecat, and soap bubbles by bojan_t95.
+
+The Horn Mill is ten recordings from freesound.org at once, cut, bent and mixed for this game. Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/):
+["Cell/Vault door open, creak and slam"](https://freesound.org/people/multijoy/sounds/840553/) by **multijoy**,
+["Cell Door 2.wav"](https://freesound.org/people/GoodListener/sounds/322451/) by **GoodListener**,
+["Treadle Metalworking Lathe.wav"](https://freesound.org/people/Benboncan/sounds/58496/) by **Benboncan**,
+["Metal sliding on pole"](https://freesound.org/people/brandelthewizard/sounds/850438/) by **brandelthewizard** and
+["Metal Bell Ding"](https://freesound.org/people/LoafDV/sounds/856337/) by **LoafDV**. All **CC0 1.0** (public domain):
+["G31-17-Rickety Metal Door.wav"](https://freesound.org/people/craigsmith/sounds/438455/) by craigsmith,
+["printing press spinning wheel.flac"](https://freesound.org/people/kyles/sounds/637769/) by kyles,
+["chains_hang"](https://freesound.org/people/C_Sander/sounds/733601/) by C_Sander,
+["Hot air balloon burner"](https://freesound.org/people/YannSauvin/sounds/778358/) by YannSauvin and
+["Oven Door"](https://freesound.org/people/RealSquink/sounds/788439/) by RealSquink.
 `assets/sfx/README.txt` has each with its link.
 
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.
