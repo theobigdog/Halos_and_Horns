@@ -33,11 +33,13 @@ const DeepWater = preload("res://scripts/water_deep.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const FromUnder = preload("res://scripts/from_under.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 var _shape: CollisionShape3D
 var _has_target := false
 var _hop_timer := 3.0
 var _fidget_timer := 1.5
 var _stuck_time := 0.0
+var _landed := false              # stood on something yet?
 var _step_lift := 0.0             # how far below its spot it still shows after a step up (player.gd)
 var _look: Node3D
 var _look_built := Transform3D.IDENTITY
@@ -171,7 +173,7 @@ func _physics_process(delta: float) -> void:
 
 	if flat.length() > 0.5:
 		if _walks:   # (not as it slides off something: a box turned aside catches on the edge)
-			rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta)
+			_turn_to(lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta))
 		# People hop now and then while running about, and when something's in the way.
 		_hop_timer -= delta
 		if on_floor and (_hop_timer <= 0.0 or (is_on_wall() and _stuck_time > 0.15)):
@@ -199,6 +201,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if on_floor:
 		Player.out_of_floor(self, was_at)
+	if (on_floor or not _landed) and form != "" and _ride_on.is_empty() and Player.pressed_down(self, was_at):
+		global_position.y = was_at.y   # (against a side of something, or where it was put: sideways only, as whoever sent it out. player.gd)
+	_landed = _landed or is_on_floor()
 	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
 	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
 			and Vector2(velocity.x, velocity.z).length() < 0.01 and global_position.y > was_at.y - 0.01 and Shoved.by_a_bank(self):
@@ -701,4 +706,36 @@ func _idle(delta: float) -> void:
 		var a := randf() * TAU
 		walk_to(global_position + Vector3(cos(a), 0.0, sin(a)) * randf_range(1.5, 3.5))
 	else:
-		rotation.y += randf_range(-1.2, 1.2)
+		var turn := randf_range(-1.2, 1.2)
+		for part: float in [1.0, 0.5, -1.0, -0.5, 0.2, -0.2]:   # (as far round as there is room, or the other way)
+			if _turn_to(rotation.y + turn * part):
+				break
+
+
+# No turn swings what we look like into anything, as with whoever sent us out (player.gd _turns_into, by its numbers): walls and loose things
+# are measured apart, and what we touch or are in already is no leave to go in further. Before Dec 30 a bench beside a wall swung right into it
+# as it fidgeted, and the engine freed it the shortest way: down through the floor. (Our owner's own body is as round as they come.)
+func _turn_to(yaw: float) -> bool:
+	if form != "" and absf(angle_difference(rotation.y, yaw)) > 0.0001 and not _has_room(yaw) and (_turns_deeper(yaw, true) or _turns_deeper(yaw, false)):
+		return false
+	rotation.y = yaw
+	return true
+
+
+func _turns_deeper(yaw: float, walls_only: bool) -> bool:
+	for deep: float in Player.TURN_DEEP:
+		if _has_room(rotation.y, deep, walls_only):
+			return not _has_room(yaw, deep, walls_only)
+	return false
+
+
+# Would our box, turned like that right here, be clear of everything? `slim`: m all round that may be in something all the same.
+func _has_room(yaw: float, slim := 0.0, walls_only := false) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape if slim <= 0.0 else Unstick._slimmer(_shape.shape, slim)
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3.UP * Player.FIT_LIFT) * _shape.transform
+	q.collision_mask = collision_mask
+	q.exclude = _not_in_way()
+	return not get_world_3d().direct_space_state.intersect_shape(q, 16).any(func(hit: Dictionary) -> bool:
+		var c: Object = hit["collider"]
+		return c is PhysicsBody3D and not c is CharacterBody3D and (not walls_only or Rides.ConveyorBelt.is_wall(c)))

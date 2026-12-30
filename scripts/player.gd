@@ -15,6 +15,7 @@ signal released_possessed                 # we left a real (possessed) prop behi
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
 signal no_landing                         # aimed a Teleport where there is no room for us as we are
+signal no_minion_room                     # ...or a Minion where there is none for what it looks like
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
@@ -184,6 +185,7 @@ var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
+var minion_spot: Callable      # main: where a Minion sent there stands (INF: nowhere)
 var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
@@ -1018,7 +1020,7 @@ func _physics_step(delta: float) -> void:
 		elif pushed.y < 0.01 and _stood_at.distance_to(rests) < 1.0:
 			# (taken over where the real one stands partly in something, an outhouse in a tree line's leaves: the engine works us out of
 			# there at once, up to 50 cm aside or 20 down into the floor, whichever it feels first. The real one stays, so do we. Dec 26)
-			var sunk := _pressed_down(rests)
+			var sunk := pressed_down(self, rests)
 			if still and _stood_at.distance_to(rests) < AT_REST and (sunk or global_position.y > rests.y - 0.01):
 				global_position = rests
 				velocity.y = maxf(velocity.y, -1.0)   # (with nothing under us we fall all the same, two steps later)
@@ -2051,10 +2053,10 @@ static func out_of_floor(who: CharacterBody3D, rests: Vector3) -> void:
 
 
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
-func _pressed_down(rests: Vector3) -> bool:
-	if global_position.y < rests.y - 0.01:
-		for i in get_slide_collision_count():
-			var c := get_slide_collision(i)
+static func pressed_down(who: CharacterBody3D, rests: Vector3) -> bool:
+	if who.global_position.y < rests.y - 0.01:
+		for i in who.get_slide_collision_count():
+			var c := who.get_slide_collision(i)
 			for k in c.get_collision_count() if c.get_depth() > 0.01 else 0:   # (the floor may come after what presses us)
 				if c.get_normal(k).y > 0.7:
 					return true
@@ -2652,6 +2654,12 @@ func use_skill(slot: int) -> bool:
 			index = -1
 			if possessed_type != "" and pick_minion_form.is_valid():
 				index = PropLib.type_names().find(pick_minion_form.call())
+			if minion_spot.is_valid():
+				point = minion_spot.call(global_position, point, index, shown_yaw())   # (the very spot, as for a Teleport)
+				if point == Vector3.INF:
+					no_minion_room.emit()
+					return false
+			dir = Vector3.FORWARD.rotated(Vector3.UP, shown_yaw())   # (it faces as we do: the host has it turned just so from the start)
 			hatred -= Skills.hatred_cost(id)
 		"possess":
 			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
