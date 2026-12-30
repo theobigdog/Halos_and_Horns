@@ -181,8 +181,8 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				var hand: Node3D = acts["hand" + side]
 				arm.visible = t > 1.98 and t < 2.92
 				hand.visible = arm.visible
-				_shift(acts, "arm" + side, Transform3D(Basis(Z, -s * 0.16 * over), Vector3(0, 0.235 * arms, 0)))
-				hand.transform = arm.transform * (arm.get_meta("rest") as Transform3D).affine_inverse() * (hand.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, -s * 1.20 * over), Vector3.ZERO)
+				_shift(acts, "arm" + side, Transform3D(Basis(Z, -s * 0.07 * over), Vector3(0, 0.235 * arms, 0)))
+				hand.transform = arm.transform * (arm.get_meta("rest") as Transform3D).affine_inverse() * (hand.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, -s * 1.28 * over), Vector3.ZERO)
 			var j: Node3D = acts["jaw"]
 			var p: Node3D = acts["puppet"]
 			j.transform = p.transform * (p.get_meta("rest") as Transform3D).affine_inverse() * (j.get_meta("rest") as Transform3D) * Transform3D(Basis(X, 0.50 * talk), Vector3.ZERO)

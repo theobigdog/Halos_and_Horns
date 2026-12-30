@@ -593,10 +593,10 @@ static func sock_jar(k: Dictionary) -> void:
 		EK.piv(k, "hand" + e[1], wrist)
 		K.hide(k, "arm" + e[1])
 		K.hide(k, "hand" + e[1])
-		K.loft(k, "arm%s|soft" % e[1], Transform3D(), [Vector3(0, -0.150, 0), Vector3(0, -0.100, 0), Vector3(0, -0.050, 0), Vector3(0, -0.012, 0), Vector3(0, 0.004, 0), Vector3(0, 0.012, 0)], K.ring(0.0175, 12), e[2], e[4],
+		K.loft(k, "arm%s|soft" % e[1], Transform3D(), [Vector3(0, -0.250, 0), Vector3(0, -0.170, 0), Vector3(0, -0.080, 0), Vector3(0, -0.012, 0), Vector3(0, 0.004, 0), Vector3(0, 0.012, 0)], K.ring(0.0190, 12), e[2], e[4],
 				{"pat": 0.018, "al": 0.6, "ends": [0, 2], "size": [1.05, 1.0, 1.0, 1.0, 0.86, 0.5]})
-		K.loft(k, "hand%s|soft" % e[1], Transform3D(), [Vector3(0, -0.012, 0), Vector3(0, 0.0, 0), Vector3(0, 0.022, 0), Vector3(0, 0.046, 0), Vector3(0, 0.066, 0), Vector3(0, 0.078, 0), Vector3(0, 0.083, 0)], K.ring(0.0205, 12, 0.58), e[2], e[4],
-				{"side": Z, "pat": 0.018, "al": 0.6, "ends": [2, 2], "size": [0.55, 0.88, 1.0, 1.10, 1.08, 0.82, 0.45], "cols": [e[2], e[2], e[2], e[2], e[2], e[2], e[2], e[3], e[3], e[3], e[3], e[3], e[3]]})   # (its ends are three rows more each: loft())
+		K.loft(k, "hand%s|soft" % e[1], Transform3D(), [Vector3(0, -0.012, 0), Vector3(0, 0.0, 0), Vector3(0, 0.020, 0), Vector3(0, 0.040, 0), Vector3(0, 0.056, 0), Vector3(0, 0.064, 0), Vector3(0, 0.068, 0)], K.ring(0.0260, 12, 0.72), e[2], e[4],
+				{"side": Z, "pat": 0.018, "al": 0.6, "ends": [2, 2], "size": [0.60, 0.84, 0.98, 1.08, 1.06, 0.92, 0.70], "cols": [e[2], e[2], e[2], e[2], e[2], e[2], e[2], e[3], e[3], e[3], e[3], e[3], e[3]]})   # (its ends are three rows more each: loft())
 	# the puppet: a striped sock on nobody's hand, button eyes, a red mouth, two knots for horns
 	EK.piv(k, "puppet", EK.at(0, 0.0, 0))
 	var sk := Color(0.90, 0.62, 0.24)

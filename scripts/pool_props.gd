@@ -211,7 +211,7 @@ const HELD := 0.73             # how steeply a mallet stands on the slat as it s
 # The beach ball: [when it leaves the ground, how long it is up], slower than a heavy ball falls. Until the first of them somebody nobody can
 # see presses it flat. And what is heard as it leaves the ground, and each time it lands (five bounces of one ball, a recording): [sound, dB].
 const HOPS := [[0.3, 1.08], [1.38, 0.86], [2.24, 0.5], [2.74, 0.28]]
-const HIGH := 1.0
+const HIGH := 0.9
 const BOUNCES := [["ball_bounce_a", -5.0], ["ball_bounce_b", -5.0], ["ball_bounce_c", -9.0], ["ball_bounce_d", -13.0], ["ball_bounce_e", -14.0]]
 const PUFFS := [1.55, 2.1, 2.65]   # (the mattress: when each breath goes in)
 # The devil ducky has two laughs, by turns (Dec 29): [its sound, [[a quack's start, its end (seconds into the file, measured), how big], ...]].

@@ -40,6 +40,7 @@ func _run() -> void:
 	_same(one, two)
 	_on_the_shelf(one, piece)
 	_rattles(one, two)
+	await _whistles(one, two, piece)
 	_bill(one)
 	await _empty_shelf(piece)
 	check(not PropLib.TYPES.keys().any(func(t): return "wd_train" in str(t)), "nobody can be it")
@@ -169,7 +170,61 @@ func _rattles(one: Node3D, two: Node3D) -> void:
 		a.go(t)
 		b.go(t)
 		off = maxf(off, maxf(v.position.distance_to((a.cars[a.cars.size() / 2][0] as Node3D).position), v.position.distance_to(b.voice.position)))
-	check(off < 0.001 and one.find_children("*", "AudioStreamPlayer3D", true, false).size() == 1, "...from the middle of the train, wherever it is, in the same place in every game")
+	check(off < 0.001 and one.find_children("*", "AudioStreamPlayer3D", true, false).size() == 2, "...from the middle of the train, wherever it is, in the same place in every game")
+
+
+# The whistle (Dec 29): out of the engine, about once a lap, by the clock alone. Two games whose frames never fall together begin it at the
+# same moment; whoever comes in the middle of it hears the rest of it, and nobody hears one that is over.
+func _whistles(one: Node3D, two: Node3D, piece: Dictionary) -> void:
+	var sfx: GDScript = load("res://scripts/sfx.gd")
+	var a := _train_of(one)
+	var b := _train_of(two)
+	var v: AudioStreamPlayer3D = a.whistle
+	var long := v.stream.get_length()
+	check(v.stream == sfx.file("train_whistle") and not v.stream.loop and sfx.bus_for(v.stream) == sfx.BRIGHT_BUS and long > 1.0 and long < 8.0, "it whistles, %.1f s, once and not round and round" % long)
+	check(v.max_distance > a.voice.max_distance + 5.0 and v.max_distance <= 30.0 and v.unit_size == a.voice.unit_size, "...heard as far as %.0f m, further than the rattle, not all over the map" % v.max_distance)
+	var began := [[], []]
+	var base := floorf(1766900000.0 / Rail.WHISTLES) * Rail.WHISTLES + 40.0
+	var steps := [0.0167, 0.0411]
+	for i in 2:
+		var tr: Node3D = [a, b][i]
+		tr.whistle.stop()
+		tr._blown = false
+		var t := base
+		while t < base + 330.0:
+			var before: bool = tr._blown
+			tr.blow(t)
+			if tr._blown and not before:
+				began[i].append(t - base)
+			t += steps[i]
+	var apart := 0.0
+	for i in mini(began[0].size(), began[1].size()):
+		apart = maxf(apart, maxf(absf(began[0][i] - began[1][i]), absf(began[0][i] - (Rail.WHISTLES * (i + 1) - 40.0))))
+	check(began[0].size() == 3 and began[1].size() == 3 and apart < 0.05, "...every %.0f s, in two games at the same moment (three times in five and a half minutes, %.3f s apart at most)" % [Rail.WHISTLES, apart])
+	var off := 0.0
+	for i in 40:
+		a.go(base + 2.9 * i)
+		b.go(base + 2.9 * i)
+		off = maxf(off, maxf(v.position.distance_to((a.cars[0][0] as Node3D).position), v.position.distance_to(b.whistle.position)))
+	check(off < 0.001, "...out of the engine, wherever it is")
+	# (one who comes in: in the middle of a whistle, and between two)
+	var half := long * 0.5
+	Rides.preview_time = base - 40.0 + Rail.WHISTLES + half
+	var late := _made(piece)
+	for i in 4:
+		await process_frame
+		await physics_frame
+	var c := _train_of(late)
+	var at: float = c.whistle.get_playback_position()
+	check(c.whistle.playing and at > half - 0.05 and at < half + 0.6, "whoever comes in the middle of it hears the rest of it (from %.2f s on)" % at)
+	Rides.preview_time = base
+	late.queue_free()
+	late = _made(piece)
+	for i in 4:
+		await process_frame
+		await physics_frame
+	check(not _train_of(late).whistle.playing and _train_of(late).voice.playing, "...and between two there is the rattle alone")
+	late.queue_free()
 
 
 # A shelf with nothing on it, and nothing stays on it: things as small as a cup, laid on it all along and in a corner, slide off.
