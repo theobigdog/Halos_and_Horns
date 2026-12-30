@@ -334,9 +334,9 @@ static func _strap(st: SurfaceTool, pts: Array, side: Vector3, wide: float, thic
 
 
 # A panel on a face, framed in a gold bead: its middle c, its size with the bead.
-static func _panel(k: Dictionary, xf: Transform3D, c: Vector2, size: Vector2, col: Color, bead := 0.034) -> void:
+static func _panel(k: Dictionary, xf: Transform3D, c: Vector2, size: Vector2, col: Color, bead := 0.034, rim := GOLD) -> void:
 	var at := xf * Transform3D(Basis(), Vector3(c.x, c.y, 0))
-	F.mitred(FK.s(k, "hp_metal"), size.x, size.y, [[0.0, 0.0, 0.5], [bead * 0.12, 0.014, 0.7], [bead * 0.45, 0.021, 0.9], [bead * 0.8, 0.014, 0.7], [bead, 0.005, 0.5]], GOLD, at)
+	F.mitred(FK.s(k, "hp_metal"), size.x, size.y, [[0.0, 0.0, 0.5], [bead * 0.12, 0.014, 0.7], [bead * 0.45, 0.021, 0.9], [bead * 0.8, 0.014, 0.7], [bead, 0.005, 0.5]], rim, at)
 	var w := size * 0.5 - Vector2.ONE * bead
 	# (a shade darker at its edge, against the bead)
 	var st := FK.s(k, "hp_paint")
