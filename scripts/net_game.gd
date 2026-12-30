@@ -4281,10 +4281,18 @@ static func _comes_down_on(body, q: PhysicsTestMotionParameters3D) -> bool:
 	var hit := PhysicsTestMotionResult3D.new()
 	if not PhysicsServer3D.body_test_motion(body.get_rid(), q, hit):
 		return false
+	# (between a wall and something loose that is in them, the engine may free them by lifting them right on top of it: that one is beside them, not under them)
+	var lifted := hit.get_travel().y > LIFTED
 	for i in hit.get_collision_count():
-		if hit.get_collision_normal(i).y > 0.3:
+		if hit.get_collision_normal(i).y > 0.3 and not (lifted and _is_loose(hit.get_collider(i))):
 			return true
 	return false
+
+
+const LIFTED := 0.35         # m: what they do stand on is never this much higher on the host's screen (first guess)
+
+static func _is_loose(o: Object) -> bool:
+	return o is RemotePlayer or o is CharacterBody3D or o is Node and (o as Node).is_in_group("prop")
 
 
 # The people and the loose things that are in `body`, were it at `at`.
@@ -4300,8 +4308,7 @@ static func _loose_in(body: PhysicsBody3D, at: Transform3D) -> Array[RID]:
 		for i in body.shape_owner_get_shape_count(owner_id):
 			q.shape = body.shape_owner_get_shape(owner_id, i)
 			for hit: Dictionary in body.get_world_3d().direct_space_state.intersect_shape(q, 16):
-				var o: Object = hit["collider"]
-				if o is RemotePlayer or o is CharacterBody3D or o is Node and (o as Node).is_in_group("prop"):
+				if _is_loose(hit["collider"]):
 					out.append(hit["rid"])
 	return out
 
