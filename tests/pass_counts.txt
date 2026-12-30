@@ -175,7 +175,7 @@ room_limits 59 37
 round_decks 52 25
 round_ends 37 45
 rules 138 25
-run_round 3 39
+run_round 5 50
 sandcastle 52 8
 sara 33 25
 saves 89 8

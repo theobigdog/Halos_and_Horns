@@ -197,6 +197,8 @@ func _physics_process(delta: float) -> void:
 	velocity += tips
 	HoopPlay.let_in(self, form, _hoops)   # (a ball drops through a basketball hoop, as its owner would: player.gd. It stayed up on the ring)
 	move_and_slide()
+	if on_floor:
+		Player.out_of_floor(self, was_at)
 	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
 	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
 			and Vector2(velocity.x, velocity.z).length() < 0.01 and global_position.y > was_at.y - 0.01 and Shoved.by_a_bank(self):
