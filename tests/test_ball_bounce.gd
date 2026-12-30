@@ -27,6 +27,7 @@ func drawn(n: Node3D) -> Transform3D:
 
 
 func hide_as(type_name: String, at: Vector3, turn := 0.0) -> void:
+	main.time_left = main.HUNT_TIME   # (all the balls in one go take longer than a round: it ended, and the decoy was gone)
 	player.pivot.rotation.y = 0.0   # (the view turns after whoever walks: forward would be another way each time)
 	await super(type_name, at, turn)
 
