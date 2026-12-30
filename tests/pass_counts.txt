@@ -73,8 +73,8 @@ heads 8 170
 home_facing 77 22
 honest_belts 50 113
 honest_climbs 351 268
-honest_hands 201 306
-honest_moves 90 231
+honest_hands 207 253
+honest_moves 100 188
 honest_moves_b 90 219
 honest_things 244 210
 honest_ways 195 230
@@ -114,7 +114,7 @@ map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
 map_ways 57 160
-maps.sh 72 845
+maps.sh 76 944
 menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
@@ -140,7 +140,7 @@ next_round.sh:relay 20 72
 office 12 10
 on_end 36 74
 over_fit 6 33
-own_faces 25 202
+own_faces 27 231
 own_fade 17 7
 paintings 22 16
 password_net.sh 17 45
@@ -152,7 +152,7 @@ place_front 513 45
 pool 119 8
 portals 34 92
 power 100 47
-practice_start 45 118
+practice_start 46 152
 prop_fit 47 24
 prop_tell 882 91
 prop_tell_net.sh 44 62
@@ -190,7 +190,7 @@ shove_net.sh 36 62
 shove_net.sh:relay 36 67
 shove_seen 108 90
 shoves 91 21
-shrine_pillars 58 120
+shrine_pillars 59 125
 shrine_solid 32 30
 skill_sounds 103 28
 skills 280 168
@@ -227,7 +227,7 @@ tropics 93 5
 tutorial 62 40
 twin_props 177 20
 twin_props_net.sh 167 274
-twin_props_net.sh:relay 174 274
+twin_props_net.sh:relay 167 256
 umbrellas 80 27
 underfoot 22 19
 unlocks 129 13
