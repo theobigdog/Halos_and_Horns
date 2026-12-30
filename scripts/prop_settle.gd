@@ -161,7 +161,8 @@ static func kind(type_name: String) -> Dictionary:
 # A hull's corners within 3 mm of its box's faces put on them, and corners within 3 mm of each other made one. (A donut's
 # bottom corners a hair apart in height made slivers, and with them the engine found no contacts at all between it and a
 # table it was sunk into.) And corners within FOOT of the ground it stands on put on it: the parts of a cabinet with feet
-# reach the floor a little unevenly, and it stood 4 degrees askew.
+# reach the floor a little unevenly, and it stood 4 degrees askew. (The slab under a small prop's feet, 13 mm of
+# it, is pressed flat by this, and gets its few mm back below: upward only, since Dec 29, or it reached 2 mm under its own foot.)
 const FOOT := 0.015
 static func _tidy(h: PackedVector3Array, floor_y: float) -> PackedVector3Array:
 	if h.size() < 4:
@@ -195,9 +196,10 @@ static func _tidy(h: PackedVector3Array, floor_y: float) -> PackedVector3Array:
 		n = n.normalized()
 		if Array(out).all(func(w: Vector3): return absf((w - out[0]).dot(n)) < 0.0005):
 			var thick := PackedVector3Array()
+			var up := Vector3.UP * (0.002 * absf(n.y) if bb.position.y < floor_y + 0.002 else 0.0)   # (one lying on the ground: all of it upward)
 			for w in out:
-				thick.append(w + n * 0.002)
-				thick.append(w - n * 0.002)
+				thick.append(w + n * 0.002 + up)
+				thick.append(w - n * 0.002 + up)
 			out = thick
 	return out
 
@@ -423,6 +425,12 @@ func settle(key, waiting: Array, drop := true):
 		if keys.size() < 2:
 			return null
 		got = {"to": xf, "keys": [[0.0, xf]]}
+	# (a full crate on an open one just as big stands wall on wall, and now and then the engine let it down between them, 40 cm deep.
+	# One that stood upright and clear and ends stuck in something goes straight down onto it instead, Dec 29)
+	if PropLib.at_rest(b["type"], xf.basis) and _stuck(k, got["to"], no, STUCK_DROP) and not _stuck(k, xf, no, STUCK_DROP):
+		var h := maxf(_down(k, xf, no, DEEP) - SLIM, 0.0)
+		if h < DEEP - 0.1:
+			got = {"to": xf.translated(Vector3.DOWN * h), "keys": [[0.0, xf], [sqrt(2.0 * h / GRAVITY), xf.translated(Vector3.DOWN * h)]]}
 	var to: Transform3D = got["to"]
 	# straight down and flat: exactly straight, exactly as it was turned
 	var turn := xf.basis.get_rotation_quaternion().angle_to(to.basis.get_rotation_quaternion())
@@ -570,12 +578,18 @@ func _in(rid: RID, me: RID) -> bool:
 
 
 # `no` and also the props lying in this one's hollows (a cheese on a plate, when it is the plate that moves): they go
-# with it, as far as this is concerned.
+# with it, as far as this is concerned. (Dec 29: not what it stands on. A foot a few mm into a table top is in the table's skin, while
+# the table, SLIM thinner, isn't in the foot's: that made the table a cheese, and hundreds of kinds of props fell through it. Up by
+# SLIM, a prop is clear of what it stands on; what lies in its hollow it takes along.)
 func _and_riders(b: Dictionary, xf: Transform3D, no: Array) -> Array:
 	var out: Array[RID] = no[1].duplicate()
+	var up := []
 	for hit in _hits(b["kind"]["slim"], xf, no):
 		if hit[0] == 1 and not _in(hit[1], b["rid"]):
-			out.append(hit[1])
+			if up.is_empty():
+				up = _hits(b["kind"]["slim"], xf.translated(Vector3.UP * SLIM), no) + [null]
+			if hit in up:
+				out.append(hit[1])
 	return [no[0], out]
 
 

@@ -42,7 +42,7 @@ decks_net.sh:relay 41 72
 decoy_net.sh 104 97
 decoy_net.sh:relay 104 104
 demon_skills 27 20
-drop 29 25
+drop 32 25
 dungeon 24 9
 eaves 70 41
 edges 36 63
