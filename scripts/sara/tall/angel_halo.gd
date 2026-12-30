@@ -519,8 +519,8 @@ vec3 turned(vec3 v, vec3 a, float g) { return v * cos(g) + cross(a, v) * sin(g) 
 // a pair of little wings: a few soft beats, a long rest; the other pair answers
 float beats(float t, float ph) {
 	float c = mod(t + ph * 5.6 + 0.4, 5.6);
-	float on = smoothstep(0.0, 0.35, c) * (1.0 - smoothstep(1.15, 1.9, c));
-	return 0.16 + 0.10 * sin(t * 1.15 + ph * 4.0) + on * 0.62 * (0.5 - 0.5 * cos(TAU * 2.4 * c));
+	float on = smoothstep(0.0, 0.5, c) * (1.0 - smoothstep(1.6, 2.6, c));
+	return 0.16 + 0.10 * sin(t * 1.15 + ph * 4.0) + on * 0.62 * (0.5 - 0.5 * cos(TAU * 1.1 * c));      // (slow: nothing on her blinks more than twice a second)
 }
 vec3 moved(vec3 p, inout vec3 nrm, vec4 c1, vec4 c2, vec2 uv, vec3 col, out float wave_) {
 	int kind = int(floor(c2.w));
@@ -832,8 +832,8 @@ void vertex() {
 	if (pt < 2.5) {
 		// the ribbon: specks strewn along an orbit wider than the ring, low in front, high behind. s: 0 its head .. 1 its tail's end
 		float s = UV2.y;
-		if (pt < 1.5) { s = fract(s + TIME * 0.018); }              // (they fall back along it as it flies)
-		float a = TIME * 0.62 - s * 5.1;
+		if (pt < 1.5) { s = fract(s + TIME * 0.009); }              // (they fall back along it as it flies)
+		float a = TIME * 0.28 - s * 5.1;
 		float wide = 0.007 + 0.022 * smoothstep(0.0, 0.8, s);
 		float r = 0.212 + 0.012 * sin(a * 2.0 + 0.7);
 		float ang = vc.g * TAU;
