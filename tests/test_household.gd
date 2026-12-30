@@ -296,7 +296,7 @@ func _heard() -> void:
 		check(not all.is_empty(), "%s is heard" % id)
 		for s: Array in all:
 			asked[s[1]] = true
-			if float(s[2]) > (-4.0 if s[1] == "h_gasp" else -8.0):
+			if float(s[2]) > (-4.0 if s[1] == "h_gasp" else -5.0 if s[1] in Sounds.FILES else -8.0):   # (how loud a recording is, is in its file)
 				check(false, "%s plays at %.0f dB" % [s[1], s[2]])
 	var spare := Made.ALL.filter(func(s: String) -> bool: return not asked.has(s))
 	check(spare.is_empty(), "every sound made for them is somebody's %s" % [spare])

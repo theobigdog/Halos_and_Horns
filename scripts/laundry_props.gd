@@ -22,9 +22,14 @@ const SPECS := {
 	"laundry_sock_jar": ["Lost sock jar", Vector3(0.304, 0.452, 0.306), "l_puppet", ["Laundromat", "Household"]],
 }
 const TOGGLES := {"l_washer": ["off", "washing"], "l_dryer": ["off", "drying"], "l_fold": ["laid out", "folded"]}
-const TIME := {"l_washer": 1.4, "l_dryer": 1.4, "l_fold": 1.9, "l_cart": 2.6, "l_bubbles": 2.6, "l_sneeze": 1.9, "l_change": 2.4, "l_vend": 2.3, "l_puppet": 3.0}
+const TIME := {"l_washer": 1.4, "l_dryer": 1.4, "l_fold": 1.9, "l_cart": 2.6, "l_bubbles": 2.6, "l_sneeze": 1.9, "l_change": 2.9, "l_vend": 2.6, "l_puppet": 3.6}
 const VERBS := {"l_washer": "wash / stop", "l_dryer": "dry / stop", "l_fold": "fold / shake out the shirt", "l_cart": "spin round", "l_bubbles": "blow bubbles", "l_sneeze": "sneeze",
 		"l_change": "give change", "l_vend": "drop a box of soap", "l_puppet": "look out"}
+
+
+# The change machine's coins: when the rattle of them begins, and how far into it each of the nine lands (measured in change_coins.ogg)
+const COINS := 0.55
+const LANDS := [0.05, 0.54, 0.76, 1.04, 1.17, 1.24, 1.35, 1.54, 1.63]
 
 
 static func sounds(kind: String) -> Array:
@@ -32,9 +37,9 @@ static func sounds(kind: String) -> Array:
 		"l_cart": return [[0.0, "n_wheels", -13.0], [2.30, "y_clank", -17.0]]
 		"l_bubbles": return [[0.0, "pop", -13.0], [0.12, "glug", -13.0], [2.25, "t_tap", -14.0]]
 		"l_sneeze": return [[0.28, "y_rustle", -20.0], [0.98, "t_puff", -8.0], [1.45, "t_tap", -14.0]]
-		"l_change": return [[0.0, "h_click", -13.0], [0.22, "t_ratchet", -13.0], [0.66, "tinkle", -10.0]]
-		"l_vend": return [[0.0, "t_ratchet", -12.0], [0.80, "thump", -10.0], [1.05, "y_clack", -16.0]]
-		"l_puppet": return [[0.0, "y_rustle", -18.0], [0.55, "p_squeak", -13.0], [1.35, "p_squeak2", -13.0], [2.55, "h_flump", -15.0]]
+		"l_change": return [[0.0, "vend_key", -9.0], [0.14, "change_motor", -9.0], [COINS, "change_coins", -5.0]]
+		"l_vend": return [[0.0, "coin_slot", -13.0], [0.1, "vend_coil", -12.0], [0.78, "vend_drop", -11.0], [1.28, "vend_flap", -9.0], [1.75, "coins_back", -9.0]]
+		"l_puppet": return [[0.0, "y_rustle", -18.0], [0.5, "sock_hm", -9.0], [1.15, "y_rustle", -25.0], [1.62, "y_rustle", -25.0], [2.1, "sock_dunno", -9.0], [3.0, "h_flump", -15.0]]
 	return []
 
 
@@ -123,13 +128,13 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				M._cloud(acts, "puff%d" % i, t, 0.98 + 0.03 * i, 0.72, Vector3([-0.12, 0.13, 0.0, -0.05, 0.07][i], [0.20, 0.17, 0.28, 0.12, 0.24][i], [0.16, 0.14, 0.10, 0.24, 0.20][i]), 1.3)
 		"laundry_change":
 			# (its lights run, something turns over inside, and a stream of coins falls into the tray)
-			load("res://scripts/household_props.gd").switch(acts, M._held(t, 0.0, 0.15, 2.0, 2.35))
+			load("res://scripts/household_props.gd").switch(acts, M._held(t, 0.0, 0.15, 2.4, 2.8))
 			var k: float = M._held(t, 0.18, 0.30, 0.95, 1.30)
 			var body: Node3D = acts["Body"]
 			body.transform = (body.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, 0.0045 * k * sin(t * 62.0)), Vector3(0, 0.002 * k * absf(sin(t * 49.0)), 0))
 			for i in 9:
 				var n: Node3D = acts["coin%d" % i]
-				var t0 := 0.62 + 0.095 * i
+				var t0: float = COINS + LANDS[i] - 0.52 * 0.42   # (it lands 0.52 of the way through)
 				var x := (t - t0) / 0.42
 				n.visible = x > 0.0 and x < 1.0
 				var from := Vector3(0, 0.0, 0)
@@ -138,12 +143,13 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				var p := from.lerp(to, clampf(x, 0.0, 1.0))
 				_shift(acts, "coin%d" % i, Transform3D(Basis(X, x * 11.0 + i) * Basis(Z, i * 1.1), Vector3(p.x, y, p.z)))
 		"laundry_vending":
-			# (a knob turns, a box tips off its shelf and falls behind the glass, the flap swings; the next one slides up behind)
+			# (a knob turns, a box tips off its shelf and falls behind the glass: a thump at 0.81 s and a softer one at 0.99, vend_drop.ogg; the flap
+			# swings; the next one slides up behind)
 			var turn := smoothstep(0.0, 0.62, t) * TAU
 			_shift(acts, "knob", Transform3D(Basis(Z, -turn) if t < 0.62 else Basis(), Vector3.ZERO))
-			load("res://scripts/household_props.gd").switch(acts, M._held(t, 0.0, 0.2, 1.9, 2.25))
+			load("res://scripts/household_props.gd").switch(acts, M._held(t, 0.0, 0.2, 2.2, 2.55))
 			var n: Node3D = acts["box"]
-			var fall := clampf((t - 0.50) / 0.42, 0.0, 1.0)
+			var fall := clampf((t - 0.39) / 0.42, 0.0, 1.0)
 			if t < 1.35:
 				n.visible = fall < 1.0
 				_shift(acts, "box", Transform3D(Basis(X, 1.9 * fall), Vector3(0, -0.62 * fall * fall, 0.055 * minf(fall * 4.0, 1.0))))
@@ -151,19 +157,35 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				n.visible = true
 				var x := smoothstep(1.35, 2.15, t)
 				_shift(acts, "box", Transform3D(Basis(), Vector3(0, 0, -0.075 * (1.0 - x))))
-			_shift(acts, "flap", Transform3D(Basis(X, -0.75 * exp(-3.2 * maxf(t - 0.95, 0.0)) * absf(cos((t - 0.95) * 9.0)) * smoothstep(0.90, 0.96, t) * (1.0 - smoothstep(1.7, 2.2, t))), Vector3.ZERO))
+			_shift(acts, "flap", Transform3D(Basis(X, -0.75 * exp(-3.2 * maxf(t - 1.36, 0.0)) * absf(cos((t - 1.36) * 9.0)) * smoothstep(1.28, 1.36, t) * (1.0 - smoothstep(2.0, 2.5, t))), Vector3.ZERO))
 			var body: Node3D = acts["Body"]
-			body.transform = (body.get_meta("rest") as Transform3D) * Transform3D(Basis(X, 0.004 * exp(-9.0 * maxf(t - 0.92, 0.0)) * smoothstep(0.90, 0.93, t) * sin(t * 60.0)), Vector3.ZERO)
+			body.transform = (body.get_meta("rest") as Transform3D) * Transform3D(Basis(X, (0.004 * exp(-9.0 * maxf(t - 0.81, 0.0)) * smoothstep(0.79, 0.82, t) + 0.002 * exp(-9.0 * maxf(t - 0.99, 0.0)) * smoothstep(0.97, 1.0, t)) * (1.0 - smoothstep(2.0, 2.5, t)) * sin(t * 60.0)), Vector3.ZERO)
 		"laundry_sock_jar":
-			# (somebody's in there: a sock looks out, to one side, to the other, says something, and is gone)
-			var up: float = M._held(t, 0.10, 0.45, 2.30, 2.58) + 0.10 * M._toss(t, 0.40, 0.62, 1.0)
-			var look: float = 0.85 * (M._held(t, 0.60, 0.78, 1.10, 1.28) - M._held(t, 1.28, 1.44, 1.95, 2.15))
-			var talk: float = absf(sin((t - 0.55) * 21.0)) * (M._held(t, 0.55, 0.60, 0.85, 0.95) + M._held(t, 1.35, 1.40, 1.72, 1.85))
-			var by := Transform3D(Basis(Y, look) * Basis(X, 0.10 * sin(t * 6.0) * minf(up, 1.0)), Vector3(0, 0.200 * up, 0))
+			# (somebody's in there: a sock looks out, wonders, looks to one side, to the other, can't say, and drops back in. It has no
+			# shoulders, so it shrugs with two odd socks out of the pile: up beside its head they come, and turn over like a pair of hands)
+			var up: float = smoothstep(0.10, 0.45, t) * (1.0 - pow(clampf((t - 2.72) / 0.28, 0.0, 1.0), 2.0)) + 0.10 * M._toss(t, 0.40, 0.62, 1.0)
+			var hm: float = M._held(t, 0.48, 0.60, 0.92, 1.08)
+			var look: float = 1.05 * (M._held(t, 1.06, 1.24, 1.50, 1.62) - M._held(t, 1.62, 1.76, 1.96, 2.08))
+			var shrug: float = M._held(t, 2.06, 2.20, 2.56, 2.74)
+			var talk: float = 0.45 * M._held(t, 0.50, 0.56, 0.86, 1.00) + 0.95 * M._toss(t, 2.10, 2.32, 1.0) + 0.75 * M._toss(t, 2.32, 2.62, 1.0)
+			# (its head goes over to one side about where it leaves the jar, or it would go through the rim)
+			var neck := Vector3(0, 0.245, 0)
+			var bend := Basis(Z, 0.30 * hm - 0.26 * shrug) * Basis(X, 0.06 * sin(t * 6.0) * minf(up, 1.0) - 0.10 * hm)
+			var by := Transform3D(Basis(Y, look), Vector3(0, 0.200 * up - 0.012 * shrug, 0)) * Transform3D(Basis(), neck) * Transform3D(bend * Basis().scaled(Vector3(1.0 + 0.05 * shrug, 1.0 - 0.09 * shrug, 1.0 + 0.05 * shrug)), Vector3.ZERO) * Transform3D(Basis(), -neck)
 			_shift(acts, "puppet", by)
+			var arms: float = smoothstep(1.98, 2.16, t) * (1.0 - pow(clampf((t - 2.66) / 0.26, 0.0, 1.0), 2.0)) + 0.06 * M._toss(t, 2.14, 2.36, 1.0)
+			var over: float = M._held(t, 2.08, 2.22, 2.54, 2.72)
+			for s: float in [-1.0, 1.0]:
+				var side := "L" if s < 0.0 else "R"
+				var arm: Node3D = acts["arm" + side]
+				var hand: Node3D = acts["hand" + side]
+				arm.visible = t > 1.98 and t < 2.92
+				hand.visible = arm.visible
+				_shift(acts, "arm" + side, Transform3D(Basis(Z, -s * 0.07 * over), Vector3(0, 0.235 * arms, 0)))
+				hand.transform = arm.transform * (arm.get_meta("rest") as Transform3D).affine_inverse() * (hand.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, -s * 1.28 * over), Vector3.ZERO)
 			var j: Node3D = acts["jaw"]
 			var p: Node3D = acts["puppet"]
 			j.transform = p.transform * (p.get_meta("rest") as Transform3D).affine_inverse() * (j.get_meta("rest") as Transform3D) * Transform3D(Basis(X, 0.50 * talk), Vector3.ZERO)
-			_shift(acts, "socks", Transform3D(Basis(), Vector3(0, 0.010 * M._toss(t, 0.05, 0.40, 1.0) + 0.008 * M._toss(t, 2.40, 2.70, 1.0), 0)))
+			_shift(acts, "socks", Transform3D(Basis(), Vector3(0, 0.010 * M._toss(t, 0.05, 0.40, 1.0) + 0.008 * M._toss(t, 1.94, 2.20, 1.0) + 0.012 * M._toss(t, 2.98, 3.24, 1.0), 0)))
 			var body: Node3D = acts["Body"]
-			body.transform = (body.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, 0.030 * sin(t * 26.0) * (M._held(t, 0.0, 0.08, 0.25, 0.50) + M._held(t, 2.42, 2.50, 2.65, 2.95))), Vector3.ZERO)
+			body.transform = (body.get_meta("rest") as Transform3D) * Transform3D(Basis(Z, 0.030 * sin(t * 26.0) * (M._held(t, 0.0, 0.08, 0.25, 0.50) + M._held(t, 2.97, 3.02, 3.10, 3.50))), Vector3.ZERO)

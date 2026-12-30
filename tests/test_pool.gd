@@ -691,9 +691,9 @@ func _sounds() -> void:
 			for s: Array in list:
 				asked[s[1]] = true
 	var big: AudioStreamWAV = Sounds.get_sound("p_squeak_big")
-	var small: AudioStreamWAV = Sounds.get_sound("p_squeak")
-	check(["pool_float_yellow", "pool_float_pink"].all(func(id): return Pool.sounds(Pool.act(id)).slice(0, 2).map(func(s): return s[1]) == ["p_squeak_big", "p_squeak_big2"]) and big.get_length() > small.get_length() + 0.1
-			and absf(_peak(big) - 0.64) < 0.01 and absf(_peak(small) - 0.8) < 0.01, "the ducky float squeaks like a big one: longer, lower, and no louder for it (%.2f and %.2f s, peaks %.2f and %.2f)" % [big.get_length(), small.get_length(), _peak(big), _peak(small)])
+	var small := ["pool_ducky_yellow", "pool_ducky_angel"].map(func(id): return Pool.sounds(Pool.act(id)).map(func(s): return s[1]))   # (real ones, Dec 29)
+	check(["pool_float_yellow", "pool_float_pink"].all(func(id): return Pool.sounds(Pool.act(id)).slice(0, 2).map(func(s): return s[1]) == ["p_squeak_big", "p_squeak_big2"]) and big.get_length() > 0.3
+			and absf(_peak(big) - 0.64) < 0.01 and not small.any(func(l): return "p_squeak_big" in l or "p_squeak_big2" in l), "the ducky float squeaks like a big one: longer than a bath ducky, and no louder for it (%.2f s, peak %.2f); the bath duckies have their own %s" % [big.get_length(), _peak(big), small[0]])
 	check(wrong.is_empty() and PoolSounds.ALL.all(func(n): return asked.has(n)), "every sound they ask for is there, and none is made for nothing (%d) %s" % [asked.size(), wrong])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7

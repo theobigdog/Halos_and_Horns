@@ -1,6 +1,6 @@
 # The finished sound files (assets/sfx, sfx.gd FILES) and the channels they play through.
 #   godot --headless --fixed-fps 60 -s res://tests/test_sounds.gd
-# Every file is there, is in the list and is asked for somewhere; the four that go round do, the others stop; whoever plays one
+# Every file is there, is in the list and is asked for somewhere (a prop's by some prop's own list); the five that go round do, the others stop; whoever plays one
 # puts it on the bright channel and what is made in code on the muffled one, also when the same player has both, and also in a
 # Tutorial clip; the taunts, the round's sounds and the skills give the sounds they should.
 extends SceneTree
@@ -17,6 +17,8 @@ const PropAnimSounds = preload("res://scripts/prop_anim_sounds.gd")
 const Stage = preload("res://scripts/tutorial_stage.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const Works = preload("res://scripts/choir_works.gd")
+const PropAnims = preload("res://scripts/prop_anims.gd")
+const Lists = preload("res://tests/prop_lists.gd")
 const DIR := "res://assets/sfx/"
 const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught", "train_rattle"]
 # still made in code
@@ -39,6 +41,7 @@ func check(cond: bool, what: String) -> void:
 func _run() -> void:
 	Sfx.setup_bus()
 	_files()
+	_props_play()
 	_who_gets_what()
 	_channels()
 	_flight()
@@ -85,8 +88,27 @@ func _files() -> void:
 	for says: Array in Works.SAYS:   # (the table the game picks a knocked instrument's sound from: a file that isn't in it is played by nobody)
 		for take in Works.TAKES:
 			put_together["knock_%s_%s" % [says[1], "abc"[take]]] = "file(\"knock_%s_%s\""
+	for n: String in PropAnimSounds.FILES:   # (the props' own: _props_play looks who plays them)
+		put_together[n] = "Sfx.file(sound_name)"
 	var unused := Sfx.FILES.filter(func(n): return not n in Sfx.GAME and not code.contains(put_together.get(n, "file(\"%s\")" % n)))
 	check(unused.is_empty(), "every one is played somewhere (not: %s)" % [unused])
+
+
+# The props' real recordings (Dec 29): each stands in the list of at least one prop, as loud as they are made for, and comes as the file.
+func _props_play() -> void:
+	var played := {}      # sound -> the props it belongs to
+	var loud := []
+	for id: String in PropAnims.TABLE:
+		for s: Array in Lists.of(id):
+			if s[1] in PropAnimSounds.FILES:
+				played.get_or_add(s[1], []).append(id)
+				if float(s[2]) > -5.0:
+					loud.append([id, s])
+	check("_sound(\"coins_spill\"" in FileAccess.get_file_as_string("res://scripts/prop_animator.gd"), "the coins on a table spill with their own sound")
+	var nobodys := PropAnimSounds.FILES.filter(func(n): return n != "coins_spill" and not played.has(n))
+	check(nobodys.is_empty() and played.size() == PropAnimSounds.FILES.size() - 1, "each of the props' %d recordings is played by a prop (not: %s)" % [PropAnimSounds.FILES.size(), nobodys])
+	check(loud.is_empty(), "...none louder than it is made for %s" % [loud])
+	check(PropAnimSounds.FILES.all(func(n): return n in Sfx.FILES and PropAnimSounds.get_sound(n) == Sfx.file(n)), "...and is the file itself, with its highs")
 
 
 func _who_gets_what() -> void:

@@ -155,7 +155,7 @@ static func sounds(kind: String) -> Array:
 static func toggle_sounds(kind: String, opening: bool) -> Array:
 	match kind:
 		"y_shade": return [[0.0, "y_rustle", -15.0], [0.5, "y_fwump", -9.0], [0.86, "y_latch", -12.0]] if opening else [[0.0, "y_latch", -14.0], [0.08, "y_rustle", -11.0], [0.84, "y_strap", -16.0]]
-		"y_fold": return [[0.0, "y_creak", -17.0], [0.86, "y_clank", -12.0]] if opening else [[0.0, "y_creak", -16.0], [0.88, "y_clank", -10.0]]
+		"y_fold": return [[0.375, "chair_folds", -9.0]]   # (its two clacks lie 0.2 and 0.4 s into it: the second meets the end of the move)
 	return []
 
 

@@ -6,14 +6,15 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 
-const HIDE := 156.0
+const HIDE := 195.0
 const FROM := 4.0
 const EACH := 6.0
 const POURS := 3.0   # (that much later comes the last one's turn: the button for the one before set the real tankard off too, and it pours for 5.4 s)
-# (One button for all of them, so a chest stands shut before his turn only after an even number of presses: not two chests in a row.)
+# (One button for all of them, so a chest stands shut, and the chair open, before his turn only after an even number of presses: not two of them in a row.)
 const TYPES := ["sport_bicycle", "sport_tricycle", "clock_school_mounted", "clock_cuckoo_mounted", "clock_halo_mounted", "clock_horns_mounted",
 		"clock_grandfather", "clock_mantel", "clock_castle", "clock_angel", "clock_coffin", "cutlery_fork@0.25",
-		"toy_chest_blue", "toy_train", "toy_chest_pink", "pool_ducky_devil", "med_tankard@0.3"]
+		"toy_chest_blue", "toy_train", "toy_chest_pink", "pool_ducky_devil",
+		"yard_chair_red", "laundry_sock_jar", "laundry_change", "pool_ball_sunset", "med_tankard@0.3"]
 const JOINS_IN := 0.5   # s: he presses that much after the button as the devil ducky, which laughs as the real one just did, as whoever joins in would
 const SMALL := {"chest": Vector3(-6, 0, 10), "train": Vector3(-2, 0, 10)}   # giants of the map's own, made small
 
@@ -25,6 +26,8 @@ var _last := {}
 var _was := ""
 var _since := 0.0
 var _late := false
+var _train: Node3D
+var _whistled := false
 
 
 func _once(what: String, now: bool) -> bool:
@@ -124,6 +127,7 @@ func step(p) -> void:
 	if main.state != main.State.HIDING or main.props.size() < TYPES.size():
 		return
 	Animator.ear = _hear
+	_whistle()
 	var t: float = HIDE - main.time_left
 	if _once("small", t > 3.0):
 		print("twin-size pickle %.3f %.3f %.3f" % [_tall(_real(TYPES.size())).x, _tall(_real(TYPES.size())).y, _tall(_real(TYPES.size())).z])
@@ -149,6 +153,19 @@ func step(p) -> void:
 		elif main.net.is_host and _was == TYPES[i] and _now() - _since > 2.2 and _once("button %d" % i, true):
 			main.net.on_local_power(main.PowerLinks.all_triggers()[0].key())
 	_watch()
+
+
+# The little train's whistle: when it begins here, by this computer's own clock, which all these games share.
+func _whistle() -> void:
+	if _train == null:
+		for n: Node in main.world_root.find_children("Train", "Node3D", true, false):
+			if n.has_method("blow"):
+				_train = n
+		return
+	var now: bool = _train.whistle.playing
+	if now and not _whistled:
+		print("twin-whistle %.3f from %.2f" % [Time.get_unix_time_from_system(), _train.whistle.get_playback_position()])
+	_whistled = now
 
 
 # (By when he changed on this very screen: on a busy PC one game's clock is a second or more behind another's.)

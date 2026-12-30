@@ -82,7 +82,7 @@ host_checks 146 36
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24
-household 228 7
+household 234 15
 hud_relics 51 15
 hung 68 44
 information 35 25
@@ -91,7 +91,7 @@ jingle 53 15
 jingle_seen 82 51
 kept_out 85 71
 kitchen 29 7
-kitchen_train 16 19
+kitchen_train 22 19
 lava_swamp 113 51
 legend_hidden 48 18
 life_size 67 18
@@ -127,8 +127,8 @@ movers_player 103 33
 movers_riding 80 34
 movers_round 148 90
 movers_seen 34 86
-multiplayer.sh 40 57 varies
-multiplayer.sh:relay 41 72 varies
+multiplayer.sh 40 57 NaN
+multiplayer.sh:relay 41 72 NaN
 music 44 11
 my_pieces 77 4
 net_courts 44 46
@@ -157,8 +157,8 @@ prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
 propane 23 4
 props 134 64
-push_gate 106 22
 pulled 118 380
+push_gate 106 22
 quick_presses 60 40
 quit 23 47
 realm_map 319 60
@@ -193,7 +193,7 @@ shrine_solid 32 30
 skills 276 168
 snow_and_rain 441 16
 soft_props 124 26
-sounds 32 18
+sounds 36 34
 sports 18 16
 stack_net.sh 11 32
 stack_net.sh:relay 11 37
@@ -201,7 +201,7 @@ stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
 steam_build 51 12
-steam_peer 81 44 varies
+steam_peer 81 44 NaN
 steps_and_clouds 22 11
 still.sh 6 66
 stood_still 15 30
@@ -221,9 +221,9 @@ tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
 tutorial 62 40
-twin_props 147 20
-twin_props_net.sh 124 176
-twin_props_net.sh:relay 124 183
+twin_props 169 20
+twin_props_net.sh 153 274
+twin_props_net.sh:relay 160 274
 umbrellas 80 27
 underfoot 22 19
 unlocks 125 13

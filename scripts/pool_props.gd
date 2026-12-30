@@ -192,7 +192,7 @@ static func built_size(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- E
 
-const TIME := {"p_slats": 3.0, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 1.9, "p_laugh": 2.7, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
+const TIME := {"p_slats": 3.0, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 2.1, "p_laugh": 2.7, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
 const VERBS := {"p_slats": "play a tune on its slats", "p_fold": "fold or unfold", "p_lounge": "raise or lower its back", "p_boing": "bounce on its seat",
 		"p_squeak": "squeak", "p_laugh": "laugh wickedly", "p_bob": "ride the waves", "p_wobble": "spin and wobble", "p_bounce": "bounce", "p_puff": "deflate and puff up", "p_dance": "dance"}
 const TOGGLES := {"p_fold": ["open", "folded"], "p_lounge": ["back up", "flat"]}   # what they are called at 1 and at 0
@@ -208,9 +208,11 @@ const COMES := [0.04, 0.13]    # when each mallet pops out of the air
 const GOES := [2.5, 2.58]      # and back into it
 const POP := 0.17
 const HELD := 0.73             # how steeply a mallet stands on the slat as it strikes (radians)
-# The beach ball: [when it leaves the ground, how long it is up], half as fast as a heavy ball falls.
-const HOPS := [[0.08, 1.3], [1.38, 0.86], [2.24, 0.5], [2.74, 0.28]]
-const HIGH := 1.0
+# The beach ball: [when it leaves the ground, how long it is up], slower than a heavy ball falls. Until the first of them somebody nobody can
+# see presses it flat. And what is heard as it leaves the ground, and each time it lands (five bounces of one ball, a recording): [sound, dB].
+const HOPS := [[0.3, 1.08], [1.38, 0.86], [2.24, 0.5], [2.74, 0.28]]
+const HIGH := 0.9
+const BOUNCES := [["ball_bounce_a", -5.0], ["ball_bounce_b", -5.0], ["ball_bounce_c", -9.0], ["ball_bounce_d", -13.0], ["ball_bounce_e", -14.0]]
 const PUFFS := [1.55, 2.1, 2.65]   # (the mattress: when each breath goes in)
 # The devil ducky has two laughs, by turns (Dec 29): [its sound, [[a quack's start, its end (seconds into the file, measured), how big], ...]].
 # Which one is told by the number of the press, and by nothing else: every game knows that number, of a real one as of a disguise.
@@ -233,18 +235,18 @@ static func sounds(kind: String, n := 1) -> Array:
 			for hit: Array in TUNE:
 				out.append([hit[1], "p_bar_%d" % int(hit[0]), hit[3]])
 		"p_boing": out = [[0.1, "p_boing", -9.0], [0.62, "p_boing", -17.0]]
-		"p_squeak": out = [[0.06, "p_squeak", -7.0], [0.62, "p_squeak2", -11.0], [1.05, "p_slosh", -20.0]]
+		"p_squeak": out = [[0.06, "duck_squeak_a", -9.0], [0.72, "duck_squeak_b", -9.0], [1.25, "splash_a", -17.0]]
 		"p_laugh": out = [[LAUGH_AT, laugh(n)[0], -7.0]]
 		"p_bob": out = [[0.06, "p_squeak_big", -7.0], [0.72, "p_squeak_big2", -11.0], [1.25, "p_slosh", -17.0], [2.1, "p_slosh", -20.0]]   # (Dec 29: a duck too, so it squeaks, only bigger)
-		"p_wobble": out = [[0.1, "p_wobble", -10.0]]
+		"p_wobble": out = [[0.05, "ball_rub_a", -9.0], [0.8, "ball_rub_c", -10.0], [1.45, "ball_rub_b", -9.0], [1.8, "ball_rub_b", -12.0], [2.05, "ball_bounce_d", -9.0], [2.28, "ball_bounce_e", -11.0]]
 		"p_bounce":
-			out = [[0.06, "p_pat", -8.0]]
-			for i in HOPS.size():
-				out.append([float(HOPS[i][0]) + float(HOPS[i][1]), "p_pat", -10.0 - 4.0 * i])
+			out = [[0.0, "ball_rub_b", -12.0], [HOPS[0][0], BOUNCES[0][0], BOUNCES[0][1]]]   # (pressed flat, let go...)
+			for i in HOPS.size():   # (...and one for each time it comes down)
+				out.append([float(HOPS[i][0]) + float(HOPS[i][1]), BOUNCES[i + 1][0], BOUNCES[i + 1][1]])
 		"p_puff":
-			out = [[0.08, "p_raspberry", -9.0]]
-			for t: float in PUFFS:
-				out.append([t - 0.1, "p_pump", -10.0])
+			out = [[0.08, "ball_rub_a", -10.0], [0.62, "ball_rub_c", -9.0]]
+			for t: float in PUFFS:   # (its skin as a breath goes in, and the breath thumping about inside)
+				out.append_array([[t - 0.08, "ball_rub_b", -9.0], [t + 0.2, "ball_bounce_e", -9.0]])
 		"p_dance": out = [[0.1, "p_noodle", -14.0], [0.95, "p_noodle", -15.0], [1.8, "p_noodle", -16.0], [2.6, "p_noodle", -19.0]]
 	return out
 
@@ -383,7 +385,7 @@ static func _bend(nd: Node3D, w: Array) -> void:
 # How high a hopping ball is t seconds in, and how hard it is squashed (0..1) where it meets the floor.
 static func ball_at(t: float) -> Vector2:
 	var most: float = HOPS[0][1]
-	var squash := 0.0
+	var squash := smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(float(HOPS[0][0]) - 0.04, float(HOPS[0][0]) + 0.05, t))
 	for h: Array in HOPS:
 		var t0: float = h[0]
 		var d: float = h[1]
@@ -395,7 +397,7 @@ static func ball_at(t: float) -> Vector2:
 	return Vector2(0.0, squash)
 
 
-# How full of air the mattress is: it sinks with a long rude noise, then three breaths bring it back, each a little too much.
+# How full of air the mattress is: it sinks, its skin rubbing, then three breaths bring it back, each a little too much.
 static func air_at(t: float) -> float:
 	var a := lerpf(1.0, 0.3, smoothstep(0.08, 1.2, t))
 	for i in PUFFS.size():
@@ -435,11 +437,11 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			acts["Body"].transform = Transform3D(Basis(Vector3.BACK, 0.05 * sin((t - 0.27) * 14.0) * _hump(t, 0.27, 0.74)), Vector3(0, hop, 0)) * body
 		"p_squeak":
 			# squeezed flat, let go: it shoots up a little too tall, hops, and bobs from side to side as if there were water under it
-			var sq := _hump(t, 0.0, 0.34) * 0.34 - _hump(t, 0.3, 0.52) * 0.14 + _hump(t, 0.58, 0.76) * 0.17 - _hump(t, 0.75, 0.9) * 0.05
+			var sq := _hump(t, 0.0, 0.34) * 0.34 - _hump(t, 0.3, 0.52) * 0.14 + _hump(t, 0.70, 0.90) * 0.17 - _hump(t, 0.89, 1.04) * 0.05
 			var hop := 0.13 * _hump(t, 0.34, 0.62)
-			var on := smoothstep(0.76, 0.98, t) * (1.0 - smoothstep(1.35, T, t))
-			var roll := 0.17 * sin((t - 0.76) * 10.5) * on
-			var pitch := 0.09 * sin((t - 0.76) * 13.0 + 0.8) * on
+			var on := smoothstep(0.92, 1.14, t) * (1.0 - smoothstep(1.55, T, t))
+			var roll := 0.17 * sin((t - 0.92) * 10.5) * on
+			var pitch := 0.09 * sin((t - 0.92) * 13.0 + 0.8) * on
 			acts["Body"].transform = Transform3D(Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, pitch) * Basis().scaled(Vector3(1.0 + sq * 0.42, 1.0 - sq, 1.0 + sq * 0.42)),
 					Vector3(0, hop + 0.09 * absf(roll) + 0.12 * absf(pitch), 0)) * body
 		"p_laugh":   # (its head thrown back, and every quack goes right through it: up it jerks, and shudders)
@@ -475,12 +477,11 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var hs := ball_at(t)
 			var s := 0.2 * hs.y
 			var ball: Transform3D = (acts["Ball"] as Node3D).get_meta("rest")
-			acts["Ball"].transform = SportsProps.bounced(acts["Body"], ball, hs.x, s, 0.29, TAU * smoothstep(0.08, T - 0.3, t))
+			acts["Ball"].transform = SportsProps.bounced(acts["Body"], ball, hs.x, s, 0.29, TAU * smoothstep(HOPS[0][0], T - 0.3, t))
 		"p_puff":
 			var a := air_at(t)
 			a = lerpf(a, 1.0, smoothstep(T - 0.3, T, t))
-			var buzz := 0.008 * sin(t * 95.0) * _hump(t, 0.08, 1.2)
-			acts["Body"].transform = Transform3D(Basis(Vector3.UP, 0.03 * sin(t * 40.0) * _hump(t, 0.1, 1.15)).scaled(Vector3.ONE) * Basis().scaled(Vector3(1.0 + 0.035 * (1.0 - a), a, 1.0 + 0.02 * (1.0 - a) + buzz)), Vector3.ZERO) * body
+			acts["Body"].transform = Transform3D(Basis(Vector3.UP, 0.03 * sin(t * 40.0) * _hump(t, 0.1, 1.15)).scaled(Vector3.ONE) * Basis().scaled(Vector3(1.0 + 0.035 * (1.0 - a), a, 1.0 + 0.02 * (1.0 - a))), Vector3.ZERO) * body
 		"p_dance":
 			var w := 7.4 * t
 			_bend(acts["Noodles"], [cos(w) * ease, sin(w) * ease])

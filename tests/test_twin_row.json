@@ -23,8 +23,13 @@
 		{"type": "prop", "prop": "toy_train", "pos": [-18, 0, 10], "power": 1},
 		{"type": "prop", "prop": "toy_chest_pink", "pos": [21, 0, 4], "power": 1},
 		{"type": "prop", "prop": "pool_ducky_devil", "pos": [21, 0, 10], "power": 1},
+		{"type": "prop", "prop": "yard_chair_red", "pos": [18, 0, 10], "power": 1},
+		{"type": "prop", "prop": "laundry_sock_jar", "pos": [15, 0, 10], "power": 1},
+		{"type": "prop", "prop": "laundry_change", "pos": [12, 0, 10], "power": 1},
+		{"type": "prop", "prop": "pool_ball_sunset", "pos": [9, 0, 10], "power": 1},
 		{"type": "prop", "prop": "med_tankard", "pos": [18, 0, 4], "power": 1, "scale": 0.3},
 		{"type": "prop", "prop": "pickle", "pos": [-10, 0, 10], "scale": 0.1},
+		{"type": "building", "kind": "wd_train", "pos": [0, 3.77, -20], "size": [3.9483, 1.0, 3.9483], "look": 1},
 		{"type": "building", "kind": "dc_toy_chest", "pos": [-6, 0, 10], "size": [0.1, 0.1, 0.1]},
 		{"type": "building", "kind": "dc_train", "pos": [-2, 0, 10], "size": [0.035, 0.035, 0.035]}
 	]

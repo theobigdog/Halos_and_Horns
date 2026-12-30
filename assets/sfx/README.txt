@@ -23,7 +23,7 @@ and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but two, the bagpipe drones
-and the toy chest's creak (CC BY 4.0, credits below):
+and the toy chest's creak (CC BY 4.0), and 12 of the props' at the end (CC BY 4.0 or 3.0); credits below:
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ");
@@ -73,3 +73,70 @@ wooden gate  freesound.org 788015, "Wooden Gate" by RealSquink: gate_shut. https
 duck         freesound.org 517791, "FEMALE DUCK - 2" by SamuelGremaud: ducky_laugh_b. https://freesound.org/people/SamuelGremaud/sounds/517791/
 duck call    freesound.org 788306, "Duck Laughing" by RealSquink: ducky_laugh_c. https://freesound.org/people/RealSquink/sounds/788306/
 (the kitchen's little train, the privacy fence's gate and the devil ducky: cut by tools/sound_lab/train_gate_duck.py from the site's own previews)
+coin machine freesound.org 877551, "ChangeMachine" by jinkybat: change_motor. https://freesound.org/people/jinkybat/sounds/877551/
+coins        freesound.org 369856, "Subway ticket machine, insert coins, collect change from tray.wav" by SpliceSound: change_coins.
+             https://freesound.org/people/SpliceSound/sounds/369856/
+coin slot    freesound.org 711784, "Vending Machine Coin Drop" by Nawer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut:
+             coin_slot. https://freesound.org/people/Nawer/sounds/711784/
+coin return  freesound.org 29642, "Coin Return.wav" by tweeterdj, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), cut: coins_back.
+             https://freesound.org/people/tweeterdj/sounds/29642/
+coin spill   freesound.org 395824, "spilled coins" by Norman_Hittle: coins_spill. https://freesound.org/people/Norman_Hittle/sounds/395824/
+table coins  freesound.org 419469, "11 - coins on a table.wav" by 14G_Panska_Vagnerova_Adela: coin_flick.
+             https://freesound.org/people/14G_Panska_Vagnerova_Adela/sounds/419469/
+glass coins  freesound.org 326991, "Change in Glass Mug.wav" by yarashaunt: coins_in_glass.
+             https://freesound.org/people/yarashaunt/sounds/326991/
+old till     freesound.org 633232, "Cash Register,Sale Sound, old shop.stereo.wav" by Dan_AudioFile, CC BY 4.0
+             (https://creativecommons.org/licenses/by/4.0/), cut: till_bell, till_shut.
+             https://freesound.org/people/Dan_AudioFile/sounds/633232/
+vending keys freesound.org 716931, "Vending Machine Buttons" by vhschool2019: vend_key.
+             https://freesound.org/people/vhschool2019/sounds/716931/
+vending coil freesound.org 245036, "vending machine spinning.wav" by kwahmah_02, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/),
+             cut: vend_coil. https://freesound.org/people/kwahmah_02/sounds/245036/
+vending drop freesound.org 547388, "Vending Machine.wav" by theplax, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut:
+             vend_drop, vend_shut. https://freesound.org/people/theplax/sounds/547388/
+vending flap freesound.org 177985, "SlotLoadedCoinTray.wav" by LampEight: vend_flap. https://freesound.org/people/LampEight/sounds/177985/
+mallet       freesound.org 427432, "Max mallet hit.mp3" by wormletter: vend_heave. https://freesound.org/people/wormletter/sounds/427432/
+rubber duck  freesound.org 350917, "rubber duck -CsG-.wav" by csaszi: duck_squeak_a and _b.
+             https://freesound.org/people/csaszi/sounds/350917/
+hmm          freesound.org 170768, "Hmm question.wav" by esperar: sock_hm. https://freesound.org/people/esperar/sounds/170768/
+dunno        freesound.org 743948, "Male Dunno" by kanyonwyvern: sock_dunno. https://freesound.org/people/kanyonwyvern/sounds/743948/
+balloon rub  freesound.org 582748, "Stero baloon rub.wav" by itinerantmonk108: ball_rub_a to _c.
+             https://freesound.org/people/itinerantmonk108/sounds/582748/
+gym ball     freesound.org 831442, "Gymnastic Ball Bounce" by Sheyvan: ball_bounce_a to _e.
+             https://freesound.org/people/Sheyvan/sounds/831442/
+cow box      freesound.org 517641, "COW BOX" by SamuelGremaud: teddy_moo. https://freesound.org/people/SamuelGremaud/sounds/517641/
+balloon      freesound.org 234208, "Balloon_Creak_Short_Rub_Multiple_1.wav" by Terhen, CC BY 4.0
+             (https://creativecommons.org/licenses/by/4.0/), cut: balloon_creak_a to _d. https://freesound.org/people/Terhen/sounds/234208/
+water        freesound.org 519006, "Dunking in Water" by Sheyvan: splash_a to _c. https://freesound.org/people/Sheyvan/sounds/519006/
+beach ball   freesound.org 656884, "Beach Ball.wav" by 190204, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut and pitched up:
+             pond_knock_a to _c. https://freesound.org/people/190204/sounds/656884/
+steel, wood  freesound.org 386226, "Wood - Steel on Wood 1" by ldezem: striker_mallet. https://freesound.org/people/ldezem/sounds/386226/
+pole ring    freesound.org 850438, "Metal sliding on pole" by brandelthewizard, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/),
+             cut: striker_up, striker_down. https://freesound.org/people/brandelthewizard/sounds/850438/
+boxing bell  freesound.org 66952, "Boxing Bell 1.wav" by Benboncan, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut:
+             striker_bell. https://freesound.org/people/Benboncan/sounds/66952/
+wood hit     freesound.org 494476, "Hit Wood" by Abacagi: striker_home. https://freesound.org/people/Abacagi/sounds/494476/
+coffee cup   freesound.org 181716, "stirring coffee.wav" by keweldog: spoon_stirs, spoon_taps.
+             https://freesound.org/people/keweldog/sounds/181716/
+bottles      freesound.org 608710, "Bottles 1" by somatik7: bottle_ring_a and _b. https://freesound.org/people/somatik7/sounds/608710/
+glass lid    freesound.org 344397, "Glass_Lid_002.wav" by Brokenphono: glass_lid_up, glass_lid_down.
+             https://freesound.org/people/Brokenphono/sounds/344397/
+spoon, cup   freesound.org 51117, "Sounds For Earthquakes - Spoon Cup Plate.wav" by RutgerMuller: cups_rattle, cup_down.
+             https://freesound.org/people/RutgerMuller/sounds/51117/
+knife        freesound.org 444023, "knife-chop.mp3" by jstan904: cheese_knife, cheese_out.
+             https://freesound.org/people/jstan904/sounds/444023/
+cheese cut   freesound.org 87507, "cuttingMozarella.flac" by qubodup: cheese_back. https://freesound.org/people/qubodup/sounds/87507/
+metal chair  freesound.org 188219, "Unfolding metal chair.wav" by SpliceSound: chair_folds.
+             https://freesound.org/people/SpliceSound/sounds/188219/
+casters      freesound.org 371371, "E5_office chair with castors.mp3" by Iamgiorgio: casters.
+             https://freesound.org/people/Iamgiorgio/sounds/371371/
+office chair freesound.org 736179, "Office Chair" by MaslovyTygr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut:
+             casters_click. https://freesound.org/people/MaslovyTygr/sounds/736179/
+metal rattle freesound.org 815604, "metal rattle push" by squarfington: cart_rattles.
+             https://freesound.org/people/squarfington/sounds/815604/
+wicker       freesound.org 561407, "wicker basket creak sound effect" by Garuda1982, CC BY 4.0
+             (https://creativecommons.org/licenses/by/4.0/), cut: wicker. https://freesound.org/people/Garuda1982/sounds/561407/
+chains       freesound.org 733601, "chains_hang" by C_Sander: scale_chain_a and _b. https://freesound.org/people/C_Sander/sounds/733601/
+toy whistle  freesound.org 98853, "train whistle toy with contact mic.wav" by the_toilet_guy, CC BY 4.0
+             (https://creativecommons.org/licenses/by/4.0/), cut: train_whistle. https://freesound.org/people/the_toilet_guy/sounds/98853/
+(what some thirty of the props say on E, and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's own previews)

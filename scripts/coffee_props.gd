@@ -27,13 +27,13 @@ const SOUNDS := {
 	"coffee_espresso": [[0.0, "y_clank", -17.0], [0.62, "glug", -13.0], [1.15, "foam_spray", -17.0], [2.55, "y_latch", -14.0], [3.1, "ding", -13.0]],
 	"coffee_grinder": [[0.0, "t_grind", -13.0], [2.42, "y_scrape", -15.0], [3.05, "thump", -20.0]],
 	"coffee_pourover": [[0.1, "y_clank", -22.0], [1.0, "p_slosh", -15.0], [1.9, "glug", -15.0], [3.75, "y_clank", -19.0]],
-	"coffee_pastry_dome": [[0.0, "tinkle", -18.0], [0.72, "p_boing", -17.0], [2.18, "tinkle", -12.0]],
-	"coffee_tip_jar": [[0.0, "c_glint", -14.0], [0.62, "tinkle", -9.0], [0.7, "t_rattle", -14.0]],
+	"coffee_pastry_dome": [[0.0, "glass_lid_up", -9.0], [0.72, "p_boing", -17.0], [2.1, "glass_lid_down", -9.0]],
+	"coffee_tip_jar": [[0.0, "coin_flick", -9.0], [0.58, "coins_in_glass", -5.0]],
 	"coffee_menu_board": [[0.0, "y_creak", -13.0], [0.93, "t_tap", -12.0]],
 	"coffee_syrups": [[0.1, "k_bar_0", -11.0], [0.16, "squirt", -20.0], [0.5, "k_bar_1", -11.0], [0.56, "squirt", -20.0], [0.9, "k_bar_2", -11.0], [0.96, "squirt", -20.0], [1.3, "k_bar_3", -11.0], [1.36, "squirt", -20.0]],
-	"coffee_cup_tower": [[0.0, "t_rattle", -13.0], [0.55, "clatter", -17.0], [1.62, "tinkle", -13.0]],
+	"coffee_cup_tower": [[0.0, "cups_rattle", -9.0], [1.62, "cup_down", -9.0]],
 	"coffee_beans": [[0.0, "rustle", -11.0], [0.12, "whoosh", -17.0], [0.72, "d_rattle", -13.0]],
-	"coffee_latte": [[0.05, "tinkle", -18.0], [0.2, "p_slosh", -13.0], [0.93, "tinkle", -16.0]],
+	"coffee_latte": [[0.023, "spoon_stirs", -5.0], [0.705, "spoon_taps", -5.0]],
 }
 
 

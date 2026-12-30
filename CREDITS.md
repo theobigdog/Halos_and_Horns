@@ -85,4 +85,35 @@ WavJunction.com and falls to with ["Wooden Gate"](https://freesound.org/people/R
 ["FEMALE DUCK - 2"](https://freesound.org/people/SamuelGremaud/sounds/517791/) by SamuelGremaud, and a duck call,
 ["Duck Laughing"](https://freesound.org/people/RealSquink/sounds/788306/) by RealSquink. All from freesound.org, all **CC0 1.0** (public domain).
 
+What some thirty of the props say when they do their thing, and the whistle of the little train in the kitchen, are real recordings from freesound.org, cut, some of them
+pitched, and leveled for this game.
+Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["Vending Machine Coin Drop"](https://freesound.org/people/Nawer/sounds/711784/) by Nawer, ["Cash
+Register,Sale Sound, old shop.stereo.wav"](https://freesound.org/people/Dan_AudioFile/sounds/633232/) by Dan_AudioFile, ["Vending
+Machine.wav"](https://freesound.org/people/theplax/sounds/547388/) by theplax,
+["Balloon_Creak_Short_Rub_Multiple_1.wav"](https://freesound.org/people/Terhen/sounds/234208/) by Terhen, ["Beach
+Ball.wav"](https://freesound.org/people/190204/sounds/656884/) by 190204, ["Metal sliding on pole"](https://freesound.org/people/brandelthewizard/sounds/850438/) by
+brandelthewizard, ["Boxing Bell 1.wav"](https://freesound.org/people/Benboncan/sounds/66952/) by Benboncan, ["Office
+Chair"](https://freesound.org/people/MaslovyTygr/sounds/736179/) by MaslovyTygr, ["wicker basket creak sound
+effect"](https://freesound.org/people/Garuda1982/sounds/561407/) by Garuda1982, ["train whistle toy with contact
+mic.wav"](https://freesound.org/people/the_toilet_guy/sounds/98853/) by the_toilet_guy.
+Under [**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/): ["Coin Return.wav"](https://freesound.org/people/tweeterdj/sounds/29642/) by tweeterdj and ["vending
+machine spinning.wav"](https://freesound.org/people/kwahmah_02/sounds/245036/) by kwahmah_02.
+All **CC0 1.0** (public domain): ["ChangeMachine"](https://freesound.org/people/jinkybat/sounds/877551/) by jinkybat, ["Subway ticket machine, insert coins, collect
+change from tray.wav"](https://freesound.org/people/SpliceSound/sounds/369856/) by SpliceSound, ["spilled coins"](https://freesound.org/people/Norman_Hittle/sounds/395824/) by
+Norman_Hittle, ["11 - coins on a table.wav"](https://freesound.org/people/14G_Panska_Vagnerova_Adela/sounds/419469/) by 14G_Panska_Vagnerova_Adela, ["Change in Glass
+Mug.wav"](https://freesound.org/people/yarashaunt/sounds/326991/) by yarashaunt, ["Vending Machine Buttons"](https://freesound.org/people/vhschool2019/sounds/716931/) by
+vhschool2019, ["SlotLoadedCoinTray.wav"](https://freesound.org/people/LampEight/sounds/177985/) by LampEight, ["Max mallet
+hit.mp3"](https://freesound.org/people/wormletter/sounds/427432/) by wormletter, ["rubber duck -CsG-.wav"](https://freesound.org/people/csaszi/sounds/350917/) by csaszi,
+["Hmm question.wav"](https://freesound.org/people/esperar/sounds/170768/) by esperar, ["Male Dunno"](https://freesound.org/people/kanyonwyvern/sounds/743948/) by
+kanyonwyvern, ["Stero baloon rub.wav"](https://freesound.org/people/itinerantmonk108/sounds/582748/) by itinerantmonk108, ["Gymnastic Ball
+Bounce"](https://freesound.org/people/Sheyvan/sounds/831442/) by Sheyvan, ["COW BOX"](https://freesound.org/people/SamuelGremaud/sounds/517641/) by SamuelGremaud,
+["Dunking in Water"](https://freesound.org/people/Sheyvan/sounds/519006/) by Sheyvan, ["Wood - Steel on Wood 1"](https://freesound.org/people/ldezem/sounds/386226/) by
+ldezem, ["Hit Wood"](https://freesound.org/people/Abacagi/sounds/494476/) by Abacagi, ["stirring coffee.wav"](https://freesound.org/people/keweldog/sounds/181716/) by
+keweldog, ["Bottles 1"](https://freesound.org/people/somatik7/sounds/608710/) by somatik7, ["Glass_Lid_002.wav"](https://freesound.org/people/Brokenphono/sounds/344397/)
+by Brokenphono, ["Sounds For Earthquakes - Spoon Cup Plate.wav"](https://freesound.org/people/RutgerMuller/sounds/51117/) by RutgerMuller,
+["knife-chop.mp3"](https://freesound.org/people/jstan904/sounds/444023/) by jstan904, ["cuttingMozarella.flac"](https://freesound.org/people/qubodup/sounds/87507/) by
+qubodup, ["Unfolding metal chair.wav"](https://freesound.org/people/SpliceSound/sounds/188219/) by SpliceSound, ["E5_office chair with
+castors.mp3"](https://freesound.org/people/Iamgiorgio/sounds/371371/) by Iamgiorgio, ["metal rattle push"](https://freesound.org/people/squarfington/sounds/815604/) by
+squarfington, ["chains_hang"](https://freesound.org/people/C_Sander/sounds/733601/) by C_Sander.
+
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.
