@@ -7,6 +7,7 @@ ball_floor 28 85
 band 82 36
 basics 28 159
 battleground 40 7
+beach_water 34 60
 boat 29 17
 body_pack 11 24
 body_rest 6 24

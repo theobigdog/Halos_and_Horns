@@ -11,7 +11,7 @@ const Foam = preload("res://scripts/beach_foam.gd")
 const HALF := 38.0
 const SAND := 0.68              # the beach's top (the sea lies at 0.46 round it: over the scenery's own sand past the walls)
 const SEA := 0.46
-const WADE := 3.0               # how far out you can wade: the wall
+const WADE := 5.0               # how far out you can wade: the wall (Dec 29: it was 3, which left a strip of water 0.9 m wide)
 const LV := 2.0                 # how high the headland stands over the beach
 const TOP := SAND + LV          # its bare top; paving and lawn lie on it:
 const PAVED := TOP + 0.08
@@ -40,6 +40,7 @@ const WAYS := [[2.0, Vector2(3.0, -8.6), Vector2(6.2, -5.0)], [1.2, Vector2(-9.0
 const TERRACE := Rect2(-10.6, -17.6, 18.8, 11.4)   # round the pool and before the hotel
 var k
 var front := PackedVector2Array()       # FRONT, rounded
+var line := []                          # the wall, by bearing: shares of HALF
 var ledges := []                        # [middle, yaw, top, metres of face]: the rock along the front
 var noise := FastNoiseLite.new()
 
@@ -101,7 +102,10 @@ func floor_y(x: float, z: float) -> float:
 	for i in LAPS.size():
 		if o < float(LAPS[i][0]) + wash(x, z, i):
 			return float(LAPS[i][1])
-	return SEA
+	for i in UNDER.size():
+		if o < float(UNDER[i][0]) + wash(x, z, i + LAPS.size()):
+			return float(UNDER[i][1])
+	return BED
 
 
 func party_floor(x: float, z: float, more := 0.0) -> bool:
@@ -161,7 +165,6 @@ func _initialize() -> void:
 	for i in range(1, FRONT.size() - 2):
 		for j in 6:
 			front.append((FRONT[i] as Vector2).cubic_interpolate(FRONT[i + 1], FRONT[i - 1], FRONT[i + 2], j / 6.0))
-	var line := []
 	for i in 180:
 		var a := TAU * i / 180.0
 		var r := shore(a)
@@ -199,10 +202,26 @@ func _initialize() -> void:
 
 
 func sea() -> void:
-	# a turquoise bed and one sheet of water over it, out to the horizon: from the lighthouse the scenery's own darker sea shows nowhere, and
-	# its islands and boats stand in ours
-	k.other({"type": "block", "pos": [0, 0.3, 0], "size": [400, 0.12, 400], "color": "#5cf7ee"})
-	k.other({"type": "water", "pos": [0, SEA - 0.03, 0], "size": [4000, 0.06, 4000]})
+	# one sheet of water, out to the horizon: from the lighthouse the scenery's own darker sea shows nowhere, and its islands and boats stand
+	# in ours. One wades in it, up to the ankles, as far as the wall (Dec 29: it was a sheet one walked on); it is clear by the beach and
+	# lets nobody see into it further out (water_deep.gd "shore"), so the block
+	# under it, its bed, shows only there. (A plain block: under the water nobody sees the grain of real sand)
+	k.other({"type": "block", "pos": [0, BED - 0.06, 0], "size": [400, 0.12, 400], "color": BED_LOOK})
+	k.other({"type": "water", "pos": [0, SEA + 0.03 - DEEP, 0], "size": [4000, 0.06, 4000], "depth": DEEP, "wade": true, "bare": true, "shore": clear_line()})
+
+
+# How far from the middle the water is clear, and from where on it is the open sea, by bearing (none of it clear under the rock in the north).
+func clear_line() -> Array:
+	var out_line := []
+	for i in 180:
+		var a := TAU * i / 180.0
+		var w := _edge(a)
+		var rock := 1.0 - smoothstep(-1.5, 1.5, south(w.x, w.y))
+		var from := w.length()
+		var wall: float = float(line[i]) * HALF
+		out_line.append(snappedf(lerpf(from + 0.55 * (wall - from), from - 4.0, rock), 0.01))
+		out_line.append(snappedf(lerpf(wall + CLEARS, from - 2.0, rock), 0.01))
+	return out_line
 
 
 # The beach runs out into the sea in thin laps, one or two centimetres each: [metres out it reaches, its top]. Every one is a shade wetter
@@ -210,6 +229,14 @@ func sea() -> void:
 const LAPS := [[-3.2, SAND], [-2.65, 0.662], [-2.1, 0.642], [-1.6, 0.621], [-1.1, 0.6], [-0.65, 0.581], [-0.2, 0.563], [0.25, 0.546], [0.7, 0.53], [1.15, 0.514], [1.6, 0.5], [2.1, 0.486]]
 const DRY := Color("#ffffff")
 const WET := Color("#dfceb0")
+# ...and on under the water, five centimetres each, down to the bed (sea()).
+# Bluer and bluer, as sand is under water.
+const UNDER := [[2.75, 0.43], [3.4, 0.38]]
+const BED := 0.33               # 13 cm under the water: up to the ankles, and a pillow still shows
+const UNDER_BLUE := Color("#5cf7ee")
+const BED_LOOK := "#89dab5"     # (as that sand would look there, matched by pictures)
+const DEEP := 0.2               # what the water is given for a depth: its top is 3 cm less over where it stands (water_deep.gd DOWN)
+const CLEARS := 4.0             # how far past the wall one still sees into it
 
 func beach() -> void:
 	var south_half := Rect2(-HALF, -18, HALF * 2, HALF + 18)
@@ -217,6 +244,12 @@ func beach() -> void:
 		# (only as wide as shows, and a little way in under the one before)
 		var from: float = LAPS[i - 1][0] - 2.2 if i > 0 else -99.0
 		paint("sand", 0.0, LAPS[i][1], south_half, func(x, z): return out(x, z) < float(LAPS[i][0]) + wash(x, z, i) and out(snappedf(x, 2.0), snappedf(z, 2.0)) > from, {"smooth": 1.5, "color": "#" + DRY.lerp(WET, float(i) / (LAPS.size() - 1)).to_html(false)})
+	for i in UNDER.size():
+		# (kept cheap: it begins only just under the edge of the one before, as the card works
+		# out what lies hidden too, and does without the mixing at its edges, which nobody sees under the water)
+		var j: int = i + LAPS.size()
+		var before: float = UNDER[i - 1][0] if i > 0 else LAPS[-1][0]
+		paint("sand", UNDER[i][1] - 0.2, 0.2, south_half, func(x, z): return out(x, z) < float(UNDER[i][0]) + wash(x, z, j) and out(x, z) - wash(x, z, j - 1) > before - 0.9, {"smooth": 1.5, "blend": false, "color": "#" + WET.lerp(UNDER_BLUE, [0.2, 0.5][i]).to_html(false)})
 	surf()
 	# the party's paving and the bar's forecourt
 	paint("crazy", SAND - 0.05, 0.13, Rect2(4, -4, 26, 18), func(x, z): return party_floor(x, z), {"color": "#fff2df", "edge": 0.2, "smooth": 1.0, "wear": 1}, 0.25)
@@ -439,7 +472,7 @@ func bay() -> void:
 	put("rowing_boat", Vector2(-9.0, 25.0), 60, SEA - 0.1, {"look": 2})
 	# rocks in the shallows
 	for e: Array in [["E", 9.6, 25.0, 40.0], ["C", 11.6, 24.2, 150.0], ["A", -13.8, 24.0, 80.0], ["D", -12.4, 25.0, 10.0], ["B", 4.6, 28.0, 200.0]]:
-		k.m("medieval/rock_single_" + e[0], e[1], e[2], e[3], {"loose": true, "y": -0.1})
+		k.m("medieval/rock_single_" + e[0], e[1], e[2], e[3], {"loose": true, "y": -0.1 if floor_y(e[1], e[2]) > SEA else -0.05})
 		k.take(e[1], e[2], 2.0, 2.0, 0.0, "rock")
 
 

@@ -102,7 +102,7 @@ static func _near(tree: SceneTree, waters: Array) -> Array:
 	var boxes := []
 	for w in waters:
 		var at: Vector3 = w.global_position
-		boxes.append([at, (w.size as Vector2).length() * 0.5 + 8.0])
+		boxes.append([at, (w.size as Vector2).length() * 0.5 + 8.0, w])
 	var known := {}
 	for e: Array in _props:
 		known[e[2]] = e
@@ -111,7 +111,7 @@ static func _near(tree: SceneTree, waters: Array) -> Array:
 			continue
 		var p: Vector3 = (n as Node3D).global_position
 		for b: Array in boxes:
-			if absf(p.x - b[0].x) < b[1] and absf(p.z - b[0].z) < b[1] and absf(p.y - b[0].y) < 12.0:
+			if absf(p.x - b[0].x) < b[1] and absf(p.z - b[0].z) < b[1] and absf(p.y - b[0].y) < 12.0 and b[2].inland(p) < 8.0:
 				out.append(known.get(n.get_instance_id(), [n, Transform3D(), n.get_instance_id()]))
 				break
 	return out

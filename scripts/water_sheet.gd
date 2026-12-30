@@ -104,7 +104,7 @@ static func from_piece(p: Dictionary, plan = null) -> StaticBody3D:
 	if flow >= 0 and not p.has("depth") and p.get("wade", false) != true:
 		return make(size, flow, plan)
 	var Deep: GDScript = load("res://scripts/water_deep.gd")
-	return Deep.make(size, flow, float(p.get("depth", Deep.THIN)), p.get("wade", false) == true, p.get("bare", false) == true, plan)
+	return Deep.make(size, flow, float(p.get("depth", Deep.THIN)), p.get("wade", false) == true, p.get("bare", false) == true, plan, p.get("shore", []) if plan == null else [])
 
 
 # Its keys out of a map somebody may have written by hand, into the clean piece `c` (map_data.gd). What is as ever is left out.
@@ -120,6 +120,15 @@ static func clean(p: Dictionary, c: Dictionary) -> void:
 		c["wade"] = true
 	if p.get("bare", false) is bool and p.get("bare", false) and c.has("depth"):
 		c["bare"] = true
+	# (a sea round an island: two numbers a bearing, the second no nearer than the first; anything else, and it has none)
+	var shore = p.get("shore")
+	if shore is Array and c.get("wade", false) and c.has("depth") and shore.size() in range(16, 513) and shore.size() % 2 == 0 and shore.all(func(v): return (v is float or v is int) and is_finite(float(v))):
+		var line := []
+		for i in range(0, shore.size(), 2):
+			var near := clampf(float(shore[i]), 0.5, 200.0)
+			line.append(snappedf(near, 0.01))
+			line.append(snappedf(clampf(float(shore[i + 1]), near + 0.1, 300.0), 0.01))
+		c["shore"] = line
 
 
 # `plan`: its outline when its corners are round (ground_outline.gd).
