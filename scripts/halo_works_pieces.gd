@@ -17,6 +17,8 @@ const Room = preload("res://scripts/halo_works_room.gd")
 const Walk = preload("res://scripts/halo_works_walk.gd")
 const Press = preload("res://scripts/halo_works_press.gd")
 const Things = preload("res://scripts/halo_works_things.gd")
+const Mill = preload("res://scripts/horn_mill.gd")
+const SHAPES := [Room, Walk, Press, Things, Mill]
 
 const KINDS := {
 	"hw_wall": "Factory wall facing", "hw_window": "Factory wall with arched windows", "hw_door": "Factory doorway",
@@ -25,6 +27,7 @@ const KINDS := {
 	"hw_arcade": "Factory arcade (open arches over a rail)", "hw_ceiling": "Factory ceiling",
 	"hw_catwalk": "Catwalk", "hw_stair": "Catwalk stair", "hw_press": "The Great Press (stamps when a switch it is linked to is worked)",
 	"hw_pot": "Foundry pot", "hw_wheel": "Polishing bench", "hw_rail": "Overhead rail with halos", "hw_sign": "Factory sign",
+	"hw_mill": "The Horn Mill (another pair of horns each time a switch it is linked to is worked)",
 }
 const FLAT := ["hw_wall", "hw_window", "hw_door", "hw_hatch", "hw_vent", "hw_belt", "hw_belt_low", "hw_arcade"]
 const SIZES := {
@@ -32,6 +35,7 @@ const SIZES := {
 	"hw_vent": Vector3(3.0, 3.0, 0.15), "hw_belt": Vector3(6.0, 3.0, 0.15), "hw_belt_low": Vector3(6.0, 3.0, 0.15), "hw_arcade": Vector3(3.0, 3.0, 0.15),
 	"hw_ceiling": Vector3(3.0, 0.5, 3.0), "hw_catwalk": Walk.DECK, "hw_stair": Walk.STAIR, "hw_press": Press.SIZE,
 	"hw_pot": Things.POT, "hw_wheel": Things.WHEEL, "hw_rail": Things.RAIL, "hw_sign": Vector3(3.0, 1.0, 0.12),
+	"hw_mill": Mill.SIZE,
 }
 const FITTED := FLAT + ["hw_ceiling", "hw_catwalk", "hw_rail"]   # (made again at their size)
 const KEPT := 140                                                # sizes other than 1 kept ready: more than any one map has (Halo Works: 100), for
@@ -80,7 +84,7 @@ static func looks(kind: String) -> Array:
 static func cats(kind: String) -> Array:
 	match kind:
 		"hw_sign": return ["Factory", "Signs"]
-		"hw_press": return ["Factory", "Powerables"]
+		"hw_press", "hw_mill": return ["Factory", "Powerables"]
 		"hw_pot", "hw_wheel": return ["Factory", "Tools"]
 		"hw_rail": return ["Factory", "Decorations"]
 	return ["Factory", "Fences/pillars/walls"]
@@ -89,21 +93,21 @@ static func cats(kind: String) -> Array:
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
 	var out := []
-	for p: GDScript in [Room, Walk, Press, Things]:
+	for p: GDScript in SHAPES:
 		out.append_array(p.materials())
 	return out
 
 
 # A bucket's material by its name alone. "hr_...", "hk_...", "hp_...", "ht_...": the shape files' own surfaces; the rest are the kits'.
 static func material(b: String) -> Material:
-	for p: GDScript in [Room, Walk, Press, Things]:
+	for p: GDScript in SHAPES:
 		if p.owns(b):
 			return p.material(b)
 	return WD.material(b)
 
 
 static func dress(mi: MeshInstance3D, b: String) -> void:
-	for p: GDScript in [Room, Walk, Press, Things]:
+	for p: GDScript in SHAPES:
 		if p.owns(b):
 			mi.material_override = p.material(b)
 			mi.set_meta("no_grime", true)
@@ -126,26 +130,45 @@ static func make(kind: String, look := 0) -> Node3D:
 	_fill(root, kind, look, Vector3.ONE)
 	if kind == "hw_press":
 		_works(root)
+	elif kind == "hw_mill":
+		_mill(root)
 	return root
 
 
 # The press's moving part (Press.ram, made about its own origin at Press.RAM_AT) and the script that moves it.
 static func _works(root: Node3D) -> void:
-	var ram := Node3D.new()
-	ram.name = "Ram"
-	ram.position = Press.RAM_AT
-	for e: Array in _made("hw_press_ram", 0, Vector3.ONE)[0]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = e[1]
-		mi.set_meta("no_collide", true)
-		dress(mi, e[0])
-		ram.add_child(mi)
-	root.add_child(ram)
+	_moving(root, "Ram", "hw_press_ram", Press.RAM_AT)
 	var works := Node3D.new()
 	works.set_script(Press)
 	works.name = "Works"
 	works.position = Press.VOICE_AT
 	root.add_child(works)
+
+
+# The Horn Mill's: its turntable, its bell, the script, and that puts the first six pairs of horns on.
+static func _mill(root: Node3D) -> void:
+	_moving(root, "Table", "hw_mill_table", Vector3.ZERO)
+	_moving(root, "Ram", "hw_mill_ram", Mill.BELL_AT)
+	var works := Node3D.new()
+	works.set_script(Mill)
+	works.name = "Works"
+	works.position = Mill.VOICE_AT
+	root.add_child(works)
+	works.reset()
+
+
+static func _moving(root: Node3D, named: String, made: String, at: Vector3) -> void:
+	var part := Node3D.new()
+	part.name = named
+	part.position = at
+	for e: Array in _made(made, 0, Vector3.ONE)[0]:
+		var mi := MeshInstance3D.new()
+		mi.name = str(e[0]).to_pascal_case()
+		mi.mesh = e[1]
+		mi.set_meta("no_collide", true)
+		dress(mi, e[0])
+		part.add_child(mi)
+	root.add_child(part)
 
 
 static func fit(root: Fitted) -> void:
@@ -244,6 +267,13 @@ static func _made(kind: String, look: int, at: Vector3) -> Array:
 				solid = Press.solids()
 			"hw_press_ram":
 				Press.ram(k)
+			"hw_mill":
+				Mill.build(k)
+				solid = Mill.solids()
+			"hw_mill_table":
+				Mill.table(k)
+			"hw_mill_ram":
+				Mill.ram(k)
 			_:
 				Things.build(k, kind, look, d)
 				solid = Things.solids(kind, look, d)

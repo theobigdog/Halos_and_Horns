@@ -9,6 +9,7 @@ const Skills = preload("res://scripts/skills.gd")
 const SkillPictures = preload("res://scripts/skill_pictures.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
+const LookBackups = preload("res://scripts/look_backups.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const MapName = preload("res://scripts/hud_map_name.gd")
@@ -403,7 +404,13 @@ func _side(team: String) -> Control:
 	wear.clip_text = true
 	wear.tooltip_text = "Another outfit"
 	all.add_child(wear)
-	for slot in 2:
+	if main.shuffle_skills[team]:   # (one button as high as the two)
+		var b := Kit.btn("Two new skills\neach round", _pick_skills.bind(team))
+		b.name = "Skill_%s_random" % team
+		b.custom_minimum_size.y = Kit.r(72 + 12 + 72)
+		b.tooltip_text = "Pick your own again, or leave it to chance"
+		all.add_child(b)
+	for slot in (0 if main.shuffle_skills[team] else 2):
 		var id: String = main.loadout[team][slot]
 		var line := Kit.row(12)
 		var b := Kit.btn(Skills.label(id) if id != "" else "Pick a skill", _pick_skills.bind(team))
@@ -471,8 +478,12 @@ func finished_outfits(team: String) -> Array:
 		elif Unlocks.look_owned(s[1], team):
 			more.append([s[0], Unlocks.set_look(s[1], team, main.outfits[team])])
 	for p in main.wardrobe_presets:
-		if p.get("team") == team:
-			out.append([p["name"], Unlocks.saved_look(p, team)])
+		if p.get("team") != team:
+			continue
+		var o: Dictionary = Unlocks.saved_look(p, team)
+		var called := LookBackups.called(p)
+		if called != "" or not (out + more).any(func(e): return e[1] == o):   # (a whole set saved without a name: it is there as the set)
+			out.append([called, o])
 	var known := func(o) -> bool: return out.any(func(e): return e[1] == o)
 	out.append_array(more.filter(func(e): return not known.call(e[1])))   # (saved under a name of its own: once)
 	# A mix of one's own that was never saved stays in the list while the game runs: with another outfit picked it would be gone.
@@ -489,7 +500,7 @@ func _outfit_name(team: String) -> String:
 	var all := finished_outfits(team)
 	for e in all:
 		if e[1] == main.outfits[team]:
-			return e[0]
+			return e[0] if e[0] != "" else "A look of yours"
 	return "Pick an outfit"
 
 
@@ -568,19 +579,25 @@ func _wear(team: String, o) -> void:
 func _pick_skills(team: String) -> void:
 	var hv := team == "angel"
 	m.window("Pick Two Skills", func(box: VBoxContainer):
+		var chance := Kit.switch(main.shuffle_skills[team], func(on):
+			main.set_random_skills(team, on)
+			m.again())
+		chance.name = "Random"
+		box.add_child(Kit.setting("Two random skills every round", "Drawn anew for each round. You'll see which as it begins." if main.shuffle_skills[team] else "Leave it to chance, and get two new ones for each round.", chance))
 		var g := Kit.grid(4, Vector2(20, 34))
 		box.add_child(g)
 		for id in Skills.for_team(team):
 			g.add_child(_skill_card(team, id))
 		var foot := Kit.row(30)
 		foot.name = "Foot"
-		foot.add_child(Kit.fill(Kit.label("The ? shows how it works, the × takes one off again. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
+		foot.add_child(Kit.fill(Kit.label("Click a skill to pick your own again. The ? shows how it works." if main.shuffle_skills[team]
+				else "The ? shows how it works, the × takes one off again. A third one takes the place of the first. Click one of yours to swap their keys.", 24.0, Kit.DIM, true)))
 		foot.add_child(Kit.btn("Done", m.shut))
 		box.add_child(foot), 1500.0, "hv" if hv else "hl", m.redraw)
 
 
 func _skill_card(team: String, id: String) -> Control:
-	var at: int = main.loadout[team].find(id)
+	var at: int = -1 if main.shuffle_skills[team] else main.loadout[team].find(id)
 	var here := _on_here(id)
 	var b := Kit.Btn.new()
 	b.name = "Pick_" + id
@@ -643,8 +660,13 @@ func pick_skill(team: String, id: String) -> void:
 	var l: Array = main.loadout[team].duplicate()
 	while l.size() < 2:
 		l.append("")
+	var chance: bool = main.shuffle_skills[team]
+	if chance:   # (back to the two you had, this one among them)
+		main.shuffle_skills[team] = false
+		main._check_round_skills()
 	if id in l:
-		l.reverse()
+		if not chance:
+			l.reverse()
 	elif "" in l:
 		l[l.find("")] = id
 	else:

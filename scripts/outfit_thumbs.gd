@@ -22,7 +22,7 @@ const Builder = preload("res://scripts/body_builder.gd")
 const SkinCard = preload("res://scripts/skin_card.gd")
 # Pictures drawn here of pieces that aren't baked (the owner-only set, a skin not baked yet) are drawn again when this
 # goes up. Baked pieces don't need it: their hashes name the pictures (wardrobe_pieces.gd).
-const VERSION := 26   # (26, Dec 20: demons' wings open; 25, Dec 15 night: the owner-only set's heads were redone; its pictures on that machine were still the old faces)
+const VERSION := 27   # (27, Dec 30: the owner-only set redone; 26, Dec 20: demons' wings open; 25, Dec 15 night: the owner-only set's heads were redone; its pictures on that machine were still the old faces)
 const SIZE := Vector2i(168, 210)
 const SS := 2                     # drawn at twice the size and shrunk (thin horns and halo rims stay smooth)
 const FILL := {"crown": 0.8, "head": 0.86, "upper": 0.78, "lower": 0.9, "all": 0.92}

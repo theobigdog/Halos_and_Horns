@@ -113,6 +113,54 @@ func _joins_in() -> void:
 	p.unpossess()
 
 
+# A wooden cutout says whatever its presser's own dice choose, never the same twice running. But a demon in one joins in with what one on a lever
+# has just said, once a pull: pressed again he chooses for himself.
+func _cutout_joins_in() -> void:
+	var Animator = load("res://scripts/prop_animator.gd")
+	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "prop", "prop": "cutout_demon_modern", "pos": [0, 0, 14], "power": 1},
+			{"type": "prop", "prop": "cutout_demon_modern", "pos": [3, 0, 14]}], "time": "day"}))
+	main.role = "demon"
+	main.start_practice()
+	await frames(6)
+	var real := -1
+	for t: Dictionary in PowerLinks.links[1]["targets"]:
+		real = int(t.get("prop", real))
+	var p = main.player
+	p.force_possess("cutout_demon_modern")
+	await frames(3)
+	var said := {}
+	Animator.ear = func(a: Node, what: String, _db: float) -> void:
+		if what.begins_with("cut_"):   # (not the knocks it comes to rest with)
+			said["real" if main.props[real].is_ancestor_of(a) else ("his" if p.is_ancestor_of(a) else "?")] = what
+	var his := []
+	for i in 6:
+		said.clear()
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		his.append(said.get("his", ""))
+	check(his.all(func(s: String) -> bool: return s.begins_with("cut_demon_")) and range(1, 6).all(func(i: int) -> bool: return his[i] != his[i - 1]), "a demon in a wooden cutout taunts, never the same twice running (%s)" % [his])
+	var both := []
+	var then := []
+	for i in 6:
+		said.clear()
+		PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+		await frames(3)
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		both.append([said.get("real", ""), said.get("his", "")])
+		said.clear()
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		then.append([said.get("real", ""), said.get("his", "")])
+	Animator.ear = Callable()
+	check(both.all(func(b: Array) -> bool: return b[0] != "" and b[0] == b[1]) and both[0] != both[1], "...says what one on a lever has just said, every time (%s)" % [both])
+	check(range(6).all(func(i: int) -> bool: return then[i][0] == "" and then[i][1] != "" and then[i][1] != both[i][1]), "...and pressed again something of his own (%s)" % [then])
+	p.unpossess()
+
+
 func _run() -> void:
 	await frames(5)
 	# ---- the map format ----
@@ -142,6 +190,9 @@ func _run() -> void:
 		trig("power_lever_floor_medieval", [8, 0, 4]),
 		trig("power_button_modern", [30, 0, 10], 3),
 		trig("mu_bell", [30, 2, 14], 3),
+		trig("power_button_bell", [-30, 0, 4]).merged({"size": [10, 10, 10]}),
+		trig("power_button_bell", [-24, 1, 4]).merged({"size": [0.4, 0.4, 0.4]}),
+		trig("power_button_modern", [-20, 1, 4]).merged({"size": [3, 3, 3]}),
 	]
 	main.load_map(MapData.clean({"pieces": pieces}))
 	main.role = "demon"
@@ -269,6 +320,26 @@ func _run() -> void:
 	await frames(3)
 	check(PowerLinks.pick(player) == null, "...and from 6 m away, nothing")
 
+	# ---- a service bell comes in any size (Sara, Dec 29), and the largest and a tiny one ring like any other ----
+	var bells: Array = PowerLinks.all_triggers().filter(func(tr) -> bool: return tr.kind == "power_button_bell")
+	var modern: Array = PowerLinks.all_triggers().filter(func(tr) -> bool: return tr.kind == "power_button_modern" and tr.global_position.x < -10.0)
+	check(bells.size() == 2 and modern.size() == 1 and modern[0].scale.is_equal_approx(Vector3.ONE), "the map has its two bells; the other switches keep their one size")
+	for b in bells:
+		var k: float = b.scale.x
+		check(is_equal_approx(k, 10.0) or is_equal_approx(k, 0.4), "a bell %.1f times as large" % k)
+		player.global_position = Vector3(b.global_position.x, 0.02, b.global_position.z + 0.115 * k + 0.75)
+		player.rotation.y = 0.0
+		await frames(4)
+		check(PowerLinks.pick(player) == b, "...in front of you it is the one (%.2f m from its button)" % player.global_position.distance_to(b.reach_point()))
+		check(PowerLinks.reach_ok(b, player.global_position), "...the host lets you ring it")
+		var y0: float = b.reach_point().y
+		b.used()
+		var least := y0
+		for i in 14:
+			await physics_frame
+			least = minf(least, b.reach_point().y)
+		check(absf(y0 - least - 0.011 * k) < 0.003 * k, "...its button goes down %.1f cm" % ((y0 - least) * 100.0))
+
 	# ---- a 3-way switch (Ted, Dec 14): only the trigger worked moves, everything it powers switches ----
 	var c0 := int(L1["count"])
 	check(c0 % 2 == 0 and lever.on and not lever2.on and fx.visible, "(link 1 off, the first lever still thrown from before: %d)" % c0)
@@ -309,6 +380,7 @@ func _run() -> void:
 
 	await _starts()
 	await _press()
+	await _mill()
 	await _opera()
 
 	# ---- Creative ----
@@ -378,6 +450,61 @@ func _press() -> void:
 	check(press.strokes == n and int(PowerLinks.links[1]["count"]) == 1, "...nor for a joiner who is told that its lever is thrown")
 	PowerLinks.remote_set(1, 2, find_trigger("power_lever_floor_modern").key())
 	check(press.strokes == n + 1, "...but it does as somebody pulls the lever back")
+
+
+
+# The Horn Mill: one stroke a pull, and which horns are in front follows from the strokes it took and the host's clock (Dec 30).
+func _mill() -> void:
+	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "hw_mill", "pos": [0, 0, 14], "power": 1}, trig("power_lever_floor_modern", [8, 0, 14], 1)]}))
+	main.start_practice()
+	await frames(5)
+	var mill: Node = get_first_node_in_group("horn_mill")
+	var lever := find_trigger("power_lever_floor_modern")
+	check(mill != null and mill.strokes == 0 and not mill.working() and _in_front(mill) == 0, "(a horn mill and its lever, its first pair in front)")
+	if mill == null:
+		return
+	PowerLinks.host_fire(lever)
+	await frames(2)
+	check(mill.strokes == 1 and mill.working(), "its lever worked, the Horn Mill begins a stroke")
+	PowerLinks.host_fire(lever)
+	check(mill.strokes == 1 and int(PowerLinks.links[1]["count"]) == 2, "...and a pull while it is at it does nothing")
+	# by the host's clock, whenever the word comes: 14 strokes, each a second after the last was over, and a pull too soon after each
+	mill.reset()
+	var t: float = mill.Rides.host_now() - 1000.0
+	var good := true
+	for i in 14:
+		PowerLinks.remote_set(1, 3 + i * 2, lever.key(), t)
+		PowerLinks.remote_set(1, 4 + i * 2, lever.key(), t + mill.LONG - 0.1)
+		t += mill.LONG + 1.0
+		good = good and mill.strokes == i + 1 and _in_front(mill) == (i + 1) % mill.Horns.KINDS.size() and not mill.working()
+	check(good, "...after each stroke the next pair is in front, round and round, and a pull judged too soon by the host's clock never counts")
+	# somebody who joins in the middle of a stroke
+	PowerLinks.remote_set(1, 40, lever.key(), mill.Rides.host_now() - 2.0)
+	var told: Array = PowerLinks.states()
+	check(told.size() == 1 and told[0].size() == 5 and told[0][4] == [15, mill.begun], "a joiner is told the strokes and when the last one began")
+	mill.reset()
+	PowerLinks.links[1]["count"] = 0
+	PowerLinks.apply_states(told)
+	check(mill.strokes == 15 and absf(mill.since - 2.0) < 0.3 and mill.working(), "...and is in the same place of the same stroke")
+	for bad: Array in [["a", "b"], [1], [3, NAN], [2, INF], [null, 0.0]]:
+		PowerLinks.apply_states([[1, 40, [], [], bad]])
+	check(mill.strokes == 15, "...nonsense told instead changes nothing")
+	main.start_practice()
+	await frames(5)
+	mill = get_first_node_in_group("horn_mill")
+	check(mill.strokes == 0 and not mill.working() and _in_front(mill) == 0 and int(PowerLinks.links[1]["count"]) == 0, "a new round starts with the first pair again")
+
+
+# Which pair stands nearest to the bell.
+func _in_front(mill: Node) -> int:
+	var best := -1
+	var near := INF
+	for h: Node3D in mill._holders:
+		var d: float = ((h.get_parent() as Node3D).transform * h.position).distance_to(Vector3(0, mill.CROWN, mill.STAND))
+		if h.visible and d < near:
+			near = d
+			best = h.get_meta(&"pair")
+	return best if near < 0.05 else -1
 
 
 # How each thing a trigger switches starts a round (Dec 24: power_links.gd START, starts()).
@@ -473,6 +600,7 @@ func _starts() -> void:
 	await frames(4)
 	check(_shown() == first, "a new round starts as the first did: %s" % [_shown()])
 	await _joins_in()
+	await _cutout_joins_in()
 	# a dusk light told to be off stays off after dark; one told nothing follows the daylight as it always has
 	var Lamp = load("res://scripts/lamp.gd")
 	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "light", "pos": [2, 2, 14], "power": 1, "power_start": "off"},

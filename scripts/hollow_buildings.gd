@@ -338,7 +338,7 @@ const KINDS := {
 	"tn_window": "Office windows with blinds", "tn_glass": "Office glass wall or railing", "tn_floor": "Office floor (carpet, vinyl)", "tn_ceiling": "Office ceiling with lamps",
 	"tn_stair": "Office stair (3.2 m, with its landing)", "tn_deck": "Office upper floor", "tn_counter": "Office counter with its glass", "tn_board": "Number board with a clock",
 	"tn_ticket": "Ticket machine", "tn_cubicle": "Cubicle wall", "tn_desk": "Office desk", "tn_shelf": "File shelf up to the ceiling", "tn_pigeon": "Pigeonholes for letters",
-	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (sold out)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
+	"tn_exit": "Door frame that says EXIT", "tn_snack": "Snack machine (scenery)", "tn_complaints": "Complaints window (shut)", "tn_plant": "Office plant in a tub", "tn_sign": "Office sign or poster", "tn_duct": "Office air duct (demons only)", "tn_lift": "Elevator (shut)", "tn_speaker": "Office loudspeaker (says something when a switch it is linked to is worked)", "tn_small": "Office desk things",
 	# (Dec 26: the map Lost & Found, a lost-property warehouse: lost_pieces.gd; labels as in its KINDS)
 	"lf_barn": "Great barn from the inside (56 x 48 m)", "lf_wall": "Barn partition", "lf_opening": "Barn doorway",
 	"lf_hatch": "Barn staff hatch (both teams, crouching)", "lf_vent": "Barn vent (demons only)", "lf_beltgate": "Baggage hatches for a conveyor belt",
@@ -355,6 +355,11 @@ const KINDS := {
 	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
 	"blanket": "Blanket, sheet or picnic blanket (any size)",   # (Dec 27: blanket_props.gd)
 	"sticker": "Sticker or price tag (type on it)",   # (Dec 27: sticker_props.gd)
+	# (Dec 29: everyday ceiling lamps, ceiling_lamps.gd; labels as in holy_lights.gd's KINDS)
+	"chandelier_wheel": "Medieval chandelier (wagon wheel, candles)",
+	"ceiling_enamel": "Contemporary ceiling lamp (enamel shade)",
+	"ceiling_globes": "Contemporary ceiling lamp (glass globes)",
+	"hw_mill": "The Horn Mill (another pair of horns each time a switch it is linked to is worked)",   # (Dec 30: horn_mill.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -375,7 +380,8 @@ const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
 	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
-	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
+	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5",
+	"chandelier_wheel", "ceiling_enamel", "ceiling_globes"]
 static var Hooks: GDScript:
 	get:
 		if Hooks == null:
@@ -448,7 +454,7 @@ static var SandPile: GDScript:
 			SandPile = load("res://scripts/sand_pile.gd")
 		return SandPile
 const SANDPILES := ["sand_pile"]
-static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable)
+static var PowerTriggers: GDScript:   # (powerables: kinds power_*, never scalable but the service bell)
 	get:
 		if PowerTriggers == null:
 			PowerTriggers = load("res://scripts/power_triggers.gd")
@@ -566,7 +572,8 @@ static func scalable(kind: String) -> bool:
 		or Blankets.has(kind) or Stickers.has(kind) \
 		or WinterPieces.has(kind) or NeonSigns.has(kind) or WetStreet.has(kind) or DayPieces.has(kind) \
 		or VolleyNet.has(kind) \
-		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind)   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
+		or NetCourts.has(kind) or NetGear.has(kind) or HotTub.has(kind) \
+		or kind == "power_button_bell"   # (Dec 24, 25: nets and courts are made again at their size, never stretched)
 static var Trees: GDScript:
 	get:
 		if Trees == null:

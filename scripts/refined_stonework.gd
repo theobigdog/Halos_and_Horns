@@ -506,7 +506,7 @@ static func _steps(k: Dictionary, x0: float, x1: float, xf := Transform3D.IDENTI
 		const IN := 0.006
 		for i in 8:
 			var z1 := 1.5 - rise * i - (IN if i == 0 else 0.0)
-			var y := rise * (i + 1)
+			var y := rise * (i + 1) - (0.002 if i == 7 else 0.0)   # (the last tread: a wall's coping beside it ends at just that height and lies over its end. They flickered)
 			var n := maxi(2, int(round((x1 - x0) / 1.1)))
 			for j in n:
 				var cut0 := 0.0 if j == 0 else 0.12 * sin(i * 2.3 + j * 1.7)

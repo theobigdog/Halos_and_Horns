@@ -81,7 +81,7 @@ func _go() -> void:
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["looks", "look_save", "look_about", "lobby_chance", "lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
 		if what == "loading":
 			_loading.queue_free()
@@ -347,7 +347,28 @@ func _show(what: String, names: Array) -> void:
 			main.menus.go("players")
 			main.menus.say("Room code copied. Send it to a friend.", 60.0)
 		"players_host", "players_guest": _room(what == "players_host", names); main.menus.go("players")
+		"lobby_chance", "skills_chance":   # (two random skills every round, for the angel)
+			_room(true, names)
+			main.set_random_skills("angel", true)
+			main.menus.redraw()
+			if what == "skills_chance":
+				main.menu_pages["lobby"]._pick_skills("angel")
+		"looks", "look_save", "look_about":   # (saved looks, some with a name)
+			var had: Array = main.wardrobe_presets
+			main.wardrobe_presets = had.duplicate(true)
+			for i in had.size():
+				main.wardrobe_presets[i]["name"] = ["Look 1", "Sunday Best", "Look 2", "Look 3", "The Quite Long Friday One", "Look 4"][i]
+			tab = "looks"
+			_wardrobe("demon", false)
+			tab = "sets"
+			main.wardrobe_presets = had
+			if what != "looks":
+				var w = main.menu_pages["wardrobe"].shown
+				if what == "look_about":
+					w._wear(w._saved(w.presets.filter(func(p): return p["team"] == "demon")[1], "demon"))
+				main.menus.press("Save this look" if what == "look_save" else "Name this look")
 		"skills", "outfits":
+			main.set_random_skills("angel", false)
 			_room(true, names)
 			if what == "skills":
 				main.menu_pages["lobby"]._pick_skills("angel")

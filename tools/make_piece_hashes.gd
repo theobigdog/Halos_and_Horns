@@ -1,5 +1,5 @@
-# Writes scripts/piece_hashes.gd: for each tall skin's script (and "crowns", the halos and team horns characters.gd builds
-# itself), a hash of its source and everything it loads. piece_cache.gd keeps built pieces of characters on disk under
+# Writes scripts/piece_hashes.gd: for each tall skin's script (and those of the Horn Mill's horns, and "crowns", the halos and
+# team horns characters.gd builds itself), a hash of its source and everything it loads. piece_cache.gd keeps built pieces of characters on disk under
 # these: a released game has no .gd sources to hash, so it reads them from this table. Run it after changing any skin
 # (tests/test_piece_cache.gd fails when it is stale; a stale table only means the old pieces are shown until it is):
 #   <godot console exe> --headless -s res://tools/make_piece_hashes.gd             (writes it)
@@ -18,7 +18,7 @@ func _init() -> void:
 		quit(0 if stale.is_empty() else 1)
 		return
 	var lines := PackedStringArray([
-		"# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script (and \"crowns\"):",
+		"# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script, the Horn Mill's horns' (and \"crowns\"):",
 		"# a hash of its source and everything it loads, which piece_cache.gd keeps built pieces under.",
 		"extends RefCounted",
 		"",

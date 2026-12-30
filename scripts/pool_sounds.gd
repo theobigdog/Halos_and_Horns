@@ -1,9 +1,9 @@
-# The sounds of the pool things (pool_props.gd), all worked out here: a marimba, a chair falling shut, sprung webbing, a bath
-# toy's squeak, vinyl rubbed by a wet hand, water, a mattress letting its air go. prop_anim_sounds.gd get_sound asks make().
+# The sounds of the pool things (pool_props.gd), all worked out here: a marimba, a chair falling shut, sprung webbing, the
+# ducky floats' squeak, water, a pat on something full of air, foam on foam. prop_anim_sounds.gd get_sound asks make(). (The rest are recordings: its FILES.)
 extends RefCounted
 
 const RATE := 22050
-const ALL := ["p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_squeak_big", "p_squeak_big2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle"]
+const ALL := ["p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak_big", "p_squeak_big2", "p_slosh", "p_pat", "p_noodle"]
 # What each slat of the deck chair sounds, from the left: A4 E4 C4 G3 D4 G4 C5 (the longest, in the middle, is the lowest, and up the
 # scale they lie left and right of it by turns).
 const BARS := [440.0, 329.63, 261.63, 196.0, 293.66, 392.0, 523.25]
@@ -19,16 +19,10 @@ static func make(rng: RandomNumberGenerator, what: String) -> PackedFloat32Array
 	match what:
 		"p_flop": return _flop(rng)
 		"p_boing": return _boing()
-		"p_squeak": return _squeak(rng, 1.0, 0.36)
-		"p_squeak2": return _squeak(rng, 1.28, 0.2)
 		"p_squeak_big": return _squeak(rng, 0.6, 0.52)   # (the ducky float's, Dec 29: a big one is lower and longer)
 		"p_squeak_big2": return _squeak(rng, 0.76, 0.3)
-		"p_rub": return _rub(rng)
 		"p_slosh": return _slosh(rng)
 		"p_pat": return _pat(rng)
-		"p_wobble": return _wobble(rng)
-		"p_raspberry": return _raspberry(rng)
-		"p_pump": return _pump(rng)
 		"p_noodle": return _noodle(rng)
 	return _marimba(rng, BARS[clampi(int(what.right(1)), 0, 6)])
 
@@ -103,21 +97,6 @@ static func _squeak(rng: RandomNumberGenerator, high: float, dur: float) -> Pack
 	return b
 
 
-# A wet hand on blown-up vinyl: stick and slip, a groan that slides about.
-static func _rub(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.62)
-	var ph := 0.0
-	var lp := 0.0
-	for i in b.size():
-		var t := float(i) / RATE
-		var f := t / 0.62
-		ph += TAU * (250.0 + 210.0 * sin(PI * f) + 45.0 * sin(TAU * 5.0 * t) + 18.0 * lp) / RATE
-		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.2)
-		var saw := fposmod(ph / TAU, 1.0) * 2.0 - 1.0
-		b[i] = (saw * 0.35 + sin(ph * 2.0) * 0.3 + lp * 0.12) * pow(sin(PI * f), 0.8) * (0.7 + 0.3 * sin(TAU * 27.0 * t))
-	return b
-
-
 # Water lapping: a soft swell of low hiss with a few bubbles in it.
 static func _slosh(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var b := _new(0.75)
@@ -149,65 +128,6 @@ static func _pat(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.2)
 		ph += TAU * (205.0 - 60.0 * minf(t / 0.05, 1.0)) / RATE
 		b[i] = (lp * 0.7 * exp(-t * 120.0) + sin(ph) * 0.65 * exp(-t * 21.0) + sin(ph * 3.4) * 0.2 * exp(-t * 34.0) + sin(ph * 5.2) * 0.08 * exp(-t * 40.0)) * minf(t / 0.0015, 1.0)
-	return b
-
-
-# The ring going round on its edge: soft thuds of vinyl, closer and closer, then still.
-static func _wobble(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(2.45)
-	var at := 0.42
-	var gap := 0.3
-	while at < 2.3:
-		var i0 := int(at * RATE)
-		var loud := lerpf(1.0, 0.4, (at - 0.42) / 1.9)
-		var hz := lerpf(118.0, 165.0, (at - 0.42) / 1.9)
-		var lp := 0.0
-		for j in int(0.14 * RATE):
-			if i0 + j >= b.size():
-				break
-			var t := float(j) / RATE
-			lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.14)
-			b[i0 + j] += (sin(TAU * hz * t) * 0.7 * exp(-t * 34.0) + lp * 0.8 * exp(-t * 60.0)) * loud * minf(t / 0.003, 1.0)
-		at += gap
-		gap = maxf(gap * 0.87, 0.055)
-	return b
-
-
-# The air going out through a loose valve: a flutter that drops, sticks and starts again, and ends in a sigh.
-static func _raspberry(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(1.3)
-	var ph := 0.0
-	var lp := 0.0
-	var wob := 0.0
-	for i in b.size():
-		var t := float(i) / RATE
-		var f := t / 1.3
-		if i % 900 == 0:
-			wob = rng.randf_range(-1.0, 1.0)
-		ph += TAU * (lerpf(128.0, 58.0, pow(f, 0.8)) + 15.0 * sin(TAU * 3.1 * t) + 7.0 * wob) / RATE
-		var n := rng.randf_range(-1.0, 1.0)
-		lp = lerpf(lp, n, 0.35)
-		var flap := pow(maxf(sin(ph), 0.0), 3.0)
-		var env := smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(0.75, 0.95, f))
-		var sigh := smoothstep(0.6, 0.85, f) * (1.0 - smoothstep(0.88, 1.0, f))
-		b[i] = (flap * (0.75 + 0.35 * lp) + 0.3 * sin(ph * 2.0) * flap - 0.18) * env + lp * 0.16 * sigh
-	return b
-
-
-# One breath blown into it: a rush of air that rises as the thing fills, a creak of tight vinyl at the end.
-static func _pump(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.46)
-	var a := 0.0
-	var c := 0.0
-	var ph := 0.0
-	for i in b.size():
-		var t := float(i) / RATE
-		var f := t / 0.46
-		var n := rng.randf_range(-1.0, 1.0)
-		a = lerpf(a, n, 0.1 + 0.3 * f)
-		c = lerpf(c, a, 0.05)
-		ph += TAU * (330.0 + 380.0 * f) / RATE
-		b[i] = (a - c) * 0.9 * pow(sin(PI * minf(f * 1.15, 1.0)), 0.7) + sin(ph + 0.8 * sin(ph)) * 0.1 * smoothstep(0.45, 0.7, f) * (1.0 - smoothstep(0.85, 1.0, f))
 	return b
 
 

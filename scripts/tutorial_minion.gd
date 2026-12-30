@@ -37,7 +37,7 @@ var _swung := false
 
 func _set_up() -> void:
 	length = 7.0
-	loud = 12.0
+	loud = 9.5
 	angel = cast("angel", ANGEL_FROM, PI / 2)
 	demon = cast("demon", HIDE, -PI / 2)
 	copy = cast("demon", ROUTE[0], -PI / 2)
@@ -165,6 +165,7 @@ func _hurt(damage: int) -> void:
 
 func _swing() -> void:
 	var way := (copy.position - angel.position).normalized()
+	SkillFx.show(self, "swing", [w(angel.position + Vector3.UP * 0.9), 1])
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 0.9), way)
 	_chasing = false
 	stop(angel)

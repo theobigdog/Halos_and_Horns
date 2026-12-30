@@ -16,6 +16,7 @@ const SETS := {
 	"market_": preload("res://scripts/market_props.gd"),
 	"carnival_": preload("res://scripts/carnival_props.gd"),
 	"camera_": preload("res://scripts/camera_props.gd"),   # (Dec 28)
+	"cutout_": preload("res://scripts/cutout_props.gd"),   # (Dec 29)
 }
 const PRINT := "res://assets/textures/shop/print.png"   # (tools/make_shop_print.py draws it)
 
@@ -92,7 +93,7 @@ static func make(id: String) -> Node3D:
 		mi.mesh = e[2]
 		mi.material_override = material(e[0])
 		FK.dress(mi, e[0])
-		if String(e[0]).begins_with("fx_") and not FX[e[0]]["code"] in ["SKIN", "FK", "LAMP", "BALL", "WATER"]:   # (its shader moves it past its own box)
+		if String(e[0]).begins_with("fx_") and not FX[e[0]]["code"] in ["SKIN", "FK", "LAMP", "BALL", "WATER", "WOOD"]:   # (its shader moves it past its own box)
 			mi.extra_cull_margin = 0.8
 			mi.set_meta("no_grime", true)
 			if FX[e[0]].has("soft"):
@@ -162,9 +163,18 @@ static func _all(what: String) -> Dictionary:
 	return out
 
 
-# [[when, sound (prop_anim_sounds.gd), dB], ...]
-static func sounds(kind: String) -> Array:
-	return kit(kind).SOUNDS.get(kind, [])
+# [[when, sound (prop_anim_sounds.gd), dB], ...] (`n`: the how-manieth press it is, for what has turns)
+static func sounds(kind: String, n := 1) -> Array:
+	return kit(kind).said(kind, n) if turns(kind) > 1 else kit(kind).SOUNDS.get(kind, [])
+
+
+# How many presses it takes till it does the same again (Dec 29: the cutouts), and the press after the nth of one that chooses: power_links.gd.
+static func turns(kind: String) -> int:
+	return kit(kind).turns(kind) if kind.begins_with("cutout_") and has(kind) else 1
+
+
+static func another(kind: String, n: int) -> int:
+	return kit(kind).another(kind, n) if turns(kind) > 1 else n + 1
 
 
 # The same for a toggle, `opening` (going back to how it was built) or not; when: 0..1 of its time.
@@ -258,6 +268,7 @@ const FX := {
 	"fx_duck_3": {"code": "DRIFT", "kind": 1, "phase": 3.9}, "fx_duck_4": {"code": "DRIFT", "kind": 1, "phase": 5.2},
 	"fx_water": {"code": "WATER"}, "fx_pond": {"code": "POND", "soft": true}, "fx_bulb": {"code": "LAMP"}, "fx_ball": {"code": "BALL"},
 	"fx_flash": {"code": "FLASH", "soft": true}, "fx_photo": {"code": "PHOTO"},   # (Dec 28: camera_props.gd)
+	"fx_cut_oak": {"code": "WOOD", "oak": 1.0}, "fx_cut_ply": {"code": "WOOD", "oak": 0.0},   # (Dec 29: cutout_props_shaders.gd)
 }
 
 static func material(bucket: String) -> Material:
@@ -275,7 +286,11 @@ static func material(bucket: String) -> Material:
 			m.set_shader_parameter("sheet", load(PRINT))
 	else:
 		var d: Dictionary = FX[bucket]
-		m.shader = FK.shader(d["mode"]) if d["code"] == "FK" else load("res://scripts/shader_ahead.gd").of(load("res://scripts/coffee_props_shaders.gd").get(d["code"]).replace("NOISE", load("res://scripts/fine_shaders.gd").NOISE))
+		if d["code"] == "WOOD":
+			m.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/cutout_props_shaders.gd").code())
+			load("res://scripts/cutout_props_shaders.gd").pictures(m)
+		else:
+			m.shader = FK.shader(d["mode"]) if d["code"] == "FK" else load("res://scripts/shader_ahead.gd").of(load("res://scripts/coffee_props_shaders.gd").get(d["code"]).replace("NOISE", load("res://scripts/fine_shaders.gd").NOISE))
 		for key: String in d:
 			if key != "code" and key != "soft":
 				m.set_shader_parameter(key, d[key])

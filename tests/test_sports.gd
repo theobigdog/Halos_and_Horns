@@ -220,7 +220,7 @@ func _bounces() -> void:
 	var bb_went := bb.global_position - bb_from
 	check(Vector2(went.x, went.z).length() > 2.5 * Vector2(bb_went.x, bb_went.z).length() and hop > 0.3, "a beach ball knocked flies off: %.1f m and up %.2f m, where a basketball rolls %.1f m" % [Vector2(went.x, went.z).length(), hop, Vector2(bb_went.x, bb_went.z).length()])
 	var side := absf(atan2(went.z, went.x))
-	check(side > 0.01 and side < Knock.BOUNCY_SPREAD + 0.15, "...off to one side of the push, not straight on (%.2f rad)" % side)
+	check(side > 0.01 and side < float(Knock.Bounce.KINDS["beach"]["spread"]) + 0.15, "...off to one side of the push, not straight on (%.2f rad)" % side)
 	var again := place("sport_beachball", spot)
 	var from2 := again.global_position
 	again.set_meta("prop_index", ball.get_meta("prop_index"))   # (the same prop: the turn comes from the shove and which prop it is)

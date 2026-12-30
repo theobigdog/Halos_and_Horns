@@ -362,9 +362,9 @@ const GAS := [0.30, 2.02]     # s: from the first hiss to the last
 const SPITS := [2.10, 2.19, 2.27]
 
 
-# [when, sound (prop_anim_sounds.gd: all in the game already), dB]
+# [when, sound (prop_anim_sounds.gd), dB]
 static func sounds(_kind: String) -> Array:
-	var out := [[0.0, "y_creak", -20.0], [GAS[0], "foam_more", -15.0], [2.3, "y_latch", -20.0]]
+	var out := [[0.0, "valve_opens", -9.0], [GAS[0], "foam_more", -15.0], [1.98, "valve_shuts", -9.0], [2.3, "y_latch", -20.0]]
 	for h: Array in HOPS:
 		out.append([float(h[0]) + float(h[1]), "y_clank", -21.0 + 60.0 * float(h[2])])
 	return out

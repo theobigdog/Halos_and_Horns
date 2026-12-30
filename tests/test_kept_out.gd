@@ -1,7 +1,8 @@
 # Nobody's own game puts them into a wall (Dec 28): neither something that moves and has got into them (goods riding on behind them at a
 # belt's hatch, a keg shoved their way), nor a turn. Here: things too big for a belt's hatch, held up at it, walking, jumping and
 # standing, with goods coming on behind; a keg and a fridge that come into somebody beside a wall, and a fridge that only stands there
-# or that they shove (Dec 29: that stays solid); and turning beside one, with Shift and by the mouse.
+# or that they shove (Dec 29: that stays solid); turning beside one, with Shift and by the mouse; and round things pressed into the corner
+# between a wall and the round edge of a map, which the engine threw through the wall (Dec 30).
 #   godot --headless --fixed-fps 60 -s res://tests/test_kept_out.gd
 extends SceneTree
 
@@ -43,6 +44,7 @@ func _run() -> void:
 	await _at_a_fridge()
 	await _turns()
 	await _mouse()
+	await _round_things()
 	print("%d failed" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()
 	quit(1 if failures > 0 else 0)
@@ -55,7 +57,11 @@ func _step() -> void:
 
 
 func _round(role: String, pieces: Array) -> void:
-	main.load_map(MapData.clean({"size": 40, "ceiling": 20, "random_props": 0, "pieces": pieces}))
+	await _round_map({"size": 40, "ceiling": 20, "random_props": 0, "pieces": pieces}, role)
+
+
+func _round_map(map: Dictionary, role: String) -> void:
+	main.load_map(MapData.clean(map))
 	main.role = role
 	main.start_practice()
 	for i in 5:
@@ -376,3 +382,37 @@ func _mouse() -> void:
 			check(absf(box - view) < 0.001 and view > 0.5, "with room round it the bench turns with the view (%.2f, %.2f)" % [view, box])
 	p.set_physics_process(true)
 	Input.action_release("run")
+
+
+# Round things flown and rolled into the corner between a garden wall with a railing on it and the edge of a round map: none is ever on the
+# other side a step later, or further on than it could have gone.
+func _round_things() -> void:
+	var edge := []
+	edge.resize(96)
+	edge.fill(0.9833)
+	var mid := Vector3(16.009, 0.0, -30.109)
+	await _round_map({"size": 36, "ceiling": 26, "random_props": 0, "outline": edge, "pieces": [
+			{"type": "building", "kind": "garden_wall", "look": 2, "pos": [mid.x, 0, mid.z], "rot": [0, 62, 0], "size": [1.133, 1, 1]},
+			{"type": "building", "kind": "gilt_balustrade", "pos": [mid.x, 1.52, mid.z], "rot": [0, 62, 0], "size": [1.133, 1, 1]}]}, "demon")
+	var out := Vector3(sin(deg_to_rad(62.0)), 0.0, cos(deg_to_rad(62.0)))   # from the wall to where they start
+	var on := Vector3(cos(deg_to_rad(62.0)), 0.0, -sin(deg_to_rad(62.0)))   # along it, to the edge
+	for form: String in ["coffee_latte", "barrel"]:
+		var through := 0
+		var far := 0
+		for go in 60:
+			_be(form, mid + out * randf_range(0.9, 1.6) + on * randf_range(-0.6, 1.0) + Vector3.UP * randf_range(0.1, 0.6))
+			for i in 100:
+				if i % 25 == 0:
+					p.pivot.rotation.y = atan2(out.x, out.z) + randf_range(-1.4, 0.8)
+				p.hatred = 100.0
+				p.test_input = {"dir": Vector2(0, -1), "run": i % 50 < 30, "jump": i % 45 < 3, "fly": go % 2 == 1 and i % 60 > 20}
+				var was: Vector3 = p.global_position
+				await _step()
+				var by: Vector3 = p.global_position - was
+				if (was - mid).dot(out) > 0.1 and (p.global_position - mid).dot(out) < 0.0 and was.y < 2.3:
+					through += 1
+				if Vector2(by.x, by.z).length() > 0.45:
+					far += 1
+		check(through == 0, "%s pressed into a corner at a wall: never through it (%d of 60)" % [form, through])
+		check(far == 0, "%s: no step further than it could go (%d)" % [form, far])
+	p.test_input = {}

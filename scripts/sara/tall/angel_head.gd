@@ -1090,8 +1090,17 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	return c;
 }
 
+// ...its edge as wide as a pixel, `px` in the same units (fwidth of u itself jumps at the border between two cells and draws a
+// dashed line there)
+float star4p(vec2 u, float px) {
+	u = abs(u);
+	float fw = clamp(px * 0.5 * (inversesqrt(max(u.x, px)) + inversesqrt(max(u.y, px))), 0.00001, 0.6);
+	return 1.0 - smoothstep(-fw, fw, sqrt(u.x) + sqrt(u.y) - 1.0);
+}
+
 // tiny four-pointed glints that twinkle now and then (drawn facing the camera)
 float twinkle(vec3 p, vec3 cam_r, vec3 cam_u, vec3 nrm, float dens, float rate) {
+	float px = 0.7 * length(fwidth(p)) * dens / 0.42;
 	vec3 cell = floor(p * dens);
 	float h = h3(cell + 7.3);
 	if (h < 0.86) { return 0.0; }
@@ -1099,7 +1108,8 @@ float twinkle(vec3 p, vec3 cam_r, vec3 cam_u, vec3 nrm, float dens, float rate) 
 	vec3 rel = p - cen;
 	vec2 u = vec2(dot(rel, cam_r), dot(rel, cam_u)) * dens / 0.42;
 	float life = pow(max(sin(TIME * rate * (0.6 + h) + h * 91.0), 0.0), 10.0);
-	return star4(u / max(life, 0.05)) * life * (0.4 + 0.6 * star4(u * 2.2 / max(life, 0.05)));
+	float k = 1.0 / max(life, 0.05);
+	return star4p(u * k, px * k) * life * (0.4 + 0.6 * star4p(u * 2.2 * k, px * 2.2 * k));
 }
 
 void fragment() {

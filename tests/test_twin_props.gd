@@ -2,7 +2,8 @@
 # hanging hive, every clock, and giants made small. Three of each side by side, made the ways the game makes them: the real one
 # (main.gd), one's own disguise (player.gd) and what the others see of it (remote_player.gd), all by PropLib.make_visual; then E on all
 # three at once, compared all the way through: every part where the others have it, and the same sounds at the same moments. The devil
-# ducky, which laughs another way at every other press, over several presses (Dec 29). Headless:
+# ducky, which laughs another way at every other press, over several presses (Dec 29); and every prop with a real recording is heard the
+# same from all three, each sound at the same moment and as loud (Dec 29). Headless:
 #   godot --headless -s res://tests/test_twin_props.gd
 extends SceneTree
 
@@ -15,6 +16,7 @@ const Sounds = preload("res://scripts/prop_anim_sounds.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 const Pool = preload("res://scripts/pool_props.gd")
+const Lists = preload("res://tests/prop_lists.gd")
 
 var failures := 0
 
@@ -38,7 +40,11 @@ func _run() -> void:
 	all.append_array(load("res://scripts/coffee_props_kit.gd").ids() + ["coffee_espresso@0.5", "coffee_latte@2"])   # (Dec 27: coffee_props_kit.gd)
 	for t: String in all:
 		await _three(t)
+	all = ["pool_ducky_yellow", "pool_ball_sunset", "pool_ring_candy", "pool_mattress_blue", "snack_machine", "snack_machine_empty", "office_chair", "yard_chair_red", "house_laundry_basket", "laundry_vending", "rocking_chair"]   # (Dec 29: acts made for their recordings)
+	for t: String in all.filter(func(t: String) -> bool: return PropLib.TYPES.has(t)):
+		await _three(t)
 	await _presses("pool_ducky_devil", 5)
+	await _heard()
 	check(Sounds.get_sound("s_bell") == Sfx.file("bicycle_bell") and Sounds.get_sound("s_honk") == Sfx.file("bulb_horn"), "the bell and the horn are their files, whoever rings them")
 	for f: String in ["main", "player", "remote_player"]:
 		check("PropLib.make_visual(" in FileAccess.get_file_as_string("res://scripts/%s.gd" % f), "%s.gd makes them the same way" % f)
@@ -106,6 +112,62 @@ func _presses(t: String, most: int) -> void:
 	check(said[0] == said[1] and said[1] == said[2] and names == range(1, most + 1).map(func(n: int) -> String: return Pool.laugh(n)[0]), "...and say the same, as loud: %s" % [names])
 	for x: Node3D in v:
 		x.free()
+
+
+# One of every kind that plays a real recording (prop_anim_sounds.gd FILES), three times over, all of them pressed together, and pressed again:
+# the real one, one's own disguise and what the others see of it say the same things, as loud, in the same frame.
+func _heard() -> void:
+	var one := {}        # kit and act -> a prop with it
+	for id: String in PropAnims.TABLE:
+		if Lists.of(id).any(func(s: Array) -> bool: return s[1] in Sounds.FILES):
+			one.get_or_add(Lists.kit_of(id).resource_path + PropAnims.kind(id), id)
+	var ids: Array = one.values() + ["dungeon/table_small_decorated_B", "dungeon/chest"]   # (its coins spill: prop_animator.gd; the chests creak as the toy chest does)
+	var v := []
+	var said := []
+	for t: String in ids:
+		var three := []
+		for i in 3:
+			var n := PropLib.make_visual(t)
+			n.position = Vector3(6.0 * i, 0.0, 5.0 * v.size())
+			root.add_child(n)
+			PropAnims._animator(n, t)
+			three.append(n)
+		v.append(three)
+		said.append([[], [], []])
+	await process_frame
+	var frame := [0]
+	Animator.ear = func(a: Node, what: String, db: float) -> void:
+		for k in v.size():
+			for i in 3:
+				if (v[k][i] as Node).is_ancestor_of(a):
+					said[k][i].append([what, db, frame[0]])
+					return
+	for n in 2:
+		for k in ids.size():
+			for x: Node3D in v[k]:
+				PropAnims.press(x, ids[k], n + 1)
+		var begun := Time.get_ticks_msec()
+		var t := 0.0         # (the game's own time: with --fixed-fps it runs ahead of the clock on the wall)
+		while t < 6.5 and Time.get_ticks_msec() - begun < 40000:
+			await process_frame
+			t += root.get_process_delta_time()
+			frame[0] += 1
+	Animator.ear = Callable()
+	var unlike := []
+	var mute := []
+	var heard := {}
+	for k in ids.size():
+		if said[k][0] != said[k][1] or said[k][1] != said[k][2]:
+			unlike.append([ids[k], said[k]])
+		if said[k][0].size() < 2:
+			mute.append(ids[k])
+		for s: Array in said[k][0]:
+			heard[s[0]] = true
+	check(ids.size() > 25 and unlike.is_empty(), "the %d kinds of props with real recordings: a real one and a disguise say the same, as loud, in the same frame, pressed twice %s" % [ids.size(), unlike])
+	check(mute.is_empty() and Sounds.FILES.all(func(n: String) -> bool: return heard.has(n)), "...every one of them is heard, and between them all the %d recordings (silent: %s; never heard: %s)" % [Sounds.FILES.size(), mute, Sounds.FILES.filter(func(n: String) -> bool: return not heard.has(n))])
+	for three: Array in v:
+		for x: Node3D in three:
+			x.free()
 
 
 func _three(t: String) -> void:

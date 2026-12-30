@@ -14,6 +14,7 @@ const PROPS := [["crate", Vector3(-1.75, 0, -0.75), 0.3], ["barrel", Vector3(-0.
 		["crate", Vector3(1.25, 0, -1.15), -0.25], ["pumpkin", Vector3(-1.1, 0, 1.6), 0.9]]
 const JUMP := 1.7
 const PRESS := 2.68                          # just past the top
+const TAKE_OFF := 10.0                       # dB: the take-off is that soft beside the stomp, so up with it till the key is pressed
 
 var angel: Node3D
 var demon: Node3D
@@ -26,7 +27,7 @@ var _wide := 0.0                             # ...and standing back for the shoc
 
 func _set_up() -> void:
 	length = 6.3
-	loud = -6.0
+	loud = -7.0
 	angel = cast("angel", START, -PI / 2 - 0.5)
 	demon = cast("demon", DEMON_AT, PI + 0.5)
 
@@ -36,6 +37,7 @@ func _play() -> Array:
 	_slam = false
 	_high = 0.0
 	_wide = 0.0
+	_sounds_at(loud + TAKE_OFF)
 	for p in PROPS:
 		prop(p[0], p[1], p[2])
 	return [
@@ -56,11 +58,13 @@ func _hide() -> void:
 
 func _jump() -> void:
 	hop(angel, Skills.LEAPER_JUMP)
+	SkillFx.leap_of(self, angel)
 	press("jump", angel, 0.45)
 
 
 func _press() -> void:
 	rate = 1.0
+	_sounds_at(loud)
 	_slam = true
 	press("skill", angel, 0.2)   # (gone before the number comes up)
 

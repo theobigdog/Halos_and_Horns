@@ -217,8 +217,8 @@ static func live_hash(path: String) -> String:
 	return "\n".join(all).sha1_text()
 
 
-# Every path whose pieces may be kept: each tall skin's script, each crown's, and "crowns" (what tools/make_piece_hashes
-# writes, and tests/test_piece_cache.gd compares).
+# Every path whose pieces may be kept: each tall skin's script, those of the horns on the Horn Mill, and "crowns" (what
+# tools/make_piece_hashes writes, and tests/test_piece_cache.gd compares).
 static func every_path() -> Array:
 	var Characters = load("res://scripts/characters.gd")
 	Characters.check_tall()
@@ -227,6 +227,10 @@ static func every_path() -> Array:
 		var p := str(Characters.TALL[n])
 		if p != "" and not p in out and source_hash(p) != "":
 			out.append(p)
+	var Horns = load("res://scripts/horn_mill_horns.gd")
+	for kind in Horns.KINDS:
+		if source_hash(Horns.source(kind)) != "":
+			out.append(Horns.source(kind))
 	return out
 
 
@@ -502,9 +506,9 @@ static func _scan(s: Script, depth := 0, path := "", chain := [], seen := {}) ->
 		return
 	if path == "":
 		path = s.resource_path
-		if path == "" or seen.has(path):
+		if path == "" or int(seen.get(path, 9)) <= depth:   # (met before, but further down: what it holds wasn't looked at then)
 			return
-		seen[path] = true
+		seen[path] = depth
 	var cm: Dictionary = s.get_script_constant_map()
 	for name in cm:
 		var v = cm[name]
@@ -747,12 +751,13 @@ static func _save(k: String, ps: PackedScene) -> void:
 	if not _dir():
 		return
 	var p := _path(k)
-	var tmp := p + ".part.scn"
+	# (this game's own half-made file: the builders of tools/make_body_pack.gd share a folder, and two of them at the same piece wrote
+	# into one file, which came out damaged. Dec 30)
+	var tmp := p + ".%d.part.scn" % OS.get_process_id()
 	var ok := ResourceSaver.save(ps, tmp, ResourceSaver.FLAG_COMPRESS) == OK
 	_unstamp()
-	if ok:
-		if DirAccess.rename_absolute(tmp, p) == OK:
-			_files[k] = p
+	if ok and DirAccess.rename_absolute(tmp, p) == OK:
+		_files[k] = p
 	else:
 		DirAccess.remove_absolute(tmp)
 

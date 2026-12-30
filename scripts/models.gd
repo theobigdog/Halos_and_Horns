@@ -19,6 +19,7 @@ static var _shapes := {}       # "id@scale" -> shared collision shape
 # Turned off on Low graphics (it's an extra pass for every model).
 const Brush = preload("res://scripts/brush.gd")   # (Dec 20: water plants and wheat you push through)
 const LookLayer = preload("res://scripts/look_layer.gd")   # (Dec 24: the moss, soot, ice and blood a look lays on)
+const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 29: the medieval street's signs in any color)
 const GRIME_SHADER := """
 shader_type spatial;
 render_mode blend_mul, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
@@ -501,6 +502,9 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 			continue   # (lamps, street-name signs, bulbs: a colour is for the model, not what lights it up: Ted, Dec 2)
 		if gi.has_meta("cards"):
 			continue   # (dressed below)
+		if gi.has_meta("colored_as"):   # (a sign: its boards or its paper change, white too, and what lies over it stays as it is: Dec 29)
+			ChoirColors.paint_parts([gi], gi.get_meta("colored_as"), 0, color)
+			continue
 		var had := gi.material_overlay != null
 		var lk := 1 if look == 0 and gi.get_meta("clean", false) else look   # (no blotches on a clean mesh: as _add_grime)
 		# (Low graphics has no grime: this still tints, clean)
@@ -1018,6 +1022,12 @@ static func car_lights(id: String, extra_scale := Vector3.ONE) -> Node3D:
 			lens.material_override = m
 			lens.rotation.x = PI * 0.5
 			lens.position = at + Vector3(0, 0, facing * 0.012)
+			if lamp.size() > 2:   # (a lamp that isn't round, Dec 29: its own lens, a hair bigger, glows instead of a disc)
+				lens.mesh = lamp[2]
+				lens.transform = Transform3D(Basis.from_scale(extra_scale), Vector3.ZERO) * (lamp[3] as Transform3D)
+				lens.visible = lamp[4]
+				m.grow = true
+				m.grow_amount = 0.002
 			lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.add_child(lens)
 			if front:
@@ -1043,7 +1053,8 @@ static func car_lights(id: String, extra_scale := Vector3.ONE) -> Node3D:
 	return n
 
 
-# Where a vehicle's lamps are, in its own space: {"head": [[where, radius], ...], "tail": [...]}, read off the
+# Where a vehicle's lamps are, in its own space: {"head": [[where, radius], ...], "tail": [...]} (for lamps marked "whole_lens"
+# also the lens's mesh, its place, and whether this lamp is the one that shows it: both sides are one mesh), read off the
 # lens meshes vehicles.gd marks ("lamps"): the ones at the front are headlights, the ones behind tail lights.
 static var _lamp_spots := {}
 
@@ -1074,7 +1085,10 @@ static func _vehicle_lamps(id: String) -> Dictionary:
 			var reach := 0.0
 			for pt in pts:
 				reach = maxf(reach, Vector2((pt as Vector3).x - mid.x, (pt as Vector3).y - mid.y).length())
-			out["head" if str(key).ends_with("|1") else "tail"].append([mid, clampf(reach, 0.04, 0.25)])
+			var lamp := [mid, clampf(reach, 0.04, 0.25)]
+			if mi.has_meta("whole_lens"):
+				lamp.append_array([mi.mesh, xf, key == groups.keys()[0]])
+			out["head" if str(key).ends_with("|1") else "tail"].append(lamp)
 	holder.free()
 	_lamp_spots[id] = out
 	return out
@@ -1581,7 +1595,7 @@ static func solid_faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3
 
 # Bumpers, hub caps, bolts: nothing to step up onto from beside it, or running round it is one long hop (player.gd _try_step_up).
 static func no_foothold(id: String) -> bool:
-	return is_car(id) or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
+	return is_car(id) or id.begins_with("village/wagon_") or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
 
 
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:

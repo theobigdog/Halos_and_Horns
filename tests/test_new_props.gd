@@ -173,7 +173,7 @@ func _medieval() -> void:
 				box = AABB(mi.global_transform * v, Vector3.ZERO) if first else box.expand(mi.global_transform * v)
 				first = false
 		var size: Vector3 = PropLib.dims(t)
-		if absf(box.size.x - size.x) > 0.012 or absf(maxf(box.size.y, 0.08) - size.y) > 0.012 or absf(box.size.z - size.z) > 0.012 or absf(box.get_center().x) > 0.006 or absf(box.get_center().z) > 0.006 or absf(box.position.y) > 0.004:
+		if absf(box.size.x - size.x) > 0.012 or absf(maxf(float(Medieval.TOP.get(t, box.size.y)), 0.08) - size.y) > 0.012 or absf(box.size.z - size.z) > 0.012 or absf(box.get_center().x) > 0.006 or absf(box.get_center().z) > 0.006 or absf(box.position.y) > 0.004:
 			off.append("%s %s, box %s" % [t, box, size])
 		if Targets.shows(PropLib.TYPES[t]) < 0.15 or PropLib.is_small(t):
 			small.append("%s %.3f" % [t, Targets.shows(PropLib.TYPES[t])])

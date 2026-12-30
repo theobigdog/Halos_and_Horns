@@ -8,6 +8,7 @@
 #   _play_at(stream, where, pitch, db)                a sound from a spot
 #   _too_low(where)                                   a stomp from too low: tell whoever did it (a round only)
 #   _shriek(where)                                    the Fear skill's shriek, for whoever is near enough
+#   stands_off (a clip's stage only)                  how many times as far off as a player's camera it is watched from (_near)
 # What a skill does to anybody (hurting, shoving, stunning) isn't here: the host decides that (main.gd, net_game.gd).
 extends RefCounted
 
@@ -23,8 +24,20 @@ const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
-const KINDS := ["hit_blast", "teleport", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
-		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book"]
+const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
+		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
+
+# How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
+# out only close by does so BEHIND further, or whoever was sent it couldn't hear it: the ear is the camera, some way behind the player.
+const BEHIND := 4.0
+const REACH := {"teleport_out": 15.0, "teleport_in": 8.0, "leap": 15.0, "minion_pop": 10.0, "fire_burst": 60.0}
+# An angel's swing (F): a bamboo stick or a pillow, another of the six each time (main.gd _next_swing; the number goes along, so everybody
+# hears the same one), and how far off that one is heard.
+const SWINGS := [["melee_stick_1", 25.0], ["melee_pillow_1", 20.0], ["melee_stick_2", 25.0], ["melee_pillow_2", 20.0], ["melee_stick_3", 25.0], ["melee_pillow_3", 20.0]]
+
+
+static func swing_of(take: int) -> Array:
+	return SWINGS[clampi(take, 0, SWINGS.size() - 1)]
 
 
 static func show(on: Node, kind: String, args: Array) -> void:
@@ -40,6 +53,12 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			Effects.puff(parent, args[1] + Vector3.UP * 0.5, Color(0.15, 0.02, 0.05, 0.6), 0.9)
 			Effects.smoke(parent, args[0] + Vector3.UP * 0.5, Color(0.2, 0.05, 0.08), 1.4)
 			Effects.smoke(parent, args[1] + Vector3.UP * 0.3, Color(0.2, 0.05, 0.08), 0.8)
+		# (the two ends of it are heard apart, so that nobody is told of one they couldn't hear: a match struck where the demon was, and
+		# blown out where they land)
+		"teleport_out":
+			_near(on, parent, Sfx.file("teleport_out"), args[0], REACH["teleport_out"])
+		"teleport_in":
+			_near(on, parent, Sfx.file("teleport_in"), args[0], REACH["teleport_in"])
 		"fire_burst":
 			for i in 10:
 				var a := TAU * i / 10.0
@@ -48,6 +67,7 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			Effects.smoke(parent, args[0] + Vector3.UP * 0.5, Color(0.25, 0.12, 0.08), 2.0)
 			on._blast_props(args[0], PowerUps.burst_radius(), 6.0)
 			on._shake_near(args[0], 0.4, 14.0)
+			_ring(parent, Sfx.file("fire_burst"), args[0], 10.0, REACH["fire_burst"])
 		"puddle":   # (Liquid Fire: one puddle of a trail)
 			var pud := LiquidFire.new()
 			pud.radius = clampf(float(args[1]), 0.2, 5.0)
@@ -74,6 +94,7 @@ static func show(on: Node, kind: String, args: Array) -> void:
 		"minion_pop":
 			Effects.puff(parent, args[0] + Vector3.UP * 0.6, Color(0.35, 0.05, 0.08, 0.8), 1.6)
 			Effects.smoke(parent, args[0] + Vector3.UP * 0.4, Color(0.3, 0.06, 0.1), 1.0)
+			_near(on, parent, Sfx.file("minion_pop"), args[0], REACH["minion_pop"])   # (the same whatever ended it)
 		"stomp":
 			_stomp(on, parent, args[0], float(args[1]) if args.size() > 1 else Skills.STOMP_BASE_HEIGHT)
 		"smite":
@@ -92,6 +113,11 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			_ring(parent, Sfx.file("dash"), args[0], 10.0, 70.0)
 		"boot":   # EVERY kick, whatever it met: silence, or another sound, would tell an angel what a prop is
 			_ring(parent, Sfx.file("kick"), args[0], 8.0, 50.0)
+		"swing":   # EVERY swing (F), for the same reason
+			var one := swing_of(int(args[1]))
+			_near(on, parent, Sfx.file(one[0]), args[0], one[1])
+		"leap":   # (somebody else's take-off, from where they left the ground. Our own: leap_of)
+			_near(on, parent, Sfx.file("leap"), args[0], REACH["leap"])
 		"book":
 			_ring(parent, BlessingSounds.throw("book"), args[0], 10.0, 70.0, -4.0)   # (as quiet as any throw: main.gd _build_sounds)
 		"struck":
@@ -166,6 +192,17 @@ static func _smite(on: Node, parent: Node, at: Vector3) -> void:
 	on._blast_props(at, Skills.smite_radius() * 1.2, 6.0)
 	on._shake_near(at, 0.4, 16.0)
 	_ring(parent, FxWarmup.smite_bell(), at + Vector3.UP, 12.0, 90.0)
+
+
+# A Leap of Faith's take-off as whoever leaps hears it: it goes up with them (from the ground it was gone in half a second).
+static func leap_of(on: Node, who: Node3D) -> void:
+	_near(on, who, Sfx.file("leap"), who.global_position + Vector3.UP * 0.9, REACH["leap"])
+
+
+# One that is only heard close by. A clip is watched from further off than a player's camera is from them: heard from there, most of these were gone.
+static func _near(on: Node, parent: Node, stream: AudioStream, at: Vector3, reach: float) -> void:
+	var off: float = on.stands_off if "stands_off" in on else 1.0
+	_ring(parent, stream, at, 5.0 * off, reach * off if "stands_off" in on else reach + BEHIND)
 
 
 # A sound of the effect's own, from where it is.

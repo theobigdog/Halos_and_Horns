@@ -28,7 +28,7 @@ const DEAR := {
 	"hell_blacksmith": 16, "beach_bar": 15, "butcher_shop": 15, "computer_shop": 15, "hell_gate": 15, "holy_town_c": 15, "tree_of_life": 15,
 	"cloud_tower": 14, "conveyor_belt": 14, "holy_blacksmith": 14, "holy_town_a": 14, "carousel": 13, "hell_town_a": 13, "bone_bridge": 12,
 	"choir_stage": 12, "laundromat": 12, "bone_ribcage": 10, "choir_dome": 10, "forge": 10, "pearly_gates": 10, "hell_home_a": 9, "hot_tub": 9,
-	"city/trafficlight_A": 8, "glory_cupola": 8, "hell_well": 8, "holy_home_a": 8, "choir_balcony": 7, "city/trafficlight_B": 7, "hw_press": 7,
+	"city/trafficlight_A": 8, "glory_cupola": 8, "hell_well": 8, "holy_home_a": 8, "hw_mill": 8, "choir_balcony": 7, "city/trafficlight_B": 7, "hw_press": 7,
 	"lava_moat_corner": 7, "lf_barn": 7, "mu_dino": 7, "sign_railroad": 7, "bone_spine": 6, "fountain_large_neutral": 6, "holy_well": 6, "resort_pool": 6,
 	"stone_tree": 6, "cascade_stair": 5, "choir_organ": 5, "city/trafficlight_C": 5, "dc_crib": 5, "jungle_gym": 5, "tn_shelf": 5, "charred_snag": 4,
 	"city/building_G_withoutBase": 4, "cumulus_tower": 4, "curb_corner": 4, "dc_bookcase": 4, "evil_tree_large": 4, "evil_tree_med": 4, "fountain": 4,

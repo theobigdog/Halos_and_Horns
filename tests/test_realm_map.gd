@@ -368,7 +368,7 @@ func _mouse() -> void:
 	await click(s._on_screen("amp", 756, 409))
 	check(m.at("land") and m._title.text == "Human Heartland" and its.stage == s and s.land == "amp" and s.flying(), "a click on the &: off to the Human Heartland, over the same painting")
 	await arrive()
-	check(plates().size() == 6 and s.shelf.names().any(func(n): return n == "amp") and not s.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its six maps have their names, and only its pictures are there")
+	check(plates().size() == s.maps_of("amp").size() and s.shelf.names().any(func(n): return n == "amp") and not s.shelf.names().any(func(n): return n == "angel" or n == "demon"), "its maps all have their names, and only its pictures are there")
 	for e in s.maps_of("amp"):
 		var at: Dictionary = s._of[e["path"]]
 		check(s.at_point(s._on_screen("amp", at["at"].x, at["at"].y)) == e["path"], "%s can be clicked where it lies" % e["name"])
@@ -390,7 +390,7 @@ func _mouse() -> void:
 	check(m.windows.size() == 1 and "Restless Acre" in m.words(), "...which open the same cards")
 	m.shut()
 	m.press("See them on the land")
-	check(plates().size() == 6 and not its.pictures, "See them on the land: the names again")
+	check(plates().size() == s.maps_of("amp").size() and not its.pictures, "See them on the land: the names again")
 	m.back()
 	check(m.at("realm") and its.stage == s and s.land == "", "Back: over the three lands again")
 	m.back()

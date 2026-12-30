@@ -41,6 +41,9 @@ const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", 
 		"blanket", "sticker",   # (Dec 27)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
+		"chandelier_wheel", "ceiling_enamel", "ceiling_globes",   # (Dec 29: ceiling_lamps.gd)
+		"village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger",   # (village_street.gd)
+		"village/sign_crossroads", "village/sign_notice", "village/sign_stake", "village/wagon_covered", "village/wagon_hay", "village/wagon_coach", "village/wagon_broken",
 		# (Dec 20: the 36 solid Heavenly / Hellish buildings, holy_houses.gd; never scanned before, ~2,000 spots on Dec 18.
 		# Two looks each: looks 2 and 3 are clamped to look 1, so they come out the same and are skipped.)
 		"holy_home_a", "hell_home_a", "holy_home_b", "hell_home_b", "holy_blacksmith", "hell_blacksmith",
@@ -116,8 +119,8 @@ const MODELS := ["halloween/crypt", "halloween/fence_pillar_broken",
 		"wd_train:at5.28", "wd_train:at8.21", "wd_train:at14.66", "wd_train:at23.45",   # (Dec 29: the little train further on, on each side and in a bend: turned otherwise, other rays find its cracks)
 		"mu_wall", "mu_opening", "mu_hatch", "mu_vent", "mu_ceiling", "mu_dome", "mu_column", "mu_dino", "mu_pedestal", "mu_case", "queue_rope", "mu_desk", "mu_label", "mu_sign", "mu_shelf", "mu_stair", "mu_balcony", "mu_doors", "mu_bell", "mu_crates",   # (Dec 25: museum_pieces.gd)
 		"nr_tent", "nr_canvas", "nr_stall", "nr_kiosk", "nr_striker", "nr_wagon", "nr_stage", "nr_gate",   # (Dec 26: funfair_pieces.gd)
-		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
-		"hw_wall", "hw_window", "hw_door", "hw_hatch", "hw_vent", "hw_belt", "hw_belt_low", "hw_arcade", "hw_ceiling", "hw_catwalk", "hw_stair", "hw_press", "hw_pot", "hw_wheel", "hw_rail", "hw_sign",   # (Dec 26: halo_works_pieces.gd)
+		"tn_duct", "tn_duct#1", "tn_duct#2", "tn_lift", "tn_speaker", "tn_small", "tn_wall", "tn_opening", "tn_hatch", "tn_vent", "tn_window", "tn_glass", "tn_floor", "tn_ceiling", "tn_stair", "tn_deck", "tn_counter", "tn_board", "tn_ticket", "tn_cubicle", "tn_desk", "tn_shelf", "tn_pigeon", "tn_exit", "tn_snack", "tn_snack#1", "tn_complaints", "tn_plant", "tn_sign",   # (Dec 26: office_pieces.gd)
+		"hw_wall", "hw_window", "hw_door", "hw_hatch", "hw_vent", "hw_belt", "hw_belt_low", "hw_arcade", "hw_ceiling", "hw_catwalk", "hw_stair", "hw_press", "hw_pot", "hw_wheel", "hw_rail", "hw_sign", "hw_mill",   # (Dec 26: halo_works_pieces.gd)
 		"lf_barn", "lf_wall", "lf_opening", "lf_hatch", "lf_vent", "lf_beltgate", "lf_doors", "lf_rack", "lf_deck", "lf_rail", "lf_post", "lf_stair", "lf_mount", "lf_umbrella", "lf_umbrella:furled", "lf_counter", "lf_sign",   # (Dec 26: lost_pieces.gd)
 		"winter_tree", "light_string", "neon_sign", "neon_blade", "neon_arch", "neon_wall",   # (Dec 23)
 		"glory_rotunda", "glory_cupola", "cascade_stair", "cascade_rill", "cascade_pool", "garden_wall", "garden_steps", "gilt_balustrade", "garden_pier", "cumulus_bank", "cumulus_tower", "cumulus_puff", "beach_parasol", "beach_parasol:furled", "beach_jetty", "beach_jetty_end", "rowing_boat", "lifeguard_tower", "resort_sign", "surf_rack", "beach_bar", "resort_hotel", "resort_pool",   # (Dec 23: day_pieces.gd)
@@ -148,7 +151,7 @@ const PROPS := [
 		"prop:winter_present_box", "prop:winter_present_tall", "prop:winter_present_flat", "prop:winter_present_round", "prop:winter_sled",   # (Dec 23)
 		"prop:acre_cross", "prop:acre_obelisk", "prop:acre_tablet_halo", "prop:acre_tablet_horns", "prop:acre_urn", "prop:acre_leaf_heap",
 		"prop:acre_lamp", "prop:acre_basket",   # (Dec 23: acre_props.gd)
-		"prop:waiting_chair", "prop:office_chair", "prop:file_box", "prop:water_cooler", "prop:office_plant",   # (Dec 26: office_props.gd)
+		"prop:waiting_chair", "prop:office_chair", "prop:file_box", "prop:water_cooler", "prop:office_plant", "prop:snack_machine", "prop:snack_machine_empty",   # (Dec 26: office_props.gd)
 		"prop:halo_stack", "prop:halo_box", "prop:halo_blank", "prop:halo_locker",   # (Dec 26: halo_works_props.gd)
 		"prop:beach_lounger", "prop:beach_surfboard", "prop:beach_ring", "prop:beach_cooler", "prop:beach_towels", "prop:beach_basket",   # (Dec 23: beach_props.gd)
 		"prop:lost_umbrella_red", "prop:lost_suitcase_brown", "prop:lost_suitcase_teal", "prop:lost_suitcase_burgundy", "prop:lost_backpack_purple", "prop:lost_backpack_olive", "prop:lost_socks_stripes", "prop:lost_marbles",   # (Dec 26: lost_props.gd)
@@ -167,6 +170,7 @@ const PROPS := [
 		"prop:market_scale", "prop:market_crate_oranges", "prop:market_crate_peppers", "prop:market_crate_corn", "prop:market_crate_eggplants", "prop:market_eggs", "prop:market_fish", "prop:market_cheese", "prop:market_register", "prop:market_trolley", "prop:market_spices", "prop:market_sunflowers",   # (Dec 27: market_props.gd)
 		"prop:carnival_popcorn", "prop:carnival_cotton_candy", "prop:carnival_ducks", "prop:carnival_ring_toss", "prop:carnival_striker", "prop:carnival_balloons", "prop:carnival_teddy", "prop:carnival_goldfish", "prop:carnival_tickets", "prop:carnival_fortune", "prop:carnival_snow_cone",   # (Dec 27: carnival_props.gd)
 		"prop:camera_red", "prop:camera_black", "prop:rowboat_red", "prop:rowboat_wood", "prop:lost_umbrella_red#1", "prop:yard_umbrella_red#1",   # (Dec 28: camera_props.gd, boat_props.gd; #1: shut)
+		"prop:cutout_angel_medieval", "prop:cutout_angel_modern", "prop:cutout_demon_medieval", "prop:cutout_demon_modern",   # (Dec 29: cutout_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",
@@ -757,7 +761,10 @@ func _scan(b: Node3D) -> Array:
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
 const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill", "volley_net", "volley_sand", "volley_gym",
 		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl",
-		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
+		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub",
+		"village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger",   # (Dec 29: village_street.gd, ceiling_lamps.gd)
+		"village/sign_crossroads", "village/sign_notice", "village/sign_stake", "village/wagon_covered", "village/wagon_hay", "village/wagon_coach", "village/wagon_broken",
+		"chandelier_wheel", "ceiling_enamel", "ceiling_globes"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}

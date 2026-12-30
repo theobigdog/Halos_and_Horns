@@ -72,12 +72,14 @@ func _vanish() -> void:
 	_gone_at = t
 	take()
 	_play_at(Sfx.game("powerup"), w(demon.position + Vector3.UP), 1.0)
+	_play_at(Sfx.game("vanish_on"), w(demon.position + Vector3.UP), 1.0)   # (only its own player hears it, and the next: main.gd)
 	_ghostly(true)
 	go(demon, Vector3(-0.6, 0.0, 1.7), PropLib.speed(""))   # (out of the way of the angel running on)
 
 
 func _show_up() -> void:
 	_ghostly(false)
+	_play_at(Sfx.game("vanish_off"), w(demon.position + Vector3.UP), 1.0)
 	_label["to"] = t
 	act(demon, "Cheer", 1.2)
 

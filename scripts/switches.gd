@@ -4,6 +4,7 @@ extends RefCounted
 
 const PLAYERS := [
 	"check-bodies",   # the release workflow asks the finished game this (body_pack.gd)
+	"check-shaders",  # ...and this (shader_pack.gd)
 	"steam",          # rooms over Steam. Only the bare word: an address with it is for two games on one PC
 ]
 

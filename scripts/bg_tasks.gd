@@ -33,13 +33,14 @@ static func count(by: int) -> void:
 	_lock.unlock()
 
 
-static func add(work: Callable, description := "") -> int:
+# `first`: before everything of ours and the quicker pipelines, among those a picture waits for.
+static func add(work: Callable, description := "", first := false) -> int:
 	_lock.lock()
 	_count += 1
 	var number := _count
 	_work[number] = work
 	_lock.unlock()
-	var id := WorkerThreadPool.add_task(_do.bind(number), false, description)
+	var id := WorkerThreadPool.add_task(_do.bind(number), first, description)
 	_lock.lock()
 	_ids.append(id)
 	_numbers[id] = number

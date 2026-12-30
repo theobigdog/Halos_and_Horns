@@ -268,6 +268,8 @@ void fragment() {
 
 # What never stands still, by the clock alone. kind 0: held at its foot (`base`), its top swaying: `amp` meters at `tall` above it.
 # 1: afloat, bobbing (`phase`). 2: going round its own y, a tail wagging behind it. COLOR's alpha: how glossy.
+# 2, the goldfish, also jumps: `leap`, seconds into it (less than 0: he goes his round). It is one line through water and air, along which his
+# nose always points: a run-up on his round (to OFF), over the rim in a bow (to IN), down head first, and the rest of the round to where the clock has him.
 const DRIFT := """
 shader_type spatial;
 render_mode diffuse_burley;
@@ -277,9 +279,35 @@ uniform float tall = 1.0;
 uniform float amp = 0.05;
 uniform float phase = 0.0;
 uniform float glow = 0.0;
+uniform float leap = -1.0;
 varying vec3 lp;
 NOISE
 vec2 spin(vec2 v, float a) { return vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a)); }
+const float ROUND = 0.086;
+const float PACE = 0.75;
+const float OFF = 0.42;
+const float IN = 1.18;
+const float HOME = 2.6;
+const float A1 = 0.95;
+const float A2 = 2.55;
+vec3 way(float t) {
+	vec2 p;
+	float y;
+	if (t < OFF) {
+		float s = max(t, 0.0) / OFF;
+		p = spin(vec2(ROUND, 0.0), A1 * s * s * (3.0 - 2.0 * s) + PACE * t);
+		y = -0.038 * sin(PI * s * s);
+	} else if (t < IN) {
+		float s = (t - OFF) / (IN - OFF);
+		p = mix(spin(vec2(ROUND, 0.0), A1 + PACE * OFF), spin(vec2(ROUND, 0.0), A2 + PACE * IN), s);
+		y = 0.30 * 4.0 * s * (1.0 - s);
+	} else {
+		float s = min((t - IN) / (HOME - IN), 1.0);
+		p = spin(vec2(ROUND, 0.0), mix(A2, TAU, 1.0 - (1.0 - s) * (1.0 - s)) + PACE * t);
+		y = -0.056 * sin(PI * sqrt(s)) * (1.0 - s);   // (level by the end)
+	}
+	return vec3(p.x, y, p.y);
+}
 void vertex() {
 	lp = VERTEX;
 	if (kind == 0) {
@@ -297,7 +325,17 @@ void vertex() {
 	} else {
 		float w = smoothstep(0.012, -0.075, VERTEX.z);
 		VERTEX.x += w * 0.017 * sin(TIME * 7.5 + VERTEX.z * 38.0);
-		float a = TIME * 0.75;
+		float a = TIME * PACE;
+		if (leap >= 0.0) {
+			VERTEX.x += w * 0.012 * sin(leap * 31.0 + VERTEX.z * 30.0) * smoothstep(0.0, 0.2, leap) * smoothstep(HOME, HOME - 0.5, leap);
+			vec3 at = way(leap);
+			vec3 f = normalize(way(leap + 0.045) - way(leap - 0.045));
+			vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), f));
+			mat3 m = mat3(r, cross(f, r), f);
+			VERTEX = at + m * (VERTEX - vec3(ROUND, 0.0, 0.0));
+			NORMAL = m * NORMAL;
+			a -= PACE * leap;
+		}
 		VERTEX.xz = spin(VERTEX.xz, a);
 		NORMAL.xz = spin(NORMAL.xz, a);
 		VERTEX.y += 0.016 * sin(TIME * 0.61) + 0.006 * sin(TIME * 1.7);

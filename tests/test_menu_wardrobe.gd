@@ -146,34 +146,89 @@ func _looks() -> void:
 	m.press("Save this look")
 	await process_frame
 	var field := named("LookName") as LineEdit
-	check(field != null and field.text != "", "Save this look asks for a name, with one ready (\"%s\")" % (field.text if field != null else ""))
-	field.text = "Sunday Best"
+	check(field != null and field.text == "" and field.placeholder_text != "", "Save this look asks for a name, and has none ready")
 	m.press("Save it")
 	await process_frame
-	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["name"] == "Sunday Best", "saved under it")
-	m.press("Save this look")
-	await process_frame
-	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and "already" in w.said, "the same look again: told, and nothing asked")
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and LookBackups.called(main.wardrobe_presets[0]) == "", "saved without one")
 	m.press(w._names[w.LOOKS_TAB].text)
 	await process_frame
-	var card: Button = w._grids["looks"].get_children().filter(func(c): return c is Button)[0]
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_RIGHT
-	click.pressed = true
-	card.gui_input.emit(click)
+	check(_cards(w).size() == 1 and not "Look 1" in m.words() and _cards(w)[0].tooltip_text == "Right-click: name or delete this look", "its card is the picture alone: no \"Look 1\"")
+	check(m.button("Save this look") == null and m.button("Name this look") != null, "worn and saved: the button gives it a name instead")
+	m.press("Name this look")
+	await process_frame
+	field = named("LookName") as LineEdit
+	check(m.windows.size() == 1 and field.text == "" and named("LookPicture") != null and not "Look 1" in m.words() and main.wardrobe_presets.size() == 1, "...its window shows which one it is by its picture")
+	field.text = "Sunday Best"
+	m.press("Keep the name")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["name"] == "Sunday Best" and "Sunday Best" in m.words(), "named: the card says so")
+	await _right_click(w)
+	field = named("LookName") as LineEdit
+	check(m.windows.size() == 1 and field.text == "Sunday Best" and main.wardrobe_presets.size() == 1, "a right-click opens the same window, and deletes nothing by itself")
+	m.press("Never mind")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets[0]["name"] == "Sunday Best", "...Never mind changes nothing")
+	await _right_click(w)
+	(named("LookName") as LineEdit).text = "  "
+	m.press("Keep the name")
+	await process_frame
+	check(LookBackups.called(main.wardrobe_presets[0]) == "" and not "Sunday Best" in m.words(), "the name taken out again: the picture alone")
+	await _right_click(w)
+	(named("LookName") as LineEdit).text = "Sunday Best"
+	(named("LookName") as LineEdit).text_submitted.emit("Sunday Best")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets[0]["name"] == "Sunday Best", "Enter keeps the name too")
+	w.name_look(main.wardrobe_presets[0], "The Quite Long Friday One")
 	await frames()
-	check(main.wardrobe_presets.is_empty(), "a right-click deletes it")
+	var words: Label = _cards(w)[0].find_children("*", "Label", true, false).filter(func(l): return l.text == "The Quite Long Friday One")[0]
+	check(words.get_line_count() <= words.max_lines_visible, "a long name is all there, in smaller letters (%d lines)" % words.get_line_count())
+	w.name_look(main.wardrobe_presets[0], "Sunday Best")
+	await process_frame
+	# two looks, one name
+	var one: Dictionary = main.outfits["angel"].duplicate()
+	var other: Dictionary = Characters.matching_sets("angel").map(func(s): return s[1]).filter(func(o): return o != one)[0]
+	w._wear(other)
+	await process_frame
+	check(m.button("Save this look") != null, "another look on: it can be saved")
+	m.press("Save this look")
+	await process_frame
+	(named("LookName") as LineEdit).text = "Sunday Best"
+	m.press("Save it")
+	await process_frame
+	check(main.wardrobe_presets.map(func(p): return p["name"]) == ["Sunday Best", "Sunday Best 2"], "a second one of that name gets a 2 (%s)" % [main.wardrobe_presets.map(func(p): return p["name"])])
+	await _right_click(w, 1)
+	m.press("Delete this look")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["outfit"] == one, "Delete this look: that one, and only that one")
+	w._wear(one)
+	await _right_click(w)
+	m.press("Delete this look")
+	await process_frame
+	check(main.wardrobe_presets.is_empty() and "backup" in w.said, "...and the last one")
 	m.press("More...")
 	m.press("Restore...")
 	await process_frame
-	check("1 look" in m.words() and "1 not here" in m.words(), "today's backup still has it")
+	check("2 looks" in m.words() and "2 not here" in m.words(), "today's backup still has both")
 	m.press("Bring back")
 	await process_frame
-	check(main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["name"] == "Sunday Best" and "all of them here now" in m.words() and m.button("Bring back").disabled, "brought back under its own name, once")
+	check(main.wardrobe_presets.map(func(p): return p["name"]) == ["Sunday Best", "Sunday Best 2"] and main.wardrobe_presets[0]["outfit"] == one and "all of them here now" in m.words() and m.button("Bring back").disabled,
+			"brought back under the names they had, once (%s)" % [main.wardrobe_presets.map(func(p): return p["name"])])
 	await esc()
 	await esc()
 	await esc()
 	check(m.at("main") and m.windows.is_empty(), "three steps back: the main menu")
+
+
+func _cards(w) -> Array:
+	return w._grids["looks"].get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion())
+
+
+func _right_click(w, which := 0) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	_cards(w)[which].gui_input.emit(click)
+	await frames()
 
 
 # From the Inventory: put on what is yours.
@@ -263,7 +318,7 @@ func _old_files() -> void:
 	w._set_team("demon")
 	m.press(w._names[w.LOOKS_TAB].text)
 	await process_frame
-	check(w._grids["looks"].get_children().filter(func(c): return c is Button).size() == 1 and "Look 1" in m.words(), "...and the Wardrobe shows them")
+	check(_cards(w).size() == 1 and not "Look 1" in m.words(), "...and the Wardrobe shows them, by their pictures alone")
 	m.press("More...")
 	check(not named("Random").button_pressed, "the demon's random look is off, as saved")
 	m.shut()

@@ -27,16 +27,16 @@ const VERBS := {"market_scale": "put a thumb on the scale", "market_crate_orange
 const TOGGLES := {}
 # [when (seconds), sound (prop_anim_sounds.gd), dB]
 const SOUNDS := {
-	"market_scale": [[0.0, "y_creak", -15.0], [0.62, "p_boing", -15.0], [0.95, "chain", -17.0]],
+	"market_scale": [[0.05, "scale_chain_a", -5.0], [0.62, "scale_chain_b", -5.0]],
 	"market_crate_oranges": [[0.0, "whoosh", -20.0], [0.42, "p_pat", -13.0], [0.84, "p_pat", -13.0], [1.26, "p_pat", -13.0], [1.68, "p_pat", -13.0], [2.06, "f_clop", -14.0]],
 	"market_crate_peppers": [[0.0, "t_rattle", -14.0], [0.35, "foam_spray", -17.0], [1.9, "f_clop", -16.0]],
 	"market_crate_corn": [[0.0, "y_rustle", -14.0], [0.3, "b_pops", -13.0], [0.8, "b_pops", -15.0]],
 	"market_crate_eggplants": [[0.0, "f_clop", -14.0], [0.3, "p_flop", -15.0], [0.6, "p_flop", -15.0], [0.9, "p_flop", -15.0], [1.45, "thump", -14.0]],
 	"market_eggs": [[0.0, "t_tap", -11.0], [0.22, "t_tap", -11.0], [0.7, "p_pat", -17.0], [0.95, "y_cheep", -11.0], [1.75, "y_cheep", -11.0], [2.75, "y_latch", -19.0]],
 	"market_fish": [[0.0, "p_flop", -11.0], [0.36, "splat", -13.0], [0.6, "p_flop", -13.0], [0.95, "splat", -15.0]],
-	"market_cheese": [[0.0, "p_rub", -15.0], [0.85, "p_squeak", -16.0], [1.55, "p_squeak2", -17.0], [2.6, "p_rub", -17.0], [2.95, "thump", -18.0]],
-	"market_register": [[0.0, "t_ratchet", -14.0], [0.5, "k_ding", -9.0], [0.55, "y_latch", -13.0], [0.62, "tinkle", -14.0], [2.35, "thump", -13.0]],
-	"market_trolley": [[0.0, "y_creak", -15.0], [0.3, "s_bounce", -16.0], [0.9, "s_bounce", -19.0], [1.75, "y_clank", -17.0]],
+	"market_cheese": [[0.0, "cheese_knife", -9.0], [1.0, "cheese_out", -5.0], [2.7, "cheese_back", -5.0]],
+	"market_register": [[0.0, "t_ratchet", -20.0], [0.44, "till_bell", -5.0], [1.0, "coins_back", -10.0], [2.3, "till_shut", -5.0]],
+	"market_trolley": [[0.05, "cart_rattles", -9.0], [1.75, "vend_flap", -14.0]],
 	"market_spices": [[0.0, "o_hm", -13.0], [0.42, "t_puff", -8.0], [0.55, "t_puff", -13.0], [0.68, "t_puff", -15.0]],
 	"market_sunflowers": [[0.0, "y_rustle", -12.0], [0.85, "y_rustle", -14.0], [1.7, "y_rustle", -14.0], [2.55, "y_rustle", -14.0]],
 }
@@ -119,21 +119,24 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var r: Transform3D = acts["Fish"].get_meta("rest")
 			acts["Fish"].transform = r * body
 			acts["Tail"].transform = r * body * Transform3D(Basis(Vector3.BACK, 0.75 * sin(t * 24.0 + 1.1) * live + 0.35 * K.hump(t, 1.4, 1.6)), shapes().TAIL_AT)
-		"market_cheese":   # the slice slides out; there is somebody behind it; it slides back
-			var out: float = K.there_and_back(t, 0.0, 0.7, 2.4, 2.95)
+		"market_cheese":   # a knife nobody holds goes through it, stroke by stroke; the slice slides out; there is somebody behind it; it slides back
+			var out: float = K.there_and_back(t, 0.98, 1.36, 2.42, 2.86)
+			var cut := 0.0
+			for at: float in [0.06, 0.42, 0.71, 0.87]:   # (the strokes of cheese_knife.ogg)
+				cut += K.hump(t, at, at + 0.2)
 			var way := Vector3(cos(1.05), 0, sin(1.05))
-			K.move(acts, "Slice", Transform3D(Basis(), way * 0.105 * out + Vector3(0, 0.004 * K.hump(t, 0.0, 0.7), 0)))
-			var peek: float = K.there_and_back(t, 0.72, 0.95, 2.0, 2.2)
+			K.move(acts, "Slice", Transform3D(Basis(), way * (0.105 * out + 0.004 * cut) + Vector3(0, 0.004 * K.hump(t, 0.98, 1.36) + 0.002 * cut, 0)))
+			var peek: float = K.there_and_back(t, 1.22, 1.45, 2.22, 2.42)
 			(acts["Mouse"] as Node3D).visible = peek > 0.0
 			var sniff: float = sin(t * 34.0) * 0.05 * peek
-			K.move(acts, "Mouse", Transform3D(Basis(Vector3.UP, 0.5 * (K.there_and_back(t, 1.05, 1.2, 1.35, 1.5) - K.there_and_back(t, 1.5, 1.65, 1.8, 1.95))) * Basis(Vector3.RIGHT, sniff) * Basis().scaled(Vector3(lerpf(0.6, 1.0, peek), maxf(peek, 0.06), lerpf(0.6, 1.0, peek))), Vector3(0, 0, 0.012 * peek)))   # (up from a crouch)
+			K.move(acts, "Mouse", Transform3D(Basis(Vector3.UP, 0.5 * (K.there_and_back(t, 1.5, 1.62, 1.74, 1.86) - K.there_and_back(t, 1.86, 1.98, 2.1, 2.22))) * Basis(Vector3.RIGHT, sniff) * Basis().scaled(Vector3(lerpf(0.6, 1.0, peek), maxf(peek, 0.06), lerpf(0.6, 1.0, peek))), Vector3(0, 0, 0.012 * peek)))   # (up from a crouch)
 		"market_register":   # the crank, a key, the bell: up goes the price and out comes the drawer
 			K.move(acts, "Crank", K.turned(Vector3.RIGHT, TAU * smoothstep(0.0, 0.5, t)))
 			K.move(acts, "Key", Transform3D(Basis(), Vector3(0, -0.0, 0) + Vector3(0, -0.006, 0) * K.hump(t, 0.40, 0.62)))
 			K.move(acts, "Price", Transform3D(Basis(), Vector3(0, 0.0 - 0.080 * (K.there_and_back(t, 0.02, 0.18, 0.44, 0.52)) + 0.006 * K.ring(t, 0.52, 8.0, 9.0, 1.4), 0)))
-			var open: float = smoothstep(0.52, 0.72, t) * (1.0 - smoothstep(2.05, 2.36, t))
+			var open: float = smoothstep(0.52, 0.72, t) * (1.0 - smoothstep(2.08, 2.42, t))
 			K.move(acts, "Drawer", Transform3D(Basis(), Vector3(0, 0, 0.150 * open + 0.008 * K.ring(t, 0.70, 6.0, 8.0, 1.6) * open)))
-			K.move(acts, "Body", Transform3D(Basis(Vector3.RIGHT, 0.010 * K.ring(t, 0.52, 7.0, 7.0, 1.6) + 0.008 * K.ring(t, 2.34, 7.0, 9.0, T)), Vector3.ZERO))
+			K.move(acts, "Body", Transform3D(Basis(Vector3.RIGHT, 0.010 * K.ring(t, 0.52, 7.0, 7.0, 1.6) + 0.008 * K.ring(t, 2.40, 7.0, 9.0, T)), Vector3.ZERO))
 		"market_trolley":   # leans back onto its wheels, runs a little way and home again, everything in it hopping
 			var axle: Vector3 = shapes().AXLE
 			var tip: float = 0.42 * K.there_and_back(t, 0.0, 0.3, 1.45, 1.78) + 0.03 * K.ring(t, 1.78, 5.0, 9.0, T)

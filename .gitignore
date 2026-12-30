@@ -5,3 +5,5 @@
 override.cfg
 # The stock sets' built pieces (tools/make_body_pack.gd makes them; the release workflow does too)
 /assets/bodies/
+# The shaders ready made (tools/make_shader_pack.gd; the release workflow does too)
+/assets/shaders/shaders.pack

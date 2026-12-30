@@ -74,12 +74,13 @@ static func hide(root: Node) -> void:
 		RenderingServer.instance_set_visible(g.get_instance(), false)
 
 
-# Waits, frame by frame, till the background has caught up with the pipelines asked for so far: a low-priority job of
-# our own gets its turn in the engine's thread pool once every one of them has at least been started (no time at all when
-# the pipeline cache had them), and then a moment for the last. `view` isn't drawn meanwhile: drawing a world shares its
+# Waits, frame by frame, till the background has caught up with the pipelines asked for so far that a picture would wait for: a job of
+# our own, with the same priority, gets its turn in the engine's thread pool once every one of them has at least been started (no time at
+# all when the pipeline cache had them), and then a moment for the last. Not for the quicker versions the engine swaps in when they are
+# done, which come last in that pool and nothing ever waits for: at the end of a new player's first Last Call that was 36 s more behind
+# the loading screen (Dec 29). `view` isn't drawn meanwhile: drawing a world shares its
 # work out over that same pool, and stood still behind the pipelines in it.
-# `most_ms`: wait no longer than this (0: as long as it takes). Pipelines go first in that pool, our job last: with twenty
-# bodies being built, somebody looking at the Tutorial's turning wheel sat there for 27 s (Dec 24).
+# `most_ms`: wait no longer than this (0: as long as it takes).
 # `done`: not only started but finished, all of them (_all_made): where nobody is waiting for it. (Behind the loading screen of a map a
 # few seconds' stop is over sooner: with everything a new PC makes there, this took 33 s more. Dec 26)
 static func settle(view: SubViewport, most_ms := 0, done := false) -> void:
@@ -90,7 +91,7 @@ static func settle(view: SubViewport, most_ms := 0, done := false) -> void:
 	if not none and not is_instance_valid(view):
 		return
 	var began := Time.get_ticks_msec()
-	var id := BgTasks.add(func(): pass, "pipelines caught up")   # (which waits for it as the game closes: not here as well)
+	var id := BgTasks.add(func(): pass, "pipelines caught up", true)   # (which waits for it as the game closes: not here as well)
 	if view != null:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var enough := false
@@ -172,7 +173,7 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 		if i % 64 == 63:
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	if _cold and (none or is_instance_valid(view)):
-		await settle(view, most_ms)   # (and the quicker versions the engine swaps in: made in that pool as well)
+		await settle(view, most_ms)
 
 
 # Two frames (what was just put in or shown is drawn in between), and how many may go together next, in n[0]: twice as

@@ -13,6 +13,7 @@ const DESKS := ["Bare", "With a computer", "The manager's", "Low table with old 
 const SIGNS := ["Poster: your wait is important to us", "Dull painting: a gray sea", "Hanging sign: waiting room", "Complaints", "Form 1", "Please remain seated", "Management", "Mail room", "Files", "Snacks", "Take a number",
 		"Motto: patience", "Motto: teamwork", "Motto: progress", "Employee of the eon"]
 const EXITS := ["Door frame"]
+const SNACKS := ["Sold out", "Full of snacks"]   # (Dec 29: new ones go at the end)
 
 const COUNTER := Vector3(3.0, 2.7, 0.9)
 const TOP := 1.1                          # the counter's top
@@ -400,42 +401,8 @@ static func exit(k: Pen) -> void:
 
 # ---------------------------------------------------------------- the snack machine
 
-static func snack(k: Pen) -> void:
-	var s := SNACK
-	var red := Color(0.70, 0.15, 0.10, 1.0)
-	var hz := s.z * 0.5
-	k.bar(Vector3(0, 0.05, 0), Vector3(s.x - 0.06, 0.10, s.z - 0.1), DARK, S.GLOSS, 0.004)
-	for e: Array in [[-0.48, 0.04], [0.31, 0.38]]:
-		k.bar(Vector3(e[0], 1.02, 0), Vector3(e[1], 1.84, s.z), red, S.GLOSS, 0.014)
-	k.bar(Vector3(-0.17, 0.945, -hz + 0.02), Vector3(0.60, 1.69, 0.04), Color(0.86, 0.85, 0.80, 0.5), S.GLOW, 0.004)
-	k.bar(Vector3(-0.17, 1.86, 0), Vector3(0.60, 0.16, s.z), red, S.GLOSS, 0.01)
-	k.bar(Vector3(-0.17, 0.30, 0), Vector3(0.60, 0.40, s.z - 0.02), red.darkened(0.15), S.GLOSS, 0.01)
-	k.bar(Vector3(-0.17, 0.30, hz - 0.006), Vector3(0.46, 0.17, 0.012), DARK, S.GLOSS, 0.004)
-	k.words("SNACKS", _on(-0.17, 1.82, hz + 0.001), 0.085, CREAM, {"weight": 0.2, "gap": 0.24, "fit": 0.5})
-	for j in 5:
-		var y := 0.62 + 0.235 * j
-		k.bar(Vector3(-0.17, y - 0.012, 0.0), Vector3(0.58, 0.018, s.z - 0.16), Color(0.72, 0.72, 0.70, 1.0), S.METAL, 0.003)
-		for i in 4:
-			var x := -0.385 + 0.143 * i
-			var pts := []
-			for q in 41:
-				var a := TAU * q / 8.0
-				pts.append(Vector3(x + cos(a) * 0.048, y + 0.052 + sin(a) * 0.048, 0.30 - 0.56 * q / 40.0))
-			k.tube(pts, 0.003, 4, Color(0.75, 0.75, 0.74, 1.0), S.METAL, 0)
-			k.face_two(Vector3(x, y - 0.012, hz - 0.075), 0.08, 0.022, Basis(), PAPER)
-	# all sold out but one bag, which is stuck
-	k.egg(Vector3(-0.17 + 0.071, 0.62 + 0.235 * 2 + 0.085, 0.29), Vector3(0.052, 0.082, 0.024), 8, 12, Color(0.93, 0.66, 0.16, 1.0), S.GLOSS, Basis(Vector3.RIGHT, 0.5))
-	k.pane(Vector3(-0.17, 1.145, hz - 0.02), 0.60, 1.29, Basis(), 0.3)
-	# keypad, coin slot, a note
-	k.bar(Vector3(0.31, 1.32, hz + 0.004), Vector3(0.22, 0.34, 0.012), DARK, S.GLOSS, 0.004)
-	for i in 12:
-		k.bar(Vector3(0.25 + 0.06 * (i % 3), 1.40 - 0.05 * (i / 3), hz + 0.013), Vector3(0.044, 0.036, 0.010), Color(0.75, 0.75, 0.72, 1.0), S.GLOSS, 0.004)
-	k.bar(Vector3(0.31, 1.06, hz + 0.004), Vector3(0.12, 0.06, 0.012), STEEL, S.METAL, 0.004)
-	k.bar(Vector3(0.31, 1.06, hz + 0.0105), Vector3(0.006, 0.034, 0.002), DARK, S.GLOSS, 0.0005)
-	k.face_two(Vector3(0.31, 1.60, hz + 0.0025), 0.2, 0.12, Basis(Vector3.BACK, 0.06), PAPER)
-	k.words("SOLD", _on(0.31, 1.604, hz + 0.0045), 0.036, red, {"weight": 0.2})
-	k.words("OUT", _on(0.31, 1.556, hz + 0.0045), 0.036, red, {"weight": 0.2})
-	k.box(Vector3(0, s.y * 0.5, 0), s)
+static func snack(k: Pen, look: int) -> void:
+	load("res://scripts/snack_machine.gd").whole(k, look == 1)
 
 
 # ---------------------------------------------------------------- Complaints: a shutter that is down, a letter box, and what is under it

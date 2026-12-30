@@ -16,7 +16,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 static var _cache := {}
 
 # Models rebuilt bigger than the KayKit original (Models.size uses these, so a prop's box fits too)
-const SIZES := {"city/bench": Vector3(1.8, 0.9, 0.72)}
+const SIZES := {"city/bench": Vector3(1.8, 0.9, 0.72), "dungeon/shelves": Vector3(1.5, 1.401, 0.375)}   # (the shelves: Dec 29, their box stood 6 cm over their top)
 
 
 static var _grave: GDScript
@@ -118,6 +118,8 @@ static func _script_for(id: String) -> GDScript:
 		return _late("finish_tent")
 	if id.begins_with("yard/"):   # (the privacy fence's gates: Dec 23)
 		return _late("privacy_gate") if _late("privacy_gate").BUILDERS.has(id) else null
+	if id.begins_with("village/"):   # (a medieval street's signs and wagons: Dec 29)
+		return _late("village_street") if _late("village_street").BUILDERS.has(id) else null
 	if id.begins_with("medieval/"):   # (the village's buildings: castle, church, tavern, market, homes... Dec 6)
 		if _village_a == null:
 			_village_a = load("res://scripts/refined_village_a.gd")

@@ -29,6 +29,12 @@ class Host extends Node:
 	var put := Vector3.INF
 	func send_fx(_kind: String, _args: Array, _except := -1) -> void:
 		pass
+	func send_fx_near(_kind: String, _args: Array, _reach: float, _except: int) -> void:
+		pass
+	func send_fx_to(_id: int, _kind: String, _args: Array) -> void:
+		pass
+	func kept_from(_id: int, _kind: String) -> bool:
+		return false
 	func teleport_player(_id: int, dest: Vector3) -> void:
 		put = dest
 

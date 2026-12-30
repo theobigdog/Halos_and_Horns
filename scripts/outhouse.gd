@@ -741,7 +741,7 @@ const SLAM := 2.98   # the door meets its frame
 
 # [when, sound (prop_anim_sounds.gd), dB]
 static func sounds(_kind: String) -> Array:
-	return [[0.02, "latch", -14.0], [0.06, "creak", -10.0], [0.95, "o_hm", -9.0], [2.35, "t_whish", -17.0], [SLAM, "t_thud", -4.0], [SLAM + 0.03, "latch", -9.0]]
+	return [[0.0, "outhouse_latch", -9.0], [0.1, "outhouse_opens", -9.0], [0.95, "o_hm", -9.0], [2.46, "outhouse_pulled", -9.0], [SLAM - 0.01, "outhouse_slams", -5.0]]
 
 
 static func pose(_id: String, acts: Dictionary, t: float) -> void:

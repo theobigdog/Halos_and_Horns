@@ -92,7 +92,7 @@ func _run() -> void:
 	check(SetBonuses.active == ["InfernalDragon"] and near(SetBonuses.mult("cd_fire"), 0.75), "a doubled id from the network still counts once")
 
 	# ---- different sets combine ----
-	var mixed := SetBonuses.compute([["demon", dragon], ["demon", set_of("LanternGhost", "demon")], ["angel", set_of("PrismaticSeraph", "angel")]])
+	var mixed := SetBonuses.compute([["demon", dragon], ["demon", set_of("LanternGhost", "demon")], ["angel", set_of("TheoAngel", "angel")]])
 	SetBonuses.set_active(mixed)
 	check(mixed.size() == 3, "three sets, three bonuses (%s)" % str(mixed))
 	var listed := SetBonuses.rows()
@@ -191,14 +191,14 @@ func _run() -> void:
 	check(near(stub.player.feared, Skills.FEAR_TIME), "set bonuses off: no more than the plain length (%.2f)" % stub.player.feared)
 	GameRules.current = GameRules.standard()
 
-	# ---- Blinding Powder, as the angel gets it (Dec 23, the Master Crafter): the host works out both lengths and sends them, so
+	# ---- Blinding Powder, as the angel gets it (Dec 23; the Prismatic Seraph's since Dec 29): the host works out both lengths and sends them, so
 	# the angel's own game must come out at the host's numbers whatever list it has itself ----
 	var blind_ways := {"in practice": stub.player.blind, "the host's own angel": func(hold: float, fade: float): net.blind_player(1, hold, fade),
 			"a joined player": net.s_blind}
 	for rule in [1.0, 2.0]:
 		GameRules.current["blind_hold"] = rule
 		GameRules.current["blind_fade"] = rule
-		for c in [[[], 1.0], [["TheoAngel"], 0.75], [["TheoAngel", "Harpist"], 0.75]]:
+		for c in [[[], 1.0], [["PrismaticSeraph"], 0.75], [["PrismaticSeraph", "Harpist"], 0.75]]:
 			SetBonuses.set_active(c[0])
 			var hold := Skills.blind_hold()
 			var fade := Skills.blind_fade()
@@ -212,11 +212,15 @@ func _run() -> void:
 						"...%s: blinded for the host's %.2f s, not one of its own (%.2f)" % [w, hold + fade, stub.player.blinded])
 	GameRules.current = GameRules.standard()
 	GameRules.current["set_bonuses"] = false
-	SetBonuses.active = ["TheoAngel"]
+	SetBonuses.active = ["PrismaticSeraph"]
 	check(near(Skills.blind_hold(), Skills.BLIND_HOLD) and near(Skills.blind_fade(), Skills.BLIND_FADE), "set bonuses off: Blinding Powder blinds for its plain length")
 	GameRules.current = GameRules.standard()
+	SetBonuses.set_active(["PrismaticSeraph"])
+	check(SetBonuses.rows() == [["angel", "Prismatic Seraph", "the demons' Blinding Powder blinds for 25% less time"]], "the Tab roster names it (%s)" % str(SetBonuses.rows()))
+	# (the two have swapped, Ted, Dec 29: "interchange the aura effect buffs for the Master Crafter and the Prismatic Seraph")
 	SetBonuses.set_active(["TheoAngel"])
-	check(SetBonuses.rows() == [["angel", "Master Crafter", SetBonuses.BONUSES["TheoAngel"]["text"]]], "the Tab roster names it (%s)" % str(SetBonuses.rows()))
+	check(near(Skills.cooldown("cherub"), base["cd_cherub"] * 0.75) and near(Skills.blind_hold(), Skills.BLIND_HOLD)
+			and SetBonuses.rows() == [["angel", "Master Crafter", "Alarm Cherub cooldown 25% shorter"]], "the Master Crafter: Alarm Cherub back sooner, and Blinding Powder as it is (%s)" % str(SetBonuses.rows()))
 	# (Liquid Fire goes through the same helpers, so a set could change it with one line; none does)
 	check(near(Skills.scald_regen(), Skills.SCALD_REGEN) and SetBonuses.BONUSES.values().all(func(b): return not b.get("mult", {}).has("scald_time") and not b.get("mult", {}).has("scald_slow")),
 			"no set changes Liquid Fire")

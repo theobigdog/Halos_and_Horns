@@ -11,6 +11,8 @@ signal launched(origin, velocity, kind, gravity, seq)   # a throw left our hand 
 signal hit_taken(damage, by)              # a counted hit on us as a demon (host decides); by = who
 signal skill_used(skill_id, origin, dir, point, index)   # main decides what actually happens
 signal melee_used(origin, dir)
+signal leapt                              # an angel with Leap of Faith jumped
+signal vanish_over                        # our Invisibility has just run out (not: it was taken from us)
 signal released_possessed                 # we left a real (possessed) prop behind
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
@@ -46,6 +48,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
+const Bounce = preload("res://scripts/bounce.gd")       # (Dec 29: ...and bouncing as that kind of ball does)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 const Vortex = preload("res://scripts/vortex.gd")   # (dragged in by a Vacuum Orb: _drag)
@@ -788,6 +791,8 @@ func _physics_step(delta: float) -> void:
 	_tick_powerups(delta)
 	if vanish_time > 0.0:
 		vanish_time -= delta
+		if vanish_time <= 0.0:
+			vanish_over.emit()
 	_ghostly(vanish_time > 0.0)
 	_ride_along()
 	var on_floor := is_on_floor()
@@ -876,9 +881,14 @@ func _physics_step(delta: float) -> void:
 	hanging = hanging and not flying
 
 	# (a shove goes on till it's spent, or we move by ourselves)
+	if _by_itself and _shove != null and (_own_way() or want_jump or sneaking or _wet > 0.0):
+		_stop_bouncing()
 	if _own_way() or want_jump:
 		_end_shove(true)
 		_let_go_through()
+	elif _bounces_off(on_floor):
+		_by_itself = true
+		shove(Vector3.ZERO, true)
 	elif _shove == null and not _went_through.is_empty() and not _on_a_path():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 
@@ -923,11 +933,16 @@ func _physics_step(delta: float) -> void:
 			var thrust := FLY_THRUST * GameRules.f("fly_lift") * (FLY_CATCH_BOOST if velocity.y < 0.0 else 1.0)
 			velocity.y = minf(velocity.y + (thrust - g_fly) * delta, FLY_MAX_RISE * GameRules.f("fly_rise"))
 			_fall_speed = 0.0
-		elif not on_floor and not hanging:
+		elif (not on_floor or _hopping and velocity.y > 0.0) and not hanging:
 			var g: float = gravity * tuning["gravity_scale"] * GameRules.f("gravity")
-			if velocity.y < 0.0:
-				g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
-			velocity.y -= g * delta
+			if (velocity.y <= 0.0 or _hopping) and Bounce.bounces(possessed_type):   # (a ball comes down as the real one does: only the jump itself is ours)
+				_arc = velocity.y
+				velocity.y = Bounce.falls(possessed_type, velocity.y, delta)
+				_arc = (_arc - velocity.y) * 0.5
+			else:
+				if velocity.y < 0.0:
+					g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
+				velocity.y -= g * delta
 			_fall_speed = maxf(_fall_speed, -velocity.y)
 		if _wet > 0.0 and not flying and not hanging:
 			_swim(delta, jump_held and stunned <= 0.0, on_floor)
@@ -939,17 +954,21 @@ func _physics_step(delta: float) -> void:
 		# A little forgiveness: jump just after running off a ledge, or press it just
 		# before landing. (Same jump either way.)
 		_coyote = tuning["coyote_time"] if on_floor else _coyote - delta
-		_jump_buffer = tuning["jump_buffer"] if want_jump else _jump_buffer - delta
-		if _jump_buffer > 0.0 and (_wet_jump(on_floor) if _wet > 0.0 else (on_floor or (_coyote > 0.0 and velocity.y <= 0.0))) and not flying:
+		_jump_buffer = (tuning["jump_buffer"] if not _hopping else HOP_BUFFER) if want_jump else _jump_buffer - delta
+		if _jump_buffer > 0.0 and (_wet_jump(on_floor) if _wet > 0.0 else (on_floor or (_coyote > 0.0 and (velocity.y <= 0.0 or _hopping)))) and not flying:
 			# (a rule's "jump height" x2 means twice as high: the take-off speed goes up by its square root)
 			var jump_rule := sqrt(GameRules.f("angel_jump" if role == "angel" else "demon_jump"))
-			velocity.y = (Skills.LEAPER_JUMP * sqrt(GameRules.f("leap_jump")) if _is_leaper() else tuning["jump_velocity"]) * jump_rule
+			var hops := velocity.y if _hopping else 0.0
+			velocity.y = maxf((Skills.LEAPER_JUMP * sqrt(GameRules.f("leap_jump")) if _is_leaper() else tuning["jump_velocity"]) * jump_rule, hops)
+			_hopping = false
 			if _wet > 0.0:   # (as high over the water as you'd jump standing on it)
 				velocity.y = DeepWater.leap(velocity.y, _wet, gravity * tuning["gravity_scale"] * GameRules.f("gravity"))
 			_out_of_water = _wet > 0.0
 			_leaping = _is_leaper()
 			_jump_buffer = 0.0
 			_coyote = 0.0
+			if _leaping:
+				leapt.emit()
 
 		_update_sprint(delta, want_run and not sneaking and input_dir != Vector2.ZERO)
 
@@ -1012,18 +1031,22 @@ func _physics_step(delta: float) -> void:
 	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
 	tips += dragged
 	velocity += tips
+	velocity.y += _arc   # (as far as the real ball gets in this step: bounce.gd)
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
 	if not _stone.is_empty() and _to_go > DEEP_IN and _shove == null:
 		velocity.y = minf(velocity.y, 0.0)   # (that far in, nobody goes up through the stone)
 	var going := velocity
 	move_and_slide()
+	if _thrown_aside(rests, going, delta):
+		_step_again(rests, going, delta)
 	if _pressed_into_a_wall(rests, delta):
 		global_position = rests
 		velocity = going
 		move_and_slide()
 	if floored and _shove == null:
 		out_of_floor(self, rests)
+	_hop(floored, pushed, pos_before)
 	if possessed_type != "" and _shove == null and not flying and get_platform_velocity() == Vector3.ZERO:
 		var still := Vector2(velocity.x, velocity.z).length() < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO
 		if still and floored and is_on_floor() and global_position.distance_to(rests) < AT_REST:
@@ -1231,7 +1254,81 @@ func shove(impulse: Vector3, drops := false) -> void:
 		clear_dash()
 		_slim(true)
 		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift, drops)
+	_by_itself = _by_itself and impulse == Vector3.ZERO
 	_shove.hit(impulse)
+
+
+# ---- Being a ball (Dec 29, Sara: "All balls ... should bounce up and down": bounce.gd) ----
+# Come down as one, from a jump, a ledge or a pad, we bounce as the real one does, each time lower, till we roll and lie still. Without a key pressed the
+# ball's own code has us from the moment we fall (as a shove has: it can't be told from the real one); steering, we go by the same law. Any key, a jump
+# or Ctrl and we are on our own way again; with Ctrl held we land dead.
+const HOP_BUFFER := 0.3     # s: a jump pressed so long before the next touch still counts, bouncing (first guess: half a hop)
+var _by_itself := false     # what we go with isn't somebody's shove, but our own fall
+var _hopping := false       # steering: we have touched the floor and come up off it again
+var _arc := 0.0             # m/s that this step goes faster upward than our speed at its end
+var _thuds: AudioStreamPlayer3D
+var _thud_till := 0.0       # s: so long no quieter one is heard...
+var _thud_loud := 0.0       # ...than this
+
+
+# Falling, with no key pressed and nothing else that has us?
+func _bounces_off(on_floor: bool) -> bool:
+	return _shove == null and not on_floor and velocity.y < -Bounce.LEAST and Bounce.bounces(possessed_type) and _prop_visual() != null \
+			and not (sneaking or hanging or frozen or _fit_on or _leaping or _stomping or _yanked()) and _drag_left <= 0.0 \
+			and _mantle_time <= 0.0 and _ladder.is_empty() and _wet <= 0.0 and not _on_a_path()
+
+
+# On by ourselves, with the speed the ball had, as if we had been walking.
+func _stop_bouncing() -> void:
+	var going: Vector3 = _shove.speed()
+	_hopping = _shove.in_the_air()
+	if _hopping:
+		_coyote = 0.0   # (what was left of it from the edge we came off: that was a jump in mid-air)
+	_end_shove()
+	_slim(false)
+	_lies_as_left = false
+	velocity = going
+
+
+# After our move: down on the floor in it, up again?
+func _hop(floored: bool, went: Vector3, from: Vector3) -> void:
+	var arc := _arc
+	_arc = 0.0
+	if _shove != null or not Bounce.bounces(possessed_type) or flying or hanging or not _ladder.is_empty():
+		_hopping = false
+		return
+	if not is_on_floor():
+		velocity.y -= arc
+		if not floored and is_on_wall() and Bounce.hits_a_wall(went, velocity):
+			_thud_of_ours(Vector2(went.x, went.z).length() / 6.0)
+		return
+	if floored and went.y > 0.0:
+		return   # (up from there in this very step, and something is right over us)
+	_hopping = false
+	if floored or _wet > 0.0 or _stomping:
+		return
+	var along := Bounce.along(velocity, get_floor_normal())
+	var hits := Bounce.lands(possessed_type, went.y + arc * 2.0, from.y - global_position.y)
+	var up := Bounce.up_again(possessed_type, hits + along)
+	if up > 0.0:
+		_thud_of_ours(hits / 10.0)   # (landing dead too: the others hear it come down)
+		if not sneaking:
+			_hopping = true
+			velocity.y = along + up
+
+
+# As the real one is heard; on everybody else's screen: knock_heard.gd.
+func _thud_of_ours(loud: float) -> void:
+	if _thuds == null:
+		_thuds = Shoved.Knock.thud_voice()
+		add_child(_thuds)
+	var now := Time.get_ticks_msec() / 1000.0
+	loud = minf(loud, 1.0)
+	if now < _thud_till and loud <= _thud_loud:   # (knock.gd _thump)
+		return
+	_thud_till = now + Shoved.Knock.thud_lasts(possessed_type)
+	_thud_loud = loud
+	Shoved.Knock.thud(_thuds, possessed_type, loud)
 
 
 # (main.gd: what we run into meanwhile, the prop we look like runs into)
@@ -1261,6 +1358,7 @@ func _end_shove(keep := false) -> void:
 	if _shove == null:
 		return
 	var going: Vector3 = _shove.speed()
+	_by_itself = false
 	let_go_past(true)
 	if _shove.rests_by_a_bank():
 		_stood_at = global_position   # (the slant behind a ledge is there for us again now, and pushed us off the ledge. Dec 27)
@@ -2106,6 +2204,57 @@ func _wet_jump(on_floor: bool) -> bool:
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
 
 
+# Round things that graze an edge: now and then the engine takes it that they are deep in it, and frees them up to 1.4 m in one step, the wrong
+# way, through a wall too (Dec 30: cups and barrels at a garden wall, one go in ten; the host then put them back). Nothing was in us where we
+# were, so there was nothing to free us from: back there, and the step again in a shape it gets right. What we do stand in still lets us out.
+const FREED := 0.15        # m further in one step than we were going (first guess)
+const CLEAR_BY := 0.02     # m: less than that in us is only touching us
+const SIDES := 24          # of what stands in for a round thing
+static var _stand_ins := {}   # [how wide, how high] -> that shape
+
+func _thrown_aside(rests: Vector3, going: Vector3, delta: float) -> bool:
+	var by := global_position - rests
+	var most := (going.length() + get_platform_velocity().length()) * delta + FREED
+	if by.length() <= most or shape_node.shape == null or shape_node.disabled:
+		return false
+	if by.y < 0.0 and Vector2(by.x, by.z).length() <= most and -by.y <= most + floor_snap_length:
+		return false   # (down onto the floor, a stair or a slope)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = Unstick._slimmer(shape_node.shape, CLEAR_BY)
+	q.transform = shape_node.global_transform.translated(-by)
+	q.collision_mask = collision_mask
+	q.exclude = _not_in_way()
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _step_again(rests: Vector3, going: Vector3, delta: float) -> void:
+	var own := shape_node.shape
+	global_position = rests
+	velocity = going
+	shape_node.shape = _stand_in(own)
+	move_and_slide()
+	shape_node.shape = own
+	if _thrown_aside(rests, going, delta):
+		global_position = rests
+		velocity = going
+
+
+static func _stand_in(shape: Shape3D) -> Shape3D:
+	if not shape is CylinderShape3D:
+		return Unstick._slimmer(shape, CLEAR_BY * 0.5)
+	var key := [shape.radius, shape.height]
+	if not _stand_ins.has(key):
+		var points := PackedVector3Array()
+		var out: float = shape.radius / cos(PI / SIDES)
+		for i in SIDES:
+			for up: float in [-0.5, 0.5]:
+				points.append(Vector3(cos(TAU * i / SIDES) * out, shape.height * up, sin(TAU * i / SIDES) * out))
+		var many := ConvexPolygonShape3D.new()
+		many.points = points
+		_stand_ins[key] = many
+	return _stand_ins[key]
+
+
 # Something that moves has got into us while a wall holds us up (goods riding on behind us, a crate shoved our way, somebody walking into
 # us): the engine works a body out of whatever is deepest in it first, and that took us into the wall, 5 to 30 mm a step (Dec 28: a crate
 # at a belt's hatch it is too wide for). Then they go through us, till they are clear of us (_unpin), and we do
@@ -2440,6 +2589,19 @@ func _try_ledge_grab() -> void:
 	slim.height = h - 0.1
 	if not _fits(slim, h, false, to):
 		return
+	# ...and all the way up there, from the head they have now to where it is once they stand (Dec 30: the line up went through the crack
+	# between a roof and its gutter, or began above what was over somebody ducked, and the pull-up took them through the eaves)
+	var thin := CapsuleShape3D.new()   # (a slim one stops at every sill under a roof)
+	thin.radius = 0.1
+	thin.height = _form_height - 0.1
+	var rise := PhysicsShapeQueryParameters3D.new()
+	rise.shape = thin
+	rise.transform.origin = feet + Vector3.UP * (_form_height * 0.5)
+	rise.motion = Vector3.UP * (to.y + h - feet.y - _form_height)
+	rise.collision_mask = 1
+	rise.exclude = _not_us()
+	if space.cast_motion(rise)[0] < 1.0:
+		return
 	clear_dash()
 	_dash_grab = 0.0
 	_mantle_from = feet
@@ -2734,6 +2896,9 @@ func _door_hint() -> String:
 func bounce(up_speed: float) -> bool:
 	if frozen:
 		return false
+	if _by_itself and _shove != null:
+		_stop_bouncing()
+	_hopping = false
 	velocity.y = up_speed
 	_let_go()
 	_fall_speed = 0.0
@@ -3130,6 +3295,8 @@ static func step_onto(who: CharacterBody3D, wanted: Vector3, delta: float) -> fl
 	var land := KinematicCollision3D.new()
 	if not who.test_move(over, Vector3.DOWN * (lift + 0.05), land):
 		return 0.0   # nothing to stand on
+	if Vector2(land.get_travel().x, land.get_travel().z).length() > FREED:
+		return 0.0   # (straight down is all it should go: _thrown_aside)
 	if land.get_normal().y < 0.7:
 		# the round bottom may have caught the edge itself: look for flat ground further in instead
 		if not _flat_up_there(who, over.origin, into):
@@ -3168,7 +3335,10 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 	var hit := move_and_collide(step, true)
 	if hit != null and hit.get_travel().length() < step.length() * 0.5:
 		return   # (a corner)
+	var was := global_position
 	move_and_collide(step)
+	if _thrown_aside(was, on, delta):
+		global_position = was
 	velocity.x = on.x
 	velocity.z = on.z
 

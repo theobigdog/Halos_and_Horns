@@ -80,6 +80,7 @@ func build_stage() -> void:
 	if stage != null:
 		return
 	stage = TitleStage.new()
+	stage.covered = _held
 	stage.waits = paused
 	GroundMix.title_view = _vp   # (its ground is not the map's)
 	_vp.add_child(stage)
@@ -194,6 +195,8 @@ func _body_came(rig: Node3D) -> void:
 # Covered by a loading screen (Dec 20): drawing the set nobody sees only took time from the map being built.
 func hold(on: bool) -> void:
 	_held = on
+	if stage != null:
+		stage.covered = on
 	if _on and _built:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
 

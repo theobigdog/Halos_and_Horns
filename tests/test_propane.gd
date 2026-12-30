@@ -64,7 +64,7 @@ func _run() -> void:
 	for s: Array in Tank.sounds("g_hiss"):
 		var snd: AudioStream = Sounds.get_sound(s[1])
 		all_there = all_there and snd != null and snd.get_length() > 0.04 and float(s[0]) < float(Tank.TIME["g_hiss"])
-	check(all_there and Tank.sounds("g_hiss").any(func(s: Array) -> bool: return s[1] == "foam_more"), "the creak, the hiss and the knocks are all there")
+	check(all_there and Tank.sounds("g_hiss").any(func(s: Array) -> bool: return s[1] == "foam_more"), "the valve, the hiss and the knocks are all there")
 	v.free()
 	print("ALL PASS" if failures == 0 else "%d FAILED" % failures)
 	load("res://scripts/bg_tasks.gd").finish_all()

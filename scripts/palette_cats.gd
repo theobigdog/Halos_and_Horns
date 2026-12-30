@@ -97,6 +97,8 @@ static func cats(id: String, is_ground := false) -> Array:
 	# a few that the words get wrong
 	if name in ["town_grill", "town_bin", "beehive_hanging"]:
 		out = load("res://scripts/town_props.gd").cats(name)   # (Dec 25)
+	if id.begins_with("village/"):   # (Dec 29: village_street.gd)
+		out = ["Castle", "Street/Road"] if name.begins_with("wagon_") else ["Castle", "Signs", "Street/Road"]
 	if name.begins_with("clock_"):
 		out = load("res://scripts/clock_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("toy_"):
@@ -139,7 +141,7 @@ static func cats(id: String, is_ground := false) -> Array:
 		out = load("res://scripts/lost_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("yard_"):
 		out = load("res://scripts/yard_props.gd").cats(name)   # (Dec 22)
-	if name in ["waiting_chair", "office_chair", "file_box", "water_cooler", "office_plant"]:
+	if name in ["waiting_chair", "office_chair", "file_box", "water_cooler", "office_plant", "snack_machine", "snack_machine_empty"]:
 		out = load("res://scripts/office_props.gd").cats(name)   # (Dec 26)
 	if name.begins_with("pool_"):
 		out = load("res://scripts/pool_props.gd").cats(name)   # (Dec 24)

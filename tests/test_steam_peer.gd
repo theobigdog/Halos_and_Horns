@@ -444,6 +444,7 @@ class Game extends Node:
 	var game_build := "build-7"
 	var game_version := "0"
 	var loadout := {"angel": {}, "demon": {}}
+	func skills_now() -> Dictionary: return loadout
 	var ended := ""
 	func worn_outfits() -> Dictionary:
 		return {}

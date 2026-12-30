@@ -29,10 +29,31 @@ const FILES := [
 	"throw_harp_a", "throw_harp_b", "throw_harp_c", "impact_harp_a", "impact_harp_b", "impact_harp_c",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
-	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
+	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "door_wood_opens_a", "door_wood_opens_b", "door_wood_closes_a", "door_wood_closes_b",
+	"door_iron_opens_a", "door_iron_opens_b", "door_iron_closes_a", "door_iron_closes_b", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "horn_mill", "bicycle_bell", "bulb_horn",
 	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll", "camera_snap", "camera_motor",
-	"train_rattle", "gate_open", "gate_back", "gate_shut", "ducky_laugh_b", "ducky_laugh_c",
+	"train_rattle", "train_whistle", "gate_open", "gate_back", "gate_shut", "ducky_laugh_b", "ducky_laugh_c",
+	# (what props do on E: prop_anim_sounds.gd FILES, all from tools/sound_lab/prop_sounds.py, Dec 29)
+	"change_motor", "change_coins", "coin_slot", "coins_back", "coins_spill", "coin_flick", "coins_in_glass", "till_bell", "till_shut",
+	"vend_key", "vend_coil", "vend_drop", "vend_flap", "vend_shut", "vend_heave",
+	"duck_squeak_a", "duck_squeak_b", "sock_hm", "sock_dunno", "teddy_moo", "ball_rub_a", "ball_rub_b", "ball_rub_c",
+	"ball_bounce_a", "ball_bounce_b", "ball_bounce_c", "ball_bounce_d", "ball_bounce_e",
+	"balloon_creak_a", "balloon_creak_b", "balloon_creak_c", "balloon_creak_d", "splash_a", "splash_b", "splash_c", "pond_knock_a", "pond_knock_b", "pond_knock_c",
+	"striker_mallet", "striker_up", "striker_bell", "striker_down", "striker_home",
+	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
+	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
+	# (...and what used to be one creak made in code for them all: Dec 30)
+	"toolbox_opens", "toolbox_swings", "toolbox_shut", "fridge_opens", "fridge_shut", "cage_opens", "cage_shut",
+	"outhouse_latch", "outhouse_opens", "outhouse_pulled", "outhouse_slams", "casks_lean", "casks_land", "casks_settle",
+	"dummy_struck", "dummy_creak_a", "dummy_creak_b", "dummy_creak_c", "scarecrow_turns", "scarecrow_back", "handcart_creak_a", "handcart_creak_b", "wheel_spins",
+	"book_tips", "books_part", "books_close", "book_home", "sofabed_out", "sofabed_in", "recliner_up", "recliner_down",
+	# (...and the last five with a hinge squeak made in code: Dec 30)
+	"deck_creaks", "deck_canvas_out", "deck_click", "deck_canvas_in", "wait_chair_squeaks", "wait_chair_falls",
+	"board_creak_a", "board_creak_b", "board_creak_c", "board_stops", "board_settles", "valve_opens", "valve_shuts", "closet_groans", "rocker_a", "rocker_b", "rocker_c", "rocker_d",
 	"closet_gasp", "closet_hangers",
+	# (the skills that had no sound, the melee, a Minion's end: skill_fx.gd, and vanish_ in the user's own ears alone, main.gd)
+	"teleport_out", "teleport_in", "fire_burst", "leap", "minion_pop", "vanish_on", "vanish_off",
+	"melee_stick_1", "melee_stick_2", "melee_stick_3", "melee_pillow_1", "melee_pillow_2", "melee_pillow_3",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",
 	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
@@ -180,7 +201,7 @@ static func tone(partials: Array, seconds: float, volume: float, attack: float,
 
 # The sounds a round plays to whoever they concern, by name, each made or read once: main.gd gets all of them on a worker while
 # the game starts; the Tutorial's clips ask for one at a time.
-const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
+const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt", "vanish_on", "vanish_off"]
 static var game_sounds := {}
 
 
@@ -208,7 +229,7 @@ static func make(what: String) -> AudioStream:
 			return file("fear_2")
 		"hurt":       # hit as a demon, under the yelp: a gravelly grunt
 			return file("hurt_a")
-	return file(what)   # ("hit", "caught", "boom", "possess", "powerup")
+	return file(what)   # ("hit", "caught", "boom", "possess", "powerup", "vanish_on", "vanish_off")
 
 
 # ---------- voices ----------

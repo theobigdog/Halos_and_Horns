@@ -28,7 +28,7 @@ const GameRules = preload("res://scripts/game_rules.gd")
 # line the HUD shows after the set's name. Keys are the ones Skills / PowerUps / main / net_game ask for.
 const BONUSES := {
 	# ---- angel sets ----
-	"PrismaticSeraph": {"team": "angel", "mult": {"cd_cherub": 0.75}, "text": "Alarm Cherub cooldown 25% shorter"},
+	"PrismaticSeraph": {"team": "angel", "mult": {"blind_hold": 0.75, "blind_fade": 0.75}, "text": "the demons' Blinding Powder blinds for 25% less time"},   # (she and the Master Crafter have swapped: Ted, Dec 29)
 	"RisingPhoenix": {"team": "angel", "mult": {"fire_time": 0.75}, "text": "the demons' Hellfire burns 25% shorter"},
 	"StormSeraph": {"team": "angel", "mult": {"pu_sense": 1.5}, "text": "Cherub Sense lasts 50% longer"},
 	"Alchemist": {"team": "angel", "mult": {"neutralize_range": 1.5}, "text": "Hatred Neutralizer reaches 50% further"},
@@ -48,7 +48,7 @@ const BONUSES := {
 	"DiscoAngel": {"team": "angel", "mult": {"stomp_damage": 1.25}, "text": "Cloud Stomp does 25% more damage"},
 	"SnowAngel": {"team": "angel", "mult": {"burst_radius": 0.75}, "text": "the demons' Fire Burst reaches 25% less far"},
 	# (Dec 23. Liquid Fire instead: "mult": {"scald_time": 0.75}, or {"scald_slow": 0.75} for how much slower Blessing comes back)
-	"TheoAngel": {"team": "angel", "mult": {"blind_hold": 0.75, "blind_fade": 0.75}, "text": "the demons' Blinding Powder blinds for 25% less time"},
+	"TheoAngel": {"team": "angel", "mult": {"cd_cherub": 0.75}, "text": "Alarm Cherub cooldown 25% shorter"},
 	"CadetAngel": {"team": "angel", "mult": {"cd_word": 0.75}, "text": "Holy Word cooldown 25% shorter"},   # (Dec 26: a first guess, as is the demon's)
 	# ---- demon sets ----
 	"InfernalDragon": {"team": "demon", "mult": {"cd_fire": 0.75}, "text": "Hellfire cooldown 25% shorter"},

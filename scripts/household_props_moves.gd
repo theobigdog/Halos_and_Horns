@@ -16,7 +16,7 @@ static func sounds(kind: String) -> Array:
 		"h_duster": return [[0.0, "y_rustle", -13.0], [0.75, "y_rustle", -15.0]]
 		"h_vacuum": return [[0.0, "h_vacuum", -11.0], [2.62, "t_puff", -11.0]]
 		"h_iron": return [[0.10, "t_whish", -14.0], [0.42, "h_steam", -14.0], [1.02, "h_steam", -13.0], [1.62, "h_steam", -15.0], [2.20, "y_clank", -14.0]]
-		"h_basket": return [[0.0, "y_creak", -13.0], [0.10, "h_flump", -15.0], [1.12, "h_flump", -13.0]]
+		"h_basket": return [[0.0, "wicker", -5.0], [0.10, "h_flump", -15.0], [1.12, "h_flump", -13.0]]
 		"h_sew": return [[0.0, "h_sew", -11.0]]
 		"h_toaster": return [[0.0, "y_latch", -12.0], [0.95, "h_pop", -9.0], [0.99, "ding", -15.0], [1.66, "t_tap", -14.0]]
 	return []

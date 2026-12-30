@@ -25,6 +25,7 @@ const OWN := [
 	["building crooked_crypt *", "CryptStone s0 ???", "CryptStone s0 ???", "the rims of its slits, five meters up: a finger wide"],
 	["building swamp_stump *", "Shape s0 ???", "Shape s0 ???", "roots through one another: still"],
 	["building dc_wall *", "m_gloss *", "m_gloss *", "the top of the room's wall, over everybody's head: still"],
+	["model city/car_pickup *", "Taillamps *", "@MeshInstance3D* #ff140d s0", "its tail lamps, lit: the glowing lens is the same one drawn 2 mm bigger (models.gd car_lights, `grow`), which this sum doesn't see"],
 ]
 
 var _seen := {}      # meshes looked at already

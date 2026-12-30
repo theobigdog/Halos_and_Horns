@@ -1,6 +1,8 @@
 # An idea on the realm map has become a map: moves it from its land's "ideas" to "maps" in assets/realms/realms.json and rubs its fog, and only
 # its own, out of <land>_fog_idea.webp. Can be run again (after a merge in which two maps changed the same picture): what is done stays done.
 #   python tools/realm_fog_off.py take_number res://maps/take_a_number.json        (needs numpy, scipy and Pillow)
+# A map that never was an idea takes one of the land's spare places ("open"), whose fog is in <land>_fog_open.webp: say which one last.
+#   python tools/realm_fog_off.py battle res://maps/battleground_polished.json a_knob
 # The land's last idea takes the picture with it. The map still needs its line in realm_data.gd CARDS and its two pictures (tools/realm_cards.sh).
 import json, os, sys
 import numpy as np
@@ -9,9 +11,15 @@ from scipy import ndimage
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "realms"))
 who, path = sys.argv[1], sys.argv[2]
+spare = sys.argv[3] if len(sys.argv) > 3 else ""
 text = open("realms.json", encoding="utf-8").read()
 doc = json.loads(text)
 for land, at in doc["lands"].items():
+    for e in at["open"]:
+        if spare and e["id"] == spare:      # (from here on it is an idea like any other)
+            at["open"].remove(e)
+            at["ideas"].append(dict(e, id=who))
+            break
     place = next((e for e in at["ideas"] + at["maps"] if e["id"] == who), None)
     if place is None:
         continue
@@ -21,11 +29,11 @@ for land, at in doc["lands"].items():
         out = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
         open("realms.json", "w", encoding="utf-8", newline="").write(out + ("\n" if text.endswith("\n") else ""))
         print(who, "is a map of", land, "now")
-    name = land + "_fog_idea.webp"
+    name = land + ("_fog_open.webp" if spare else "_fog_idea.webp")
     if not os.path.exists(name):
         print("no fog left over", land)
         continue
-    if not at["ideas"]:
+    if not at["ideas"] and not spare:
         os.remove(name)
         if os.path.exists(name + ".import"):
             os.remove(name + ".import")

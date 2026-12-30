@@ -10,7 +10,8 @@ const Remote = preload("res://scripts/remote_player.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const PIECES := [["demon", "crown", "horns_serpent"], ["demon", "crown", "horns_magma"], ["demon", "crown", "horns_king"], ["demon", "crown", "horns_theo"],
 	["demon", "crown", "horns_gloat"], ["demon", "crown", "horns_dragon"], ["demon", "head", "FerretWitch"],
-	["angel", "crown", "halo_chandelier"], ["angel", "crown", "mirror_ball_halo"], ["angel", "crown", "rose_window"]]
+	["angel", "crown", "halo_chandelier"], ["angel", "crown", "mirror_ball_halo"], ["angel", "crown", "rose_window"],
+	["angel", "upper", "RoadCaptain"]]   # (Dec 30: his tailpipes' flames, hot halo and aura)
 const PROPS := ["dungeon/barrel_large", "dungeon/candle"]
 
 var failures := 0

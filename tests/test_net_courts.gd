@@ -199,17 +199,22 @@ func _balls(kind: String, s: Vector3) -> void:
 				for x: float in [0.3, w - 0.5]:
 					var n := loose(t, Vector3(x, maxf((top + low) * 0.5, fl + r + 0.2), side * 1.7), Vector3(0, 1.0, -side * speed))
 					var through := false
+					var down := INF   # (how far down its foot got: it bounces on for a while. Dec 29)
 					for i in 140:
 						await physics_frame
+						down = minf(down, n.global_position.y)
 						var c := n.global_position + Vector3.UP * PropLib.height(t) * 0.5
 						if c.y > low and c.y < top and absf(c.x) < w:
 							through = through or c.z * side < 0.0
-					if through or n.global_position.y > fl + 0.2:
+					if through or down > fl + 0.2:
 						bad.append("%s %.0f m/s from %.0f at x %.1f: %s" % [t, speed, side, x, n.global_position])
 					gone(n)
 		var on_tape := loose(t, Vector3(0.4, top + 0.8, 0.01))
-		await frames(200)
-		if on_tape.global_position.y > fl + 0.2:
+		var got_to := INF
+		for i in 200:
+			await physics_frame
+			got_to = minf(got_to, on_tape.global_position.y)
+		if got_to > fl + 0.2:
 			bad.append("%s lies on the tape: %s" % [t, on_tape.global_position])
 		gone(on_tape)
 	check(bad.is_empty(), "%s at %s: 36 balls thrown at its net, none through it, none stays on its tape %s" % [kind, s, bad])

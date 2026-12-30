@@ -229,7 +229,8 @@ func _run() -> void:
 			"it creaks as it opens, whichever way, longer as it comes back, and falls to")
 	check(sfx.file("gate_open").get_length() < SwingGate.OPENING + 0.5 and sfx.file("gate_back").get_length() < SwingGate.CLOSING + 0.2, "...and neither creaks on long after it has got there")
 	var door: Node = load("res://scripts/door_leaf.gd").new()
-	check(door._voice(false) == sfx.file("door_wood_shut") and not door._voice(true) in says[0], "a door sounds as it did")
+	root.add_child(door)
+	check(door._voice(false) in door.SLAMS["wood"].map(sfx.file) and door._voice(true) in door.CREAKS["wood"][1].map(sfx.file), "a door has sounds of its own")
 	door.free()
 
 	# ---- a real prop, a bot who looks like one, a player who does: knocked into it

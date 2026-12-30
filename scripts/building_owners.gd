@@ -489,6 +489,10 @@ const OF := {
 	"picker_shack": "SwampPieces",
 	"blanket": "Blankets",
 	"sticker": "Stickers",
+	"chandelier_wheel": "HolyLights",
+	"ceiling_enamel": "HolyLights",
+	"ceiling_globes": "HolyLights",
+	"hw_mill": "HaloWorksPieces",
 }
 
 const SCALABLE := {
@@ -618,6 +622,7 @@ const SCALABLE := {
 	"disco_ball_stand": true,
 	"dance_floor": true,
 	"sand_pile": true,
+	"power_button_bell": true,
 	"sconce_modern_updown": true,
 	"sconce_modern_globes": true,
 	"sconce_modern_shade": true,
@@ -873,4 +878,8 @@ const SCALABLE := {
 	"backbone_road_skull": true,
 	"blanket": true,
 	"sticker": true,
+	"chandelier_wheel": true,
+	"ceiling_enamel": true,
+	"ceiling_globes": true,
+	"hw_mill": true,
 }

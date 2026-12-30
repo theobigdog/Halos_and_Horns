@@ -1,11 +1,33 @@
 # Sounds for animated props (Ted's prop list, Nov 26): a lamp's chain click, a lighter's click, chewing,
-# a cork pop, a chest's creak and latch, coins, a keg's glug, a squirt, scribbling, a gas burner, the
-# oven's ding, a rocking chair's creak, a fuse's fizz and the big KABOOM. All quiet (Ted: "quiet click",
+# a cork pop, coins, a keg's glug, a squirt, scribbling, a gas burner, the
+# oven's ding, a fuse's fizz and the big KABOOM. All quiet (Ted: "quiet click",
 # "quiet clatter"...), short, synthesized here from fixed-seed noise and tones (no samples), and cached.
 extends RefCounted
 
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
+
+# Real recordings (picked by ear, Dec 29: tools/sound_lab/prop_sounds.py), each a finished file under the name the props' lists call it by.
+# How loud one is, is in the file: a 3D player takes the highs off whatever it plays softly, so their rows play them at about -9 dB (or -5).
+const FILES := [
+	"change_motor", "change_coins", "coin_slot", "coins_back", "coins_spill", "coin_flick", "coins_in_glass", "till_bell", "till_shut",
+	"vend_key", "vend_coil", "vend_drop", "vend_flap", "vend_shut", "vend_heave",
+	"duck_squeak_a", "duck_squeak_b", "sock_hm", "sock_dunno", "teddy_moo", "ball_rub_a", "ball_rub_b", "ball_rub_c",
+	"ball_bounce_a", "ball_bounce_b", "ball_bounce_c", "ball_bounce_d", "ball_bounce_e",
+	"balloon_creak_a", "balloon_creak_b", "balloon_creak_c", "balloon_creak_d", "splash_a", "splash_b", "splash_c", "pond_knock_a", "pond_knock_b", "pond_knock_c",
+	"striker_mallet", "striker_up", "striker_bell", "striker_down", "striker_home",
+	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
+	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
+	# (the props that all had the one creak made in code: Dec 30)
+	"toolbox_opens", "toolbox_swings", "toolbox_shut", "fridge_opens", "fridge_shut", "cage_opens", "cage_shut",
+	"outhouse_latch", "outhouse_opens", "outhouse_pulled", "outhouse_slams", "casks_lean", "casks_land", "casks_settle",
+	"dummy_struck", "dummy_creak_a", "dummy_creak_b", "dummy_creak_c", "scarecrow_turns", "scarecrow_back", "handcart_creak_a", "handcart_creak_b", "wheel_spins",
+	"book_tips", "books_part", "books_close", "book_home", "sofabed_out", "sofabed_in", "recliner_up", "recliner_down",
+	# (...and the last five with a hinge squeak made in code: Dec 30)
+	"deck_creaks", "deck_canvas_out", "deck_click", "deck_canvas_in", "wait_chair_squeaks", "wait_chair_falls",
+	"board_creak_a", "board_creak_b", "board_creak_c", "board_stops", "board_settles", "valve_opens", "valve_shuts", "closet_groans",
+	"rocker_a", "rocker_b", "rocker_c", "rocker_d",
+]
 
 static var _cache := {}
 static var _lock := Mutex.new()
@@ -13,11 +35,13 @@ static var _warming := false
 
 
 static func get_sound(sound_name: String) -> AudioStream:
+	if sound_name in FILES:
+		return Sfx.file(sound_name)
 	match sound_name:   # (these are files: the oven's bell; the bicycle's and the tricycle's horn, tools/sound_lab/bike_bell_horn.py, Dec 26)
 		"ding": return Sfx.file("prop_ding")
 		"s_bell": return Sfx.file("bicycle_bell")
 		"s_honk": return Sfx.file("bulb_horn")
-		"n_creak": return Sfx.file("toy_lid_creak")   # (the toy chest and the toy train, toy_props.gd: tools/sound_lab/toy_sounds.py, Dec 27)
+		"n_creak": return Sfx.file("toy_lid_creak")   # (the toy chest and the toy train, toy_props.gd: tools/sound_lab/toy_sounds.py, Dec 27; every other chest and trunk, Dec 30)
 		"n_shut": return Sfx.file("toy_lid_shut")
 		"n_tap": return Sfx.file("toy_lid_tap")
 		"n_wheels": return Sfx.file("toy_train_roll")
@@ -27,6 +51,8 @@ static func get_sound(sound_name: String) -> AudioStream:
 		"i_motor": return Sfx.file("camera_motor")
 		"p_laugh_b": return Sfx.file("ducky_laugh_b")   # (the devil ducky, pool_props.gd: tools/sound_lab/train_gate_duck.py, Dec 29)
 		"p_laugh_c": return Sfx.file("ducky_laugh_c")
+	if sound_name.begins_with("cut_"):   # (the wooden cutouts, cutout_props.gd: Dec 29)
+		return load("res://scripts/cutout_props.gd").voice(sound_name)
 	_lock.lock()
 	var have: AudioStreamWAV = _cache.get(sound_name)
 	_lock.unlock()
@@ -44,16 +70,12 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"gag": buf = _chew(rng, true)
 			"clatter": buf = _clatter(rng, 5, 1.0)
 			"pop": buf = _pop(rng)
-			"creak": buf = _creak(rng, 0.45, 260.0)
-			"latch": buf = _latch(rng)
-			"tinkle": buf = _clatter(rng, 9, 2.2)
 			"glug": buf = _glug(rng)
 			"squirt": buf = _squirt(rng)
 			"scribble": buf = _scribble(rng)
 			"rush": buf = _rush(rng)
 			"thump": buf = _thump(rng)
 			"rustle": buf = _rustle(rng)
-			"rock": buf = _creak(rng, 0.6, 170.0)
 			"fuse": buf = _fuse(rng)
 			"kaboom": buf = _kaboom(rng)
 			"buzz": buf = _buzz()
@@ -97,7 +119,6 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"y_fwump": buf = _cloth_sound(rng, true)
 			"y_latch": buf = _clack(rng, 0.09)
 			"y_strap": buf = _clack(rng, 0.05)
-			"y_creak": buf = _hinge(rng)   # (the folding chair)
 			"y_clank": buf = _clank(rng)
 			"y_cheep": buf = _chirps([[0.0, 3300.0, 4300.0, 0.09]])
 			"y_chirps": buf = _chirps([[0.0, 3000.0, 4500.0, 0.1], [0.19, 3300.0, 4700.0, 0.09], [0.36, 4600.0, 3100.0, 0.07], [0.44, 3300.0, 4900.0, 0.13]])
@@ -106,7 +127,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"f_clip": buf = _hollow(rng, 860.0, 32.0)
 			"f_melon": buf = _hollow(rng, 128.0, 13.0)
 			"f_pip": buf = _hollow(rng, 1450.0, 75.0)
-			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_squeak_big", "p_squeak_big2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
+			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak_big", "p_squeak_big2", "p_slosh", "p_pat", "p_noodle":
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
@@ -136,8 +157,8 @@ static func warm_up() -> void:
 
 
 static func _make_all() -> void:
-	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
-			"glug", "squirt", "scribble", "rush", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
+	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop",
+			"glug", "squirt", "scribble", "rush", "thump", "rustle", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
 		get_sound(s)
@@ -145,9 +166,10 @@ static func _make_all() -> void:
 		get_sound(s)
 	for s in ["t_whish", "t_thud", "t_snap", "t_chop", "t_saw", "t_brush", "t_slosh", "t_drill", "t_crank", "t_shave", "t_puff", "t_clang", "t_grind", "t_rattle", "t_tape", "t_ratchet", "t_tap"]:   # (the tools: Dec 20)
 		get_sound(s)
+	get_sound("cut_demon_nyah")
 	for s in ["disco_on", "carol", "cackle", "snow_splat", "foam_spray", "foam_more", "o_hm"]:   # (Dec 13; foam: Dec 16)
 		get_sound(s)
-	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_creak", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
+	for s in ["y_putter", "y_hydro", "y_hydro_down", "y_swing", "y_sand", "y_scrape", "y_clack", "y_rustle", "y_fwump", "y_latch", "y_strap", "y_clank", "y_flutter", "y_cheep", "y_chirps"]:   # (Dec 22: sandbox_props.gd, yard_props.gd)
 		get_sound(s)
 	for s in load("res://scripts/town_sounds.gd").ALL + load("res://scripts/home_sounds.gd").ALL + load("res://scripts/clock_sounds.gd").ALL:   # (Dec 25)
 		get_sound(s)
@@ -287,27 +309,6 @@ static func _pop(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		ph += TAU * (650.0 - 900.0 * t) / RATE
 		b[i] = sin(ph) * exp(-t * 28.0) * minf(t / 0.001, 1.0)
 	_tick(b, 0.0, 1400.0, 1.4, 90.0, rng)
-	return b
-
-
-static func _creak(rng: RandomNumberGenerator, seconds: float, hz: float) -> PackedFloat32Array:
-	var b := _new(seconds)
-	var ph := 0.0
-	var f := hz
-	for i in b.size():
-		var t := float(i) / RATE
-		f = lerpf(f, hz * (0.8 + 0.5 * rng.randf()), 0.002)   # a wobbling, stick-slipping squeak
-		ph += TAU * f / RATE
-		var saw := fposmod(ph / TAU, 1.0) * 2.0 - 1.0
-		var grit := 0.6 + 0.4 * sin(t * 90.0 + sin(t * 23.0) * 3.0)
-		b[i] = saw * grit * sin(minf(t / seconds, 1.0) * PI) * 0.35
-	return b
-
-
-static func _latch(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.25)
-	_tick(b, 0.0, 900.0, 1.6, 40.0, rng)    # the lid landing
-	_tick(b, 0.05, 2600.0, 1.0, 70.0, rng)  # the latch clicking shut
 	return b
 
 
@@ -1214,16 +1215,6 @@ static func _cloth_sound(rng: RandomNumberGenerator, snap: bool) -> PackedFloat3
 			b[i] = (sub * 9.0 * exp(-t * 11.0) + (lp - low) * 0.8 * exp(-t * 38.0)) * minf(t / 0.004, 1.0)
 		else:
 			b[i] = (lp - low) * 0.5 * (0.35 + 0.65 * stir) * sin(PI * clampf(t / 0.8, 0.0, 1.0))
-	return b
-
-
-# A dry steel hinge: a run of little catches, closer together as it goes.
-static func _hinge(rng: RandomNumberGenerator) -> PackedFloat32Array:
-	var b := _new(0.62)
-	var t := 0.02
-	while t < 0.52:
-		_tick(b, t, 1150.0 + 500.0 * t + rng.randf_range(-60.0, 60.0), 0.55 * sin(PI * t / 0.56), 160.0, rng)
-		t += lerpf(0.03, 0.013, t / 0.52) * rng.randf_range(0.8, 1.2)
 	return b
 
 

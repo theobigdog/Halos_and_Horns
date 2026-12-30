@@ -71,7 +71,7 @@ static func _axle_turn(k: Dictionary, b: String, c: Vector3, prof: Array, part :
 static func _basketball(k: Dictionary) -> void:
 	var R: float = SP.BASKETBALL_R
 	k["@Ball"] = Vector3(0, R, 0)
-	FK.egg(_s(k, "x_plastic", "Ball"), Vector3.ONE * R, ORANGE, 22, 36, 0.37)
+	FK.egg(_s(k, "x_pebbled", "Ball"), Vector3.ONE * R, ORANGE, 24, 40, 0.37)
 	var seams := []
 	var m := 56
 	for which in 4:

@@ -591,6 +591,7 @@ func _walls() -> void:
 	for b: Node in [low] + room:
 		b.free()
 	await physics_frame
+	await _out_by_the_door()
 	# a silence, a way looked for; then put somewhere by the host, and round a wall from there while nothing gets through
 	table(1)
 	stand(2, Vector3(5, 0, 9))
@@ -781,6 +782,31 @@ func _host_reads() -> void:
 
 
 # Words that don't get through: what happened meanwhile happened.
+# Jumping about in a hut with a roof on it as their line goes, and in the air outside when it is back: down, out by the door and up again takes its time.
+func _out_by_the_door() -> void:
+	var c := Vector3(-16, 0, -16)
+	var hut := [block(c + Vector3(0, 2.5, -2.15), Vector3(4.6, 5, 0.3)), block(c + Vector3(-2.15, 2.5, 0), Vector3(0.3, 5, 4.6)), block(c + Vector3(2.15, 2.5, 0), Vector3(0.3, 5, 4.6)),
+			block(c + Vector3(-1.45, 2.5, 2.15), Vector3(1.7, 5, 0.3)), block(c + Vector3(1.45, 2.5, 2.15), Vector3(1.7, 5, 0.3)), block(c + Vector3(0, 3.6, 2.15), Vector3(1.5, 2.8, 0.3)),
+			block(c + Vector3(0, 5.15, 0), Vector3(4.6, 0.3, 4.6))]
+	for way: Array in [[1.7, "1.7 s without a word", true], [0.5, "...in 0.5 s: there was no time for it", false], [1.7, "...with the door bricked up: no way", false]]:
+		if way[1].ends_with("no way"):
+			hut.append(block(c + Vector3(0, 1.1, 2.15), Vector3(1.5, 2.3, 0.3)))
+		for i in 2:
+			await physics_frame
+		table(1)
+		net.peers[2]["loadout"]["angel"] = ["dash", "leap"]
+		stand(2, c)
+		for i in 9:   # (up in a leap)
+			say(c + Vector3(0, minf(i * 0.35, 2.8), 0))
+		net.peers[2]["blind_at"] = net.now()   # (no leave to come through unseen)
+		var out := c + Vector3(0, 3.0, 5.2)
+		say(out, "", way[0])
+		check((net.peers[2]["valid_pos"].distance_to(out) < 0.1) == way[2], "from a jump in a hut, down, out by the door and up in the air again, %s (%s, at %s)" % [way[1], net.cheat_log.slice(-1), net.peers[2]["valid_pos"].snapped(Vector3.ONE * 0.1)])
+	for b: Node in hut:
+		b.free()
+	await physics_frame
+
+
 func _silences() -> void:
 	table(1)
 	stand(2, Vector3(-10, 0, 24))

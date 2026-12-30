@@ -7,6 +7,9 @@
 #            a wall does: its underside stays put
 #   "wade"   true: no solid surface. You sink to its bed and wade; left out: you walk on it, as always
 #   "bare"   true: no bed of its own: whatever lies under it is its floor (a pool of the builder's own tiles)
+#   "shore"  a sea with an island in its middle (Dec 29: The Last Resort): two numbers for each bearing, evenly round, first
+#            toward +x, then toward +z: how many metres from its middle it is clear, and from where on it is the open sea, that
+#            nobody sees into. It is drawn in one cheap pass (water_shaders.gd sea); everything else is as in any water.
 #
 # How it is drawn (water_shaders.gd). ONE material per setting (two passes), no per-instance values. What one piece alone needs is
 # in its mesh: how far the water reaches each way (UV, UV2) and which body of water it belongs to (COLOR). It works out how far a
@@ -48,6 +51,7 @@ var size := Vector2.ONE            # x and z, whole
 var depth := THIN
 var wade := false
 var bare := false
+var shore := PackedFloat32Array()  # ("shore", see above; empty: none)
 var plan = null                    # its outline when its corners are round (ground_outline.gd)
 var body_no := 1                   # which body of water it belongs to
 var _flow := 0
@@ -58,8 +62,9 @@ var bed: MeshInstance3D            # (null: it has none)
 var surface: ShaderMaterial        # what draws its surface (water_ripples.gd tells it of the ripples)
 
 
-static func make(sz: Vector3, flow := 0, how_deep := THIN, wades := false, no_bed := false, outline = null) -> StaticBody3D:
+static func make(sz: Vector3, flow := 0, how_deep := THIN, wades := false, no_bed := false, outline = null, shore_line := []) -> StaticBody3D:
 	var w: StaticBody3D = load("res://scripts/water_deep.gd").new()
+	w.shore = PackedFloat32Array(shore_line)
 	w._build(Vector2(sz.x, sz.z), clampi(flow, -1, 10), clampf(how_deep, THIN, MOST), wades, no_bed, outline)
 	return w
 
@@ -97,11 +102,18 @@ func _build(sz: Vector2, flow: int, how_deep: float, wades: bool, no_bed: bool, 
 		_solid(self, -DOWN, top())
 	_mesh = MeshInstance3D.new()
 	_mesh.name = "Water"
-	_mesh.material_override = material(_flow, depth, wade, has_bed())
+	_mesh.material_override = material(_flow, depth, wade, has_bed()) if shore.is_empty() else shore_material()
 	surface = _mesh.material_override.next_pass if _mesh.material_override.next_pass != null else _mesh.material_override
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.mesh = _water_mesh()
 	add_child(_mesh)
+	if not shore.is_empty():
+		var open := MeshInstance3D.new()
+		open.name = "OpenSea"
+		open.mesh = _shore_mesh(true)
+		open.material_override = shore_material(true)
+		open.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(open)
 	if has_bed():
 		bed = MeshInstance3D.new()
 		bed.name = "Bed"
@@ -251,6 +263,8 @@ class Sheet:
 
 
 func _water_mesh() -> ArrayMesh:
+	if not shore.is_empty():
+		return _shore_mesh()
 	var s := Sheet.new()
 	var foot := 0.0 if has_bed() else -DOWN
 	s.lid(_outline(0.0), top())
@@ -281,6 +295,57 @@ func _water_mesh() -> ArrayMesh:
 			if _goes_on(i):
 				ends[i] = ENDLESS   # (it goes on in the next one)
 	return s.done(Vector2(ends[3], ends[0]), Vector2(ends[1], ends[2]), Color(body_no / 255.0, 0.0, 0.0))
+
+
+# The sea round an island, seen from above only: rings round its middle, how clear it is in COLOR.g. `open`: the rest of it, from where
+# nobody sees into it any more (the two share the corners of that line, so nothing shows between them).
+func _shore_mesh(open := false) -> ArrayMesh:
+	var n := shore.size() / 2
+	var h := size * 0.5
+	var v := PackedVector3Array([Vector3(0.0, top(), 0.0)])
+	var c := PackedColorArray([Color(body_no / 255.0, 1.0, 0.0)])
+	var ix := PackedInt32Array()
+	for i in n:
+		var d := Vector2.from_angle(TAU * i / n)
+		var end := minf(h.x / maxf(absf(d.x), 1e-6), h.y / maxf(absf(d.y), 1e-6))
+		for e: Array in [[shore[i * 2], 1.0], [shore[i * 2 + 1], 0.0], [end, 0.0]]:
+			var p := d * minf(e[0], end)
+			v.append(Vector3(p.x, top(), p.y))
+			c.append(Color(body_no / 255.0, e[1], 0.0))
+	for i in n:
+		var a := 1 + i * 3
+		var b := 1 + (i + 1) % n * 3
+		if not open:
+			ix.append_array([0, a, b])
+		for k: int in [1] if open else [0]:
+			ix.append_array([a + k, a + k + 1, b + k + 1, a + k, b + k + 1, b + k])
+		var p := v[a + 2]
+		var q := v[b + 2]
+		if open and absf(p.x - q.x) > 1e-3 and absf(p.z - q.z) > 1e-3:   # (round a corner of the sheet)
+			v.append(Vector3(signf(p.x + q.x) * h.x, top(), signf(p.z + q.z) * h.y))
+			c.append(Color(body_no / 255.0, 0.0, 0.0))
+			ix.append_array([a + 2, v.size() - 1, b + 2])
+	var up := PackedVector3Array()
+	up.resize(v.size())
+	up.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = up
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+# How far a spot is from where one could stand in it: 0 in it, more on the island (for a sea: water_ripples.gd _near).
+func inland(p: Vector3) -> float:
+	var q := _inv * p
+	var n := shore.size() / 2
+	if n == 0:
+		return 0.0
+	return maxf(shore[int(roundf(fposmod(atan2(q.z, q.x), TAU) / TAU * n)) % n * 2] - Vector2(q.x, q.z).length(), 0.0)
 
 
 func _bed_mesh() -> ArrayMesh:
@@ -500,6 +565,17 @@ static func material(flow: int, how_deep: float, wades: bool, bedded: bool) -> S
 	return _mats[key]
 
 
+static func shore_material(open := false) -> ShaderMaterial:
+	var key := "open sea" if open else "shore"
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").sea(open))
+		if not open:
+			m.set_shader_parameter("rings", 0)
+		_mats[key] = m
+	return _mats[key]
+
+
 static func bed_material(calm: bool) -> ShaderMaterial:
 	var key := "bed|%s" % calm
 	if not _mats.has(key):
@@ -514,4 +590,4 @@ static func bed_material(calm: bool) -> ShaderMaterial:
 
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
-	return [material(-1, 1.0, true, true), bed_material(true)]
+	return [material(-1, 1.0, true, true), bed_material(true), shore_material(), shore_material(true)]

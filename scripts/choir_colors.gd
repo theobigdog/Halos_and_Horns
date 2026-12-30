@@ -9,6 +9,8 @@
 # and two pieces of one color share both. A piece without a color is not touched at all.
 #   a "building" piece   HollowBuildings.ChoirPieces.paint(node, kind, look, color): main.gd and editor.gd (whatever has a label() here)
 #   a prop               its kind "<type>^rrggbb" (prop_library.gd with_color): whoever copies it is the same color everywhere
+#   a model              the medieval street's signs and its coach only (has_model): Models.tint hands their meshes over; color_row in village_signs.gd
+#                        and village_coach.gd says what changes
 extends RefCounted
 
 const PEACOCK := Color(0.035, 0.31, 0.375)
@@ -22,6 +24,7 @@ const ORGAN := Color(0.045, 0.36, 0.39)
 
 # Kind (or "kind#look", which goes first) -> [what the Color row is called, its own color, {bucket: [which colors there change]}]. Whatever is
 # a shade of one of those comes out as the same shade of the new color, next to its own. (No list: the whole bucket. Bucket "": every mesh.)
+# (A number for a list: whatever has that alpha. A color: the whole bucket, each as far from the new color as it was from that one.)
 # A sign has more: {bucket: [its lettering's colors there]} (alpha under 1: only with that alpha; no list: all of it), and how near a shade must be.
 const WALLS := {
 	0: ["Velvet color", PEACOCK, {"ch_train": [PEACOCK], "mr_lustro": [DEEP]}],
@@ -55,7 +58,9 @@ const PIECES := {
 	"choir_doors": ["Door color", Color(0.035, 0.235, 0.26), {"mr_paint": [Color(0.035, 0.235, 0.26), Color(0.06, 0.32, 0.35)]}],
 	"choir_organ": ["Panel color", ORGAN, {"co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)], "co_paint": [ORGAN], "co_night": [Color(0.03, 0.25, 0.29), Color(0.07, 0.28, 0.32)], "w_velvet": [ORGAN]}],
 	"choir_keys": ["Cushion and panels", ORGAN, {"w_velvet": [ORGAN], "co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)]}],
+	"ceiling_enamel": ["Shade color", Color(0.035, 0.335, 0.35), {"enamel": [Color(0.035, 0.335, 0.35)]}],   # (ceiling_lamps.gd: its white inside and dark rim stay)
 }
+const COACH := "village/wagon_coach"
 # The signs. (The lawn signs', the lost property's and the museum's labels are in _sign.)
 const GILT := Color(0.93, 0.70, 0.32, 0.15)         # museum_room.gd's; in a sign's gilt only the letters, stars and wings have this alpha
 const PALE_GILT := Color(0.9454, 0.766, 0.4696, 0.15)   # (lightened by 0.22: on walnut)
@@ -113,12 +118,18 @@ static var _order := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
 
 
+static func has_model(id: String) -> bool:
+	return id.begins_with("village/sign_") or id == COACH
+
+
 static func _row(kind: String, look := 0) -> Array:
 	var one := "%s#%d" % [kind, look]
 	if PIECES.has(one):
 		return PIECES[one]
 	if kind in WALLED:
 		return WALLS.get(look, [])
+	if has_model(kind):
+		return load("res://scripts/village_coach.gd").color_row() if kind == COACH else load("res://scripts/village_signs.gd").color_row(kind)
 	return _sign(kind, look) if kind in ["choir_sign", "mu_sign", "hw_sign", "wd_sign", "tn_sign", "sale_sign", "lf_sign", "mu_label"] else PIECES.get(kind, PROPS.get(kind, []))
 
 
@@ -156,13 +167,17 @@ static func clean(c) -> String:
 
 
 static func paint(root: Node3D, kind: String, look: int, color: Color) -> void:
+	paint_parts(root.find_children("*", "MeshInstance3D", true, false), kind, look, color)
+
+
+static func paint_parts(parts: Array, kind: String, look: int, color: Color) -> void:
 	var r := _row(kind, look)
 	if r.is_empty():
 		return
 	var inks: Dictionary = r[3] if r.size() > 3 else {}
 	var buckets: Array = r[2].keys()
 	buckets.append_array(inks.keys().filter(func(b: String) -> bool: return not r[2].has(b)))
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in parts:
 		for b: String in buckets:   # (choir_pieces.gd names a part after its bucket, the props' scripts "m_<bucket>")
 			if mi.mesh is ArrayMesh and (mi.name == b.to_pascal_case() or String(mi.name).ends_with(b)):
 				mi.mesh = _mesh(mi.mesh, "%s %d %s" % [kind, look, b], r, b, color)
@@ -214,6 +229,11 @@ static func _shades(cols: PackedColorArray, row: Array, bucket: String, color: C
 			was[c] = c
 			if inks != null and (inks.is_empty() or inks.any(func(k: Color) -> bool: return _is(c, k))):
 				was[c] = readable(c, row[1], color)
+			elif which is float:
+				if absf(c.a - which) < 0.006:
+					was[c] = _new(color, t / top, c.a)
+			elif which is Color:
+				was[c] = Color(minf(color.r * c.r / which.r, 1.0), minf(color.g * c.g / which.g, 1.0), minf(color.b * c.b / which.b, 1.0), c.a)
 			elif which != null and which.is_empty():
 				was[c] = _new(color, t / top, c.a)
 			elif which != null:

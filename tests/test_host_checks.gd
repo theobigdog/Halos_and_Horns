@@ -9,6 +9,8 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const Skills = preload("res://scripts/skills.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const Bounce = preload("res://scripts/bounce.gd")
+const Bodies = preload("res://scripts/bodies.gd")
 
 const RATE := 30.0        # reports a second
 
@@ -139,6 +141,7 @@ func _run() -> void:
 	_first_words()
 	_flight()
 	await _off_the_top()
+	await _balls()
 	await _floating()
 	await _in_water()
 	_edge()
@@ -311,6 +314,51 @@ func block(at: Vector3, size: Vector3) -> StaticBody3D:
 	return b
 
 
+# Somebody else, or something loose, a little in them on the host's screen (it has everybody where they were a moment ago): that takes nobody
+# off what they stand on, from whichever side. And it holds nobody up who stands on nothing.
+func _crowded(wall: Node3D) -> void:
+	var top := Vector3(wall.global_position.x + 0.25, 6.001, 2)
+	var wide: float = (Bodies.make_shape("angel") as CapsuleShape3D).radius * 2.0
+	for what: String in ["somebody else", "a loose barrel"]:
+		for deep: float in [0.05, 0.15, 0.4]:
+			var off := []          # from which sides they were said to float...
+			var late := []         # ...and what they were let get away with, with nothing under them
+			for side in 8:
+				var way := Vector3.RIGHT.rotated(Vector3.UP, side * TAU / 8.0)
+				for air: Vector3 in [Vector3.ZERO, Vector3(0, 0, 40), Vector3(0.21, -2.0, 0)]:      # (on it, out in the open, beside it)
+					var at := top + air
+					up_there("angel", at)
+					var other: PhysicsBody3D
+					if what == "somebody else":
+						other = net._get_or_make_remote(net._new_eid())
+						other.snap = true
+						other.net = net
+						other.apply_state(at + way * (wide - deep), 0.0, "", "angel")
+					else:
+						other = RigidBody3D.new()
+						other.freeze = true
+						other.add_to_group("prop")
+						var cs := CollisionShape3D.new()
+						cs.shape = CylinderShape3D.new()
+						(cs.shape as CylinderShape3D).radius = wide * 0.5
+						cs.position.y = 1.0
+						other.add_child(cs)
+						main.add_child(other)
+						other.global_position = at + way * (wide - deep)
+					await physics_frame
+					await physics_frame
+					var took := caught_after(func(_t: float) -> Vector3: return at, 6.0)
+					if air == Vector3.ZERO and took >= 0.0:
+						off.append(side * 45)
+					elif air != Vector3.ZERO and (took < 2.9 or took > 3.2):
+						late.append([side * 45, air, took])
+					net._clear_remotes()
+					if is_instance_valid(other) and not other.is_queued_for_deletion():
+						other.queue_free()
+			check(off.is_empty(), "on a thin wall with %s %.2f m in them: no floating, from whichever side %s" % [what, deep, off])
+			check(late.is_empty(), "...and with nothing under them, or only a wall beside them, it still is, as soon as ever %s" % [late.slice(0, 4)])
+
+
 # Up at `v` m/s from `from`, and down again, as player.gd falls; `clock`: real seconds -> how much of them their game ran.
 func thrown_up(from: Vector3, v: float, clock := at_once) -> Callable:
 	var g: float = main.player.gravity * main.player.tuning["gravity_scale"]
@@ -409,6 +457,135 @@ func _off_the_top() -> void:
 	await physics_frame
 
 
+# Somebody disguised as a ball (bounce.gd, Dec 29) comes up again after a fall, off a tall roof higher than anybody jumps: that is honest, for every kind
+# and by any rule for gravity. Any higher than their ball bounces is not, nor is it for what is no ball.
+func _balls() -> void:
+	var kinds := {}
+	for t: String in PropLib.TYPES:
+		if Bounce.bounces(t) and not kinds.has(PropLib.TYPES[t]["bouncy"]):
+			kinds[PropLib.TYPES[t]["bouncy"]] = t
+	const ROOFS := [2.0, 4.0, 8.0, 14.0]
+	var roofs := ROOFS.map(func(y: float) -> StaticBody3D: return block(Vector3(-10.0, y - 0.5, ROOFS.find(y) * 8.0 - 12.0), Vector3(8, 1, 6)))   # (their edge at x -6)
+	for i in 3:
+		await physics_frame
+	var lines := [["at once", at_once], ["in bunches", bunches], ["some late, some lost", gaps], ["a line that freezes", freezes]]
+	for gravity: float in [1.0, 0.4, 2.0]:
+		main.GameRules.current = GameRules.clean({"gravity": gravity})
+		for kind: String in kinds:
+			var t: String = kinds[kind]
+			var bad := []
+			var most := 0.0
+			for i in ROOFS.size():
+				for line: Array in lines:
+					var at := Vector3(-6.2, ROOFS[i], i * 8.0 - 12.0)
+					var rec := someone("demon", at, t, ["possess", "teleport"])
+					var way := bouncing(t, at, Vector3(net.run_speed("demon", t) * 0.9, 0, 0))
+					hand_over(way[0], way[1] + 1.0, line[1], t)
+					most = maxf(most, way[2])
+					if not net.cheat_log.is_empty():
+						bad.append("%s, off %.0f m: %s" % [line[0], ROOFS[i], net.cheat_log[0]])
+					elif (rec["pos"] as Vector3).distance_to(way[0].call(way[1] + 1.0)) > 0.5:
+						bad.append("%s, off %.0f m: left behind at %s" % [line[0], ROOFS[i], rec["pos"]])
+			check(bad.is_empty(), "gravity x%.1f, a %s off roofs of 2 to 14 m, up again as high as %.1f m, on good lines and bad ones: never refused %s" % [gravity, kind, most, bad.slice(0, 3)])
+	# shoved: as far and as high as the ball goes
+	var wire := Wire.new()
+	wire.sender = 5
+	set_multiplayer(wire, net.get_path())
+	for gravity: float in [1.0, 0.4]:
+		main.GameRules.current = GameRules.clean({"gravity": gravity})
+		for kind: String in kinds:
+			var t: String = kinds[kind]
+			var bad := []
+			var far := 0.0
+			for kick: float in [5.2, 8.3, 16.0]:
+				for line: Array in lines.slice(0, 3):
+					var rec := up_there("demon", Vector3(-20, 0, 25), t, ["possess", "teleport"])
+					net.peers = {5: rec}
+					net.shove_node(net.remotes[rec["eid"]], Vector3(kick * PropLib.shove_mass(t), 0, 0))
+					var top: float = minf(kick, Bounce.of(t)["top"])
+					var way := bouncing(t, Vector3(-20, 0, 25), Vector3(top, Bounce.lift_most(t, kick), 0))
+					hand_over(way[0], way[1], line[1], t)
+					far = maxf(far, (way[0].call(way[1]) as Vector3).x + 20.0)
+					if not net.cheat_log.is_empty():
+						bad.append("%s, %.1f m/s: %s" % [line[0], kick, net.cheat_log[0]])
+			check(bad.is_empty(), "gravity x%.1f, a %s shoved, up to %.0f m far: never refused %s" % [gravity, kind, far, bad.slice(0, 3)])
+	main.GameRules.current = GameRules.clean({})
+	set_multiplayer(null, net.get_path())
+	# what isn't honest
+	for kind: String in kinds:
+		var t: String = kinds[kind]
+		var at := Vector3(-6.2, 8.0, 4.0)
+		var honest := Bounce.height(t, 8.0)
+		for what: Array in [["as high as it fell from", 8.0, 1], ["again and again as high as the first time", honest, 10]]:
+			if what[1] < 2.8:   # (no higher than a jump is let pass anyway)
+				continue
+			var rec := someone("demon", at, t, ["possess", "teleport"])
+			var fall := sqrt(2.0 * 8.0 / 16.0)
+			var up: float = sqrt(2.0 * 16.0 * what[1])
+			var highest := 0.0
+			var refused := -1
+			for i in int((fall + what[2] * 2.0 * up / 16.0) * RATE):
+				var s := (i + 1) / RATE
+				var since := s - fall
+				var hops := fmod(maxf(since, 0.0), 2.0 * up / 16.0)
+				net.clock += 1.0 / RATE
+				net.c_state(Vector3(at.x + 1.0 + s, maxf(8.0 - 8.0 * s * s if since < 0.0 else up * hops - 8.0 * hops * hops, 0.0), at.z), 0.0, t, false)
+				if refused < 0 and not net.cheat_log.is_empty():
+					refused = int(since / (2.0 * up / 16.0)) + 1
+				if since > 0.0:
+					highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
+			check(refused > 0 and refused <= 5 and highest < honest + 0.5 + NetGame.HAND_OVER + NetGame.NEAR + 0.3, "a %s that comes up %s is refused (%.1f m: the %d. time; let up to %.1f, its ball gets to %.1f)" % [kind, what[0], what[1], refused, highest, honest])
+	for form: String in ["pumpkin", "crate", ""]:
+		var rec := someone("demon", Vector3(-6.2, 8.0, 4.0), form, ["possess", "teleport"])
+		var way := bouncing("sport_basketball", Vector3(-6.2, 8.0, 4.0), Vector3(3, 0, 0))
+		var highest := 0.0
+		for i in 60:
+			net.clock += 1.0 / RATE
+			net.c_state(way[0].call((i + 1) / RATE), 0.0, form, false)
+			if i > 32:
+				highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
+		check(not net.cheat_log.is_empty(), "%s that comes up like a basketball is refused (%.1f m)" % [form if form != "" else "somebody as they are", highest])
+	for r in roofs:
+		r.queue_free()
+	await physics_frame
+
+
+# How that ball goes on its own from there, let go at `v`: [seconds -> where, how long till it is down for good, how high it comes up again].
+func bouncing(t: String, from: Vector3, v: Vector3) -> Array:
+	const STEP := 1.0 / 60.0
+	var k := Bounce.of(t)
+	var at := from
+	var way := [at]
+	var again := 0.0
+	var secs := 0.0
+	var touched := false
+	var down := v.y <= 0.0 and from.y <= 0.0
+	while way.size() < 60 * 60:
+		var was := v.y
+		if not down:
+			v.y = Bounce.falls(t, was, STEP)
+			at += Vector3(v.x * STEP, (was + v.y) * 0.5 * STEP, 0)
+			v.x *= 1.0 - float(k["air"]) * STEP
+			if at.y <= 0.0:
+				v.y = Bounce.up_again(t, Bounce.lands(t, was, way[-1].y))
+				v.x *= float(k["grip"])
+				at.y = 0.0
+				touched = true
+				down = v.y <= 0.0
+				secs = way.size() * STEP
+			elif touched:
+				again = maxf(again, at.y)
+		else:
+			v.x = maxf(v.x - 1.6 * STEP, 0.0)
+			at.x += v.x * STEP
+			secs = way.size() * STEP
+			if v.x <= 0.0:
+				break
+		at.x = minf(at.x, 28.0)
+		way.append(at)
+	return [func(s: float) -> Vector3: return (way[mini(int(s * 60.0), way.size() - 1)] as Vector3).lerp(way[mini(int(s * 60.0) + 1, way.size() - 1)], fmod(s * 60.0, 1.0)), secs, again]
+
+
 # Water one wades in (water_deep.gd, Dec 24): holding Jump keeps them up in it, and the host lets them for as long as IT has them
 # inside a sheet of its own map. Not over it, not beside it, not in water one walks on, and not where the map has none.
 func _in_water() -> void:
@@ -465,6 +642,7 @@ func _floating() -> void:
 	up_there("angel", beside)
 	var held := caught_after(func(_t: float) -> Vector3: return beside, 12.0)
 	check(held > 2.9 and held < 3.2, "hanging beside a wall, touching it: after %.1f s" % held)
+	await _crowded(wall)
 	wall.queue_free()
 	roof.queue_free()
 	await physics_frame
