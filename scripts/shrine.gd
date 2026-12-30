@@ -9,6 +9,7 @@ extends Node3D
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const RoundFloor = preload("res://scripts/round_floor.gd")
 
 const RADIUS := 2.5           # how close you have to stand to use it
 const SWAP_TIME := 3.0        # a swap takes this long in total
@@ -38,22 +39,15 @@ func build() -> void:
 		return
 	_made = true
 	var dais := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 1.6
-	cyl.height = 0.25
-	shape.shape = cyl
-	shape.position.y = 0.125
-	dais.add_child(shape)
-	# (and the smaller step on top of it, with its rug: only drawn till Dec 26, so all that stood or lay there was 12 cm down in it)
-	var step := CollisionShape3D.new()
-	var top := CylinderShape3D.new()
-	top.radius = 1.2
-	top.height = STEP_TOP
-	step.shape = top
-	step.position.y = STEP_TOP * 0.5
-	dais.add_child(step)
 	_solid_pillars(dais)
+	# its two steps, by the 64 and 24 sides they are drawn with (the upper one, with its rug, was only drawn till Dec 26, so all that
+	# stood or lay there was 12 cm down in it)
+	for s: Array in RoundFloor.solids(1.2, 0.0, STEP_TOP, 24, 0.0, 8) + RoundFloor.solids(1.6, 0.0, 0.25, 64, 1.1, 16):
+		var cs := CollisionShape3D.new()
+		cs.name = "Step%d" % dais.get_child_count()
+		cs.shape = s[0]
+		cs.transform = s[1]
+		dais.add_child(cs)
 	var dmesh := CylinderMesh.new()
 	dmesh.top_radius = 1.6
 	dmesh.bottom_radius = 1.75

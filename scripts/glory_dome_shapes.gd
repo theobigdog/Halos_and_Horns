@@ -3,6 +3,8 @@
 # Angles run from +z toward +x: a place is (r sin a, y, r cos a). Vertex color as seen; its alpha is the shader's pattern.
 extends RefCounted
 
+const RoundFloor = preload("res://scripts/round_floor.gd")
+
 
 class Buf:
 	var v := PackedVector3Array()
@@ -386,28 +388,9 @@ class Kit:
 		x.height = h
 		shapes.append([x, Transform3D(Basis(), c)])
 
-	# A round floor, solid by the very flats it is drawn with (`segs`, a multiple of 24, from angle 0): a square in the middle and 24
-	# small wedges round it, few corners each, so it is quick to stand on. With a `hole` it is a step: only the ring from there out.
-	# Never solid_cyl for anything a thing can stand on: on the engine's cylinder a wide flat foot (a bench, a deck chair) sinks in,
-	# down through the ground even (Dec 30).
+	# A round floor or step to stand on (round_floor.gd). Never solid_cyl for one: wide things sink into it.
 	func solid_disc(r: float, y0: float, y1: float, segs: int, hole := 0.0) -> void:
-		var half := r * sqrt(0.5)
-		var per := segs / 24
-		for w in 24:
-			var ends := PackedVector2Array()
-			for i in per + 1:
-				var out := Vector2.from_angle(TAU * (w * per + i) / segs)
-				ends.append(out * r)
-				var inner := hole if hole > 0.0 else half / maxf(absf(out.x), absf(out.y))
-				if i % per == 0 and inner < r - 0.001:   # (the square's own corners lie on the rim)
-					ends.append(out * inner)
-			var pts := PackedVector3Array()
-			for y: float in [y0, y1]:
-				for q in ends:
-					pts.append(Vector3(q.y, y, q.x))
-			hull(pts)
-		if hole == 0.0:
-			solid_box(Vector3(0, (y0 + y1) * 0.5, 0), Vector3(half * 2.0, y1 - y0, half * 2.0))
+		shapes.append_array(RoundFloor.solids(r, y0, y1, segs, hole))
 
 	func hull(pts: PackedVector3Array) -> void:
 		var x := ConvexPolygonShape3D.new()
