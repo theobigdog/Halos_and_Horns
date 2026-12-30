@@ -4184,7 +4184,8 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 
 # A ball comes up again after a fall (Dec 29: bounce.gd), by its own share of how far it came down, and no higher: off a tall roof that is more than a jump.
 # How high up may they be next, having come down here? (-INF: they aren't one, or didn't.) `rec["hop"]`: the highest they were since they last left the
-# ground, where they stood last, and since when they have been down again (0: they aren't).
+# ground (only as far as they may have been: what is let pass over that isn't for the next bounce to grow from), the lowest they were since they came
+# down, and since when that is (0: they aren't down).
 const HOP_FOR := 1.0         # s after a touch that it still counts: by then the ball is off again, or rolls (first guess)
 const HOP_SPARE := 0.3       # m: between two reports they may have been a little higher (first guess)
 
@@ -4194,15 +4195,17 @@ func _hop_top(rec: Dictionary, pos: Vector3, stands: bool, t: float) -> float:
 		if hop["down"] > 0.0:
 			hop["top"] = hop["at"]
 			hop["down"] = 0.0
-		hop["top"] = maxf(hop["top"], pos.y)
+		var more: float = rec.get("gap_up", 0.0)   # (higher than we know of, after a silence: _too_high)
+		hop["top"] = maxf(hop["top"], minf(pos.y, float(rec.get("high_ok", INF)) - 0.5 + HOP_SPARE + (more + HAND_OVER if more > 0.0 else 0.0)))
 		return -INF
 	if hop["down"] <= 0.0:
 		hop["down"] = t
-	hop["at"] = pos.y
+		hop["at"] = pos.y
+	hop["at"] = minf(hop["at"], pos.y)
 	var form: String = rec.get("form", "")
 	if t - float(hop["down"]) > HOP_FOR or not Bounce.bounces(form):
 		return -INF
-	return pos.y + Bounce.height(form, float(hop["top"]) + HOP_SPARE - pos.y) + 0.5
+	return float(hop["at"]) + Bounce.height(form, float(hop["top"]) + HOP_SPARE - float(hop["at"])) + 0.5
 
 
 # On the ground, or on their way with an excuse: the time in the air starts from nothing.
