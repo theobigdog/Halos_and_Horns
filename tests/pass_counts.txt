@@ -39,8 +39,9 @@ deal_net.sh 11 48
 dec22_props 71 10
 decks_net.sh 41 67
 decks_net.sh:relay 41 72
-decoy_net.sh 104 97
-decoy_net.sh:relay 104 104
+decoy_net.sh 112 113
+decoy_net.sh:relay 112 127
+decoy_room 66 131
 demon_skills 27 20
 drop 29 25
 dungeon 24 9
