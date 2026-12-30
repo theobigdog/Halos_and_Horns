@@ -7,15 +7,19 @@ extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
 const Models = preload("res://scripts/models.gd")
+const Minion = preload("res://scripts/minion.gd")
 
 var LEANS := [0.0, 0.3, 0.7, 1.2]
+const DEEP := {"city/car_taxi": [1.05, 1.25]}   # ...and these: the engine lost the floor there and we were 10 cm in the ground for a step (Dec 29)
 var nostep := false
+var deep_too := true
 var main: Node
 var player: CharacterBody3D
 var failures := 0
 var probe: Probe
 var _fps := 60
 var _most := [0, 0.0, 0]   # hops, cm, steps all but stopped: the worst round of them all
+var _deepest := 0.0         # cm somebody was in the ground (it lies at 0)
 
 
 func check(cond: bool, what: String) -> void:
@@ -73,6 +77,7 @@ func _run() -> void:
 			things = Array(a.trim_prefix("--only=").split(",")).map(func(t): return "city/" + t)
 		if a.begins_with("--lean="):
 			LEANS = Array(a.trim_prefix("--lean=").split(",")).map(func(t): return float(t))
+			deep_too = false
 		if a.begins_with("--role="):
 			roles = [a.trim_prefix("--role=")]
 		log = log or a == "--log"
@@ -106,14 +111,45 @@ func _run() -> void:
 		player.frozen = false
 		probe.p = player
 		for i in things.size():
-			for lean: float in LEANS:
+			for lean: float in LEANS + (DEEP.get(things[i], []) if deep_too else []):
 				await _round_it(role, things[i], pieces[i]["pos"], lean, log)
+	var by_us := _deepest
+	_deepest = 0.0
+	await _decoy_at_a_wall()
 	check(_most[0] <= 8, "never more than 8 hops on the way round a thing (%d; it was 51)" % _most[0])
 	var most_cm := 6.0 * maxf(1.0, 60.0 / _fps)   # (just walking into something and stopping there is half a frame's walk: 5 cm at 60)
 	check(_most[1] <= most_cm, "what is drawn never sits more than %.0f cm off its own even way (%.1f; it was 48)" % [most_cm, _most[1]])
 	check(_most[2] <= 20, "along it, or leaning into it a little, nobody is held up for longer than a wheel sticking out does (%d steps)" % _most[2])
+	check(by_us < 0.5, "pressed against a side, nobody is pushed into the ground, not for a step (%.1f cm; it was 10)" % by_us)
+	check(_deepest < 0.5, "nor is a decoy that walks into a wall (%.1f cm; it was 7.4)" % _deepest)
 	print("%d failed" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# A demon's decoy walks straight into a wall, at one spot after another: stopped dead, it feels for the floor every step.
+func _decoy_at_a_wall() -> void:
+	var wall := StaticBody3D.new()
+	var box := CollisionShape3D.new()
+	box.shape = BoxShape3D.new()
+	box.shape.size = Vector3(44, 3, 1)
+	wall.add_child(box)
+	main.world_root.add_child(wall)
+	wall.global_position = Vector3(0, 1.5, 20)
+	var m := Minion.new()
+	main.world_root.add_child(m)
+	m.life = 1000.0
+	m.steering = true
+	for i in 60:
+		m.global_position = Vector3(-20.0 + i * 0.67, 0.02, 21.0)
+		for t in 16:
+			m._hop_timer = 1000.0
+			m._stuck_time = 0.0   # (it would hop)
+			m.walk_to(m.global_position + Vector3(0, 0, -3))
+			await physics_frame
+			if t > 3:
+				_deepest = maxf(_deepest, -m.global_position.y * 100.0)
+	m.queue_free()
+	wall.queue_free()
 
 
 # Once round it and a bit, `lean`: how much of each step goes into it (radians off going along it).
@@ -164,6 +200,7 @@ func _round_it(role: String, thing: String, at: Array, lean: float, log: bool) -
 		var flat := Vector2(step.x, step.z)
 		turned += wrapf(atan2(now.z - c.z, now.x - c.x) - a0, -PI, PI)
 		if ticks > 12:
+			_deepest = maxf(_deepest, -now.y * 100.0)
 			if absf(step.y) > 0.012:
 				hops += 1
 			if flat.length() < 0.03:
@@ -186,7 +223,7 @@ func _round_it(role: String, thing: String, at: Array, lean: float, log: bool) -
 	var zooms := 0.0
 	for i in range(1, probe.boom.size()):
 		zooms += absf(probe.boom[i] - probe.boom[i - 1])
-	print("%-6s %-22s lean %.1f: %3d ticks round, %3d hops, %3d all but stopped, %3d kinks | drawn: camera %.1f cm worst, %.2f rms; body %.1f worst, %.2f rms; camera in and out %.1f m; step %.2f ms, 95th %.2f" % [role, thing.get_slice("/", 1), lean, ticks, hops, stops, kinks, cj[0], cj[1], bj[0], bj[1], zooms, took[took.size() / 2], took[int(took.size() * 0.95)]])
+	print("%-6s %-22s lean %.2f: %3d ticks round, %3d hops, %3d all but stopped, %3d kinks | drawn: camera %.1f cm worst, %.2f rms; body %.1f worst, %.2f rms; camera in and out %.1f m; step %.2f ms, 95th %.2f" % [role, thing.get_slice("/", 1), lean, ticks, hops, stops, kinks, cj[0], cj[1], bj[0], bj[1], zooms, took[took.size() / 2], took[int(took.size() * 0.95)]])
 
 
 func _touched() -> String:

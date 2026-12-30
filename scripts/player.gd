@@ -1008,6 +1008,8 @@ func _physics_step(delta: float) -> void:
 		global_position = rests
 		velocity = going
 		move_and_slide()
+	if floored and _shove == null:
+		out_of_floor(self, rests)
 	if possessed_type != "" and _shove == null and not flying and get_platform_velocity() == Vector3.ZERO:
 		var still := Vector2(velocity.x, velocity.z).length() < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO
 		if still and floored and is_on_floor() and global_position.distance_to(rests) < AT_REST:
@@ -2022,6 +2024,32 @@ func _came_in(it: Object, by: Transform3D, us: PhysicsShapeQueryParameters3D) ->
 	return false
 
 
+# The engine ends a step on the floor by feeling for it `floor_snap_length` further down. Pressed against a side that may be all that finds the floor,
+# and now and then, by chance of where we are, that sweep goes straight through the floor under us, ends up in it, and calls that standing: 10 cm into
+# the ground for a step (1.3 if it slid once more after that), and out in the next. Beside anything (Dec 29: the taxi's back corner). Only the way
+# there is felt wrong, never where we end up: so ask how deep in we are, and come straight up out of it. Our decoy too (minion.gd).
+const SUNK := 0.002   # m: less is how anybody stands
+
+static func out_of_floor(who: CharacterBody3D, rests: Vector3) -> void:
+	if not who.is_on_floor() or who.global_position.y > rests.y - SUNK:
+		return
+	var ask := PhysicsTestMotionParameters3D.new()
+	ask.from = who.global_transform
+	ask.margin = who.safe_margin
+	ask.recovery_as_collision = true
+	ask.max_collisions = 6
+	var got := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(who.get_rid(), ask, got):
+		return
+	var deep := 0.0
+	for i in got.get_collision_count():
+		var n := got.get_collision_normal(i)
+		if n.y > cos(who.floor_max_angle):   # (a floor. It has come most of the way out by itself: that, and what is left; straight up, on a slope too)
+			deep = maxf(deep, (got.get_travel().dot(n) + got.get_collision_depth(i)) / n.y)
+	if deep > who.safe_margin + SUNK:
+		who.global_position.y += minf(deep, who.floor_snap_length)
+
+
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
 func _pressed_down(rests: Vector3) -> bool:
 	if global_position.y < rests.y - 0.01:
@@ -2951,9 +2979,6 @@ func _slide_on(pushed: Vector3, rests: Vector3, delta: float) -> void:
 	var flat := Vector3(pushed.x, 0.0, pushed.z)
 	if Vector2(global_position.x - rests.x, global_position.z - rests.z).length() > flat.length() * delta * 0.05:
 		return
-	# (now and then it forgets the floor instead and lets us 5 cm into it, and out again in the next step: a tremble)
-	if is_on_floor() and global_position.y < rests.y - 0.005 and global_position.y > rests.y - 0.12 and get_platform_velocity() == Vector3.ZERO:
-		global_position.y = rests.y
 	var n := Vector3(get_wall_normal().x, 0.0, get_wall_normal().z).normalized()
 	if n == Vector3.ZERO or flat.normalized().dot(-n) > cos(wall_min_slide_angle):
 		return   # (straight at it: that does stop us)
