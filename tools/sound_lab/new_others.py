@@ -107,17 +107,6 @@ def _():
     for at, f, lv in ((0, 1318.5, -19), (.03, 1568, -18), (.11, 1318.5, -27), (.17, 1568, -26), (.26, 2637, -31)): m.layer(glint(s - at, f * rng.uniform(.999, 1.001), rng, .33), lv, at)
     return fades(tiny(m.y, .4, 9, 1.2, 7000), .001, .3)
 
-def door_shut(rng, s, body, rattle, deep):
-    t = T(s); m = Mix(s); m.layer(boomer(s, 130, deep, .03, .09, 1.2, at=1.3), -15); m.layer(modes(s, body, rng), -17); m.layer(bandpass(rng.standard_normal(len(t)), 600, 7000) * (np.exp(-t / .005) + .12 * np.exp(-t / .04)), -20)
-    for at, lv in rattle: m.layer(modes(.12, [(f * rng.uniform(.95, 1.05), a, .012) for f, a in ((1450, 1), (2730, .6), (4400, .35))], rng), lv, at)
-    y = mono(m.y); return warm(norm(highpass(y, 45), 1), 2.6)
-@other('door_wood_shut', 'world__door_wood_shut', 'A heavy oak door: planks, the latch dropping, the hall answering. Today\'s is overdriven (its tops are cut off flat).', .45, sides=1)
-def _():
-    rng = np.random.default_rng(93); y = door_shut(rng, .45, [(95, 1, .07), (142, .8, .05), (233, .6, .035), (336, .5, .028), (520, .35, .018), (890, .2, .01)], ((.045, -27), (.075, -31)), 62); return fades(tiny(y, .4, 10, .8, 3500), .001, .1)
-@other('door_iron_shut', 'world__door_iron_shut', 'An iron gate slamming: the clang is a whole cluster of ringing iron instead of one note, bars rattling after it. Also overdriven today.', .9, sides=1)
-def _():
-    rng = np.random.default_rng(94); f0 = 262; y = door_shut(rng, .9, [(f0 * k * rng.uniform(.99, 1.01), a, d) for k, a, d in ((1, .5, .3), (1.99, 1, .28), (2.83, .8, .22), (4.1, .7, .17), (5.63, .55, .13), (7.9, .45, .09), (10.7, .35, .07), (14.6, .25, .05), (19.5, .18, .03))], ((.06, -26), (.1, -28), (.17, -31), (.26, -35)), 64); return fades(tiny(y, .4, 10, 1.0, 5000), .001, .25)
-
 @other('switch_pull_o', 'world__switch_pull_o', 'The pull rings a proper little brass bell.', .9, sides=1)
 def _():
     rng = np.random.default_rng(95); return fades(tiny(bell(.9, 760, rng, .7, .28), .3, 6, .6), .001, .3)

@@ -76,7 +76,7 @@ func press(n: int) -> void:
 		"lamp":
 			_set_lit(_default_on() != odd)
 			_sound("chain", -12.0)
-		"lid": _lid()   # (this one, the fridge, the sofa bed and the recliner: SAYS)
+		"lid": _lid()   # (this one, the fridge, the sofa bed, the recliner and the rocking chair: SAYS)
 		"fridge": _fridge()
 		"oven": _oven(odd)
 		"bite": _bite()
@@ -597,6 +597,7 @@ const SAYS := {
 	"fridge": [[0.0, "fridge_opens", -9.0], [2.15, "fridge_shut", -5.0]],
 	"sofabed": [[[0.0, "sofabed_out", -9.0]], [[0.0, "sofabed_in", -9.0]]],
 	"recline": [[[0.0, "recliner_up", -9.0]], [[0.0, "recliner_down", -9.0]]],
+	"rock": [[0.02, "rocker_a", -5.0], [0.80, "rocker_b", -9.0], [1.40, "rocker_c", -5.0], [2.22, "rocker_d", -9.0]],
 }
 
 
@@ -1607,10 +1608,7 @@ func _rock() -> void:
 	var t := _tween("rock")
 	t.tween_method(func(k: float): r.rotation.x = 0.22 * exp(-k * 1.1) * sin(k * 4.4), 0.0, 3.2, 3.2)
 	t.tween_callback(func(): r.rotation.x = 0.0)
-	for k in 3:
-		var s := create_tween()
-		s.tween_interval(k * 0.72)
-		s.tween_callback(_sound.bind("rock", -14.0 - 3.0 * k))
+	_say(SAYS["rock"])
 
 
 # The beehive (Ted's wife, Nov 27: "pressing e makes the bees swarm around the hive"): a cloud of bees looping

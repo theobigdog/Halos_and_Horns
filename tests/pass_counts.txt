@@ -42,8 +42,8 @@ deal_net.sh 11 48
 dec22_props 71 10
 decks_net.sh 41 67
 decks_net.sh:relay 41 72
-decoy_net.sh 104 97
-decoy_net.sh:relay 104 104
+decoy_net.sh 106 97
+decoy_net.sh:relay 106 104
 demon_skills 27 20
 drop 32 25
 dungeon 24 9
@@ -198,7 +198,7 @@ skill_sounds 103 28
 skills 280 168
 snow_and_rain 441 54
 soft_props 124 26
-sounds 49 34
+sounds 57 34
 sports 18 16
 stack_net.sh 11 32
 stack_net.sh:relay 11 37
@@ -227,9 +227,9 @@ tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
 tutorial 62 40
-twin_props 177 20
-twin_props_net.sh 209 341
-twin_props_net.sh:relay 209 335
+twin_props 179 20
+twin_props_net.sh 216 347
+twin_props_net.sh:relay 216 341
 umbrellas 80 27
 underfoot 22 19
 unlocks 129 13

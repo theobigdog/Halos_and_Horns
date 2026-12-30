@@ -40,7 +40,7 @@ func _run() -> void:
 	all.append_array(load("res://scripts/coffee_props_kit.gd").ids() + ["coffee_espresso@0.5", "coffee_latte@2"])   # (Dec 27: coffee_props_kit.gd)
 	for t: String in all:
 		await _three(t)
-	all = ["pool_ducky_yellow", "pool_ball_sunset", "pool_ring_candy", "pool_mattress_blue", "snack_machine", "snack_machine_empty", "office_chair", "yard_chair_red", "house_laundry_basket", "laundry_vending"]   # (Dec 29: acts made for their recordings)
+	all = ["pool_ducky_yellow", "pool_ball_sunset", "pool_ring_candy", "pool_mattress_blue", "snack_machine", "snack_machine_empty", "office_chair", "yard_chair_red", "house_laundry_basket", "laundry_vending", "rocking_chair"]   # (Dec 29: acts made for their recordings)
 	for t: String in all.filter(func(t: String) -> bool: return PropLib.TYPES.has(t)):
 		await _three(t)
 	await _presses("pool_ducky_devil", 5)

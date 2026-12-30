@@ -29,7 +29,8 @@ const FILES := [
 	"throw_harp_a", "throw_harp_b", "throw_harp_c", "impact_harp_a", "impact_harp_b", "impact_harp_c",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
-	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
+	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "door_wood_opens_a", "door_wood_opens_b", "door_wood_closes_a", "door_wood_closes_b",
+	"door_iron_opens_a", "door_iron_opens_b", "door_iron_closes_a", "door_iron_closes_b", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
 	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll", "camera_snap", "camera_motor",
 	"train_rattle", "train_whistle", "gate_open", "gate_back", "gate_shut", "ducky_laugh_b", "ducky_laugh_c",
 	# (what props do on E: prop_anim_sounds.gd FILES, all from tools/sound_lab/prop_sounds.py, Dec 29)
@@ -48,7 +49,7 @@ const FILES := [
 	"book_tips", "books_part", "books_close", "book_home", "sofabed_out", "sofabed_in", "recliner_up", "recliner_down",
 	# (...and the last five with a hinge squeak made in code: Dec 30)
 	"deck_creaks", "deck_canvas_out", "deck_click", "deck_canvas_in", "wait_chair_squeaks", "wait_chair_falls",
-	"board_creak_a", "board_creak_b", "board_creak_c", "board_stops", "board_settles", "valve_opens", "valve_shuts", "closet_groans",
+	"board_creak_a", "board_creak_b", "board_creak_c", "board_stops", "board_settles", "valve_opens", "valve_shuts", "closet_groans", "rocker_a", "rocker_b", "rocker_c", "rocker_d",
 	"closet_gasp", "closet_hangers",
 	# (the skills that had no sound, the melee, a Minion's end: skill_fx.gd, and vanish_ in the user's own ears alone, main.gd)
 	"teleport_out", "teleport_in", "fire_burst", "leap", "minion_pop", "vanish_on", "vanish_off",
