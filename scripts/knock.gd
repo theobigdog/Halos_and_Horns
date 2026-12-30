@@ -473,6 +473,7 @@ func step(delta: float) -> void:
 	elif _edges and floor_y < bottom - EDGE_DROP:
 		if vel.y < 0.0 and _edge_holds(-goes, delta):
 			vel.y = 0.0
+			goes = 0.0
 	elif floor_y < bottom - _ledge() and goes <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
 		rim = _rim(bottom, bottom + goes, floor_y)
 		if _by_a_bank:

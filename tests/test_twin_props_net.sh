@@ -70,6 +70,13 @@ for t in $TYPES; do
 	sizes=$(for w in $who; do line $w twin-look $t | awk '{print $8; print $10}'; done | sort -u | tr '\n' ' ')
 	check "...the same size on every screen, real and disguised ($sizes)" "[ $(wc -w <<< "$sizes") = 1 ] && [ '$sizes' != 'none ' ]"
 	case $t in cutlery*) continue;; esac
+	case $t in cutout_*)   # (another line each time, so his needn't be the real one's: but the same one for everybody)
+		s=${t#cutout_}; s=${s%%_*}
+		for w in host Ben Cal; do
+			check "...and at its button and at his E it says a line of its own, the same one on $w's as on the host's ($(heard $w $t real); his $(heard $w $t disguise))" "[[ '$(heard $w $t real)' == cut_${s}_* && '$(heard $w $t disguise)' == cut_${s}_* ]] && alike '$(heard host $t real)' '$(heard $w $t real)' && alike '$(heard host $t disguise)' '$(heard $w $t disguise)'"
+		done
+		continue;;
+	esac
 	for w in host Ben Cal; do
 		check "...and at E sounds as the real one does at its button on $w's ($(heard $w $t disguise); real $(heard $w $t real))" "[ '$(heard $w $t real)' != nothing ] && alike '$(heard $w $t real)' '$(heard $w $t disguise)'"
 	done
