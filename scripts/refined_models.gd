@@ -16,7 +16,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 static var _cache := {}
 
 # Models rebuilt bigger than the KayKit original (Models.size uses these, so a prop's box fits too)
-const SIZES := {"city/bench": Vector3(1.8, 0.9, 0.72)}
+const SIZES := {"city/bench": Vector3(1.8, 0.9, 0.72), "dungeon/shelves": Vector3(1.5, 1.401, 0.375)}   # (the shelves: Dec 29, their box stood 6 cm over their top)
 
 
 static var _grave: GDScript

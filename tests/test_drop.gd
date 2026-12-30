@@ -154,6 +154,38 @@ func _run() -> void:
 		if PropLib.TYPES.has(t):
 			check(Settle.kind(t)["skin"][0] is ConcavePolygonShape3D, "%s has its hollow, for things to lie in" % t)
 
+	# ---- on a table: a hair above it, flush, a few mm into it: it stays up there ----
+	# (Dec 29: a tankard at 0.65 fell through the table and tipped it over. The table counted as something lying in the tankard's hollow, and
+	# so wasn't there for it: 400 kinds of props did it at one size or another, Creative's Drop and the start of a round alike)
+	var through := []
+	var tried := 0
+	for t: String in ["med_tankard", "pot", "books", "crate", "wheelie_bin", "cupcake_giant", "dungeon/bottle_A_brown", "furniture/chair_A", "restaurant/bowl"]:
+		for k: float in [1.0, 0.65, 0.4]:
+			var small: String = t if k == 1.0 else PropLib.scaled(t, k)
+			for lift: float in [-0.005, -0.002, 0.0, 0.001, 0.003]:
+				for start: bool in [false, true]:
+					var on: Dictionary = await drop([["dungeon/table_small", Vector3(-8, 0, -8), Vector3.ZERO], [small, Vector3(-8, PropLib.height("dungeon/table_small") + lift, -8), Vector3.ZERO]], start)
+					tried += 1
+					if absf(on[1].origin.y - PropLib.height("dungeon/table_small")) > 0.03 or on[0].origin.distance_to(Vector3(-8, 0, -8)) > 0.01:
+						through.append("%s %+.3f %s: %.2f" % [small, lift, "round" if start else "drop", on[1].origin.y])
+	check(through.is_empty(), "nine kinds of props at three sizes, put down on a small table: none falls through it or tips it over (%d of %d did: %s)" % [through.size(), tried, through.slice(0, 5)])
+	var foot := PropLib.scaled("med_tankard", 0.65)
+	check(absf(Settle.offset_of(foot, Basis())) < 0.0005, "a small tankard's foot is where it is drawn, not below it (%.4f)" % Settle.offset_of(foot, Basis()))
+
+	# ---- a full crate on an open one just as big: on its rim, never down inside it (Dec 29: it could sink 40 cm) ----
+	var sank := []
+	var open_one := PropLib.scaled("restaurant/crate", 0.75)
+	for f: String in ["lettuce", "tomatoes", "cheese"]:
+		var full := PropLib.scaled("restaurant/crate_" + f, 0.75)
+		for deg: float in [0.0, 92.0]:
+			for gap_: float in [0.0, 0.004]:
+				for start: bool in [false, true]:
+					var st: Dictionary = await drop([[open_one, Vector3(0, 0, 0), Vector3(0, deg, 0)], [open_one, Vector3(0, PropLib.height(open_one) + gap_, 0), Vector3(0, deg, 0)],
+							[full, Vector3(0, 2.0 * (PropLib.height(open_one) + gap_), 0), Vector3(0, deg, 0)]], start)
+					if st[2].origin.y < 2.0 * PropLib.height(open_one) - 0.045:
+						sank.append("%s %.0f deg %s: %.2f" % [f, deg, "round" if start else "drop", st[2].origin.y])
+	check(sank.is_empty(), "a full crate stacked on an open one of its size stays on its rim %s" % [sank])
+
 	# ---- fixed in place: never moved, and what falls lands on it ----
 	var fx: Dictionary = await drop([["crate", Vector3(10, 2, 10), Vector3(0, 0, 12), false], ["crate", Vector3(10, 5, 10), Vector3.ZERO]])
 	check(fx[0].origin == Vector3(10, 2, 10) and fx[1].origin.y > 2.2, "a prop fixed in place stays as it is, leaning in mid-air, and what falls lands on it (%.2f)" % fx[1].origin.y)
