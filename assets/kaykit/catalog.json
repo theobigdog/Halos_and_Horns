@@ -10725,5 +10725,252 @@
 -0.0
  ],
  "extra": "built"
- }
+ },
+{
+"id": "village/sign_tavern",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: tavern",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_cobbler",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: cobbler",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_baker",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: baker",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_smith",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: smith",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_locksmith",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: locksmith",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_fishmonger",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Trade sign: fishmonger",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_crossroads",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Crossroads signpost",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_notice",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Notice board",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/sign_stake",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Plank sign on a stake",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/wagon_covered",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Covered wagon",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/wagon_hay",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Hay wagon",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/wagon_coach",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Noble coach",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+},
+{
+"id": "village/wagon_broken",
+"path": "res://assets/kaykit/medieval/ladder.gltf",
+"label": "Broken-down cart",
+"cat": "Village & nature",
+"kind": "structure",
+"scale": 0.75,
+"size": [
+1.0,
+1.0,
+1.0
+],
+"offset": [
+0.0,
+0.0,
+0.0
+],
+"extra": "built"
+}
 ]

@@ -355,6 +355,10 @@ const KINDS := {
 	"picker_shack": "Bone picker's shack (on stilts, walk-in)",
 	"blanket": "Blanket, sheet or picnic blanket (any size)",   # (Dec 27: blanket_props.gd)
 	"sticker": "Sticker or price tag (type on it)",   # (Dec 27: sticker_props.gd)
+	# (Dec 29: everyday ceiling lamps, ceiling_lamps.gd; labels as in holy_lights.gd's KINDS)
+	"chandelier_wheel": "Medieval chandelier (wagon wheel, candles)",
+	"ceiling_enamel": "Contemporary ceiling lamp (enamel shade)",
+	"ceiling_globes": "Contemporary ceiling lamp (glass globes)",
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",
@@ -375,7 +379,8 @@ const CURBS := ["curb", "curb_corner", "curb_post", "curb_inner"]
 const HOLY_LIGHTS := ["holy_street_lamp", "hell_street_lamp", "holy_sconce", "hell_sconce", "holy_chandelier", "hell_chandelier",
 	"holy_candelabra", "hell_brazier", "holy_path_light", "hell_path_light",
 	"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles", "sconce_medieval_mirror",
-	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5"]
+	"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5",
+	"chandelier_wheel", "ceiling_enamel", "ceiling_globes"]
 static var Hooks: GDScript:
 	get:
 		if Hooks == null:

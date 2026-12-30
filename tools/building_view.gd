@@ -1,7 +1,7 @@
 # Pictures of any walk-in or "building" kind under the game's own sky, light and graphics settings: several shots in one run. Hidden:
 #   tools\render_hidden.ps1 -s res://tools/building_view.gd '--' '--shots=street=cloud_villa#1:9,1.7,14>0,4,0@55;wall=cloud_villa:2,2.5,5.4>2,2.5,2.4@45|low' --out=new
 # A shot is name=kind#look:eye>target@field of view, then |low, |potato, |night, |dusk, |wait=N (frames before the picture), |up=1.5 (how high it stands).
-# |hide=Name takes out its nodes of that name. Writes tools/previews/<out>_<shot>.png and prints each kind's triangles, shapes, the time its
+# A model works too (village/wagon_hay#3), and |man stands a figure 1.8 m tall at its left. |hide=Name takes out its nodes of that name. Writes tools/previews/<out>_<shot>.png and prints each kind's triangles, shapes, the time its
 # first build took, and what each picture costs the graphics card.
 extends SceneTree
 
@@ -99,11 +99,19 @@ func _go() -> void:
 			var kind := what.get_slice("#", 0)
 			var look := int(what.get_slice("#", 1)) if "#" in what else 0
 			var t0 := Time.get_ticks_msec()
-			var made: Node3D = HollowBuildings.make(kind, look)
+			var made: Node3D = Models.make_structure(kind, Vector3.ONE, look) if "/" in kind else HollowBuildings.make(kind, look)
 			var ms := Time.get_ticks_msec() - t0
 			world.add_child(made)
 			print("%s look %d: %d triangles, %d shapes, size %s, built in %d ms" % [kind, look, triangles(made), made.find_children("*", "CollisionShape3D", true, false).size(),
-					HollowBuildings.size(kind), ms])
+					Models.size(kind) if "/" in kind else HollowBuildings.size(kind), ms])
+			if "man" in opt:
+				var man := MeshInstance3D.new()
+				var cap := CapsuleMesh.new()
+				cap.radius = 0.25
+				cap.height = 1.8
+				man.mesh = cap
+				man.position = Vector3(-(Models.size(kind) if "/" in kind else HollowBuildings.size(kind)).x * 0.5 - 0.6, 0.9, 0)
+				world.add_child(man)
 		world.position.y = 0.0
 		var wait := 24
 		for n: Node3D in away:

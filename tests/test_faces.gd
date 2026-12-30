@@ -41,6 +41,9 @@ const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", 
 		"blanket", "sticker",   # (Dec 27)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
+		"chandelier_wheel", "ceiling_enamel", "ceiling_globes",   # (Dec 29: ceiling_lamps.gd)
+		"village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger",   # (village_street.gd)
+		"village/sign_crossroads", "village/sign_notice", "village/sign_stake", "village/wagon_covered", "village/wagon_hay", "village/wagon_coach", "village/wagon_broken",
 		# (Dec 20: the 36 solid Heavenly / Hellish buildings, holy_houses.gd; never scanned before, ~2,000 spots on Dec 18.
 		# Two looks each: looks 2 and 3 are clamped to look 1, so they come out the same and are skipped.)
 		"holy_home_a", "hell_home_a", "holy_home_b", "hell_home_b", "holy_blacksmith", "hell_blacksmith",
