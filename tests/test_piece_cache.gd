@@ -46,6 +46,7 @@ func _run() -> void:
 			" (run tools/make_piece_hashes.gd: " + ", ".join(stale.slice(0, 6)) + ")"))
 	check(PieceCache.source_hash("res://scripts/sara/tall/sara_angel_tall.gd") == "", "the owner-only set is never kept")
 	_wipe()
+	_extra_crowns()
 	for l in LOOKS:
 		var o := Characters.default_outfit(l[0])
 		for s in ["head", "upper", "lower"]:
@@ -94,6 +95,26 @@ func _run() -> void:
 	await _side_by_side()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+# The crowns that belong to no skin (Characters.MORE_CROWNS) are built in every run, in a checkout as in a released game (why: Characters.
+# _crown_source), so none may be slow to build: the acorn halo built the whole head it was made for, a second, only to fall back on its size.
+func _extra_crowns() -> void:
+	var kept := []
+	var n := 0
+	for role in Characters.MORE_CROWNS:
+		for e in Characters.MORE_CROWNS[role]:
+			n += 1
+			if Characters._crown_source(e[0], role) != "":
+				kept.append(e[0])
+	check(n > 50 and kept.is_empty(), "the %d crowns that belong to no skin are never kept (kept: %s)" % [n, kept])
+	check(Characters._crown_source(str(Characters.tall_info("Krampus")[2]), "demon") != "", "...and a skin's own crown is")
+	var his: Script = load("res://scripts/tall/squirrel_angel_head.gd")
+	var had: bool = his._cache.has("hull")
+	var halo: Node3D = Characters._crown_for("acorn_halo", "angel", false, PieceCache.hull(Characters.tall_script("AngelHerald")))
+	check(not had and not his._cache.has("hull") and halo.find_children("*", "MeshInstance3D", true, false).size() == 1,
+			"the acorn halo is made without building the head it was made for")
+	halo.free()
 
 
 # Three games keep the same piece in the same folder at the same time, over and over (as the builders of tools/make_body_pack.gd may): the file is
