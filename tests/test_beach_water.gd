@@ -167,6 +167,7 @@ func _out_to_the_wall() -> void:
 			player.pivot.rotation.y = 0.0
 			player.test_input = {"dir": Vector2(0, -1)}
 			var low := INF
+			var last := [INF, INF, INF]   # (stepping down, the engine has a body a few centimeters too low for a frame: only what lasts counts)
 			for i in 60 * (16 if b == 102.0 else 7):
 				await physics_frame
 				var y: float = player.global_position.y
@@ -175,7 +176,8 @@ func _out_to_the_wall() -> void:
 					if y - low > maxf(ups, 0.03):
 						print("INFO  up %.3f at %s, bearing %d" % [y - low, player.global_position, b])
 					ups = maxf(ups, y - low)
-					low = minf(low, y)
+					last = [last[1], last[2], y]
+					low = minf(low, last.max())
 			player.test_input = {}
 			await frames(10)
 			ends.append(player.global_position.y)
