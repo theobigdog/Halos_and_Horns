@@ -305,6 +305,38 @@ func _panel() -> void:
 	await frames(int(Shrine.SWAP_TIME * 60.0) + 20)
 	check(not main.shrine_panel.visible and main.loadout["demon"] == ["possess", "fly"], "pushed away from it: no swap")
 
+	# two random skills each round (Dec 29): the shrine's pick is for this round only
+	main._show_menu("")
+	main.role = "angel"
+	main.set_random_skills("angel", true)
+	main.start_practice()
+	hide_again()
+	await frames(3)
+	var drawn: Array = player.loadout["angel"].duplicate()
+	check(main.loadout["angel"] == ["vacuum", "dash"] and main.skills_now()["angel"] == drawn and drawn.all(func(id): return id in main.Skills.for_team("angel")) and drawn[0] != drawn[1] and player.loadout["demon"] == ["possess", "fly"],
+			"random skills: two angel's skills to play with, one's own picks kept, the other side's as picked (%s)" % "+".join(drawn))
+	check(main.Skills.label(drawn[0]) in main._drawn_words() and main.Skills.label(drawn[1]) in main._drawn_words(), "...and it says which")
+	main._try_open_shrine()
+	var third: String = main.Skills.for_team("angel").filter(func(id): return not id in drawn)[0]
+	main._on_shrine_pick(0, third)
+	main.time_left = 0.0
+	await frames(5)
+	check(player.loadout["angel"] == [third, drawn[1]] and main.loadout["angel"] == ["vacuum", "dash"] and main.shuffle_skills["angel"], "one changed at the shrine: played with, and one's own picks as they were")
+	var seen := {}
+	for i in 6:
+		var last: Array = main._last_skills["angel"].duplicate()
+		main.start_practice()
+		await frames(2)
+		var two: Array = player.loadout["angel"]
+		check(not (two[0] in last and two[1] in last), "the next round: another two (%s)" % "+".join(two))
+		seen["+".join(two)] = true
+	check(seen.size() > 2, "...drawn anew every time")
+	main._show_menu("")
+	main.set_random_skills("angel", false)
+	main.start_practice()
+	await frames(2)
+	check(player.loadout["angel"] == ["vacuum", "dash"] and main._drawn_words() == "", "switched off again: one's own two")
+
 
 # ---- back to Creative while the camera still watches the blast ----
 func _watching() -> void:

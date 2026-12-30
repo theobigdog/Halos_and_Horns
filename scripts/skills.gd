@@ -51,7 +51,8 @@ const SKILLS := {
 		"desc": "Become a real prop instead of a copy (press its key while aiming at the prop). The one you leave behind slowly dissolves."},
 }
 
-const DEFAULTS := {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]}
+# What somebody new starts with: the first key, then right click (Ted, Dec 29; until then dash and cherub, possess and fly). Whoever has played has picks of their own.
+const DEFAULTS := {"angel": ["cherub", "dash"], "demon": ["minion", "fly"]}
 
 # Tuning
 const CHERUB_THROW_SPEED := 11.0 # thrown from the angel's hands: lands and skids ~10-14 m away
@@ -452,6 +453,18 @@ static func clean_loadout(team: String, wanted) -> Array:
 		if typeof(id) == TYPE_STRING and SKILLS.has(id) and SKILLS[id]["team"] == team \
 				and not SKILLS[id].has("part_of") and not id in out:
 			out[i] = id
+	return out
+
+
+# Two of `pool` by chance, on whichever key (fewer, if there are fewer): not the same pair as `last` again, where there is another.
+static func draw(pool: Array, last: Array, rng: RandomNumberGenerator) -> Array:
+	var out := ["", ""]
+	for tries in 30:
+		var left := pool.duplicate()
+		for i in mini(2, pool.size()):
+			out[i] = left.pop_at(rng.randi_range(0, left.size() - 1))
+		if pool.size() < 3 or not out.all(func(id): return id in last):
+			break
 	return out
 
 

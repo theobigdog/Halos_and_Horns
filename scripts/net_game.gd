@@ -205,7 +205,7 @@ func _client_signals(player_name: String, cant_connect: String) -> void:
 	multiplayer.connected_to_server.connect(func():
 		if _account(1) != 0:   # (over Steam a place belongs to a code AND a host: nobody else is told the secret)
 			_my_place.game += " " + Moderation.key("steam", str(_account(1)))
-		c_hello.rpc_id(1, player_name, main.game_build, main.loadout["angel"], main.loadout["demon"], _with_places(main.worn_outfits())))
+		c_hello.rpc_id(1, player_name, main.game_build, main.skills_now()["angel"], main.skills_now()["demon"], _with_places(main.worn_outfits())))
 	multiplayer.connection_failed.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, cant_connect)))
 	multiplayer.server_disconnected.connect(func(): main.online_disconnected(_relay_trouble(multiplayer.multiplayer_peer, "The host left the game.")))
 
@@ -1644,6 +1644,8 @@ func start_round(by_itself := false) -> void:
 	round_seed = main.take_seed()
 	ride_zero = Rides.host_now()
 	GameRules.current = main.active_rules()
+	if main._check_round_skills():   # (our own random skills: one of them may have been switched off since)
+		send_loadout(main.skills_now())
 	_used_eids.clear()
 	_gone.clear()
 	_hid.clear()
@@ -5384,9 +5386,20 @@ func c_loadout(angel: Array, demon: Array) -> void:
 		return
 	var id := _asks_few("loadout", 5.0, 20.0)
 	# Between rounds only (swapping mid-round will need a swap spot on the map).
-	if not peers.has(id) or peers[id]["in_round"]:
+	if not peers.has(id):
+		return
+	if peers[id]["in_round"]:
+		# (it was on its way as the round began: without a word their screen would show skills they don't have, Dec 29)
+		var has: Dictionary = peers[id].get("picks", peers[id]["loadout"])
+		s_skills.rpc_id(id, has["angel"], has["demon"])
 		return
 	_picks(peers[id], {"angel": Skills.clean_loadout("angel", angel), "demon": Skills.clean_loadout("demon", demon)})
+
+
+# A guest: what we have this round, as the host has it (our own picks came too late for it).
+@rpc("authority", "call_remote", "reliable")
+func s_skills(angel: Array, demon: Array) -> void:
+	main.skills_told({"angel": Skills.clean_loadout("angel", angel), "demon": Skills.clean_loadout("demon", demon)})
 
 
 # What somebody picked ("picks"), and what of it they have here ("loadout"): not the skills the host has switched off (Dec 28,

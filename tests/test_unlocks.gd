@@ -549,6 +549,22 @@ func _backups() -> void:
 		names[x["name"]] = true
 	check(names.size() == r[0].size(), "restored looks get names of their own")
 	check(Characters.own_outfit(a["outfit"], "angel")["head"] != "NotASkinAnyMore", "...and it's worn with a stand-in for the unknown piece")
+	# a name given, changed or taken away (Dec 29)
+	check(LookBackups.called(b) == "" and LookBackups.called({"name": "Look"}) == "" and LookBackups.called({}) == "" and LookBackups.called({"name": "Look 12"}) == "" and LookBackups.called({"name": "Look at me"}) == "Look at me"
+			and LookBackups.called({"name": "Bob"}) == "Bob", "\"Look 2\" is no name, \"Look at me\" is one")
+	check(LookBackups.free_name("Bob", ["Bob", "Bob 2"]) == "Bob 3" and LookBackups.free_name(" Bob ", ["Look 1"]) == "Bob" and LookBackups.free_name("", ["Look 1", "Look 3"]) == "Look 2",
+			"a name of one's own for each (%s, %s)" % [LookBackups.free_name("Bob", ["Bob", "Bob 2"]), LookBackups.free_name("", ["Look 1", "Look 3"])])
+	var late := t0 + 16 * day
+	LookBackups.keep([b, c], late)
+	var named := b.duplicate(true)
+	named["name"] = "Bob"
+	LookBackups.keep([named, c], late + 60)
+	var top: Dictionary = LookBackups.list()[0]
+	check(int(top["count"]) == 2 and LookBackups._read(top["path"]).map(func(x): return x["name"]) == ["Bob", "Look 3"], "a look named later that day: named in that day's backup, and in it once")
+	var bob := {"name": "Bob", "team": "angel", "outfit": Characters.default_outfit("angel")}
+	bob["outfit"]["crown"] = "none"
+	r = LookBackups.restore(top["path"], [bob])
+	check(r[0].map(func(x): return x["name"]) == ["Bob", "Bob 2", "Look 1"] and r[0][0] == bob, "brought back beside another Bob: Bob 2, and the one without a name still has none (%s)" % [r[0].map(func(x): return x["name"])])
 	for n in LookBackups._files():
 		DirAccess.remove_absolute(LookBackups.dir().path_join(n))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LookBackups.dir()))

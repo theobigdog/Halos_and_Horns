@@ -11,6 +11,8 @@
 #     each day, and looks added that day are put in too (a delete never shrinks it); the newest KEEP days are kept;
 #   - the Wardrobe's "More..." has "Restore..." (restore(): a backup's looks come back BESIDE yours; nothing of
 #     yours is replaced or removed).
+# A look needs no name (Ted, Dec 29: the "Look 7" under each "doesn't mean much to anyone looking at it"): one saved without has such a
+# number for a name in the file, as always, so two never have the same, and called() says there is none: ask that for anything shown.
 # Headless and `-s` tool runs keep theirs in user://backups_test/ (a test never touches the real ones).
 extends RefCounted
 
@@ -21,6 +23,23 @@ const MAX_LOOKS := 60                 # (the Wardrobe's own limit)
 const V := 2                          # what a look saved now says in "v": 2 = after v0.20.2 (Unlocks.saved_look)
 
 static var dir_override := ""         # tests: their own folder
+
+
+# The name somebody gave this saved look; "" for one that has none.
+static func called(p: Dictionary) -> String:
+	var n := str(p.get("name", "")).strip_edges()
+	return "" if n == "Look" or n.begins_with("Look ") and n.substr(5).is_valid_int() else n
+
+
+# A name in the file that none of `names` is: the one wanted ("Sunday Best", or "Sunday Best 2"), or for "" the next number.
+static func free_name(wanted: String, names: Array) -> String:
+	var w := wanted.strip_edges().left(26)
+	if w != "" and not w in names:
+		return w
+	var n := 1 if w == "" else 2
+	while ("%s %d" % ["Look" if w == "" else w, n]) in names:
+		n += 1
+	return "%s %d" % ["Look" if w == "" else w, n]
 
 
 static func dir() -> String:
@@ -37,7 +56,7 @@ static func _test_run() -> bool:
 
 
 # Today's backup brought up to date with `looks` (the settings' saved looks, as stored): made if there's none today,
-# and any look not in it yet is added. Never removes one. Nothing is written for no looks at all.
+# any look not in it yet is added, and one that has another name now has it there too. Never removes one. Nothing is written for no looks at all.
 static func keep(looks: Array, now_unix := -1.0) -> void:
 	var mine := clean(looks)
 	if mine.is_empty():
@@ -48,8 +67,12 @@ static func keep(looks: Array, now_unix := -1.0) -> void:
 	var merged := _read(path)
 	var added := 0
 	for l in mine:
-		if not _has(merged, l):
+		var same := merged.filter(func(o): return o["team"] == l["team"] and o["outfit"] == l["outfit"])
+		if same.is_empty():
 			merged.append(l)
+			added += 1
+		elif not mine.any(func(o): return o["name"] == same[0]["name"] and o["team"] == l["team"] and o["outfit"] == l["outfit"]):
+			same[0]["name"] = l["name"]
 			added += 1
 	if had and added == 0:
 		return
@@ -74,8 +97,8 @@ static func list() -> Array:
 	return out
 
 
-# `current` (the saved looks now) with a backup's looks that aren't among them added after them, each under a name no other
-# has, up to MAX_LOOKS: [the new list, how many came back].
+# `current` (the saved looks now) with a backup's looks that aren't among them added after them, each under its own name, or if one
+# of yours has that by now, "Sunday Best 2", up to MAX_LOOKS: [the new list, how many came back].
 static func restore(path: String, current: Array) -> Array:
 	var out := current.duplicate(true)
 	var names := out.map(func(p): return str(p.get("name", "")))
@@ -85,11 +108,7 @@ static func restore(path: String, current: Array) -> Array:
 			break
 		if _has(out, l):
 			continue
-		var n := 1
-		if str(l.get("name", "")) == "" or l["name"] in names:   # (its own name, if none of yours has it: they are chosen since Dec 28)
-			while ("Look %d" % n) in names:
-				n += 1
-			l["name"] = "Look %d" % n
+		l["name"] = free_name(called(l), names)
 		names.append(l["name"])
 		out.append(l)
 		added += 1

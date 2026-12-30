@@ -61,7 +61,10 @@ func _go() -> void:
 	await _old_file()
 	await _own_mix()
 	await _whole_sets()
-	_empty_place()
+	await _empty_place()
+	await _by_chance()
+	_first_skills()
+	await _doors()
 	_two_lines()
 	await _fits()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
@@ -580,6 +583,12 @@ func _own_mix() -> void:
 	var all: Array = lobby.finished_outfits("angel")
 	check(not all.any(func(e): return e[0] == "Your own mix") and all.any(func(e): return e[0] == "Kept" and e[1] == mix), "...saved: once in the list, by its name")
 	check(not lobby.finished_outfits("demon").any(func(e): return e[1] == mix), "...and never the other side's")
+	main.wardrobe_presets[0]["name"] = "Look 1"   # (saved without a name)
+	all = lobby.finished_outfits("angel")
+	main.outfits["angel"] = mix.duplicate()
+	check(all.filter(func(e): return e[1] == mix) == [["", mix]] and lobby._outfit_name("angel") == "A look of yours", "...without a name: still in the list, once, by its picture")
+	main.wardrobe_presets.append({"name": "Look 2", "team": "angel", "outfit": have[0][1].duplicate(), "v": preload("res://scripts/look_backups.gd").V})
+	check(lobby.finished_outfits("angel").filter(func(e): return e[1] == have[0][1]) == [have[0]], "a whole set saved without a name is there once, by the set's name")
 	main.wardrobe_presets.clear()
 	unlocks.force_all = all_was
 	home()
@@ -624,6 +633,88 @@ func _whole_sets() -> void:
 	check(took < 60.0, "...and the list is made at once (%.1f ms)" % took)
 	unlocks.force_all = all_was
 	main.set_outfits({})
+	home()
+
+
+# Two random skills every round (Dec 29): the switch, what the lobby shows of it, and what stays as it was.
+func _by_chance() -> void:
+	room(true, ["Ada", "Bram"])
+	var was: Dictionary = main.loadout.duplicate(true)
+	main.loadout = {"angel": ["dash", "cherub"], "demon": ["fire", "fly"]}
+	main._apply_loadout()
+	var lobby = main.menu_pages["lobby"]
+	m.redraw()
+	await frames(2)
+	check(m.find_child("Skill_angel_random", true, false) == null, "chance is off until somebody asks for it")
+	lobby._pick_skills("angel")
+	await frames(2)
+	var chance = m.find_child("Random", true, false)
+	check(chance != null and not chance.button_pressed, "Pick Two Skills has a switch for it")
+	chance.button_pressed = true
+	await frames(3)
+	var drawn: Array = main.player.loadout["angel"].duplicate()
+	check(main.shuffle_skills == {"angel": true, "demon": false} and main.loadout == {"angel": ["dash", "cherub"], "demon": ["fire", "fly"]} and drawn == main.skills_now()["angel"] and drawn[0] != drawn[1] and not "" in drawn
+			and main.player.loadout["demon"] == ["fire", "fly"], "switched on: two drawn for the angel, the picks kept, the demon's untouched (%s)" % "+".join(drawn))
+	check(m.find_children("Off_*", "", true, false).is_empty(), "...no card is lit: which two it is comes with the round")
+	check(main._settings.get_value("skills", "shuffle") == {"angel": true, "demon": false} and main._settings.get_value("skills", "angel") == ["dash", "cherub"], "...the switch is saved, and the picks as they were")
+	m._shut_all()
+	m.redraw()
+	await frames(2)
+	var one: Control = m.find_child("Skill_angel_random", true, false)
+	check(one != null and m.find_child("Skill_demon_random", true, false) == null and not main.Skills.label(drawn[0]) in one.text and m.overflow() == "", "the lobby says so for that side alone %s" % m.overflow())
+	# what is on in this room, and no more
+	main.host_sets.change(drawn[0], false)
+	main._check_round_skills()
+	check(not drawn[0] in main.skills_now()["angel"] and not "" in main.skills_now()["angel"], "one of the two switched off by the host: another is drawn (%s)" % "+".join(main.skills_now()["angel"]))
+	main.host_sets.change(drawn[0], true)
+	# the same after a start of the game
+	main._save_settings()
+	main.shuffle_skills = {"angel": false, "demon": false}
+	main._load_settings()
+	check(main.shuffle_skills == {"angel": true, "demon": false} and main.loadout["angel"] == ["dash", "cherub"], "kept from one evening to the next")
+	# a card clicked: one's own picks again
+	lobby.pick_skill("angel", "cherub")
+	check(not main.shuffle_skills["angel"] and main.loadout["angel"] == ["dash", "cherub"] and main.player.loadout["angel"] == ["dash", "cherub"], "one of one's own clicked: chance is off, and the two are back on the keys they had")
+	main.set_random_skills("angel", true)
+	lobby.pick_skill("angel", "leap")
+	check(not main.shuffle_skills["angel"] and main.loadout["angel"] == ["cherub", "leap"] and main.player.loadout["angel"] == ["cherub", "leap"], "...another one: in place of the first, as ever")
+	main.loadout = was
+	main._apply_loadout()
+	home()
+
+
+# What a new player starts with (Ted, Dec 29), and nobody else.
+func _first_skills() -> void:
+	home()
+	var was: Dictionary = main.loadout.duplicate(true)
+	main.SafeFile.forget(main.SETTINGS_PATH)
+	main._settings.clear()
+	main._load_settings()
+	check(main.loadout == {"angel": ["cherub", "dash"], "demon": ["minion", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "a new player: Cherub and Dash, Minion and Fly, and no chance")
+	var file := ConfigFile.new()
+	for e in [["version", 2], ["angel", ["dash", "cherub"]], ["demon", ["possess", "fly"]], ["shuffle", "nonsense"]]:
+		file.set_value("skills", e[0], e[1])
+	main.SafeFile.save_config(file, main.SETTINGS_PATH)
+	main._load_settings()
+	check(main.loadout == {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "somebody who has played before keeps what they had (%s)" % main.loadout)
+	main.SafeFile.forget(main.SETTINGS_PATH)
+	main._settings.clear()
+	main.loadout = was
+	main._apply_loadout()
+
+
+# Create a Game (Sara, Dec 29): Custom Server on the left, Creative on the right.
+func _doors() -> void:
+	home()
+	m.go("create")
+	await frames(3)
+	var at := func(what: String) -> float: return m.button(what).get_global_rect().get_center().x
+	check(at.call("Custom Server") < at.call("Practice Alone") and at.call("Practice Alone") < at.call("Creative Session"), "Create a Game: Custom Server, Practice Alone, Creative Session")
+	for e in [["Custom Server", "custom"], ["Creative Session", "creative"]]:
+		m.press(e[0])
+		await frames(2)
+		check(m.at(e[1]), "...%s opens its own page" % e[0])
+		await press(KEY_ESCAPE)
 	home()
 
 
