@@ -55,7 +55,7 @@ fall_net.sh 6 46
 fall_net.sh:relay 6 50
 fall_smooth 10 16
 fire_lay 39 4
-flat_faces 21 73
+flat_faces 31 100
 flat_tv 40 9
 foam_cloud 61 37
 gameplay 178 31
