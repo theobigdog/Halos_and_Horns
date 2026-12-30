@@ -12,8 +12,7 @@
 #     buckles on the ankle straps, platform soles and block heels, a little heart charm swinging from each cuff;
 #   - a slender tail from the small of her back (over the peplum) that sways all the time and now and then flicks,
 #     a rose-gold cuff and a pink bow near its tip, ending in a glossy heart-shaped spade;
-#   - crown: glossy swept-back horns with growth ridges, curling at the tips, a rose-gold shimmer creeping up them
-#     every few seconds, and a rose-gold hoop with a violet heart swinging from her left one;
+#   - crown: long plated horns lit from inside, with glowing pink ends, rose-gold bands and chains (demon_horns.gd);
 #   - wings: sleek succubus bat wings, plum-black bones with rose-gold rings and claws, a rose-to-violet membrane with
 #     a lacy scalloped edge and hearts of light in it that glow up one after another;
 #   - head: rose-gold heart earrings that swing (hung from demon_head.gd's ANCHORS).
@@ -46,7 +45,6 @@ const PALETTE := {
 	"gold": "#eea48e", "gold_light": "#ffe2d4",
 	"net": "#140913", "lace": "#1d0d1d", "velvet": "#2c0a28", "nails": "#3a0c37",
 	"heart": "#ff2f7c", "violet": "#a067f5", "bow": "#f08fb4",
-	"horn": "#3a1640", "horn_crest": "#8a3a80", "horn_tip": "#b23a7d",
 	"tail": "#2e1030", "spade": "#8c2468", "bone": "#1f0d1f",
 	"rose": "#e0679a", "wing_violet": "#6a3cb0",
 }
@@ -72,7 +70,6 @@ const B_GOLD := 0.0
 const B_GEM := 1.0
 const B_VIOLET := 2.0
 const B_SATIN := 3.0
-const B_HORN := 4.0
 const B_TAIL := 5.0
 const B_BONE := 6.0
 const B_SPADE := 7.0
@@ -1232,99 +1229,9 @@ static func _earrings(sk: Skeleton3D, head) -> void:
 
 # ---------------- her horns: the crown slot ----------------
 
-# Glossy, ridged, swept back and up from the top of her head, curling out and down at the tips; a rose-gold hoop
-# with a violet heart swinging from her left one. Built from the hull (scaled to its width, set on its top), so
-# any head can wear them. In the head bone's space.
-const HORN_REL := [Vector3(0, 0, 0), Vector3(0.018, 0.035, -0.006), Vector3(0.042, 0.064, -0.022), Vector3(0.066, 0.082, -0.048),
-	Vector3(0.084, 0.088, -0.078), Vector3(0.094, 0.086, -0.105), Vector3(0.101, 0.092, -0.128), Vector3(0.104, 0.108, -0.142)]
-const HORN_RINGS := 9.0
-
-
-static func _horn_r(u: float) -> float:
-	return 0.027 * pow(1.0 - u, 0.75) + 0.002
-
-
+# Her horns, fitted to the hull of the head that wears them, in the head bone's space: see demon_horns.gd.
 static func crown(hl: PackedVector3Array) -> Node3D:
-	var n := Node3D.new()
-	n.name = "SaraTallHorns"
-	var top := -INF
-	var hs := 0.0
-	for p in hl:
-		top = maxf(top, p.y)
-		hs = maxf(hs, absf(p.x))
-	if hl.is_empty():
-		top = 0.36
-		hs = 0.15
-	var zf := -INF
-	var zb := INF
-	for p in hl:
-		if p.y > top - 0.12:
-			zf = maxf(zf, p.z)
-			zb = minf(zb, p.z)
-	var cz := (zf + zb) * 0.5 if zf > zb else 0.0
-	var mi := MeshInstance3D.new()
-	mi.name = "Horns"
-	mi.mesh = _horn_mesh(hl, top, hs, cz)
-	mi.material_override = bits_mat()
-	n.add_child(mi)
-	return n
-
-
-static func _horn_mesh(hl: PackedVector3Array, top: float, hs: float, cz: float) -> ArrayMesh:
-	var key := "horns_%.4f_%.4f_%.4f_%d" % [top, hs, cz, hl.size()]
-	if _cache.has(key):
-		return _cache[key]
-	_marks.clear()
-	var k := hs / 0.13
-	var b := K.Bag.new()
-	b.use(_rigid)
-	var centre := Vector3(0, top - 0.17 * k, cz)
-	for side: float in [-1.0, 1.0]:
-		# the root: on the head (the hull point nearest where it should be), sunk in a little
-		var want := Vector3(0.065 * k * side, top - 0.035 * k, cz + 0.03 * k)
-		var best := want
-		var bd := INF
-		for p in hl:
-			var d := p.distance_squared_to(want)
-			if d < bd:
-				bd = d
-				best = p
-		var root := best + (centre - best).normalized() * _horn_r(0.0) * k * 0.9
-		var pts := []
-		for q: Vector3 in HORN_REL:
-			pts.append(root + Vector3(q.x * side, q.y, q.z) * k)
-		var path := K.spline(pts, 34)
-		var cnt := path.size()
-		b.group()
-		b.paint(Color(PALETTE["horn"]), B_HORN)
-		b.sweep(path, Vector3(side, 0.3, 0).normalized(), 12, func(i: int, j: int) -> Vector2:
-			var u := float(i) / (cnt - 1)
-			var ph := TAU * j / 12.0
-			var ridge := 1.0 + 0.07 * pow(0.5 + 0.5 * cos(TAU * u * HORN_RINGS), 4.0) * (1.0 - smoothstep(0.78, 0.94, u))
-			var tw := u * PI * 0.6
-			var shape := 1.0 - 0.12 * cos(2.0 * (ph - tw)) + 0.14 * pow(maxf(cos(ph - tw), 0.0), 6.0)
-			var r := _horn_r(u) * k * ridge * shape
-			if i == cnt - 1:
-				r *= 0.2
-			return Vector2(cos(ph), sin(ph)) * r, true)
-		if side > 0.0:
-			# the charm: a hoop through a piercing on the underside, halfway along, and a violet heart on it
-			var hi := int(cnt * 0.45)
-			var c: Vector3 = path[hi]
-			var tg := ((path[hi + 1] as Vector3) - (path[hi - 1] as Vector3)).normalized()
-			var down := (Vector3.DOWN - tg * Vector3.DOWN.dot(tg)).normalized()
-			var hook := c + down * _horn_r(0.5) * k * 0.7
-			var s0: int = b.v.size()
-			b.paint(Color(PALETTE["gold"]), B_GOLD)
-			var R := 0.012 * k
-			_ring(b, hook + down * R * 0.85, down, tg, R, R * 0.9, 0.0022 * k, 14, 5)
-			var face := Vector3(1.0, 0.0, 0.7).normalized()
-			face = (face - Vector3.DOWN * face.dot(Vector3.DOWN)).normalized()
-			var xf := Transform3D(Basis(Vector3.UP.cross(face).normalized(), Vector3.UP, face), hook + Vector3(0, -2.0 * R - 0.021 * k, 0))
-			var j: Array = _jewel(b, xf, 0.044 * k, 0.012 * k, 0.6, B_VIOLET)
-			_move(b, s0, hook, M_SWING, 0.8, j[2])
-	_cache[key] = _commit_bits(b)
-	return _cache[key]
+	return load("res://scripts/sara/tall/demon_horns.gd").crown(hl)
 
 
 # ---------------- her wings ----------------
@@ -1870,7 +1777,7 @@ const BITS_SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 gold_col; uniform vec3 gold_light_col; uniform vec3 heart_col; uniform vec3 violet_col; uniform vec3 bow_col;
-uniform vec3 horn_col; uniform vec3 horn_crest_col; uniform vec3 horn_tip_col; uniform vec3 tail_col; uniform vec3 spade_col;
+uniform vec3 tail_col; uniform vec3 spade_col;
 uniform vec3 bone_col; uniform vec3 satin_hi_col;
 varying vec3 lp;
 varying float part;
@@ -1968,27 +1875,6 @@ void fragment() {
 		c = mix(c, vec3(1.0, 0.85, 0.92), fres * 0.4);
 		rough = 0.3;
 		spec = 0.6;
-	} else if (part < 4.5) {
-		// horn: deep glossy plum-black with growth ridges, the crests a lighter plum, blushing rose toward the tip;
-		// every few seconds a soft rose-gold shimmer creeps up the ridges (each horn on its own time)
-		float u = UV.y;
-		float ring = 0.5 + 0.5 * cos(6.28318 * u * 9.0);
-		float ridge = pow(ring, 5.0) * (1.0 - smoothstep(0.78, 0.94, u));
-		float groove = smoothstep(0.3, 0.0, ring) * (1.0 - smoothstep(0.78, 0.94, u));
-		float g = n3(lp * 300.0);
-		float fine = 0.5 + 0.5 * sin(u * 160.0 + g * 4.0);
-		c = horn_col * (0.8 + 0.4 * g);
-		c = mix(c, horn_crest_col, ridge * 0.3);
-		c *= (1.0 - groove * 0.2) * (0.94 + 0.06 * fine);
-		c = mix(c, horn_tip_col, smoothstep(0.3, 1.0, u) * 0.85);
-		c *= 0.85 + 0.3 * sky;
-		float ph = fract(TIME / 5.5 + step(0.0, lp.x) * 0.37);
-		float bd = (u - (ph * 1.5 - 0.2)) * 9.0;
-		float shimmer = exp(-bd * bd) * (0.35 + 0.5 * ridge) * smoothstep(0.0, 0.1, u);
-		emit = vec3(1.0, 0.6, 0.62) * shimmer * 0.5 + horn_tip_col * pow(smoothstep(0.7, 1.0, u), 3.0) * 0.12;
-		rough = mix(0.44, 0.28, ridge);
-		spec = 0.45;
-		rim = 0.3;
 	} else if (part < 5.5) {
 		// the tail: smooth, glossy plum, rosier toward the tip
 		c = mix(tail_col, spade_col * 0.8, smoothstep(0.4, 1.0, vcol.a) * 0.5) * (0.85 + 0.35 * sky);

@@ -4,7 +4,7 @@
 #   THE SIMPLER VERSIONS are index lists over the same points (Mesh "lods"): every second or fourth ring of a tube, every
 #   second row of a petal. The engine picks one by how big the piece's error would be on the screen (under a pixel), so a
 #   change is never seen, in any view, and there are no extra nodes for anything to measure. finish(e1, e2): how far off
-#   (in the mesh's own meters) the two versions are.
+#   (in the mesh's own meters: a body is drawn at about six tenths of that) the two versions are.
 #   ROUND BEADS (`bead`) are a flat eight-sided face the shader turns to the eye and shades as a ball: 6 triangles. THIN WIRES
 #   (`wire`) are a ribbon it turns to the eye and shades as a tube: 2 a piece. Their shader needs FACING (below).
 #   HINGES (`hinge`): [point, axis, amount, kind, phase] for the points added after it, in CUSTOM1 and CUSTOM2.
@@ -19,6 +19,7 @@ class Bag extends K.Bag:
 	var c2 := PackedFloat32Array()
 	var mot := []
 	var moves := false                  # give it CUSTOM1 and CUSTOM2 at all
+	var own0 := PackedVector3Array()    # what CUSTOM0.xyz is to hold in place of the point itself (one for every point, or none)
 	var _nets := [PackedInt32Array(), PackedInt32Array()]    # the simpler versions' triangles, not turned right yet
 	var _kept := [PackedInt32Array(), PackedInt32Array()]    # ...and those that are the same in all
 
@@ -76,6 +77,22 @@ class Bag extends K.Bag:
 		group()
 		tube(rings, caps, uv2s, true)
 		net(base, rings.size(), n, true, thin, base + rings.size() * n)
+
+	# A ring of wire (a chain's link, a hoop) round c in the plane of ax and ay: radius R1 along ax, R2 along ay, the wire r thick.
+	func loop(c: Vector3, ax: Vector3, ay: Vector3, R1: float, R2: float, r: float, n: int, m: int, thin: Array) -> void:
+		var nrm := ax.cross(ay).normalized()
+		var rings := []
+		for i in n + 1:
+			var a := TAU * float(i % n) / n
+			var o := ax * cos(a) * R1 + ay * sin(a) * R2
+			var d := o.normalized()
+			var ring := []
+			for j in m:
+				# (half a step round: with only two of four left it is a strip on the slant, seen from the side and from the front)
+				var bb := TAU * (j + 0.5) / m
+				ring.append(c + o + nrm * cos(bb) * r + d * sin(bb) * r)
+			rings.append(ring)
+		pipe(rings, thin)
 
 	# A leaf, petal or wing: f(u, v) -> a point (u 0 root .. 1 tip, v 0..1 across), nu by nv.
 	func sheet(nu: int, nv: int, f: Callable, thin: Array, seg := 0.0) -> void:
@@ -165,6 +182,13 @@ class Bag extends K.Bag:
 	func finish(e1 := 0.001, e2 := 0.004, skinned := false) -> ArrayMesh:
 		var arr := (commit() if skinned else commit_rigid()).surface_get_arrays(0)
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		if not own0.is_empty():
+			var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+			for i in own0.size():
+				c0[i * 4] = own0[i].x
+				c0[i * 4 + 1] = own0[i].y
+				c0[i * 4 + 2] = own0[i].z
+			arr[Mesh.ARRAY_CUSTOM0] = c0
 		var lods := {}
 		for l in 2:
 			var t: PackedInt32Array = _nets[l]
