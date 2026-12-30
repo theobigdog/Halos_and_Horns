@@ -194,9 +194,9 @@ static func _old(what: String, p, ground: float) -> void:
 	var lean := atan2(0.066, 0.0795)
 	for z: float in [1.0, -1.0]:
 		var on := Transform3D(Basis(Vector3.RIGHT, -lean * z), Vector3(0, 0.0975, z * 0.1315))
-		p.board("fx_cut_oak", on, Vector3(0.236, 0.092, 0.012), Color(0, 0.46, 0), 0.0025)
+		p.board("fx_cut_oak", on, Vector3(0.236, 0.092, 0.012), Color(0, 0.62, 0.5), 0.0025)
 		for x: float in [-0.066, 0.066]:
-			p.lathe("fx_cut_oak", on * Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * z), Vector3(x, 0.004, z * 0.004)), [[0.0115, 0.0, Color(0, 0.18, 0)], [0.0115, 0.0045], [0.0095, 0.0068], [0.0, 0.0075]], 12)
+			p.lathe("fx_cut_oak", on * Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * z), Vector3(x, 0.004, z * 0.004)), [[0.0115, 0.0, Color(0, 0.0, 0)], [0.0115, 0.0045], [0.0095, 0.0068], [0.0, 0.0075]], 12)
 	# behind: two battens across the planks, each held to every plank with two clenched nails
 	var back := -OAK * 0.5
 	for y: float in ([164.0, 462.0] if what.begins_with("angel") else [214.0, 438.0]):
@@ -280,5 +280,6 @@ static func _halo(p) -> void:
 	for x: float in [-1.0, 1.0]:
 		var on: Vector3 = ring * Vector3(x * 0.084, 0, -sqrt(RING * RING - 0.084 * 0.084))
 		p.tube("x_steel", p.bend([Vector3(x * 0.084, -0.045, 0), Vector3(x * 0.084, 0.0, 0), Vector3(x * 0.084, 0.070, -0.002), Vector3(x * 0.084, 0.120, -0.030), on], 5), 0.0021, ZINC, 7)
-		p.tube("x_steel", [on + Vector3(-0.010, 0.004, -0.004), on + Vector3(0.010, -0.002, 0.004)], 0.0134, ZINC, 12)   # (twisted round the ring)
+		var along := (ring.basis * Vector3(sqrt(RING * RING - 0.084 * 0.084), 0, x * 0.084)).normalized() * 0.010
+		p.tube("x_steel", [on - along, on + along], 0.0134, ZINC, 12)   # (twisted round the ring)
 	p.on("")

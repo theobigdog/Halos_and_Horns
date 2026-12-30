@@ -2517,6 +2517,8 @@ func _tool_act() -> void:
 	if not _find_acts():
 		return
 	_p["act_last"] = -1.0
+	if ShopKit.turns(e["kind"]) > 1:
+		_hush()   # (a wooden cutout has one voice: Dec 29)
 	(_p["acts"]["Body"] as Node3D).set_meta("n", presses)   # (which press this is: camera_props.gd shows another picture each time)
 	var T: float = _tool_kit().TIME[e["kind"]]
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)

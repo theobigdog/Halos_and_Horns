@@ -167,6 +167,7 @@ const PROPS := [
 		"prop:market_scale", "prop:market_crate_oranges", "prop:market_crate_peppers", "prop:market_crate_corn", "prop:market_crate_eggplants", "prop:market_eggs", "prop:market_fish", "prop:market_cheese", "prop:market_register", "prop:market_trolley", "prop:market_spices", "prop:market_sunflowers",   # (Dec 27: market_props.gd)
 		"prop:carnival_popcorn", "prop:carnival_cotton_candy", "prop:carnival_ducks", "prop:carnival_ring_toss", "prop:carnival_striker", "prop:carnival_balloons", "prop:carnival_teddy", "prop:carnival_goldfish", "prop:carnival_tickets", "prop:carnival_fortune", "prop:carnival_snow_cone",   # (Dec 27: carnival_props.gd)
 		"prop:camera_red", "prop:camera_black", "prop:rowboat_red", "prop:rowboat_wood", "prop:lost_umbrella_red#1", "prop:yard_umbrella_red#1",   # (Dec 28: camera_props.gd, boat_props.gd; #1: shut)
+		"prop:cutout_angel_medieval", "prop:cutout_angel_modern", "prop:cutout_demon_medieval", "prop:cutout_demon_modern",   # (Dec 29: cutout_props.gd)
 		"prop:sport_volleyball", "prop:sport_volleyball_color",   # (Dec 22)
 		"prop:sport_tennis_ball", "prop:sport_pickleball", "prop:sport_shuttlecock", "prop:sport_ball_basket", "prop:sport_ball_machine", "prop:sport_racket_bag", "prop:sport_court_bench",   # (Dec 25: net_gear.gd)
 		"prop:yard_birdhouse_cedar", "prop:yard_birdhouse_barn", "prop:yard_birdhouse_cottage",

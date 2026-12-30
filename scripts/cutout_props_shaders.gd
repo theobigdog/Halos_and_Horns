@@ -123,7 +123,7 @@ void fragment() {
 		vec2 q = COLOR.b < 0.25 ? lp.xy : (COLOR.b < 0.75 ? lp.zx : lp.zy);
 		float up = abs(COLOR.b < 0.25 ? ln.z : (COLOR.b < 0.75 ? ln.y : ln.x));
 		float flat_ = smoothstep(0.45, 0.65, up);
-		sd += floor(t / 0.0143) * 3.0 * flat_;
+		sd += floor(t / 0.0143 + 0.25) * 3.0 * flat_;   // (a quarter on: a face that lies on the line between two would be speckled with both)
 		// a face: veneer peeled off a turning log, long flames of grain
 		float fl = (n3(vec3(q.x * 6.5, q.y * 1.15, sd)) + 0.32 * n3(vec3(q.x * 19.0, q.y * 2.6, sd + 5.0))) * 11.0;
 		float f = fract(fl);

@@ -113,6 +113,54 @@ func _joins_in() -> void:
 	p.unpossess()
 
 
+# A wooden cutout says whatever its presser's own dice choose, never the same twice running. But a demon in one joins in with what one on a lever
+# has just said, once a pull: pressed again he chooses for himself.
+func _cutout_joins_in() -> void:
+	var Animator = load("res://scripts/prop_animator.gd")
+	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "prop", "prop": "cutout_demon_modern", "pos": [0, 0, 14], "power": 1},
+			{"type": "prop", "prop": "cutout_demon_modern", "pos": [3, 0, 14]}], "time": "day"}))
+	main.role = "demon"
+	main.start_practice()
+	await frames(6)
+	var real := -1
+	for t: Dictionary in PowerLinks.links[1]["targets"]:
+		real = int(t.get("prop", real))
+	var p = main.player
+	p.force_possess("cutout_demon_modern")
+	await frames(3)
+	var said := {}
+	Animator.ear = func(a: Node, what: String, _db: float) -> void:
+		if what.begins_with("cut_"):   # (not the knocks it comes to rest with)
+			said["real" if main.props[real].is_ancestor_of(a) else ("his" if p.is_ancestor_of(a) else "?")] = what
+	var his := []
+	for i in 6:
+		said.clear()
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		his.append(said.get("his", ""))
+	check(his.all(func(s: String) -> bool: return s.begins_with("cut_demon_")) and range(1, 6).all(func(i: int) -> bool: return his[i] != his[i - 1]), "a demon in a wooden cutout taunts, never the same twice running (%s)" % [his])
+	var both := []
+	var then := []
+	for i in 6:
+		said.clear()
+		PowerLinks.host_fire(find_trigger("power_lever_wall_modern"))
+		await frames(3)
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		both.append([said.get("real", ""), said.get("his", "")])
+		said.clear()
+		p._anim_cd = 0.0
+		p.try_animate()
+		await frames(12)
+		then.append([said.get("real", ""), said.get("his", "")])
+	Animator.ear = Callable()
+	check(both.all(func(b: Array) -> bool: return b[0] != "" and b[0] == b[1]) and both[0] != both[1], "...says what one on a lever has just said, every time (%s)" % [both])
+	check(range(6).all(func(i: int) -> bool: return then[i][0] == "" and then[i][1] != "" and then[i][1] != both[i][1]), "...and pressed again something of his own (%s)" % [then])
+	p.unpossess()
+
+
 func _run() -> void:
 	await frames(5)
 	# ---- the map format ----
@@ -473,6 +521,7 @@ func _starts() -> void:
 	await frames(4)
 	check(_shown() == first, "a new round starts as the first did: %s" % [_shown()])
 	await _joins_in()
+	await _cutout_joins_in()
 	# a dusk light told to be off stays off after dark; one told nothing follows the daylight as it always has
 	var Lamp = load("res://scripts/lamp.gd")
 	main.load_map(MapData.clean({"pieces": [trig("power_lever_wall_modern", [0, 1.0, 10], 1), {"type": "light", "pos": [2, 2, 14], "power": 1, "power_start": "off"},
