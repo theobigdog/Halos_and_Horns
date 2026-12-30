@@ -45,6 +45,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
+const Bounce = preload("res://scripts/bounce.gd")       # (Dec 29: ...and bouncing as that kind of ball does)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
 const Vortex = preload("res://scripts/vortex.gd")   # (dragged in by a Vacuum Orb: _drag)
@@ -864,9 +865,14 @@ func _physics_step(delta: float) -> void:
 	hanging = hanging and not flying
 
 	# (a shove goes on till it's spent, or we move by ourselves)
+	if _by_itself and _shove != null and (_own_way() or want_jump or sneaking or _wet > 0.0):
+		_stop_bouncing()
 	if _own_way() or want_jump:
 		_end_shove(true)
 		_let_go_through()
+	elif _bounces_off(on_floor):
+		_by_itself = true
+		shove(Vector3.ZERO, true)
 	elif _shove == null and not _went_through.is_empty() and not _on_a_path():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 
@@ -911,11 +917,16 @@ func _physics_step(delta: float) -> void:
 			var thrust := FLY_THRUST * GameRules.f("fly_lift") * (FLY_CATCH_BOOST if velocity.y < 0.0 else 1.0)
 			velocity.y = minf(velocity.y + (thrust - g_fly) * delta, FLY_MAX_RISE * GameRules.f("fly_rise"))
 			_fall_speed = 0.0
-		elif not on_floor and not hanging:
+		elif (not on_floor or _hopping and velocity.y > 0.0) and not hanging:
 			var g: float = gravity * tuning["gravity_scale"] * GameRules.f("gravity")
-			if velocity.y < 0.0:
-				g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
-			velocity.y -= g * delta
+			if (velocity.y <= 0.0 or _hopping) and Bounce.bounces(possessed_type):   # (a ball comes down as the real one does: only the jump itself is ours)
+				_arc = velocity.y
+				velocity.y = Bounce.falls(possessed_type, velocity.y, delta)
+				_arc = (_arc - velocity.y) * 0.5
+			else:
+				if velocity.y < 0.0:
+					g *= tuning["fall_multiplier"]   # fall faster than you rise: less floaty
+				velocity.y -= g * delta
 			_fall_speed = maxf(_fall_speed, -velocity.y)
 		if _wet > 0.0 and not flying and not hanging:
 			_swim(delta, jump_held and stunned <= 0.0, on_floor)
@@ -927,11 +938,13 @@ func _physics_step(delta: float) -> void:
 		# A little forgiveness: jump just after running off a ledge, or press it just
 		# before landing. (Same jump either way.)
 		_coyote = tuning["coyote_time"] if on_floor else _coyote - delta
-		_jump_buffer = tuning["jump_buffer"] if want_jump else _jump_buffer - delta
-		if _jump_buffer > 0.0 and (_wet_jump(on_floor) if _wet > 0.0 else (on_floor or (_coyote > 0.0 and velocity.y <= 0.0))) and not flying:
+		_jump_buffer = (tuning["jump_buffer"] if not _hopping else HOP_BUFFER) if want_jump else _jump_buffer - delta
+		if _jump_buffer > 0.0 and (_wet_jump(on_floor) if _wet > 0.0 else (on_floor or (_coyote > 0.0 and (velocity.y <= 0.0 or _hopping)))) and not flying:
 			# (a rule's "jump height" x2 means twice as high: the take-off speed goes up by its square root)
 			var jump_rule := sqrt(GameRules.f("angel_jump" if role == "angel" else "demon_jump"))
-			velocity.y = (Skills.LEAPER_JUMP * sqrt(GameRules.f("leap_jump")) if _is_leaper() else tuning["jump_velocity"]) * jump_rule
+			var hops := velocity.y if _hopping else 0.0
+			velocity.y = maxf((Skills.LEAPER_JUMP * sqrt(GameRules.f("leap_jump")) if _is_leaper() else tuning["jump_velocity"]) * jump_rule, hops)
+			_hopping = false
 			if _wet > 0.0:   # (as high over the water as you'd jump standing on it)
 				velocity.y = DeepWater.leap(velocity.y, _wet, gravity * tuning["gravity_scale"] * GameRules.f("gravity"))
 			_out_of_water = _wet > 0.0
@@ -1000,6 +1013,7 @@ func _physics_step(delta: float) -> void:
 	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
 	tips += dragged
 	velocity += tips
+	velocity.y += _arc   # (as far as the real ball gets in this step: bounce.gd)
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
 	var going := velocity
@@ -1008,6 +1022,7 @@ func _physics_step(delta: float) -> void:
 		global_position = rests
 		velocity = going
 		move_and_slide()
+	_hop(floored, pushed, pos_before)
 	if possessed_type != "" and _shove == null and not flying and get_platform_velocity() == Vector3.ZERO:
 		var still := Vector2(velocity.x, velocity.z).length() < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 and tips == Vector3.ZERO
 		if still and floored and is_on_floor() and global_position.distance_to(rests) < AT_REST:
@@ -1211,7 +1226,63 @@ func shove(impulse: Vector3, drops := false) -> void:
 		clear_dash()
 		_slim(true)
 		_shove = Shoved.new(self, possessed_type, shown_yaw(), Basis(Vector3.UP, _fit_turn) * _tumble, _pose_lift, drops)
+	_by_itself = _by_itself and impulse == Vector3.ZERO
 	_shove.hit(impulse)
+
+
+# ---- Being a ball (Dec 29, Sara: "All balls ... should bounce up and down": bounce.gd) ----
+# Come down as one, from a jump, a ledge or a pad, we bounce as the real one does, each time lower, till we roll and lie still. Without a key pressed the
+# ball's own code has us from the moment we fall (as a shove has: it can't be told from the real one); steering, we go by the same law. Any key, a jump
+# or Ctrl and we are on our own way again; with Ctrl held we land dead.
+const HOP_BUFFER := 0.3     # s: a jump pressed so long before the next touch still counts, bouncing (first guess: half a hop)
+var _by_itself := false     # what we go with isn't somebody's shove, but our own fall
+var _hopping := false       # steering: we have touched the floor and come up off it again
+var _arc := 0.0             # m/s that this step goes faster upward than our speed at its end
+var _thuds: AudioStreamPlayer3D
+
+
+# Falling, with no key pressed and nothing else that has us?
+func _bounces_off(on_floor: bool) -> bool:
+	return _shove == null and not on_floor and velocity.y < -Bounce.LEAST and Bounce.bounces(possessed_type) and _prop_visual() != null \
+			and not (sneaking or hanging or frozen or _fit_on or _leaping or _stomping or _yanked()) and _drag_left <= 0.0 \
+			and _mantle_time <= 0.0 and _ladder.is_empty() and _wet <= 0.0 and not _on_a_path()
+
+
+# On by ourselves, with the speed the ball had, as if we had been walking.
+func _stop_bouncing() -> void:
+	var going: Vector3 = _shove.speed()
+	_hopping = _shove.in_the_air()
+	_end_shove()
+	_slim(false)
+	_lies_as_left = false
+	velocity = going
+
+
+# After our move: down on the floor in it, up again?
+func _hop(floored: bool, went: Vector3, from: Vector3) -> void:
+	var arc := _arc
+	_arc = 0.0
+	if _shove != null or not Bounce.bounces(possessed_type) or flying or hanging or not _ladder.is_empty():
+		_hopping = false
+		return
+	if not is_on_floor():
+		velocity.y -= arc
+		return
+	if floored and went.y > 0.0:
+		return   # (up from there in this very step, and something is right over us)
+	_hopping = false
+	if floored or sneaking or _wet > 0.0 or _stomping:
+		return
+	var along := Bounce.along(velocity, get_floor_normal())
+	var hits := Bounce.lands(possessed_type, went.y + arc * 2.0, from.y - global_position.y)
+	var up := Bounce.up_again(possessed_type, hits + along)
+	if up > 0.0:
+		_hopping = true
+		velocity.y = along + up
+		if _thuds == null:   # (as the real one is heard; on everybody else's screen: knock_heard.gd)
+			_thuds = Shoved.Knock.thud_voice()
+			add_child(_thuds)
+		Shoved.Knock.thud(_thuds, possessed_type, minf(hits / 10.0, 1.0))
 
 
 # (main.gd: what we run into meanwhile, the prop we look like runs into)
@@ -1241,6 +1312,7 @@ func _end_shove(keep := false) -> void:
 	if _shove == null:
 		return
 	var going: Vector3 = _shove.speed()
+	_by_itself = false
 	let_go_past(true)
 	if _shove.rests_by_a_bank():
 		_stood_at = global_position   # (the slant behind a ledge is there for us again now, and pushed us off the ledge. Dec 27)
@@ -2534,6 +2606,9 @@ func _door_hint() -> String:
 func bounce(up_speed: float) -> bool:
 	if frozen:
 		return false
+	if _by_itself and _shove != null:
+		_stop_bouncing()
+	_hopping = false
 	velocity.y = up_speed
 	_let_go()
 	_fall_speed = 0.0

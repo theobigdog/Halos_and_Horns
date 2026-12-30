@@ -36,6 +36,7 @@ const Ladders = preload("res://scripts/ladders.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
+const Bounce = preload("res://scripts/bounce.gd")   # (what a ball does: _hop_top)
 const Rides = preload("res://scripts/rides.gd")   # (the carousel carries its riders: c_state allows for it, Dec 15)
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the host works it out, Dec 13)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: the host works them out, Dec 17)
@@ -1744,6 +1745,7 @@ func _place(rec: Dictionary, pos: Vector3) -> void:
 	rec["last_time"] = now()
 	rec["grace_until"] = now() + 1.0
 	_jump_from(rec, pos.y)
+	rec.erase("hop")
 
 
 # An update from before the host moved them (a catch, a teleport): it says they are still at the old place. They come in
@@ -3058,7 +3060,7 @@ const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push)
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
 const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
-		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed"]
+		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed", "hop"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -4149,10 +4151,14 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
-	if flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or _stands(rec, pos):
+	var held: bool = flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0
+	var stands := not held and _stands(rec, pos)
+	var hop := _hop_top(rec, pos, stands, t)
+	if held or stands:
 		_landed(rec)
 		rec["maybe_landed"] = false
 		_jump_from(rec, pos.y + DeepWater.depth_at(get_tree(), pos))   # (as high as a jump from here gets them: leap_drop. Out of water: as from its surface)
+		rec["high_ok"] = maxf(rec["high_ok"], hop)
 		return
 	if t < float(rec.get("raised_until", 0.0)):
 		rec["high_ok"] = maxf(rec["high_ok"], rec["raised"])   # (off the ground: thrown up by now)
@@ -4174,6 +4180,29 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 		rec["float_at"] = pos
 		_note_cheat(id, "floating without flying (at %s, %.1f m up)" % [_short(pos), pos.y - main.ground_below(pos).y], not same)
 		_drop_to_ground(id, rec, pos)
+
+
+# A ball comes up again after a fall (Dec 29: bounce.gd), by its own share of how far it came down, and no higher: off a tall roof that is more than a jump.
+# How high up may they be next, having come down here? (-INF: they aren't one, or didn't.) `rec["hop"]`: the highest they were since they last left the
+# ground, where they stood last, and since when they have been down again (0: they aren't).
+const HOP_FOR := 1.0         # s after a touch that it still counts: by then the ball is off again, or rolls (first guess)
+const HOP_SPARE := 0.3       # m: between two reports they may have been a little higher (first guess)
+
+func _hop_top(rec: Dictionary, pos: Vector3, stands: bool, t: float) -> float:
+	var hop: Dictionary = rec.get_or_add("hop", {"top": pos.y, "at": pos.y, "down": 0.0})
+	if not stands:
+		if hop["down"] > 0.0:
+			hop["top"] = hop["at"]
+			hop["down"] = 0.0
+		hop["top"] = maxf(hop["top"], pos.y)
+		return -INF
+	if hop["down"] <= 0.0:
+		hop["down"] = t
+	hop["at"] = pos.y
+	var form: String = rec.get("form", "")
+	if t - float(hop["down"]) > HOP_FOR or not Bounce.bounces(form):
+		return -INF
+	return pos.y + Bounce.height(form, float(hop["top"]) + HOP_SPARE - pos.y) + 0.5
 
 
 # On the ground, or on their way with an excuse: the time in the air starts from nothing.
@@ -5874,7 +5903,7 @@ var _knows := 0             # who has had them already
 var _late := 0.0            # s: the words of the shove being given leave that much later
 var _theirs := 0.0          # s: ...and it is seen that much later here as well
 var _late_for := {}         # what was sent off like that ("p<prop>", "e<body>") -> till when the words of it do (a prop's: at most, it ends as it lies still)
-const LATE_FOR := 9.0       # s: longer than anything slides (knock.gd MAX_TIME)
+const LATE_FOR := 10.0      # s: longer than anything slides (knock.gd MAX_TIME), or a ball bounces
 
 
 static func giver_key(rec: Dictionary) -> String:
@@ -5935,6 +5964,7 @@ func _say_fx(id: int, kind: String, args: Array, wait := 0.0) -> void:
 # (Dec 26: 10 at most, where a real fridge gives 14, or 30 with the Custom rule for shoves up), and no harder than it could give, whatever
 # their game says: the host knows how it sent them off, and a prop loses speed as it goes, and most of it to whatever it hits.
 const SENT_SLACK := 1.0      # s till it is taken to slow down: it may be in the air, and it takes a while to get to them and back (first guess)
+const HOPS_ON := 0.4         # share of that for a ball (first guess)
 const SENT_AHEAD := 0.9      # (a cosine) no further than this off the way it was sent: any other way it has come off something first
 const SENT_LATE := 0.6       # s: how long after a shove we may still hear of what they did before it (there and back over a slow line: first guess)
 var _ours := false           # the shove being given is between somebody and their own decoy: both ends of it are their game's word
@@ -5961,6 +5991,8 @@ func _still_going(rec: Dictionary) -> float:
 	if s.is_empty() or s["form"] != rec["form"]:
 		return 0.0
 	var drag: float = main.Knock.LYING_FRICTION if PropLib.TYPES[s["form"]]["shape"] == "box" else main.Knock.ROLL_FRICTION
+	if Bounce.bounces(s["form"]):
+		drag *= HOPS_ON   # (it is in the air most of the time, and hardly slows there)
 	return maxf((s["v"] as Vector2).length() - drag * maxf(now() - float(s["slows"]), 0.0), 0.0)
 
 
@@ -5980,7 +6012,7 @@ func _passes_on(rec: Dictionary, push: Vector3) -> float:
 			rec["sent"]["at"] = s["at"]
 			return most
 	s.erase("before")
-	var keeps: float = main.Knock.BOUNCY_WALL if main.Knock.bouncy(s["form"]) > 0.0 else main.Knock.WALL_BOUNCE
+	var keeps: float = main.Knock.wall_bounce(s["form"])
 	if not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD:
 		going *= keeps
 	s["v"] = (s["v"] as Vector2).normalized() * going * keeps
@@ -6015,6 +6047,12 @@ func ran_into(who: Node3D, other: Node, push: Vector3) -> void:
 		ready[key] = now() + SAID_AGAIN
 
 
+# How far does what gets that kick go at most, if nothing stops it?
+func _slides_on(form: String, kick: float) -> float:
+	var far: float = kick * kick / (2.0 * main.Knock.ROLL_FRICTION)
+	return maxf(far, Bounce.farthest(form, kick, main.Knock.ROLL_FRICTION)[0]) if Bounce.bounces(form) else far
+
+
 # Someone disguised as a prop got shoved: their own game moves them as that prop would go (player.shove).
 func shove_node(node: Node3D, impulse: Vector3) -> void:
 	var id := peer_of(node)
@@ -6026,12 +6064,16 @@ func shove_node(node: Node3D, impulse: Vector3) -> void:
 	_landed(rec)
 	# (as far as it may slide or roll, if nothing stops it)
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
-	_let_push(rec, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_let_push(rec, _slides_on(rec["form"], kick), main.Knock.MAX_TIME)
 	_sent_off(rec, impulse)
-	# (a blast throws it up as well: that long in the air isn't floating)
+	# (a blast throws it up as well, and a ball pops up by itself: that long in the air isn't floating)
 	var up := maxf(impulse.y, 0.0) * GameRules.f("knock") / PropLib.shove_mass(rec["form"])
-	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / main.Knock.GRAVITY + 0.5)
-	_throws_up(rec, rec["pos"].y + up * up / (2.0 * main.Knock.GRAVITY) + RAISED_SPARE, up / main.Knock.GRAVITY)
+	var pull: float = main.Knock.GRAVITY
+	if Bounce.bounces(rec["form"]):
+		up += Bounce.lift_most(rec["form"], kick)
+		pull = Bounce.pull(rec["form"])
+	rec["bounce_until"] = maxf(float(rec.get("bounce_until", 0.0)), now() + 2.0 * up / pull + 0.5)
+	_throws_up(rec, rec["pos"].y + up * up / (2.0 * pull) + RAISED_SPARE, up / pull)
 	if id == 1:
 		main.online_shoved(impulse)
 	else:
@@ -6098,7 +6140,7 @@ func shove_minion(node: Node3D, impulse: Vector3) -> bool:
 	var m: Dictionary = minions[owner]
 	m["held_told"] = now() + HELD_TOLD
 	var kick := Vector2(impulse.x, impulse.z).length() * GameRules.f("knock") / PropLib.shove_mass(m["form"])
-	_let_push(m, kick * kick / (2.0 * main.Knock.ROLL_FRICTION), main.Knock.MAX_TIME)
+	_let_push(m, _slides_on(m["form"], kick), main.Knock.MAX_TIME)
 	_sent_off(m, impulse)
 	s_minion_shoved.rpc_id(owner, impulse)
 	return true

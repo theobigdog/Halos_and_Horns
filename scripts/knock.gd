@@ -31,14 +31,8 @@ const ROCK_BACK := 3.0          # radians/s at most: how hard it rocks back off 
 const CHAIN_SPEED := 2.5        # sliding into another prop this fast shoves it too...
 const CHAIN_SHARE := 0.6        # ...with this share of its own speed and weight
 const MAX_TIME := 8.0           # give up and settle after this long, whatever happens
-# Bouncy things (Dec 21, the beach ball: PropLib.TYPES "bouncy", the share of a fall's speed it keeps). All first guesses.
-const BOUNCY_LIFT := 0.55        # a shove pops it up by this share of its speed along the ground (more or less: wild())
-const BOUNCY_SPREAD := 0.6       # radians either side of the shove it may go off
-const BOUNCY_TOP := 6.5          # m/s along the ground at most
-const BOUNCY_DRAG := 0.5         # share of its speed lost a second in the air
-const BOUNCY_WALL := 0.75        # share of its speed kept off a wall
-const BOUNCY_MIN := 0.9          # m/s falling onto the floor and it bounces again
 
+const Bounce = preload("res://scripts/bounce.gd")   # (Dec 29: what each kind of ball does, PropLib.TYPES "bouncy")
 const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
@@ -345,7 +339,7 @@ func hit(impulse: Vector3) -> void:
 		basis = now.basis
 		ground_offset = Settle.offset_of(type_name, basis)
 	var dv := impulse * GameRules.f("knock") / PropLib.shove_mass(type_name)
-	if bouncy(type_name) > 0.0:
+	if Bounce.bounces(type_name):
 		dv = wild(type_name, dv, index)   # (Dec 21: the beach ball pops up and goes off to one side)
 	vel += dv
 	_still = 0.0
@@ -411,6 +405,7 @@ func step(delta: float) -> void:
 		_settle(false)
 		return
 	_ride()
+	var ball := Bounce.bounces(type_name)
 	var flat := Vector3(vel.x, 0.0, vel.z)
 	var speed := flat.length()
 	var mid := Vector3(0.0, _height() * 0.5, 0.0)
@@ -429,7 +424,7 @@ func step(delta: float) -> void:
 			hit = _sweep(move)
 		if hit.is_empty():
 			pos += move
-			if bouncy(type_name) > 0.0:
+			if ball:
 				_keep_inside()
 		else:
 			var n: Vector3 = hit["normal"]
@@ -458,44 +453,51 @@ func step(delta: float) -> void:
 	var under := _under()
 	var floor_y: float = under["position"].y if not under.is_empty() else -50.0
 	var bottom := pos.y - ground_offset
+	var falls := vel.y
 	vel.y -= GRAVITY * delta
-	var steep := _on_steep(under, bottom, bottom + vel.y * delta)
+	var goes := vel.y * delta   # (how far up or down it gets in this step)
+	if ball:   # (to the hair, or each bounce would be a little higher or lower than the law says, as the steps fall: bounce.gd)
+		vel.y = Bounce.falls(type_name, falls, delta)
+		goes = _under_a_ceiling((falls + vel.y) * 0.5 * delta)
+	var steep := _on_steep(under, bottom, bottom + goes)
 	slopes = not under.is_empty() and floor_y > bottom - 0.6 and (under["normal"] as Vector3).y < 0.99
 	# (its middle is past the edge of what it stands on, or comes down past one: Dec 26)
 	var rim := []
 	if steep.has("edge"):   # (over the top of a bank, its side still up there)
-		rim = _rim(steep["y"], bottom + vel.y * delta, floor_y, Vector3.ZERO, true)
+		rim = _rim(steep["y"], bottom + goes, floor_y, Vector3.ZERO, true)
 		if rim.is_empty():
 			rim = [steep["y"], Vector3.ZERO]
 		steep = {}
 	elif not steep.is_empty():
 		pass
 	elif _edges and floor_y < bottom - EDGE_DROP:
-		if vel.y < 0.0 and _edge_holds(-vel.y * delta, delta):
+		if vel.y < 0.0 and _edge_holds(-goes, delta):
 			vel.y = 0.0
-	elif floor_y < bottom - _ledge() and vel.y * delta <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
-		rim = _rim(bottom, bottom + vel.y * delta, floor_y)
+	elif floor_y < bottom - _ledge() and goes <= RIM_ON:   # (rising faster than that, it is over whatever it finds)
+		rim = _rim(bottom, bottom + goes, floor_y)
 		if _by_a_bank:
-			steep = _on_steep(under, bottom, bottom + vel.y * delta, true)
+			steep = _on_steep(under, bottom, bottom + goes, true)
 	elif vel.y <= 0.0 and (_meets_a_curb() or _fell_over):
 		if not _fell_over:
 			rim = _rim(bottom + minf(_height(), 0.6) * 0.5, bottom + _ledge(), floor_y, Vector3(vel.x, 0.0, vel.z))
 		if rim.is_empty():
-			steep = _on_steep(under, bottom, bottom + vel.y * delta, true)
+			steep = _on_steep(under, bottom, bottom + goes, true)
 		_fell_over = false
 	if not rim.is_empty():
 		floor_y = rim[0]
 	var was_at := bottom
-	bottom += vel.y * delta
+	bottom += goes
 	var on_ground := false
 	if not steep.is_empty():
 		bottom = minf(steep["y"], maxf(bottom, was_at + speed * delta * 2.0 + STEEP_RISE))
 		on_ground = _down_it_goes(steep["normal"], delta)
 	elif bottom <= floor_y:
 		bottom = floor_y
-		if vel.y < (-BOUNCY_MIN if bouncy(type_name) > 0.0 else -3.0):
+		if ball:
+			on_ground = _bounces(falls, was_at - floor_y, under if rim.is_empty() else {})
+		elif vel.y < -3.0:
 			_thump(minf(-vel.y / 10.0, 1.0))
-			vel.y = -vel.y * (bouncy(type_name) if bouncy(type_name) > 0.0 else 0.25)   # a little hop (a beach ball: a big one)
+			vel.y = -vel.y * 0.25   # a little hop
 		else:
 			vel.y = 0.0
 			on_ground = true
@@ -529,9 +531,10 @@ func step(delta: float) -> void:
 		var slowed := maxf(speed - f * delta, 0.0)
 		vel.x *= slowed / speed
 		vel.z *= slowed / speed
-	elif not on_ground and bouncy(type_name) > 0.0:   # (a beach ball slows in the air)
-		vel.x *= 1.0 - BOUNCY_DRAG * delta
-		vel.z *= 1.0 - BOUNCY_DRAG * delta
+	elif not on_ground and ball:   # (a beach ball slows in the air)
+		var slower := 1.0 - float(Bounce.of(type_name)["air"]) * delta
+		vel.x *= slower
+		vel.z *= slower
 
 	_slide_off(rim[1] if on_ground and not rim.is_empty() else Vector3.ZERO, delta)
 
@@ -581,7 +584,7 @@ func step(delta: float) -> void:
 	# At rest?
 	var moving := Vector2(vel.x, vel.z).length() > 0.05 or not on_ground or _tilt_vel > 0.0 or _wobble_vel != 0.0 or _flop > 0.0
 	_still = 0.0 if moving else _still + delta
-	if _still > 0.25 or _life > MAX_TIME:
+	if _still > 0.25 or _life > MAX_TIME and (on_ground or not ball or _life > MAX_TIME + 2.0):   # (a ball isn't left hanging in the air)
 		_settle()
 
 
@@ -685,7 +688,7 @@ func bounce_off(n: Vector3) -> void:
 	var flat := Vector3(vel.x, 0.0, vel.z)
 	if flat.length() > 1.5:
 		_thump(minf(flat.length() / 6.0, 1.0))
-	flat = (flat - 2.0 * flat.dot(n) * n) * (BOUNCY_WALL if bouncy(type_name) > 0.0 else WALL_BOUNCE)
+	flat = (flat - 2.0 * flat.dot(n) * n) * wall_bounce(type_name)
 	vel.x = flat.x
 	vel.z = flat.z
 
@@ -1274,9 +1277,9 @@ static func _steep(hit: Dictionary) -> bool:
 func _down_it_goes(n: Vector3, delta: float) -> bool:
 	if not _braced:
 		var into := -vel.dot(n)
-		if into > 3.0 or bouncy(type_name) > 0.0 and into > BOUNCY_MIN:
+		if into > 3.0 or into > Bounce.LEAST and Bounce.bounces(type_name):
 			_thump(minf(into / 10.0, 1.0))
-			vel += n * into * (1.0 + (bouncy(type_name) if bouncy(type_name) > 0.0 else STEEP_HOP))
+			vel += n * into * (1.0 + (float(Bounce.of(type_name)["keeps"]) if Bounce.bounces(type_name) else STEEP_HOP))
 		elif into > 0.0:
 			vel += n * into
 		_slid_for += delta
@@ -1394,21 +1397,56 @@ func _edge_holds(by: float, delta: float) -> bool:
 	return true
 
 
-# ---------------------------------------------------------------- bouncy things (Dec 21: the beach ball)
-# A shove pops it up off the floor and sends it off a little to one side of the push; it bounces on, slows in the air, rolls
-# on far. No random numbers: the turn comes from the shove itself and which prop it is, so every screen works out the same.
+# ---------------------------------------------------------------- balls (Dec 21: the beach ball; Dec 29: all of them, each in its own way: bounce.gd)
+# A shove pops it up off the floor (a light one goes off a little to one side of the push, too); it bounces on, lower each time, and then rolls. No
+# random numbers: the turn comes from the shove itself and which prop it is, so every screen works out the same.
 
-static func bouncy(t: String) -> float:
-	return float(PropLib.TYPES.get(t, {}).get("bouncy", 0.0))
+# It has come down on the floor, `down` m below where it was at the start of this step, when it went at `was`. true: there it stays.
+func _bounces(was: float, down: float, on: Dictionary) -> bool:
+	# (rolling down a slope it keeps to that: only what it comes down harder than that counts)
+	var along := Bounce.along(vel, on["normal"]) if slopes and not on.is_empty() else 0.0
+	var hits := Bounce.lands(type_name, was, down)
+	var up := Bounce.up_again(type_name, hits + along)
+	if up <= 0.0 or _life > MAX_TIME:
+		vel.y = along
+		return true
+	_thump(minf(hits / 10.0, 1.0))
+	var grip: float = Bounce.of(type_name)["grip"]
+	vel = Vector3(vel.x * grip, along + up, vel.z * grip)
+	return false
+
+
+# On its way up it doesn't get through what is over it (Dec 29: under a table, a shelf, a low ceiling). How far it gets in this step.
+func _under_a_ceiling(goes: float) -> float:
+	if goes <= 0.0:
+		return goes
+	var top := pos.y - ground_offset + _height()
+	var from := Vector3(pos.x, top - 0.05, pos.z)
+	var hit := _cast(from, from + Vector3.UP * (goes + 0.05))
+	if hit.is_empty() or (hit["position"] as Vector3).y < from.y + 0.001:
+		return goes
+	if vel.y > 1.5:
+		_thump(minf(vel.y / 10.0, 1.0))
+	vel.y = -vel.y * wall_bounce(type_name)
+	return maxf((hit["position"] as Vector3).y - top - 0.002, 0.0)
+
+
+# The share of its speed that it comes off a wall with.
+static func wall_bounce(t: String) -> float:
+	return float(Bounce.of(t)["wall"]) if Bounce.bounces(t) else WALL_BOUNCE
 
 
 static func wild(t: String, dv: Vector3, salt: int) -> Vector3:
 	var flat := Vector3(dv.x, 0.0, dv.z)
-	if flat.length() < 0.05 or bouncy(t) <= 0.0:
+	if flat.length() < 0.05 or not Bounce.bounces(t):
 		return dv
+	var k := Bounce.of(t)
+	if k["spread"] == 0.0:   # (one that can be aimed: into a hoop, say)
+		flat = flat.limit_length(k["top"])
+		return flat + Vector3.UP * maxf(dv.y, flat.length() * float(k["lift"]))
 	var h := fposmod(dv.x * 3.731 + dv.z * 7.113 + dv.y * 1.37 + salt * 0.618, 1.0)
-	flat = flat.rotated(Vector3.UP, (h * 2.0 - 1.0) * BOUNCY_SPREAD).limit_length(BOUNCY_TOP)
-	return flat + Vector3.UP * (maxf(dv.y, 0.0) + flat.length() * BOUNCY_LIFT * (0.7 + 0.6 * fposmod(h * 7.0, 1.0)))
+	flat = flat.rotated(Vector3.UP, (h * 2.0 - 1.0) * float(k["spread"])).limit_length(k["top"])
+	return flat + Vector3.UP * (maxf(dv.y, 0.0) + flat.length() * float(k["lift"]) * (0.7 + 0.6 * fposmod(h * 7.0, 1.0)))
 
 
 # Never out past the map's wall (its walls stand tall, but a ball bounced high comes down beyond nothing else).
@@ -1426,12 +1464,12 @@ func _keep_inside() -> void:
 			pos.z = to.y
 			var into := vel.x * way.x + vel.z * way.y
 			if into < 0.0:
-				vel.x -= way.x * into * (1.0 + BOUNCY_WALL)
-				vel.z -= way.y * into * (1.0 + BOUNCY_WALL)
+				vel.x -= way.x * into * (1.0 + wall_bounce(type_name))
+				vel.z -= way.y * into * (1.0 + wall_bounce(type_name))
 		return
 	var lim := float(half) - _radius() - 0.05
 	for a: int in [0, 2]:
 		if absf(pos[a]) > lim:
 			pos[a] = signf(pos[a]) * lim
 			if signf(vel[a]) == signf(pos[a]):
-				vel[a] = -vel[a] * BOUNCY_WALL
+				vel[a] = -vel[a] * wall_bounce(type_name)

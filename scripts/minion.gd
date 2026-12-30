@@ -27,6 +27,7 @@ var on_hit: Callable           # practice / host-owned: an angel's hit landed on
 const Rides = preload("res://scripts/rides.gd")
 const Shoved = preload("res://scripts/shoved.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")
+const Bounce = preload("res://scripts/bounce.gd")
 const Player = preload("res://scripts/player.gd")   # (its numbers for a belt)
 const Brush = preload("res://scripts/brush.gd")
 const DeepWater = preload("res://scripts/water_deep.gd")
@@ -139,16 +140,30 @@ func _physics_process(delta: float) -> void:
 		_tip.forget()
 		return
 	if _shove != null and _to_go() != Vector3.ZERO:
+		var going: Vector3 = _shove.speed()
+		var by_itself := _by_itself
+		_hopping = _shove.in_the_air()
 		_own_way()
-	elif _shove != null:
+		if by_itself:   # (on with the speed the ball had: player.gd _stop_bouncing)
+			velocity = going
+	elif _shove == null and _to_go() == Vector3.ZERO and not is_on_floor() and velocity.y < -Bounce.LEAST and Bounce.bounces(form) \
+			and _ride_on.is_empty() and DeepWater.depth_at(get_tree(), global_position) <= 0.0:
+		_walks = false
+		_by_itself = true
+		shove(Vector3.ZERO, true)   # (a ball: down it comes and bounces as the real one does, as its owner would. player.gd _bounces_off)
+	if _shove != null:
 		_shove_step(delta)
 		return
 	if not _went_through.is_empty() and _ride_on.is_empty():   # (on a belt goods go through each other: _ride_along sees to it)
 		let_go_past(false)
 	var on_floor := is_on_floor()
-	if not on_floor:
+	var falls := velocity.y
+	var ball := Bounce.bounces(form) and (falls <= 0.0 or _hopping)
+	if not on_floor or _hopping and falls > 0.0:
 		var g := fall_gravity * (1.5 if velocity.y < 0.0 else 1.0)
-		velocity.y -= g * delta
+		velocity.y = velocity.y - g * delta if not ball else Bounce.falls(form, falls, delta)
+	else:
+		falls = 0.0
 
 	var want := Vector3.ZERO
 	if _has_target:
@@ -195,8 +210,19 @@ func _physics_process(delta: float) -> void:
 	var tips := _tip.push(rotation.y)
 	var was_at := global_position
 	velocity += tips
+	var arc := (falls - velocity.y) * 0.5 if ball and falls > velocity.y else 0.0
+	velocity.y += arc
 	HoopPlay.let_in(self, form, _hoops)   # (a ball drops through a basketball hoop, as its owner would: player.gd. It stayed up on the ring)
 	move_and_slide()
+	if not is_on_floor():
+		velocity.y -= arc
+	elif not on_floor or pushed.y <= 0.0:
+		_hopping = false
+		if ball and not on_floor and wet <= 0.0:   # (up again: player.gd _hop)
+			var along := Bounce.along(velocity, get_floor_normal())
+			var up := Bounce.up_again(form, Bounce.lands(form, falls, was_at.y - global_position.y) + along)
+			_hopping = up > 0.0
+			velocity.y = along + up if _hopping else velocity.y
 	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
 	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
 			and Vector2(velocity.x, velocity.z).length() < 0.01 and global_position.y > was_at.y - 0.01 and Shoved.by_a_bank(self):
@@ -498,6 +524,8 @@ func ridden_as_goods() -> Array:
 signal bumped(thing: Node, push: Vector3)   # what we slid into (shoved.gd), or walked into (player.gd run_into): main.gd _on_minion_bumped
 var _bump_ready := {}                       # thing -> time it can be walked into again
 var _shove: RefCounted = null
+var _by_itself := false          # ...or a ball come down by itself (player.gd "Being a ball")...
+var _hopping := false            # ...and bouncing on as it walks
 var _lies_at := Vector3.INF      # where it left us
 var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_pose)...
 var _lift := 0.0                            # ...and how far that is raised
@@ -518,6 +546,7 @@ func shove(impulse: Vector3, drops := false) -> void:
 		_shape.shape = slim[0]
 		_shape.position.y -= slim[1]
 		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift, drops)
+	_by_itself = _by_itself and impulse == Vector3.ZERO
 	_shove.hit(impulse)
 
 
@@ -646,6 +675,7 @@ func _end_shove() -> void:
 	_lies_at = global_position if _shove.rests() else Vector3.INF
 	_shove.end()
 	_shove = null
+	_by_itself = false
 	_shape.shape = PropLib.make_shape(form)
 	_box_lies()
 
