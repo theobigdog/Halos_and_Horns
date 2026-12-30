@@ -118,13 +118,16 @@ jobs:
       # player's computer spent minutes on that. Godot only does it with a window
       # and a graphics card: here Xvfb and Mesa's card in software stand in, and
       # nothing in 3D is drawn. The game is played through every map in a user
-      # folder of its own; what that leaves in it goes in.
+      # folder of its own; what that leaves in it goes in. The second run packs it,
+      # once the game and all its memory are gone.
       - name: Make the shaders
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends xvfb mesa-vulkan-drivers
           mkdir -p "$RUNNER_TEMP/shaders"
-          XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 2400 xvfb-run -a "$GODOT" --audio-driver Dummy --resolution 64x64 -s res://tools/make_shader_pack.gd
+          export XDG_DATA_HOME="$RUNNER_TEMP/shaders"
+          timeout 2400 xvfb-run -a "$GODOT" --audio-driver Dummy --resolution 64x64 -s res://tools/make_shader_pack.gd
+          timeout 1200 "$GODOT" --headless -s res://tools/make_shader_pack.gd -- --pack
           test -s assets/shaders/shaders.pack
 
       - name: Export the ${{ matrix.preset }} build

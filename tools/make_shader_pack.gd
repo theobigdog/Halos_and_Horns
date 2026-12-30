@@ -3,8 +3,12 @@
 # It plays through all of that with nothing in 3D drawn: Godot turns a shader's text into its file as soon as it is given it. So it needs a
 # Vulkan card, or Mesa's one in software, but hardly uses it. The user folder must be a new one: what a run leaves in its shader_cache is what
 # goes in, in the order it was asked for.
-#   Linux:    XDG_DATA_HOME=<empty folder> xvfb-run -a godot --audio-driver Dummy -s res://tools/make_shader_pack.gd
-#   Windows:  tools\make_shader_pack.ps1     (hidden, in a user folder of its own)
+# Then a second run packs them, without a window, once the game is gone: with a card in software all it has loaded is in the computer's own
+# memory, and the packers beside it were too much for the release workflow's 16 GB (it was shut down).
+#   Linux:    export XDG_DATA_HOME=<empty folder>
+#             xvfb-run -a godot --audio-driver Dummy -s res://tools/make_shader_pack.gd
+#             godot --headless -s res://tools/make_shader_pack.gd -- --pack
+#   Windows:  tools\make_shader_pack.ps1     (both; hidden, in a user folder of its own)
 #   ... -- --maps=last_resort,last_call      (only these: a trial)
 extends SceneTree
 
@@ -32,11 +36,14 @@ var first_steps := 0   # so many of them are the first block
 
 
 func _init() -> void:
-	_go.call_deferred()
+	if "--pack" in OS.get_cmdline_user_args():
+		_pack.call_deferred()
+	else:
+		_go.call_deferred()
 
 
 func _say(w: String) -> void:
-	print("[shader_pack] %6.1f s  %s" % [(Time.get_ticks_msec() - t0) / 1000.0, w])
+	print("[shader_pack] %6.1f s  %s (%.1f GB of memory left)" % [(Time.get_ticks_msec() - t0) / 1000.0, w, OS.get_memory_info().available / 1073741824.0])
 
 
 func _go() -> void:
@@ -82,9 +89,8 @@ func _go() -> void:
 			await _map(m, p)
 	if only.is_empty():
 		await _the_rest()
-	if not await _write():
-		return
-	main.close_game()
+	if _gather():
+		main.close_game()
 
 
 func _the_rest() -> void:
@@ -141,8 +147,8 @@ func _note(what: String) -> void:
 	_say("%s: %d new, %d in all" % [what, new.size(), seen.size()])
 
 
-# The files unpacked, one after another, in blocks; those packed as tight as it goes by another Godot (the level is a project setting).
-func _write() -> bool:
+# The files unpacked, one after another, in blocks.
+func _gather() -> bool:
 	DirAccess.make_dir_recursive_absolute(WORK)
 	var blocks := []
 	var raw := PackedByteArray()
@@ -168,15 +174,37 @@ func _write() -> bool:
 			files = []
 	if not files.is_empty():
 		blocks.append(_block(blocks.size(), raw, files))
+	var f := FileAccess.open(WORK + "blocks", FileAccess.WRITE)
+	f.store_var([blocks, seen.size(), size])
+	f.close()
+	_say("%d blocks to pack" % blocks.size())
+	return true
+
+
+# The second run: each block packed as tight as it goes by another Godot (the level is a project setting), a few at a time.
+func _pack() -> void:
+	t0 = Time.get_ticks_msec()
+	var f := FileAccess.open(WORK + "blocks", FileAccess.READ)
+	if f == null:
+		_stop("nothing to pack in %s: the run with a window comes first, in the same user folder" % ProjectSettings.globalize_path(WORK))
+		return
+	var had: Array = f.get_var()
+	var blocks: Array = had[0]
+	f.close()
 	var own := ProjectSettings.globalize_path(WORK)
-	var f := FileAccess.open(WORK + "project.godot", FileAccess.WRITE)
+	f = FileAccess.open(WORK + "project.godot", FileAccess.WRITE)
 	f.store_string("config_version=5\n\n[application]\n\nconfig/name=\"shader packer\"\n\n[compression]\n\nformats/zstd/compression_level=%d\nformats/zstd/long_distance_matching=true\n" % LEVEL)
 	f.close()
 	f = FileAccess.open(WORK + "squeeze.gd", FileAccess.WRITE)
 	f.store_string("extends SceneTree\nfunc _init() -> void:\n\tfor n in OS.get_cmdline_user_args():\n\t\tvar f := FileAccess.open(n + '.z', FileAccess.WRITE)\n\t\tf.store_buffer(FileAccess.get_file_as_bytes(n).compress(FileAccess.COMPRESSION_ZSTD))\n\tquit()\n")
 	f.close()
+	var at_once := clampi(OS.get_processor_count(), 1, 4)
+	_say("packing %d blocks, %d at a time" % [blocks.size(), at_once])
 	var at_it := []
 	for i in blocks.size():
+		while at_it.size() >= at_once:
+			await create_timer(0.2).timeout
+			at_it = at_it.filter(func(p): return OS.is_process_running(p))
 		at_it.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", own, "-s", "res://squeeze.gd", "--", own + "%d.raw" % i]))
 	while at_it.any(func(p): return OS.is_process_running(p)):
 		await create_timer(0.2).timeout
@@ -186,7 +214,7 @@ func _write() -> bool:
 		var z := FileAccess.get_file_as_bytes(WORK + "%d.raw.z" % i)
 		if z.decompress(blocks[i][2], ShaderPack.ZSTD) != FileAccess.get_file_as_bytes(WORK + "%d.raw" % i):
 			_stop("block %d didn't get packed" % i)
-			return false
+			return
 		blocks[i][0] = at
 		blocks[i][1] = z.size()
 		at += z.size()
@@ -197,8 +225,8 @@ func _write() -> bool:
 	f.store_var(blocks)
 	f.store_buffer(all)
 	f.close()
-	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, seen.size(), blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
-	return true
+	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, had[1], blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, had[2] / 1048576.0])
+	quit()
 
 
 func _block(n: int, raw: PackedByteArray, files: Array) -> Array:

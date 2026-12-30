@@ -17,7 +17,9 @@ try {
   if ([HHDesk]::Running()) { "STOPPED after $Most s" }
   Get-Content $log | ? { $_ -match '^\[shader_pack\]' }
   Get-Content "$log.err" -ErrorAction SilentlyContinue | ? { $_ -match 'SCRIPT ERROR|SHADER ERROR|Parse Error|at: .*\.gd' } | Select-Object -First 12
+  $pack=Start-Process $Godot "--headless --path `"$proj`" -s res://tools/make_shader_pack.gd -- --pack" -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$app\pack.txt" -RedirectStandardError "$app\pack.err"
+  Get-Content "$app\pack.txt" | ? { $_ -match '^\[shader_pack\]' }
   if ($p) { "processor time $([math]::Round($p.TotalProcessorTime.TotalSeconds)) s in $([math]::Round($sw.Elapsed.TotalSeconds)) s" }
-  if (Select-String -Quiet -Path $log -Pattern '^\[shader_pack\].*shaders\.pack: ') { $code=0 }
+  if (Select-String -Quiet -Path "$app\pack.txt" -Pattern '^\[shader_pack\].*shaders\.pack: ') { $code=0 }
 } finally { [HHDesk]::Kill(); [HHDesk]::Done(); $env:APPDATA=$was; Remove-Item $cfg -ErrorAction SilentlyContinue; if (-not $Keep) { Remove-Item -Recurse -Force $app -ErrorAction SilentlyContinue }; $mutex.ReleaseMutex() }
 exit $code
