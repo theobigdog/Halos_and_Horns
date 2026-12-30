@@ -9,7 +9,8 @@
 # and two pieces of one color share both. A piece without a color is not touched at all.
 #   a "building" piece   HollowBuildings.ChoirPieces.paint(node, kind, look, color): main.gd and editor.gd (whatever has a label() here)
 #   a prop               its kind "<type>^rrggbb" (prop_library.gd with_color): whoever copies it is the same color everywhere
-#   a model              the medieval street's signs only (has_model): Models.tint hands their meshes over; village_signs.gd color_row says what changes
+#   a model              the medieval street's signs and its coach only (has_model): Models.tint hands their meshes over; color_row in village_signs.gd
+#                        and village_coach.gd says what changes
 extends RefCounted
 
 const PEACOCK := Color(0.035, 0.31, 0.375)
@@ -57,7 +58,9 @@ const PIECES := {
 	"choir_doors": ["Door color", Color(0.035, 0.235, 0.26), {"mr_paint": [Color(0.035, 0.235, 0.26), Color(0.06, 0.32, 0.35)]}],
 	"choir_organ": ["Panel color", ORGAN, {"co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)], "co_paint": [ORGAN], "co_night": [Color(0.03, 0.25, 0.29), Color(0.07, 0.28, 0.32)], "w_velvet": [ORGAN]}],
 	"choir_keys": ["Cushion and panels", ORGAN, {"w_velvet": [ORGAN], "co_lustro": [ORGAN, Color(0.03, 0.22, 0.25)]}],
+	"ceiling_enamel": ["Shade color", Color(0.035, 0.335, 0.35), {"enamel": [Color(0.035, 0.335, 0.35)]}],   # (ceiling_lamps.gd: its white inside and dark rim stay)
 }
+const COACH := "village/wagon_coach"
 # The signs. (The lawn signs', the lost property's and the museum's labels are in _sign.)
 const GILT := Color(0.93, 0.70, 0.32, 0.15)         # museum_room.gd's; in a sign's gilt only the letters, stars and wings have this alpha
 const PALE_GILT := Color(0.9454, 0.766, 0.4696, 0.15)   # (lightened by 0.22: on walnut)
@@ -116,7 +119,7 @@ static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
 
 
 static func has_model(id: String) -> bool:
-	return id.begins_with("village/sign_")
+	return id.begins_with("village/sign_") or id == COACH
 
 
 static func _row(kind: String, look := 0) -> Array:
@@ -126,7 +129,7 @@ static func _row(kind: String, look := 0) -> Array:
 	if kind in WALLED:
 		return WALLS.get(look, [])
 	if has_model(kind):
-		return load("res://scripts/village_signs.gd").color_row(kind)
+		return load("res://scripts/village_coach.gd").color_row() if kind == COACH else load("res://scripts/village_signs.gd").color_row(kind)
 	return _sign(kind, look) if kind in ["choir_sign", "mu_sign", "hw_sign", "wd_sign", "tn_sign", "sale_sign", "lf_sign", "mu_label"] else PIECES.get(kind, PROPS.get(kind, []))
 
 
