@@ -206,6 +206,7 @@ steps_and_clouds 22 11
 still.sh 6 66
 stood_still 15 30
 switches 69 1
+table_tops 19 20
 teleport_room 61 45
 tent 18 9
 throw_legs 120 29

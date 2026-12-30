@@ -33,6 +33,10 @@ const SPECS := {
 	"med_throne": ["Oak throne", Vector3(0.76, 1.74, 0.67), "m_wobble", "Furniture"],
 }
 
+# How high the box goes that others bump into and stand on, where that is not its whole height: the bench top, not the peg and the shavings
+# on it (Dec 29: 6 cm of nothing, and a demon who was a tankard up there could not change back). Health, speed and weight go by SPECS.
+const TOP := {"med_workbench": 0.84}
+
 static var _cache := {}
 
 
@@ -53,7 +57,7 @@ static func types() -> Dictionary:
 	for id: String in SPECS:
 		var s: Vector3 = SPECS[id][1]
 		var k := pow(s.x * s.y * s.z, 1.0 / 3.0)   # (health, speed and weight as every model prop's: prop_library.gd _by_size)
-		out[id] = {"shape": "box", "size": s, "label": SPECS[id][0], "cat": "Castle", "hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
+		out[id] = {"shape": "box", "size": Vector3(s.x, TOP.get(id, s.y), s.z), "label": SPECS[id][0], "cat": "Castle", "hp": int(clampf(20.0 + 100.0 * k, 30.0, 220.0)),
 				"speed": snappedf(clampf(8.2 - 3.0 * k, 4.0, 8.0), 0.1), "mass": snappedf(clampf(2.3 * k, 0.3, 4.0), 0.1)}
 	return out
 
