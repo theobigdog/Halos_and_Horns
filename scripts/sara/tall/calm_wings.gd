@@ -41,6 +41,7 @@ var _eased := PackedFloat32Array()  # the pose and the fold, following softly (`
 var _eased_fold := -1.0
 var _easing := false                # (inside update(): others use the shoulder too, for poses of their own)
 var _eased_now := false
+var _age := 0.0                    # (just put on, crouching: they shut as quickly as anybody's)
 var _push := 0.0
 var _hop := 0.0                    # 1 in a jump or dash, wearing off over a second or two
 var _rush := 0.0
@@ -115,6 +116,7 @@ func _still() -> bool:
 
 func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	_dt = delta
+	_age += delta
 	_easing = limits.has("open")
 	_eased_now = false
 	super(delta, grounded, own, pos)
@@ -156,7 +158,7 @@ func _ride(delta: float) -> void:
 		var level: float = lerpf(e.get("level", at.y), at.y, minf(1.0, delta * lerpf(1.5, 0.6, _fly_w)))
 		e["level"] = level
 		_push = clampf(level - at.y, -0.12, 0.12) * float(limits.get("push", 0.0)) * maxf(_fly_w, smoothstep(0.0, 1.0, _hop) * (1.0 - _move_w) * (1.0 - _tuck_w))
-		off = Vector3(off.x, off.y, 0.0).limit_length(0.08) * k * _move_w * (1.0 - _fly_w)
+		off = Vector3(off.x, off.y, 0.0).limit_length(0.08) * k * _move_w * (1.0 - _fly_w) * (1.0 - maxf(_eased_fold, 0.0))      # (shut, they lie on the back)
 		node.position = (e["at0"] as Vector3) + held.basis.inverse() * off
 
 
@@ -184,7 +186,7 @@ func _calm_basis(delta: float, on_ground: bool) -> Basis:
 	if full <= 0.0 or _steady <= 0.001 or not _model_known:
 		return base
 	var q := (rig._sk as Skeleton3D).get_bone_global_pose(_chest).basis.get_rotation_quaternion() * _chest_rest.inverse()
-	var k := Quaternion.IDENTITY.slerp(_chest_mean * q.inverse(), minf(_steady * full / 0.8, 1.0))
+	var k := Quaternion.IDENTITY.slerp(_chest_mean * q.inverse(), minf(_steady * lerpf(full / 0.8, 1.0, maxf(_eased_fold, 0.0)), 1.0))
 	return _to_model * Basis(q.inverse() * k * q) * _to_model.inverse()
 
 
@@ -241,6 +243,8 @@ func _ease() -> void:
 		return
 	var beating := _burst_t >= 0.0 or _fly_w > 0.5
 	var rate: float = lerpf(maxf(float(limits["open"]), 3.0), limits.get("close", 4.0), smoothstep(0.1, 0.5, _hop)) if _fold > _eased_fold else (14.0 if beating and _eased_fold < 0.02 else float(limits["open"]))
+	if _age < 0.6 or _tuck_w > 0.3:
+		rate = 12.0
 	var k := 1.0 - exp(-_dt * rate)
 	for i in NP:
 		_eased[i] = lerpf(_eased[i], _pose[i], k)
