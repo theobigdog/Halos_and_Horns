@@ -9,7 +9,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const LIST := "res://scripts/credits_list.gd"   # (loaded when the page is first opened)
 
 const MAKERS := "A free game by Broken Top Gaming. Free forever, never for profit."
-const TERMS := "Copyright 2026 theobigdog (github.com/theobigdog/halos_and_horns). Code: PolyForm Noncommercial 1.0.0. Art, sound and writing: CC BY-NC-SA 4.0. Both are there in full."
+const TERMS := "Copyright 2026 Broken Top Gaming (github.com/theobigdog/halos_and_horns). Code: PolyForm Noncommercial 1.0.0. Art, sound and writing: CC BY-NC-SA 4.0. Both are there in full."
 const AI := [
 	"Halos & Horns is made by a very small team with an AI assistant, Claude, which wrote most of the code and built most of the models, music, sound effects, maps and texts from our ideas, notes and playtests.",
 	"AI models also made some surfaces (streets, stone, wood, bark), 26 paintings on the walls, parts of the drawn world map, the pictures in Box 27, the Tutorial's two narrators, and a few laughs, yelps, roars and announcements. The pictures are by SDXL, the voices by Qwen3-TTS, and we worked on both afterwards.",

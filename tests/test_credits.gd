@@ -125,7 +125,7 @@ func _page() -> void:
 	check(bad.is_empty() and words.contains("SIL Open Font License 1.1"), "every font is named %s" % [bad])
 	for s in ["Claude, which wrote most of the code and built most of the models, music, sound effects, maps and texts from our ideas, notes and playtests.", "26 paintings", "SDXL", "Qwen3-TTS", "Nothing is made by AI while you play."]:
 		check(words.contains(s) and text.contains(s), "about AI, the game and CREDITS.md both say: %s" % s.left(60))
-	check(words.contains("Copyright 2026 theobigdog (github.com/theobigdog/halos_and_horns)") and words.contains("PolyForm Noncommercial 1.0.0") and words.contains("CC BY-NC-SA 4.0"), "the game's own notice")
+	check(words.contains("Copyright 2026 Broken Top Gaming (github.com/theobigdog/halos_and_horns)") and words.contains("PolyForm Noncommercial 1.0.0") and words.contains("CC BY-NC-SA 4.0"), "the game's own notice")
 	var engine := Engine.get_license_text().replace("\r", "").replace("\n", " ").strip_edges()
 	check(engine.length() > 1000 and plain.call(words).replace("  ", " ").contains(engine.get_slice("  ", 0)) and Array(engine.split("  ")).all(func(s): return words.contains(s)), "Godot's license, whole")
 	check(m.press("What is inside Godot") and m.at("notices"), "a button to what the engine is made of")
