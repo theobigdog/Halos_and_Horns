@@ -19,6 +19,7 @@ static var _shapes := {}       # "id@scale" -> shared collision shape
 # Turned off on Low graphics (it's an extra pass for every model).
 const Brush = preload("res://scripts/brush.gd")   # (Dec 20: water plants and wheat you push through)
 const LookLayer = preload("res://scripts/look_layer.gd")   # (Dec 24: the moss, soot, ice and blood a look lays on)
+const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 29: the medieval street's signs in any color)
 const GRIME_SHADER := """
 shader_type spatial;
 render_mode blend_mul, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
@@ -501,6 +502,9 @@ static func tint(node: Node, color: Color, look := 0) -> void:
 			continue   # (lamps, street-name signs, bulbs: a colour is for the model, not what lights it up: Ted, Dec 2)
 		if gi.has_meta("cards"):
 			continue   # (dressed below)
+		if gi.has_meta("colored_as"):   # (a sign: its boards or its paper change, white too, and what lies over it stays as it is: Dec 29)
+			ChoirColors.paint_parts([gi], gi.get_meta("colored_as"), 0, color)
+			continue
 		var had := gi.material_overlay != null
 		var lk := 1 if look == 0 and gi.get_meta("clean", false) else look   # (no blotches on a clean mesh: as _add_grime)
 		# (Low graphics has no grime: this still tints, clean)
@@ -1591,7 +1595,7 @@ static func solid_faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3
 
 # Bumpers, hub caps, bolts: nothing to step up onto from beside it, or running round it is one long hop (player.gd _try_step_up).
 static func no_foothold(id: String) -> bool:
-	return is_car(id) or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
+	return is_car(id) or id.begins_with("village/wagon_") or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
 
 
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:

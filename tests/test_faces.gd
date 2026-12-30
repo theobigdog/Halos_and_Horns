@@ -41,6 +41,9 @@ const KINDS := ["chapel", "den", "classroom", "bakery", "music", "demon_store", 
 		"blanket", "sticker",   # (Dec 27)
 		"sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade", "sconce_medieval_torch", "sconce_medieval_candles",
 		"sconce_medieval_mirror",
+		"chandelier_wheel", "ceiling_enamel", "ceiling_globes",   # (Dec 29: ceiling_lamps.gd)
+		"village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger",   # (village_street.gd)
+		"village/sign_crossroads", "village/sign_notice", "village/sign_stake", "village/wagon_covered", "village/wagon_hay", "village/wagon_coach", "village/wagon_broken",
 		# (Dec 20: the 36 solid Heavenly / Hellish buildings, holy_houses.gd; never scanned before, ~2,000 spots on Dec 18.
 		# Two looks each: looks 2 and 3 are clamped to look 1, so they come out the same and are skipped.)
 		"holy_home_a", "hell_home_a", "holy_home_b", "hell_home_b", "holy_blacksmith", "hell_blacksmith",
@@ -757,7 +760,10 @@ func _scan(b: Node3D) -> Array:
 # One finding per 0.5 m and facing. FLAT_KINDS fail on any; --flat counts them on every kind.
 const FLAT_KINDS := UNDER_KINDS + ["holy_windmill", "hell_windmill", "volley_net", "volley_sand", "volley_gym",
 		"lamp_post_1", "lamp_post_2", "lamp_post_3", "lamp_post_5", "firepit_stone", "firepit_paver", "firepit_bowl",
-		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
+		"tennis_court", "tennis_net", "badminton_court", "badminton_net", "pickle_court", "pickle_net", "pong_table", "pong_net", "umpire_chair", "hot_tub",
+		"village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger",   # (Dec 29: village_street.gd, ceiling_lamps.gd)
+		"village/sign_crossroads", "village/sign_notice", "village/sign_stake", "village/wagon_covered", "village/wagon_hay", "village/wagon_coach", "village/wagon_broken",
+		"chandelier_wheel", "ceiling_enamel", "ceiling_globes"]   # (every village model: refined_village_a.gd `unfight`; Dec 22: the mills)
 # Left after `unfight` (Dec 17: 1,106 spots on the village set down to these): at most this many a kind, so a new one
 # still fails. The church's stone is left as built (see refined_village_a.gd `_build`). Take a kind out at 0.
 const FLAT_KNOWN := {"medieval/building_church_blue": 64, "medieval/building_stage_C": 2}

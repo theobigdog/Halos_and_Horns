@@ -489,6 +489,9 @@ const OF := {
 	"picker_shack": "SwampPieces",
 	"blanket": "Blankets",
 	"sticker": "Stickers",
+	"chandelier_wheel": "HolyLights",
+	"ceiling_enamel": "HolyLights",
+	"ceiling_globes": "HolyLights",
 }
 
 const SCALABLE := {
@@ -874,4 +877,7 @@ const SCALABLE := {
 	"backbone_road_skull": true,
 	"blanket": true,
 	"sticker": true,
+	"chandelier_wheel": true,
+	"ceiling_enamel": true,
+	"ceiling_globes": true,
 }

@@ -117,6 +117,7 @@ static func _materials() -> Array:
 	mats.append(load("res://scripts/town_windows.gd").inside_material())
 	mats.append_array(load("res://scripts/rooftop_units.gd").materials())   # (the town roofs' air conditioners: Dec 21)
 	mats.append(load("res://scripts/privacy_fence.gd").material("0|ffffff|0,0,0|1"))   # (the privacy fence's wood, one shader for all five: Dec 22)
+	mats.append_array(load("res://scripts/village_street.gd").materials())   # (the medieval signs and wagons: Dec 29)
 	mats.append(load("res://scripts/finish_tent.gd").material(0))   # (the tent's cloth, cord, wood and gilt: one shader, Dec 23)
 	mats.append_array([load("res://scripts/privacy_gate.gd").material(0), load("res://scripts/privacy_gate.gd").iron_material()])   # (the privacy fence's gates)
 	# (the Demon School's flying aeroplanes, their smoke, the chalk outline and the burning runes)

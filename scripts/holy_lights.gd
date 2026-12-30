@@ -46,6 +46,7 @@ const F16 = preload("res://scripts/finish2_b16.gd")   # (Dec 24: horns that bend
 const Lamp = preload("res://scripts/lamp.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const WallSconces = preload("res://scripts/wall_sconces.gd")   # (Dec 20)
+const CeilingLamps = preload("res://scripts/ceiling_lamps.gd")   # (Dec 29: medieval and contemporary)
 const StreetLamps = preload("res://scripts/street_lamps.gd")   # (Dec 22: cast-iron lamp posts; the only kinds here with looks)
 
 const KINDS := {
@@ -71,6 +72,10 @@ const KINDS := {
 	"lamp_post_2": "Cast-iron lamp post (two lanterns)",
 	"lamp_post_3": "Cast-iron lamp post (three lanterns)",
 	"lamp_post_5": "Cast-iron lamp post (five lanterns)",
+	# (Dec 29: ceiling_lamps.gd)
+	"chandelier_wheel": "Medieval chandelier (wagon wheel, candles)",
+	"ceiling_enamel": "Contemporary ceiling lamp (enamel shade)",
+	"ceiling_globes": "Contemporary ceiling lamp (glass globes)",
 }
 # Against a wall (their back at z = 0, standing out toward +z).
 const WALL := ["holy_sconce", "hell_sconce", "sconce_modern_updown", "sconce_modern_globes", "sconce_modern_shade",
@@ -172,7 +177,7 @@ static func make(kind: String, look := 0) -> Node3D:
 # Every material these use (fx_warmup.gd compiles them before a round).
 static func materials() -> Array:
 	var out := []
-	for bk in FT_MODES.keys() + GLOW_MODES.keys() + SOLID_MODES.keys() + WallSconces.BUCKETS + StreetLamps.BUCKETS:
+	for bk in FT_MODES.keys() + GLOW_MODES.keys() + SOLID_MODES.keys() + WallSconces.BUCKETS + StreetLamps.BUCKETS + CeilingLamps.BUCKETS:
 		out.append(material(bk))
 	return out
 
@@ -182,6 +187,8 @@ static func material(bucket: String) -> Material:
 		return FT.mat(FT_MODES[bucket])
 	if bucket in WallSconces.BUCKETS:
 		return WallSconces.material(bucket)
+	if bucket in CeilingLamps.BUCKETS:
+		return CeilingLamps.material(bucket)
 	if bucket in StreetLamps.BUCKETS:
 		return StreetLamps.material(bucket)
 	if bucket == "flame_holy" or bucket == "flame_hell":   # (Dec 14: the shared flame, flame_fx.gd)
@@ -229,7 +236,7 @@ static func _build(kind: String, look := 0) -> Dictionary:
 		"holy_path_light": _holy_path(k, lt)
 		"hell_path_light": _hell_path(k, lt)
 		_:
-			var s: Array = StreetLamps.build(kind, look, k) if StreetLamps.has(kind) else WallSconces.build(kind, k)
+			var s: Array = StreetLamps.build(kind, look, k) if StreetLamps.has(kind) else CeilingLamps.build(kind, k) if CeilingLamps.has(kind) else WallSconces.build(kind, k)
 			_light(lt, s[0], s[1], s[2], s[3], StreetLamps.has(kind), s[4])
 	var d: Dictionary = k.done()
 	var box := AABB()

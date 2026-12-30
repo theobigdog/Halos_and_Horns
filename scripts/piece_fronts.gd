@@ -14,7 +14,7 @@ pearly_gates lighthouse darkhouse halo_cafe butcher_shop gallows stocks pillory_
 holy_home_* hell_home_* holy_blacksmith hell_blacksmith holy_tavern hell_tavern holy_archery hell_archery holy_lumbermill hell_lumbermill holy_barracks hell_barracks
 holy_castle hell_castle holy_church hell_church holy_market hell_market holy_windmill hell_windmill holy_watermill hell_watermill holy_cottage hell_cottage
 holy_townhouse hell_townhouse holy_town_* hell_town_* hell_gate log_lodge beach_bar resort_hotel lifeguard_tower yard_garage picker_shack lf_barn nr_stall nr_kiosk
-nr_striker nr_wagon nr_stage nr_gate wd_stage choir_stage choir_curtain choir_organ choir_keys choir_seats choir_scene
+nr_striker village/sign_crossroads village/sign_notice village/sign_stake village/wagon_* nr_wagon nr_stage nr_gate wd_stage choir_stage choir_curtain choir_organ choir_keys choir_seats choir_scene
 sign_* resort_sign sale_sign sale_banner neon_arch hoop_pole bone_skull dumpster_open mourning_angel uc_stair uc_hearth uc_wine_rack surf_rack dc_toy_chest dc_bookcase
 garden_steps cascade_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_desk mu_shelf hw_press tn_counter tn_ticket tn_cubicle
 tn_desk tn_shelf tn_pigeon tn_snack tn_complaints lf_rack lf_counter snowman* tube_man
@@ -44,6 +44,7 @@ holy_sconce hell_sconce sconce_* hook_wall hook_coat hook_pegs hook_nail hook_br
 power_wheel_* neon_sign neon_blade neon_wall uc_niche mu_label mu_sign mu_bell mu_doors choir_sign choir_doors lf_doors hw_sign wd_sign lf_sign tn_board tn_exit tn_sign tn_speaker
 dungeon/banner_* dungeon/shelf_* dungeon/sword_shield* dungeon/torch_mounted dungeon/keyring_hanging furniture/pictureframe_large_* furniture/pictureframe_medium
 furniture/pictureframe_small_* furniture/shelf_* medieval/ladder_wall restaurant/extractorhood restaurant/kitchencabinet* restaurant/shelf_papertowel* restaurant/towelrail
+village/sign_tavern village/sign_cobbler village/sign_baker village/sign_smith village/sign_locksmith village/sign_fishmonger
 apron_* tv_flat_mounted clock_school_mounted clock_cuckoo_mounted clock_halo_mounted clock_horns_mounted painting window
 """
 

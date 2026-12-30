@@ -713,7 +713,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 			_keep_bright(p, c)
 			if p.get("lights", false) == true and Models.is_car(c["model"]):
 				c["lights"] = true   # headlights and tail lights on
-			if typeof(p.get("color")) == TYPE_STRING:
+			if PropLib.ChoirColors.has_model(c["model"]):   # (the medieval signs: white is a color too, and what is none leaves them as they come: Dec 29)
+				if PropLib.ChoirColors.clean(p.get("color")) != "":
+					c["color"] = PropLib.ChoirColors.clean(p["color"])
+			elif typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#b03030" if Models.is_rug(c["model"]) else "#ffffff")   # (rugs: recolor; the rest: tint)
 			var look := int(_num(p.get("look"), 0, LOOKS - 1, 0))
 			if look > 0:
