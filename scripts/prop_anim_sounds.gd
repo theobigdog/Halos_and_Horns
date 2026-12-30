@@ -7,12 +7,27 @@ extends RefCounted
 const Sfx = preload("res://scripts/sfx.gd")
 const RATE := 22050
 
+# Real recordings (picked by ear, Dec 29: tools/sound_lab/prop_sounds.py), each a finished file under the name the props' lists call it by.
+# How loud one is, is in the file: a 3D player takes the highs off whatever it plays softly, so their rows play them at about -9 dB (or -5).
+const FILES := [
+	"change_motor", "change_coins", "coin_slot", "coins_back", "coins_spill", "coin_flick", "coins_in_glass", "till_bell", "till_shut",
+	"vend_key", "vend_coil", "vend_drop", "vend_flap", "vend_shut", "vend_heave",
+	"duck_squeak_a", "duck_squeak_b", "sock_hm", "sock_dunno", "teddy_moo", "ball_rub_a", "ball_rub_b", "ball_rub_c",
+	"ball_bounce_a", "ball_bounce_b", "ball_bounce_c", "ball_bounce_d", "ball_bounce_e",
+	"balloon_creak_a", "balloon_creak_b", "balloon_creak_c", "balloon_creak_d", "splash_a", "splash_b", "splash_c", "pond_knock_a", "pond_knock_b", "pond_knock_c",
+	"striker_mallet", "striker_up", "striker_bell", "striker_down", "striker_home",
+	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
+	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
+]
+
 static var _cache := {}
 static var _lock := Mutex.new()
 static var _warming := false
 
 
 static func get_sound(sound_name: String) -> AudioStream:
+	if sound_name in FILES:
+		return Sfx.file(sound_name)
 	match sound_name:   # (these are files: the oven's bell; the bicycle's and the tricycle's horn, tools/sound_lab/bike_bell_horn.py, Dec 26)
 		"ding": return Sfx.file("prop_ding")
 		"s_bell": return Sfx.file("bicycle_bell")
@@ -46,7 +61,6 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"pop": buf = _pop(rng)
 			"creak": buf = _creak(rng, 0.45, 260.0)
 			"latch": buf = _latch(rng)
-			"tinkle": buf = _clatter(rng, 9, 2.2)
 			"glug": buf = _glug(rng)
 			"squirt": buf = _squirt(rng)
 			"scribble": buf = _scribble(rng)
@@ -106,7 +120,7 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"f_clip": buf = _hollow(rng, 860.0, 32.0)
 			"f_melon": buf = _hollow(rng, 128.0, 13.0)
 			"f_pip": buf = _hollow(rng, 1450.0, 75.0)
-			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_squeak_big", "p_squeak_big2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle":
+			"p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak_big", "p_squeak_big2", "p_slosh", "p_pat", "p_noodle":
 				buf = load("res://scripts/pool_sounds.gd").make(rng, sound_name)   # (Dec 24: pool_props.gd)
 			"b_lid", "b_clang", "b_whoomp", "b_fire", "b_gasoff", "b_dent", "b_pops", "b_paper", "b_tin":
 				buf = load("res://scripts/town_sounds.gd").make(rng, sound_name)   # (Dec 25: town_props.gd)
@@ -136,7 +150,7 @@ static func warm_up() -> void:
 
 
 static func _make_all() -> void:
-	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch", "tinkle",
+	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop", "creak", "latch",
 			"glug", "squirt", "scribble", "rush", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:

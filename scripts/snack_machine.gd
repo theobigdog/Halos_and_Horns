@@ -223,8 +223,8 @@ static func whole(k: Pen, full: bool) -> void:
 
 # (how long each takes, and what is heard: office_props.gd)
 const LANDS := 1.32          # whatever it is and however far it has to fall
-const OUT := 1.56            # the flap swings up and it slides out
-const BACK := 2.46           # and in again
+const OUT := 1.96            # the flap swings up and it slides out
+const BACK := 2.56           # and in again
 
 
 static func pose(kind: String, acts: Dictionary, t: float) -> void:   # (everything stands as built: office_props.gd)

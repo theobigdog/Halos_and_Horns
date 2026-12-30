@@ -14,7 +14,7 @@ const SPECS := {
 	"snack_machine": ["Snack machine", Vector3(1.0, 1.94, 0.868), "w_vend", ["Kitchen", "Furniture"]],
 	"snack_machine_empty": ["Snack machine (sold out)", Vector3(1.0, 1.94, 0.868), "w_stuck", ["Kitchen", "Furniture"]],
 }
-const TIME := {"w_tip": 1.7, "w_spin": 2.6, "w_lid": 1.9, "w_glug": 2.3, "w_rustle": 1.5, "w_vend": 3.2, "w_stuck": 2.9}
+const TIME := {"w_tip": 1.7, "w_spin": 2.6, "w_lid": 1.9, "w_glug": 2.3, "w_rustle": 1.5, "w_vend": 3.3, "w_stuck": 2.9}
 const VERBS := {"w_tip": "tip back and drop", "w_spin": "spin round", "w_lid": "lift its lid", "w_glug": "glug", "w_rustle": "shake its leaves", "w_vend": "drop a snack", "w_stuck": "be shaken for its last bag"}
 const REAR := Vector3(0, 0.0, -0.262)        # the waiting chair's back feet: it tips over them
 
@@ -80,14 +80,14 @@ static func built_size(id: String) -> Vector3:
 static func sounds(kind: String) -> Array:
 	match kind:
 		"w_tip": return [[0.05, "y_creak", -13.0], [1.1, "y_clack", -8.0], [1.32, "y_clack", -15.0]]
-		"w_spin": return [[0.03, "y_creak", -16.0], [0.25, "y_scrape", -20.0], [2.25, "y_clack", -18.0]]
+		"w_spin": return [[0.05, "casters", -9.0], [2.2, "casters_click", -9.0]]
 		"w_lid": return [[0.05, "rustle", -11.0], [0.7, "rustle", -14.0], [1.52, "thump", -13.0]]
 		"w_glug": return [[0.1, "glug", -8.0], [0.95, "glug", -11.0]]
 		"w_rustle": return [[0.03, "y_rustle", -10.0], [0.6, "y_rustle", -14.0]]
 		# (a key, the coil, what it drops landing, the flap up, the flap down: the times are snack_machine.gd LANDS, OUT and BACK)
-		"w_vend": return [[0.02, "h_click", -13.0], [0.12, "t_ratchet", -13.0], [1.32, "thump", -10.0], [1.56, "y_clack", -17.0], [2.58, "y_clack", -12.0]]
+		"w_vend": return [[0.02, "vend_key", -12.5], [0.1, "vend_coil", -10.0], [1.3, "vend_drop", -9.0], [1.95, "vend_flap", -12.0], [2.5, "vend_shut", -9.0]]
 		# (the coil, three heaves, the coil back)
-		"w_stuck": return [[0.02, "h_click", -13.0], [0.12, "t_ratchet", -13.0], [1.12, "thump", -12.0], [1.53, "thump", -14.0], [1.90, "thump", -18.0], [2.15, "t_ratchet", -17.0]]
+		"w_stuck": return [[0.02, "vend_key", -12.5], [0.12, "vend_coil", -9.0], [1.12, "vend_heave", -9.0], [1.53, "vend_heave", -11.0], [1.9, "vend_heave", -15.0], [2.15, "vend_coil", -12.0]]
 	return []
 
 

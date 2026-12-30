@@ -125,7 +125,7 @@ func press(n: int) -> void:
 			_toggle_act(odd)
 			_hum(odd)
 		"b_toss": _tool_act()
-		"w_tip", "w_spin", "w_lid", "w_glug", "w_rustle", "w_vend", "w_stuck": _tool_act()   # (Dec 26: office_props.gd)
+		"w_tip", "w_lid", "w_glug", "w_rustle": _tool_act()   # (Dec 26: office_props.gd)
 		"c_dance": _dance()   # (Dec 26: coffin_dance.gd)
 		"p_fold", "p_lounge": _toggle_act(odd)   # (Dec 24: pool_props.gd)
 		LostProps.BROLLY: _toggle_act(odd)   # (Dec 28: lost_props.gd)
@@ -148,7 +148,10 @@ func press(n: int) -> void:
 		"p_laugh":   # (Dec 29: pool_props.gd; pressed again while it laughs, it stops and laughs the other way)
 			_hush()
 			_tool_act()
-		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
+		"w_spin", "w_vend", "w_stuck", "p_squeak", "p_wobble", "p_bounce", "p_puff":   # (real recordings, Dec 29: pressed again, what still sounds stops)
+			_hush()
+			_tool_act()
+		"p_slats", "p_boing", "p_bob", "p_dance": _tool_act()
 		_:
 			if HouseholdProps.TOGGLES.has(e["kind"]):   # (Dec 27: household_props.gd; pressed again, what still sounds stops)
 				_hush()
@@ -165,6 +168,8 @@ func press(n: int) -> void:
 			elif ClockProps.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 26: clock_props.gd)
 			elif YardProps.TOGGLES.has(e["kind"]):
+				if e["kind"] == "y_fold":
+					_hush()
 				_toggle_act(odd)   # (Dec 22: yard_props.gd)
 			elif ToolProps.TIME.has(e["kind"]) or MedievalProps.TIME.has(e["kind"]) or Outhouse.TIME.has(e["kind"]) or SportsProps.TIME.has(e["kind"]) or SandboxProps.TIME.has(e["kind"]) or YardProps.TIME.has(e["kind"]) or TropicalFruit.TIME.has(e["kind"]):
 				_tool_act()   # (Dec 20: tool_props.gd)
@@ -1051,7 +1056,7 @@ func _spill(spill: bool) -> void:
 			var t := create_tween()
 			t.tween_property(c, "position", land, 0.4 + 0.05 * k).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			t.parallel().tween_property(c, "rotation", Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2)), 0.4)
-	_sound("tinkle", -10.0)
+	_sound("coins_spill", -5.0)
 
 
 func _disarray(messy: bool) -> void:
