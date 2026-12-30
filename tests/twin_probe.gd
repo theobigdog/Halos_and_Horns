@@ -6,7 +6,7 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 
-const HIDE := 180.0
+const HIDE := 195.0
 const FROM := 4.0
 const EACH := 6.0
 const POURS := 3.0   # (that much later comes the last one's turn: the button for the one before set the real tankard off too, and it pours for 5.4 s)

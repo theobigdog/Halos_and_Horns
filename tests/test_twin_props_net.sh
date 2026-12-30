@@ -19,13 +19,13 @@ JOIN="127.0.0.1"
 RELAY_PID=""
 if [ "${RELAY:-0}" = 1 ]; then
 	RPORT="${RPORT:-24699}"
-	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=315 > "$OUT/relay.log" 2>&1 &
+	"$GODOT" --headless -s res://tests/run_relay.gd -- --port=$RPORT --quit-after=330 > "$OUT/relay.log" 2>&1 &
 	RELAY_PID=$!
 	sleep 2
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 285 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=180 --hunt=4 \
+timeout 300 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --twin-probe --autostart=3 --hide=195 --hunt=4 \
 	--map=res://tests/test_twin_row.json --quit-after-round --roles=Abe:angel,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -37,7 +37,7 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 join() {
-	timeout 270 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
+	timeout 285 "$GODOT" --headless -- --join=$JOIN $NET --name=$1 --autobot --twin-probe --quit-after-round > "$OUT/$1.log" 2>&1 &
 	PIDS+=($!)
 }
 join Ben
@@ -78,8 +78,10 @@ for s in pickle chest train; do
 	sizes=$(for w in host Ben Cal Dee; do line $w twin-size $s | cut -d' ' -f3-; done | sort -u)
 	check "the map's own small $s is as large on all four screens ($(tr '\n' ' ' <<< "$sizes")m)" "[ $(wc -l <<< "$sizes") = 1 ] && [ '$sizes' != nothing ] && [ -n '$sizes' ]"
 done
-whistles=$(for w in host Ben Cal; do grep -m1 -h '^twin-whistle' "$OUT/$w.log" | tr -d '\r' | awk -v w=$w '{print w, $2}'; done)
-check "the little train whistles at the same moment on every screen ($(tr '\n' ' ' <<< "$whistles"))" "awk '{n++; if (n == 1 || \$2 < a) a = \$2; if (n == 1 || \$2 > b) b = \$2} END {exit !(n == 3 && b - a < 0.35)}' <<< '$whistles'"
+# (the last one all three heard: by address, on a busy computer, the first answers about the host's clock take seconds, and rides.gd then eases a joined
+# game's clock over by 1 s in 20. A whistle in a round's first minute can be as far off as the rides are.)
+whistles=$(for w in host Ben Cal; do grep -h '^twin-whistle' "$OUT/$w.log" | tr -d '\r' | awk -v w=$w '{l = $2} END {if (NR) print w, l}'; done)
+check "the little train whistles at the same moment on every screen, once the clocks agree ($(tr '\n' ' ' <<< "$whistles"))" "awk '{n++; if (n == 1 || \$2 < a) a = \$2; if (n == 1 || \$2 > b) b = \$2} END {exit !(n == 3 && b - a < 0.35)}' <<< '$whistles'"
 check "coming in after the button and his E, Dee hears neither of them ($(heard Dee med_tankard@0.3 real), $(heard Dee med_tankard@0.3 disguise))" "[ '$(heard Dee med_tankard@0.3 real)$(heard Dee med_tankard@0.3 disguise)' = nothingnothing ]"
 check "Dee came in the middle" "grep -q '^twin-size' '$OUT/Dee.log'"
 check "E was never refused" "! grep -q 'E refused' '$OUT'/*.log"
