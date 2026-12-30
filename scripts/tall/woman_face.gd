@@ -67,6 +67,15 @@ const FACE_W := [[-0.119, 0.015], [-0.11, 0.024], [-0.1, 0.0345], [-0.088, 0.047
 const FACE_Z := [[-0.121, 0.078], [-0.113, 0.105], [-0.105, 0.1195], [-0.097, 0.1238], [-0.088, 0.1226], [-0.082, 0.1226],
 		[-0.0725, 0.1237], [-0.062, 0.128], [-0.052, 0.1268], [-0.045, 0.125], [-0.038, 0.121], [-0.03, 0.117], [-0.02, 0.112],
 		[-0.005, 0.106], [0.01, 0.103]]
+# The same profile for the cheeks, without the upper lip's step (Dec 30: carried across the whole width of the face, the
+# step drew a faint line from the mouth out to both sides wherever the light was hard). front_z eases from FACE_Z to this
+# one from the mouth's corners (CHEEK_IN of the mouth's half width) outward over CHEEK_EASE. The two tables are the same
+# from the chin's front down and from the nose's tip up: change one, change both.
+const CHEEK_Z := [[-0.121, 0.078], [-0.113, 0.105], [-0.105, 0.1195], [-0.097, 0.1238], [-0.088, 0.1226], [-0.082, 0.1226],
+		[-0.0725, 0.1241], [-0.062, 0.1252], [-0.052, 0.1252], [-0.045, 0.1239], [-0.038, 0.121], [-0.03, 0.117], [-0.02, 0.112],
+		[-0.005, 0.106], [0.01, 0.103]]
+const CHEEK_IN := 0.85
+const CHEEK_EASE := 0.028
 
 const DEFAULTS := {"mouth_w": MOUTH_W, "smile": SMILE, "eye_w": EYE_W, "eye": EYE, "cheeks": 0.0, "nose": 0.85, "chin": 0.0}
 
@@ -161,9 +170,10 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 	# the lower face: at each height a cross-section rounded in front (the arch of the jaws), its sides turning back
 	# flat to the jaw's back edge; its width follows face_w (straight, slightly hollow lines from under the cheekbones
 	# to the angles of the jaw at the mouth's level, then a smooth taper to a broad U chin), its front follows face_z
-	# (the profile: the upper lip a touch ahead of the lower, the chin forward to about the lower lip)
+	# (the profile: the upper lip a touch ahead of the lower, the chin forward to about the lower lip; beside the mouth the
+	# lips' step fades out, so the cheeks run down in one curve)
 	var ch := float(o["chin"])
-	var zf := face_z(p.y) + ch * smoothstep(-0.075, -0.1, p.y)
+	var zf := front_z(p.x, p.y, float(o["mouth_w"])) + ch * smoothstep(-0.075, -0.1, p.y)
 	var dz := wl * wl / 0.052
 	# (a horseshoe from above: the front a broad even curve, the sides running straight back from its widest)
 	var lf := _el2(Vector2(p.x, maxf(p.z - (zf - dz), 0.0)), Vector2(wl, dz))
@@ -229,6 +239,16 @@ static func face_w(y: float) -> float:
 # The face's front at the middle (before the lips and the nose) at height y: the profile.
 static func face_z(y: float) -> float:
 	return _curve(FACE_Z, y)
+
+
+# The face's front at x (from the middle, >= 0) and height y: face_z under and round the lips, the cheeks' smooth profile
+# beside them (mw: the mouth's half width).
+static func front_z(x: float, y: float, mw: float) -> float:
+	var z := face_z(y)
+	var x0 := mw * CHEEK_IN
+	if x <= x0 or y <= -0.088 or y >= -0.03:
+		return z
+	return lerpf(z, _curve(CHEEK_Z, y), smoothstep(x0, x0 + CHEEK_EASE, x))
 
 
 # Cubic Hermite through [[y, v], ...] sorted by y (Catmull-Rom slopes), flat past the ends.
