@@ -428,7 +428,7 @@ static func _enamel(k) -> Array:
 	k.lathe(b, [[0.0, top - 0.039, WS.BLACK], [0.0095, top - 0.0385, null, true], [0.011, top - 0.028], [0.02, top - 0.0255], [0.044, top - 0.0215], [0.0515, top - 0.016], [0.053, top - 0.01, null, true], [0.053, top], [0.0, top]], 24)
 	k.cyl_shape(Vector3(0, 0.09, 0), 0.22, 0.18)
 	k.cyl_shape(Vector3(0, 0.24, 0), 0.05, 0.14)
-	return [Vector3(0, -0.06, 0), SOFT, 1.25, 7.5, 1.4]
+	return [Vector3(0, -0.75, 0), SOFT, 1.35, 7.5, 2.0]   # (well under the shade: metal, so the table and floor get the light, not the ceiling)
 
 
 # ---------------------------------------------------------------- the glass globes

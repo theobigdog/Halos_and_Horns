@@ -11,6 +11,7 @@ extends RefCounted
 const RM = preload("res://scripts/refined_models.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const FK = preload("res://scripts/fine_kit.gd")
+const Colors = preload("res://scripts/choir_colors.gd")
 
 const TRADES := ["village/sign_tavern", "village/sign_cobbler", "village/sign_baker", "village/sign_smith", "village/sign_locksmith", "village/sign_fishmonger"]
 const BUILDERS := {
@@ -38,6 +39,8 @@ static func _piece(root: Node3D, id: String) -> void:
 		var mi := RM._put(root, e[1], material(id, e[0]), (made[1] as PackedVector3Array).is_empty())
 		mi.name = "m_" + str(e[0])
 		FK.dress(mi, e[0])
+		if Colors.has_model(id):
+			mi.set_meta("colored_as", id)   # (Models.tint)
 	if not (made[1] as PackedVector3Array).is_empty():
 		root.set_meta("solid", made[1])
 	root.set_meta("stood", true)   # (already in the middle of its footprint: _draw)

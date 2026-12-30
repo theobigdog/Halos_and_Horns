@@ -7180,7 +7180,8 @@ func _sync_inspector() -> void:
 		_size_title.text = "Size of each (m)" if meters else "Size of each (% of normal)"
 	# (a building kind's Color row says what it tints, and only kinds that take a colour have one: building_looks.gd)
 	var color_words := HollowBuildings.color_label(str(p.get("kind", "")), int(p.get("look", 0))) if t == "building" else "Color"
-	var choir: String = PropLib.ChoirColors.label(PropLib.base_type(str(p.get("prop", p.get("kind", "")))), int(p.get("look", 0)))   # (Dec 28)
+	var colored := PropLib.base_type(str(p.get("prop", p.get("kind", "")))) if t != "model" else (str(p["model"]) if PropLib.ChoirColors.has_model(p["model"]) else "")
+	var choir: String = PropLib.ChoirColors.label(colored, int(p.get("look", 0)))   # (Dec 28; the medieval signs: Dec 29)
 	color_words = choir if choir != "" else color_words
 	_color_own.visible = choir != ""
 	_color_own.disabled = not p.has("color")
@@ -7375,7 +7376,7 @@ func _sync_inspector() -> void:
 	elif t == "prop" and PropLib.colourable(str(p["prop"])):
 		_color_pick.color = PropLib.own_color(p["prop"])
 	elif choir != "":
-		_color_pick.color = PropLib.ChoirColors.own(p["kind"], int(p.get("look", 0)))
+		_color_pick.color = PropLib.ChoirColors.own(colored, int(p.get("look", 0)))
 	elif t in ["model", "ground", "building"]:
 		_color_pick.color = Color.WHITE   # (white: as it comes)
 	_rows["prop_size"].visible = t == "prop"

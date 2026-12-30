@@ -19,6 +19,7 @@ const IRON := Color(0.2, 0.205, 0.22, 0.45)
 const IRON_W := Color(0.27, 0.275, 0.29, 0.2)      # (where it is handled)
 const INK := Color(0.13, 0.085, 0.06, 0.5)
 const WOOD := Color(0.56, 0.37, 0.21, 0.5)
+const TAKES := 0.6     # (the alpha of bare boards that take a color, below: x_boards draws it just like 0.5, a post's and a peg's)
 
 
 static var _own := {}
@@ -33,6 +34,17 @@ static func material(bucket: String) -> Material:
 		m.shader = load("res://scripts/shader_ahead.gd").of(PARCHMENT)
 		_own[bucket] = m
 	return _own[bucket]
+
+
+# What a color from Creative changes, as a row of choir_colors.gd (which does it): the ground of a trade sign, the boards of the crossroads and
+# the stake, all the paper on the notice board. Emblems, iron, posts and stone stay, and words stay readable.
+static func color_row(id: String) -> Array:
+	var what := id.get_file().trim_prefix("sign_")
+	match what:
+		"crossroads": return ["Board color", Color(0.53, 0.41, 0.3), {"x_boards": TAKES}, {"x_boards": [PAINT]}]
+		"stake": return ["Board color", Color(GRAY, 1.0), {"x_boards": TAKES}, {"x_boards": [LIME]}]
+		"notice": return ["Paper color", Color(PARCH, 1.0), {"sg_parchment": PARCH, "x_moist": [PARCH]}, {"x_moist": [PEN]}]
+	return ["Board color", Color(GROUND[what], 1.0), {"x_boards": GROUND[what].a}] if GROUND.has(what) else []
 
 
 static func draw(id: String, k: Dictionary) -> void:
@@ -346,13 +358,13 @@ static func _flow(q: Array, n: int) -> Array:
 
 # ---------------------------------------------------------------- the trade signs
 
-const GROUND := {   # (what its board is painted: alpha 1; 0.5 bare wood)
+const GROUND := {   # (what its board is painted: alpha 1; TAKES: bare wood. No emblem has these alphas: color_row)
 	"tavern": Color(0.12, 0.26, 0.18, 0.83),
 	"cobbler": Color(0.88, 0.79, 0.58, 0.83),
 	"baker": Color(0.38, 0.1, 0.09, 0.83),
 	"smith": Color(0.75, 0.59, 0.34, 0.83),
 	"locksmith": Color(0.1, 0.18, 0.34, 0.83),
-	"fishmonger": Color(0.3, 0.19, 0.11, 0.5),
+	"fishmonger": Color(0.3, 0.19, 0.11, TAKES),
 }
 const BOARDS := {   # (the outlines, and how far from the middle the chains hold them)
 	"round": [[[58, 0], [54.5, -19.8], [44.4, -37.3], [29, -50.2], [10.1, -57.1], [-10.1, -57.1], [-29, -50.2], [-44.4, -37.3], [-54.5, -19.8], [-58, 0], [-54.5, 19.8], [-44.4, 37.3], [-29, 50.2], [-10.1, 57.1], [10.1, 57.1], [29, 50.2], [44.4, 37.3], [54.5, 19.8]], 29.0],
@@ -994,7 +1006,7 @@ static func _crossroads(k: Dictionary) -> void:
 # iron straps; the `loose` one was only ever nailed to its side.
 static func _finger(k: Dictionary, xf: Transform3D, word: String, L: float, seed: float, loose := false) -> void:
 	var x0 := -0.105 if loose else 0.02
-	var tone := Color(0.55, 0.4, 0.27, 0.5).lerp(Color(0.5, 0.42, 0.34, 0.5), MS._h(4, seed))   # (some have stood longer in the rain)
+	var tone := Color(0.55, 0.4, 0.27, TAKES).lerp(Color(0.5, 0.42, 0.34, TAKES), MS._h(4, seed))   # (some have stood longer in the rain)
 	var h := func(i: int) -> float: return 0.1 + 0.006 * (MS._h(i, seed) - 0.5)
 	var c := lerpf(0.32, 0.5, MS._h(1, seed))
 	var d := lerpf(0.4, 0.6, MS._h(2, seed))
@@ -1042,6 +1054,7 @@ static func _finger(k: Dictionary, xf: Transform3D, word: String, L: float, seed
 
 const HEWN := Color(0.42, 0.34, 0.27, 0.5)
 const PARCH := Color(0.9, 0.81, 0.61, 0.0)
+const PEN := Color(0.17, 0.11, 0.08, 0.0)
 
 
 static func _notice(k: Dictionary) -> void:
@@ -1176,11 +1189,10 @@ static func _parchment(k: Dictionary, xf: Transform3D, w: float, h: float, seed:
 static func _papers(k: Dictionary) -> void:
 	var face := 0.056
 	var xf := Transform3D(Basis(Vector3.BACK, 0.018), Vector3(-0.1, 1.2, face))
-	var ink := Color(0.17, 0.11, 0.08, 0.0)
 	_parchment(k, xf, 0.76, 0.7, 0.31, [[1, 1, 0.12, 0.029], [-1, -1, 0.115, 0.03]], 24)
-	_words(k, "x_moist", xf, Vector2(-0.045, 0.25), "Lost: one goat.", 0.076, 0.55, ink, "Macondo-Regular.ttf", 0.0048, 0.06)
-	_goat(k, xf * Transform3D(Basis(), Vector3(0.012, -0.03, 0.0058)), 0.0034, ink)
-	_words(k, "x_moist", xf, Vector2(0.03, -0.257), "Answers to nobody.", 0.055, 0.56, ink, "Macondo-Regular.ttf", 0.0048, 0.05)
+	_words(k, "x_moist", xf, Vector2(-0.045, 0.25), "Lost: one goat.", 0.076, 0.55, PEN, "Macondo-Regular.ttf", 0.0048, 0.06)
+	_goat(k, xf * Transform3D(Basis(), Vector3(0.012, -0.03, 0.0058)), 0.0034, PEN)
+	_words(k, "x_moist", xf, Vector2(0.03, -0.257), "Answers to nobody.", 0.055, 0.56, PEN, "Macondo-Regular.ttf", 0.0048, 0.05)
 	for e: Array in [[-0.345, 0.315], [0.19, 0.322], [0.345, -0.31], [-0.17, -0.32], [0.35, 0.09]]:
 		_head(k, xf * Vector3(e[0], e[1], 0.0055), Vector3.BACK, 0.0105, IRON_W, 8)
 	# beside it: something nobody ever wrote, and what a nail kept of older news
@@ -1220,7 +1232,8 @@ static func _goat(k: Dictionary, xf: Transform3D, s: float, ink: Color) -> void:
 
 # ---------------------------------------------------------------- the plank on a stake
 
-const GRAY := Color(0.45, 0.43, 0.41, 0.5)
+const GRAY := Color(0.45, 0.43, 0.41, TAKES)
+const LIME := Color(0.96, 0.94, 0.86, 0.5)
 const ROPE := Color(0.66, 0.55, 0.4)
 
 
@@ -1249,9 +1262,8 @@ static func _stake(k: Dictionary) -> void:
 		_timber(k, Z * Vector3(sx, -0.14, 0.0165), Z * Vector3(sx + 0.008, 0.14, 0.0165), 0.062, 0.026, Vector3.RIGHT, Color(0.42, 0.36, 0.31), 0.4 + sx, 0.06)
 	for e: Array in [[-0.03, 0.151, 0.011], [0.0, -0.153, 0.011], [-0.29, 0.125, 0.008], [-0.285, -0.12, 0.008], [0.292, 0.12, 0.008], [0.335, -0.12, 0.008]]:
 		_head(k, Z * Vector3(e[0], e[1], 0.0555 if e[1] > 0.0 else 0.0562), Vector3.BACK, e[2], Color(0.2, 0.18, 0.17, 0.7), 7)
-	var lime := Color(0.96, 0.94, 0.86, 0.5)
-	_words(k, "x_boards", Z * Transform3D(Basis(Vector3.BACK, 0.02), Vector3(-0.01, 0.083, 0.0562)), Vector2.ZERO, "Turnips.", 0.104, 0.7, lime, "Kalam-Regular.ttf", 0.002, 0.05)
-	_words(k, "x_boards", Z * Transform3D(Basis(Vector3.BACK, -0.015), Vector3(0.02, -0.087, 0.0562)), Vector2.ZERO, "No refunds.", 0.076, 0.62, lime, "Kalam-Regular.ttf", 0.002, 0.05)
+	_words(k, "x_boards", Z * Transform3D(Basis(Vector3.BACK, 0.02), Vector3(-0.01, 0.083, 0.0562)), Vector2.ZERO, "Turnips.", 0.104, 0.7, LIME, "Kalam-Regular.ttf", 0.002, 0.05)
+	_words(k, "x_boards", Z * Transform3D(Basis(Vector3.BACK, -0.015), Vector3(0.02, -0.087, 0.0562)), Vector2.ZERO, "No refunds.", 0.076, 0.62, LIME, "Kalam-Regular.ttf", 0.002, 0.05)
 	# rope above and below, pulled tight against the boards' edges
 	for e: Array in [[1.052, 3, 0.4], [0.618, 3, 2.3]]:
 		var r := 0.0425

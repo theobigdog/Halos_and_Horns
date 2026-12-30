@@ -2,6 +2,7 @@
 # with one only the paint or the cloth changes: no shape, no gilding, no wood, no material. What a map says is checked, and a color survives a
 # file, a copy and a change of size. A demon who looks like a colored chair looks like that chair: a practice bot, a player, and that player as
 # everybody else is shown him, on every graphics setting. What is written on a sign can be read on every color.
+# The medieval street's signs are models (village_signs.gd): the same rules, through Models.tint, in every look and in rows.
 #   godot --headless --fixed-fps 60 -s res://tests/test_choir_colors.gd
 extends "res://tests/test_shoves.gd"
 
@@ -9,6 +10,9 @@ const Colors = preload("res://scripts/choir_colors.gd")
 const Pieces = preload("res://scripts/choir_pieces.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const Models = preload("res://scripts/models.gd")
+const Street = preload("res://scripts/village_street.gd")
+const Village = preload("res://scripts/village_signs.gd")
 const RED := Color(0.62, 0.07, 0.09)
 const HIGH := [["choir_opening", 8], ["choir_vent", 8]]
 const PLAIN := ["choir_loft", "choir_bridge", "choir_scene"]   # (bare wood and iron, painted pictures)
@@ -21,6 +25,7 @@ func _run() -> void:
 	_pieces()
 	_sizes()
 	_signs()
+	_models()
 	_maps()
 	await _creative()
 	await start({"size": 40, "pieces": []})
@@ -236,6 +241,96 @@ func _signs() -> void:
 		n.free()
 
 
+# The nine signs of the medieval street. Their boards (of the notice board: its paper) take the color; emblem, iron, post, rope, grass and stone
+# are the very same meshes or the very same colors, and whatever a look lays over them is what lies on a plain one.
+func _models() -> void:
+	var ids: Array = Street.BUILDERS.keys().filter(Colors.has_model)
+	check(ids.size() == 9 and Colors.label("village/wagon_hay") == "", "nine of the street's models are colored here, its wagons as every other model")
+	for id: String in ids:
+		var words: String = Colors.label(id)
+		var own := Colors.own(id)
+		var row: Array = Colors._row(id)
+		var a: Node3D = Models.make_structure(id)
+		var plain: Node3D = Models.make_structure(id)
+		check(meshes(a).map(func(m): return m.mesh) == meshes(plain).map(func(m): return m.mesh) and meshes(a).all(func(m): return m.mesh in Street.RM._cached(id, Street._draw.bind(id))[0].map(func(e): return e[1])), "%s without a color: the meshes as drawn" % id)
+		plain.free()
+		var kept := []      # (parts that change although no list has them)
+		var bad := []
+		var lettered := 0
+		var same := true
+		for hex: String in BOARDS:
+			var to := Color(hex)
+			var b: Node3D = Models.make_structure(id)
+			Models.tint(b, to)
+			var again: Node3D = Models.make_structure(id)
+			Models.tint(again, to)
+			var d := between(a, b)
+			same = same and d[2] and not d[0].is_empty() and meshes(b).map(func(m): return m.mesh) == meshes(again).map(func(m): return m.mesh)
+			var ma := meshes(a)
+			var mb := meshes(b)
+			for i in ma.size():
+				var bucket := String(ma[i].name).trim_prefix("m_")
+				if not row[2].has(bucket):
+					if ma[i].mesh != mb[i].mesh:
+						kept.append("%s on %s" % [bucket, hex])
+					continue
+				var p: PackedColorArray = ma[i].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+				var q: PackedColorArray = mb[i].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+				var done := {}
+				for v in p.size():
+					if done.has(p[v]):
+						continue
+					done[p[v]] = true
+					if row.size() > 3 and row[3].has(bucket) and row[3][bucket].any(func(k: Color) -> bool: return Colors._is(p[v], k)):
+						lettered += 1
+						if ratio(q[v], to) < 3.92 or (q[v] != p[v] and ratio(q[v], to) < 6.9 and Color(q[v], 1.0) not in [Color.BLACK, Color.WHITE]):
+							bad.append("%s on %s %.1f" % [q[v].to_html(false), hex, ratio(q[v], to)])
+					elif bucket == "x_boards":
+						var board := absf(p[v].a - (Village.TAKES if Village.GROUND.get(id.get_file().trim_prefix("sign_"), Color(0, 0, 0, Village.TAKES)).a < 0.7 else 0.83)) < 0.004
+						if board == (p[v] == q[v]) and Color(p[v], 1.0) != to:
+							kept.append("%s to %s" % [p[v].to_html(), q[v].to_html()])
+			b.free()
+			again.free()
+		check(same and kept.is_empty(), "%s, %s: it changes on all %d colors, white and black too, and nothing else does (%s)" % [id, words, BOARDS.size(), ", ".join(kept.slice(0, 4))])
+		if row.size() > 3:
+			check(bad.is_empty() and lettered == BOARDS.size(), "...its words can be read on each (%s)" % ", ".join(bad))
+		var o: Node3D = Models.make_structure(id)
+		Models.tint(o, own)
+		var off := 0.0
+		var od := between(a, o)
+		for c: Color in od[0]:
+			var e: Color = od[0][c]
+			off = maxf(off, maxf(absf(c.r - e.r), maxf(absf(c.g - e.g), absf(c.b - e.b))))
+		check(off < (0.14 if id == "village/sign_crossroads" else 0.04), "...the color its picker starts from is its own (%.3f off)" % off)   # (the crossroads' boards are not all as gray)
+		o.free()
+		var looks_ok := true
+		for q: bool in [true, false]:   # (without the grime: Low graphics)
+			Models.set_grime(q)
+			for look in 8:
+				var x: Node3D = Models.make_structure(id, Vector3.ONE, look)
+				var y: Node3D = Models.make_structure(id, Vector3.ONE, look)
+				Models.tint(y, RED, look)
+				var d := between(x, y)
+				looks_ok = looks_ok and d[2] and not d[0].is_empty() and meshes(x).map(func(m): return m.visible) == meshes(y).map(func(m): return m.visible)
+				x.free()
+				y.free()
+		Models.set_grime(true)
+		check(looks_ok, "...in all eight looks what lies over it is what lies on a plain one")
+		a.free()
+	var line: Node3D = Models.make_row("village/sign_stake", Vector3(1.5, 1, 1), 5, 2, 3)
+	Models.tint(line, RED, 3)
+	var all := {}
+	for m: MeshInstance3D in meshes(line):
+		if m.name == "m_x_boards":
+			all[m.mesh] = true
+	check(line.get_child_count() == 10 and all.size() == 1, "ten stakes in a row share one colored mesh")
+	line.free()
+	var hay: Node3D = Models.make_structure("village/wagon_hay")
+	Models.tint(hay, RED)
+	check(meshes(hay).all(func(m): return m.material_overlay != null and Color(m.material_overlay.get_shader_parameter("tint")).is_equal_approx(RED)), "a wagon takes its color all over, as models do")
+	hay.free()
+
+
 func _maps() -> void:
 	var bad := ["", "red", "#12", "#gggggg", "#ffffff; drop", "res://main.tscn", 5, 1.5, null, true, [1, 2], {"r": 1}, "#" + "f".repeat(5000)]
 	for c in bad:
@@ -254,6 +349,11 @@ func _maps() -> void:
 			{"type": "prop", "prop": "bench", "pos": [2, 0, 0], "color": "#a01020"}, {"type": "prop", "prop": "med_workbench", "pos": [5, 0, 0], "color": "#a01020"}]})["pieces"].filter(func(q): return q["type"] in ["building", "prop"])
 	check(more.map(func(q): return q.get("color", "")) == ["#a01020", "#a01020", "", "", "", "#a01020", ""] and more[0]["look"] == 18 and more[1]["look"] == 17, "a sign keeps its color, the neon one and a painting have none")
 	check(PropLib.placed(more[5]) == "bench^a01020" and PropLib.placed(more[6]) == "med_workbench", "...and a bench is a kind of its own")
+	var signs := {"pieces": []}
+	for c in ["#A01020", "#ffffff", "#000000", "red", 7, null]:
+		signs["pieces"].append({"type": "model", "model": "village/sign_notice", "pos": [signs["pieces"].size() * 3, 0, 0], "color": c, "look": 6, "repeat": 4})
+	var told: Array = MapData.from_text(MapData.to_text(MapData.clean(signs)))["pieces"].filter(func(q): return q["type"] == "model")
+	check(told.map(func(q): return q.get("color", "")) == ["#a01020", "#ffffff", "#000000", "", "", ""] and told[0]["look"] == 6 and told[0]["repeat"] == 4, "a medieval sign keeps its color, white too, and what is no color is none")
 	var before: Dictionary = MapData.load_file("res://maps/choir_practice.json")
 	check(before["pieces"].all(func(q): return not q.has("color") or q["type"] in ["block", "light"]), "the map Choir Practice has no colored piece")
 
@@ -308,6 +408,32 @@ func _creative() -> void:
 	check(ed._color_label.text == "Paper color" and ed.piece(sign_).get("color", "") == hex, "...a playbill: its paper")
 	ed._color_own.pressed.emit()
 	check(not ed.piece(sign_).has("color") and ed._color_pick.color.is_equal_approx(Colors.own("choir_sign", 1)), "...and back to its own")
+	var trade: int = ed.place("model:village/sign_tavern", Vector3(-6, 0, 10))
+	var hay: int = ed.place("model:village/wagon_hay", Vector3(-12, 0, 10))
+	ed.placing = ""
+	ed.select(trade)
+	var bare := meshes(ed.nodes[trade]).map(func(m): return m.mesh)
+	check(ed._rows["color"].visible and ed._color_label.text == "Board color" and ed._color_own.visible and ed._color_own.disabled and ed._color_pick.color.is_equal_approx(Colors.own("village/sign_tavern")), "a medieval trade sign has a Color row: its board")
+	for look in [0, 3]:
+		ed.set_value(trade, "look", look)
+		ed._color_pick.color_changed.emit(RED)
+		ed.select(trade)
+		var n: Node3D = main._piece_node(ed.piece(trade), {})
+		check(ed.piece(trade).get("color", "") == hex and not ed._color_own.disabled and meshes(ed.nodes[trade]).map(func(m): return [m.mesh, m.material_overlay]) == meshes(n).map(func(m): return [m.mesh, m.material_overlay])
+				and meshes(n).map(func(m): return m.mesh) != bare, "...it takes one in look %d, and a round shows it as Creative does" % look)
+		n.free()
+		ed._color_own.pressed.emit()
+		check(not ed.piece(trade).has("color") and meshes(ed.nodes[trade]).map(func(m): return m.mesh) == bare, "...and the x gives back its own, mesh for mesh")
+	ed._color_pick.color_changed.emit(Color.WHITE)
+	check(ed.piece(trade).get("color", "") == "#ffffff" and meshes(ed.nodes[trade]).map(func(m): return m.mesh) != bare, "...white is a color too")
+	ed.undo()
+	check(not ed.piece(trade).has("color") and meshes(ed.nodes[trade]).map(func(m): return m.mesh) == bare, "...and Ctrl+Z")
+	var notice: int = ed.place("model:village/sign_notice", Vector3(-6, 0, 14))
+	ed.placing = ""
+	ed.select(notice)
+	check(ed._color_label.text == "Paper color", "the notice board: its paper")
+	ed.select(hay)
+	check(ed._rows["color"].visible and ed._color_label.text == "Color" and not ed._color_own.visible and ed._color_pick.color == Color.WHITE, "a hay wagon has the plain Color of every model")
 	_turned(ed, hex)
 	ed.sleep()
 	main.close_editor() if main.has_method("close_editor") else null
@@ -320,7 +446,8 @@ func _turned(ed, hex: String) -> void:
 	ed.camera.position = Vector3(20, 3, 10)
 	ed.camera.look_at(Vector3(20, 0, 20))
 	for e: Array in [["prop:choir_chair", 180.0], ["prop:rocking_chair", 180.0], ["prop:med_throne", 180.0], ["building:choir_seats", 180.0], ["building:choir_stage", 180.0], ["building:choir_curtain", 180.0], ["building:choir_doors", 180.0], ["building:choir_wall", 0.0],
-			["prop:dungeon/stool", 0.0], ["prop:bench", 180.0], ["prop:halloween/bench", 180.0], ["prop:city/bench", 180.0], ["building:choir_sign", 180.0], ["building:sale_sign", 180.0], ["building:lf_sign", 180.0]]:
+			["prop:dungeon/stool", 0.0], ["prop:bench", 180.0], ["prop:halloween/bench", 180.0], ["prop:city/bench", 180.0], ["building:choir_sign", 180.0], ["building:sale_sign", 180.0], ["building:lf_sign", 180.0],
+			["model:village/sign_crossroads", 180.0], ["model:village/sign_notice", 180.0], ["model:village/sign_stake", 180.0], ["model:village/sign_smith", 180.0]]:
 		ed._arm(e[0])
 		var i: int = ed.place(e[0], Vector3(20, 0, 20))
 		ed.placing = ""
@@ -333,7 +460,7 @@ func _turned(ed, hex: String) -> void:
 		var q: Dictionary = ed.piece(ed.selected)
 		check(ed.selected != i and q.get("color", "") == hex and q.get("rot", []) == p.get("rot", []), "...and its copy the same")
 		var sent: Dictionary = MapData.clean(JSON.parse_string(JSON.stringify({"pieces": [p]})))["pieces"].filter(func(x): return x["type"] == p["type"])[0]
-		var there: Node3D = main._piece_node(sent, {}) if p["type"] == "building" else PropLib.make_visual(PropLib.placed(sent))
+		var there: Node3D = main._piece_node(sent, {}) if p["type"] != "prop" else PropLib.make_visual(PropLib.placed(sent))
 		var a := meshes(there).map(func(m): return m.mesh)
 		var b := meshes(ed.nodes[i]).map(func(m): return m.mesh)
 		check(sent.get("rot", []) == p.get("rot", []) and not a.is_empty() and a.all(func(m): return m in b), "...and so has everybody else it (%d meshes)" % a.size())
