@@ -1,7 +1,8 @@
 # What a medieval street was missing beside the modern one's: its signs and its wagons. Models of our own (catalog ids "village/..."),
 # so Creative gives them every look, a color and a size like any other model. This file is only the list and the glue:
 #   village_signs.gd    six trade signs on wrought-iron brackets, a crossroads post, a notice board, a plank on a stake
-#   village_wagons.gd   a covered wagon, a hay wagon, a noble coach, a broken-down cart
+#   village_wagons.gd   a covered wagon, a hay wagon, a broken-down cart
+#   village_coach.gd    a noble coach
 # Each has draw(id, k): k as fine_kit.gd's buckets (bucket name -> SurfaceTool), and may have material(bucket) for buckets of its own
 # (its list of them: OWN; null: fine_kit's). Metres, front +z, the ground at y 0.
 # What one bumps into is plain: k["solid"], triangles put there with box(), prism() and hull(). Nothing there: the mesh itself is solid.
@@ -21,6 +22,8 @@ const BUILDERS := {
 
 
 static func artist(id: String) -> GDScript:
+	if id == "village/wagon_coach":
+		return load("res://scripts/village_coach.gd")
 	return load("res://scripts/village_wagons.gd" if id.begins_with("village/wagon_") else "res://scripts/village_signs.gd")
 
 
@@ -92,7 +95,7 @@ static func built_size(id: String) -> Vector3:
 # Every material of their own (fx_warmup.gd draws each once behind the menus; fine_kit's are there already).
 static func materials() -> Array:
 	var out := []
-	for f: String in ["village_signs", "village_wagons"]:
+	for f: String in ["village_signs", "village_wagons", "village_coach"]:
 		var a: GDScript = load("res://scripts/%s.gd" % f)
 		out.append_array(a.OWN.map(func(b: String) -> Material: return a.material(b)))
 	return out

@@ -70,7 +70,7 @@ func _run() -> void:
 	var log := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
-			things = Array(a.trim_prefix("--only=").split(",")).map(func(t): return "city/" + t)
+			things = Array(a.trim_prefix("--only=").split(",")).map(func(t): return t if "/" in t else "city/" + t)
 		if a.begins_with("--lean="):
 			LEANS = Array(a.trim_prefix("--lean=").split(",")).map(func(t): return float(t))
 		if a.begins_with("--role="):

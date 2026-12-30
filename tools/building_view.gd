@@ -68,6 +68,7 @@ func _go() -> void:
 			vp.add_child(g)
 			if "potato" in opt:
 				g.potato = true
+			g.snowed = args.has("snowed")   # (--weather=snow --snowed: all of it has settled)
 			g.set_weather(args.get("weather", "sunny_cloudy"))
 			g.apply(q)
 			vp.msaa_3d = Viewport.MSAA_4X if q == 2 else Viewport.MSAA_DISABLED

@@ -1581,7 +1581,7 @@ static func solid_faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3
 
 # Bumpers, hub caps, bolts: nothing to step up onto from beside it, or running round it is one long hop (player.gd _try_step_up).
 static func no_foothold(id: String) -> bool:
-	return is_car(id) or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
+	return is_car(id) or id.begins_with("village/wagon_") or id == "city/firehydrant" or id.begins_with("city/trafficlight") or id.begins_with("city/streetlight")
 
 
 static func _shape(id: String, extra_scale: Vector3) -> ConcavePolygonShape3D:
