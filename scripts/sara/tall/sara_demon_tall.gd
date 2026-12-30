@@ -15,7 +15,7 @@
 #   - crown: long plated horns lit from inside, with glowing pink ends, rose-gold bands and chains (demon_horns.gd);
 #   - wings: sleek succubus bat wings, plum-black bones with rose-gold rings and claws, a rose-to-violet membrane with
 #     a lacy scalloped edge and hearts of light in it that glow up one after another;
-#   - head: rose-gold heart earrings that swing (hung from demon_head.gd's ANCHORS).
+#   - head: rose-gold heart earrings that swing (hung from demon_head.gd's ANCHORS); high pigtails, bangs, dark makeup.
 # Her body is tall_figure.gd's hourglass (F): the torso, arms, hands and legs are its own, and everything worn on
 # them is placed with its surface helpers and skinned by its rule (F.rule; the peplum by _pep_weights).
 # Everything is built in model space at rest (tall_kit.gd: +Z her front, +X her left, the T-pose) and skinned by a
@@ -33,7 +33,7 @@ const ROLE := "demon"
 const CROWN := "sara_tall_horns"
 const CROWN_LABEL := "Violet Vixen's horns"
 
-const HEAD_SCRIPT := "res://scripts/sara/tall/demon_head.gd"   # (Dec 13: Vesper's face, blue-green eyes, low pigtails; was sara_head.gd)
+const HEAD_SCRIPT := "res://scripts/sara/tall/demon_head.gd"   # (Vesper's face; its hair and makeup are demon_hair.gd)
 const STAND_IN := "res://scripts/tall/treetopper.gd"   # (a head until hers is there)
 
 # Colours as seen (the shaders turn them linear).
@@ -48,9 +48,6 @@ const PALETTE := {
 	"tail": "#2e1030", "spade": "#8c2468", "bone": "#1f0d1f",
 	"rose": "#e0679a", "wing_violet": "#6a3cb0",
 }
-# What her head wears as the demon (demon_head.gd's palette keys; the skin comes from the outfit)
-const HEAD_PALETTE := {"hair": "#8f4fd0", "hair_dark": "#3f1f66", "hair_light": "#c79bf2", "lips": "#b8506e",
-	"blush": "#e98aa6"}
 
 # Body parts (CUSTOM0.w, BODY_SHADER)
 const P_SKIN := 0.0
@@ -104,10 +101,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 	match slot:
 		"head":
 			if ResourceLoader.exists(HEAD_SCRIPT):
-				var pal := HEAD_PALETTE.duplicate()
-				pal["skin"] = skin
 				var head = load(HEAD_SCRIPT)
-				head.add(sk, "demon", pal)
+				head.add(sk, "demon", {"skin": skin})   # (makeup and hair are the head's own)
 				_earrings(sk, head)
 			else:
 				load(STAND_IN).add(sk, "head", role, skin)

@@ -21,6 +21,7 @@ class Bag extends K.Bag:
 	var moves := false                  # give it CUSTOM1 and CUSTOM2 at all
 	var own0 := PackedVector3Array()    # what CUSTOM0.xyz is to hold in place of the point itself (one for every point, or none)
 	var _nets := [PackedInt32Array(), PackedInt32Array()]    # the simpler versions' triangles, not turned right yet
+	var _gone: Array[Vector2i] = []     # what of idx the full version leaves out again
 	var _kept := [PackedInt32Array(), PackedInt32Array()]    # ...and those that are the same in all
 
 	func add(p: Vector3, t := Vector2.ZERO, t2 := Vector2.ZERO) -> int:
@@ -43,8 +44,13 @@ class Bag extends K.Bag:
 
 	# ---------------- shapes that thin out ----------------
 
-	static func _steps(n: int, step: int) -> PackedInt32Array:
+	# step: a number, or the very ones to keep (a flat lock's edges and one between them, above and below)
+	static func _steps(n: int, step) -> PackedInt32Array:
 		var out := PackedInt32Array()
+		if step is Array:
+			out.append_array(step)
+			out.append(n)
+			return out
 		var i := 0
 		while i < n:
 			out.append(i)
@@ -77,6 +83,40 @@ class Bag extends K.Bag:
 		group()
 		tube(rings, caps, uv2s, true)
 		net(base, rings.size(), n, true, thin, base + rings.size() * n)
+
+	# A spike: rings and a point. thin: [the rings kept, every nth column] near, the same far.
+	func spike(rings: Array, tip: Vector3, thin: Array) -> void:
+		var base := v.size()
+		var n: int = rings[0].size()
+		group()
+		tube(rings, false)
+		var at := add(tip, Vector2(0.5, 1.0))
+		# (the rings' UV.y ends short of the point's)
+		for i in rings.size():
+			for j in n:
+				uv[base + i * n + j].y = float(i) / rings.size()
+		var last := base + (rings.size() - 1) * n
+		var mid := Vector3.ZERO
+		for p: Vector3 in rings[-1]:
+			mid += p / n
+		for j in n:
+			var a := last + j
+			var b := last + (j + 1) % n
+			tri(a, b, at, (v[a] + v[b]) * 0.5 - mid)
+		for l in 2:
+			var rows: Array = thin[l][0]
+			var cols := _steps(n, thin[l][1])
+			var to: PackedInt32Array = _nets[l]
+			for j in cols.size() - 1:
+				var c0 := cols[j] % n
+				var c1 := cols[j + 1] % n
+				for i in rows.size() - 1:
+					var r0: int = base + int(rows[i]) * n
+					var r1: int = base + int(rows[i + 1]) * n
+					to.append_array([r0 + c0, r0 + c1, r1 + c1, r0 + c0, r1 + c1, r1 + c0])
+				var e: int = base + int(rows[-1]) * n
+				to.append_array([e + c0, e + c1, at])
+			_nets[l] = to
 
 	# A ring of wire (a chain's link, a hoop) round c in the plane of ax and ay: radius R1 along ax, R2 along ay, the wire r thick.
 	func loop(c: Vector3, ax: Vector3, ay: Vector3, R1: float, R2: float, r: float, n: int, m: int, thin: Array) -> void:
@@ -121,6 +161,10 @@ class Bag extends K.Bag:
 				var k: PackedInt32Array = _kept[l]
 				k.append_array(part_)
 				_kept[l] = k
+
+	# Everything added to `idx` from `from` on is only there in the simpler versions (its `thin` says how).
+	func only_far(from: int) -> void:
+		_gone.append(Vector2i(from, idx.size()))
 
 	# ---------------- what turns to the eye ----------------
 
@@ -179,8 +223,16 @@ class Bag extends K.Bag:
 	# ---------------- done ----------------
 
 	# The mesh with its simpler versions, each used once its error (e1, e2) is under a pixel. skinned: with bone weights.
-	func finish(e1 := 0.001, e2 := 0.004, skinned := false) -> ArrayMesh:
-		var arr := (commit() if skinned else commit_rigid()).surface_get_arrays(0)
+	# mend: a function that takes the plain mesh and gives it back with better normals.
+	func finish(e1 := 0.001, e2 := 0.004, skinned := false, mend := Callable()) -> ArrayMesh:
+		var plain := commit() if skinned else commit_rigid()
+		if mend.is_valid():
+			plain = mend.call(plain)
+		var arr := plain.surface_get_arrays(0)
+		var full := idx
+		for k in range(_gone.size() - 1, -1, -1):
+			full = full.slice(0, _gone[k].x) + full.slice(_gone[k].y)
+		arr[Mesh.ARRAY_INDEX] = full
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		if not own0.is_empty():
 			var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
@@ -200,7 +252,7 @@ class Bag extends K.Bag:
 					t[i + 1] = c
 					t[i + 2] = b
 			t.append_array(_kept[l])
-			if not t.is_empty() and t.size() < idx.size():
+			if not t.is_empty() and t.size() < full.size():
 				lods[[e1, e2][l]] = t
 		var f := Mesh.ARRAY_CUSTOM_RGBA_FLOAT
 		var flags: int = f << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
@@ -211,10 +263,11 @@ class Bag extends K.Bag:
 		var out := ArrayMesh.new()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods, flags)
 		# (for the tests and tools: how many triangles each version has; the engine doesn't tell)
-		var n := [idx.size() / 3]
+		var n := [full.size() / 3]
 		for k in lods:
 			n.append((lods[k] as PackedInt32Array).size() / 3)
 		out.set_meta("versions", n)
+		out.set_meta("lods", lods)      # (for a mesh made over: calm_wings.gd)
 		return out
 
 
