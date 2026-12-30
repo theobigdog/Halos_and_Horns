@@ -42,10 +42,10 @@ float line(float x, float w) { return 1.0 - smoothstep(w * 0.4, w, abs(x)); }
 // a bright room for metal to show (there is little to reflect outdoors in this game): sky, a dark horizon, two windows
 float room(vec3 rv, float blur) {
 	float up = smoothstep(-0.15 - blur, 0.55 + blur, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / (0.16 + blur), 2.0));
+	float hor = exp(-pow(abs((rv.y - 0.02) / (0.16 + blur)), 2.0));
 	float az = atan(rv.x, rv.z);
-	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
-	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	float win = exp(-pow(abs((az + 0.75) / (0.16 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	win += 0.6 * exp(-pow(abs((az - 1.9) / (0.22 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
 // ---- modes 75 to 79 (finish_street.gd)
@@ -717,7 +717,7 @@ float soft148(vec2 q, float kind, float sd) {
 		float r = length(c) * 0.12;                                    // metres from the nearest button
 		float dip = exp(-r * r / 0.0006);
 		float btn = sqrt(max(0.0, 1.0 - r * r / 0.0001));
-		float pull = 0.0011 * sin(atan(c.y, c.x) * 11.0 + sd) * exp(-pow((r - 0.03) / 0.016, 2.0));
+		float pull = 0.0011 * sin(atan(c.y, c.x) * 11.0 + sd) * exp(-pow(abs((r - 0.03) / 0.016), 2.0));
 		return 0.017 * pil - 0.007 * dip + 0.0065 * btn + pull;
 	}
 	float f = q.x / 0.074 + 0.55 * n3(vec3(q.x * 4.0, q.y * 1.1, sd)) + 0.10 * sin(q.y * 9.0 + q.x * 3.0);
@@ -1622,7 +1622,7 @@ void fragment() {
 		ink *= 0.8 + 0.25 * dab;
 		berry = max(berry, 1.0 - smoothstep(0.015, 0.015 + e, r));
 		col *= 0.965 + 0.05 * n3(vec3(p * 2.3, sd + 8.0));
-		col = mix(col, col * vec3(0.85, 0.91, 0.95), exp(-pow((r - 0.715) / 0.04, 2.0)) * 0.6 * top);   // the glaze lies thicker in the curve
+		col = mix(col, col * vec3(0.85, 0.91, 0.95), exp(-pow(abs((r - 0.715) / 0.04), 2.0)) * 0.6 * top);   // the glaze lies thicker in the curve
 		float crk = 1.0 - smoothstep(0.0, 0.028, abs(n3(vec3(p * 11.0 + 2.0 * n3(vec3(p * 4.0, sd)), sd)) - 0.5));
 		col = mix(col, vec3(0.62, 0.52, 0.4), crk * 0.13 * seen(120.0, w) * al);
 		col = mix(col, blue, ink * 0.9 * top);
@@ -1656,12 +1656,12 @@ void fragment() {
 		float rm = room(normalize(rv + vec3(0.0, (ring - 0.5) * 0.45, 0.0)), mix(0.34, 0.1, al) + 0.12 * mot);
 		rm = mix(rm, max(rm, 0.84) + 0.1 * smoothstep(0.9, 1.4, rm), 0.72 * al);   // (kitchen steel is never as black as a mirror would be)
 		float az = atan(rv.x, rv.z) + (ring - 0.5) * 0.12;
-		float bands = 0.42 * exp(-pow((az + 0.62) / 0.2, 2.0)) + 0.2 * exp(-pow((az + 0.12) / 0.07, 2.0)) + 0.26 * exp(-pow((az - 1.5) / 0.3, 2.0)) - 0.2 * exp(-pow((az - 0.62) / 0.3, 2.0)) - 0.14 * exp(-pow((az + 1.35) / 0.25, 2.0));
+		float bands = 0.42 * exp(-pow(abs((az + 0.62) / 0.2), 2.0)) + 0.2 * exp(-pow(abs((az + 0.12) / 0.07), 2.0)) + 0.26 * exp(-pow(abs((az - 1.5) / 0.3), 2.0)) - 0.2 * exp(-pow(abs((az - 0.62) / 0.3), 2.0)) - 0.14 * exp(-pow(abs((az + 1.35) / 0.25), 2.0));
 		rm += bands * mix(0.45, 1.0, al) * (1.0 - 0.6 * cast);
 		vec3 wn = (INV_VIEW_MATRIX * vec4(N, 0.0)).xyz;
 		vec2 lean = wn.xz;                                               // a spun dome: light runs out from its middle in two fans
 		float tilt = length(lean);
-		float fan = exp(-pow(dot(vec2(-lean.y, lean.x) / max(tilt, 0.001), rv.xz) / 0.2, 2.0)) * smoothstep(0.03, 0.14, tilt) * smoothstep(0.55, 0.85, wn.y);
+		float fan = exp(-pow(abs(dot(vec2(-lean.y, lean.x) / max(tilt, 0.001), rv.xz) / 0.2), 2.0)) * smoothstep(0.03, 0.14, tilt) * smoothstep(0.55, 0.85, wn.y);
 		rm += (0.34 * fan - 0.2 * smoothstep(0.55, 0.85, wn.y) * step(0.9, v) * step(v, 1.5)) * (0.75 + 0.5 * ring);
 		vec3 bare = vec3(0.72, 0.73, 0.75);
 		float worn = (1.0 - al) * (smoothstep(0.965, 0.99, v) * step(v, 1.02) * (0.35 + 0.5 * smoothstep(0.4, 0.6, fine)) + cast * smoothstep(0.62, 0.74, fine) * 0.35);
@@ -1670,7 +1670,7 @@ void fragment() {
 		// heat: straw, then blue, then burnt on, up from the foot
 		float hv = v + 0.3 * (mot - 0.47) + 0.08 * (fine - 0.5);
 		col = mix(col, col * vec3(1.06, 0.88, 0.58), outer * al * smoothstep(0.62, 0.3, hv) * 0.75);
-		col = mix(col, col * vec3(0.66, 0.68, 1.02), outer * al * exp(-pow((hv - 0.25) / 0.06, 2.0)) * 0.6);
+		col = mix(col, col * vec3(0.66, 0.68, 1.02), outer * al * exp(-pow(abs((hv - 0.25) / 0.06), 2.0)) * 0.6);
 		float burnt = outer * smoothstep(0.24, 0.06, hv + 0.22 * (fine - 0.5));
 		burnt = max(burnt, outer * smoothstep(0.7, 0.84, n3(lp * vec3(34.0, 20.0, 34.0) + sd) + 0.14 * (fine - 0.5)) * smoothstep(0.42, 0.16, v) * 0.45);
 		col = mix(col, vec3(0.1, 0.066, 0.045) * (0.6 + 0.9 * fine), burnt * 0.82);
@@ -3899,7 +3899,7 @@ void fragment() {
 		float ao = 1.0;
 		if (kind > 2.5) {
 			float t = fract(v / 0.017 + u);
-			float strand = sqrt(max(0.0, 1.0 - pow(t * 2.0 - 1.0, 2.0)));
+			float strand = sqrt(max(0.0, 1.0 - pow(abs(t * 2.0 - 1.0), 2.0)));
 			strand = mix(0.75, strand, seen(59.0, fwidth(v)));
 			float thread = n3(vec3(t * 9.0, v * 420.0, u * 9.0)) * seen(420.0, w) + 0.5 * (1.0 - seen(420.0, w));
 			col *= (0.3 + 0.78 * strand) * (0.82 + 0.34 * thread);
@@ -3956,7 +3956,7 @@ void fragment() {
 		float rm = room(normalize(rv + vec3(0.0, (ring - 0.5) * 0.35, 0.0)), 0.16 + 0.14 * mot);
 		rm = max(rm, 0.62) + 0.14 * smoothstep(0.9, 1.4, rm);
 		float az = atan(rv.x, rv.z) + (ring - 0.5) * 0.1;
-		rm += 0.3 * exp(-pow((az + 0.6) / 0.24, 2.0)) + 0.2 * exp(-pow((az - 1.6) / 0.3, 2.0)) - 0.16 * exp(-pow((az - 0.55) / 0.3, 2.0));
+		rm += 0.3 * exp(-pow(abs((az + 0.6) / 0.24), 2.0)) + 0.2 * exp(-pow(abs((az - 1.6) / 0.3), 2.0)) - 0.16 * exp(-pow(abs((az - 0.55) / 0.3), 2.0));
 		if (part > 0.5 && part < 1.5 || part > 2.5 && part < 3.5) {      // a spun flat: light runs out from its middle in two fans
 			float a = atan(UV.y, UV.x);
 			vec3 vv = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
@@ -4125,7 +4125,7 @@ void fragment() {
 		vec3 n = normalize(ln);
 		float dirt = UV.x;
 		float over = mod(UV.y, 3.272727);                          // (a turn of the stair up, the next tread is over this one)
-		float hand = exp(-pow((over - 1.0) / 0.21, 2.0)) * smoothstep(0.1, 0.5, 0.35 + n3(vec3(lp.xz * 6.0, lp.y * 1.3))) * smoothstep(1.55, 2.1, lp.y);   // (hands have gone round it for a hundred years)
+		float hand = exp(-pow(abs((over - 1.0) / 0.21), 2.0)) * smoothstep(0.1, 0.5, 0.35 + n3(vec3(lp.xz * 6.0, lp.y * 1.3))) * smoothstep(1.55, 2.1, lp.y);   // (hands have gone round it for a hundred years)
 		dirt = max(dirt, 0.75 * exp(-over / 0.035) * step(1.3, lp.y));
 		float gr = n3(lp * 240.0) * seen(240.0, w) + 0.5 * (1.0 - seen(240.0, w));
 		float big = n3(lp * 6.0 + sd);
@@ -4380,7 +4380,7 @@ void fragment() {
 		glow = COLOR.rgb * 0.05 * fres;
 		if (al < 0.5) { col = COLOR.rgb; glow = COLOR.rgb * 0.9; hh = 0.0; }
 	}
-	if (dye.a > 0.5) { col = pow(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(1.0 / 2.2)); }
+	if (dye.a > 0.5) { col = pow(max(dyed(clamp(col, vec3(0.0), vec3(1.0)), pow(dye.rgb, vec3(2.2))), vec3(0.0)), vec3(1.0 / 2.2)); }
 	ALBEDO = pow(clamp(col, vec3(0.0), vec3(1.0)), vec3(2.2));
 	EMISSION = pow(max(glow, vec3(0.0)), vec3(1.6));
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
@@ -4416,7 +4416,7 @@ void fragment() {
 	vec3 col = mix(tint * (0.85 + 0.35 * seed), vec3(0.97, 0.97, 0.92), hl);
 	col = mix(col, vec3(0.7, 0.68, 0.62), dust * 0.25);
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
-	EMISSION = vec3(1.0, 0.97, 0.9) * win * 0.28 + pow(tint, vec3(2.2)) * 0.05;
+	EMISSION = vec3(1.0, 0.97, 0.9) * win * 0.28 + pow(max(tint, vec3(0.0)), vec3(2.2)) * 0.05;
 	ALPHA = clamp(0.1 + 1.1 * COLOR.a + 0.55 * fres + 0.8 * hl + 0.12 * dust, 0.0, 0.94);
 	ROUGHNESS = 0.05 + 0.2 * dust;
 	SPECULAR = 0.65;

@@ -1008,7 +1008,7 @@ void fragment() {
 		vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.0 * R;
 		vec3 rd = normalize(lp - ro);
 		vec3 r = vec3(dot(rd, sd), rd.y, min(dot(rd, n0), -0.02));
-		vec3 lamp = pow(mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.9, 0.7), COLOR.r), vec3(2.2));
+		vec3 lamp = pow(max(mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.9, 0.7), COLOR.r), vec3(0.0)), vec3(2.2));
 		float on = smoothstep(COLOR.a, COLOR.a + 0.2, night);
 		vec3 lo = vec3(-1.5 - own, -1.3, -2.3 - own);
 		vec3 hi = vec3(2.4 - own, 1.35, 0.0);
@@ -1765,7 +1765,7 @@ void fragment() {
 		float r1 = 1.0 - abs(2.0 * n3(p) - 1.0);
 		float r2 = 1.0 - abs(2.0 * n3(p * 2.3 + 3.0) - 1.0);
 		float r3 = 1.0 - abs(2.0 * n3(p * 5.1 + 8.0) - 1.0);
-		float cr = pow(r1, 5.0) * 0.6 + pow(r2, 5.0) * 0.3 + pow(r3, 4.0) * 0.14 * fine;
+		float cr = pow(max(r1, 0.0), 5.0) * 0.6 + pow(max(r2, 0.0), 5.0) * 0.3 + pow(abs(r3), 4.0) * 0.14 * fine;
 		height = cr * 0.012;
 		col *= 0.88 + 0.35 * cr;
 		col = mix(col, vec3(0.3, 0.27, 0.22), smoothstep(0.5, 0.85, fb(lp * 8.0 + sd)) * 0.18);

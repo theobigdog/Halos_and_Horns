@@ -28,7 +28,7 @@ void vertex() {
 	wire = 1.0 - COLOR.a;
 }
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.85 * wire;
 	ROUGHNESS = mix(0.5, 0.3, wire);
 }

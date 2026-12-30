@@ -730,7 +730,7 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	float fres = pow(1.0 - clamp(abs(dot(n, normalize(VIEW))), 0.0, 1.0), 3.0);
 	// a soft diagonal sheen across each lens, a faint cool edge where the glass is thickest
-	float streak = exp(-pow((UV.x * 0.8 + UV.y * 1.6 - 0.03 * sign(UV.x)) / 0.006, 2.0));
+	float streak = exp(-pow(abs((UV.x * 0.8 + UV.y * 1.6 - 0.03 * sign(UV.x)) / 0.006), 2.0));
 	float edge = smoothstep(0.014, 0.028, length((UV - vec2(0.0445 * sign(UV.x), 0.0075)) * vec2(1.0, 1.5)));
 	ALBEDO = mix(vec3(0.9, 0.92, 0.94), vec3(0.7, 0.8, 0.86), edge * 0.5);
 	ROUGHNESS = 0.05;

@@ -957,7 +957,7 @@ void fragment() {
 	if (WING_ALL > 0.5) {
 		float f = vc.a;
 		// (the red and orange a touch narrower, as at the tips before; the blues and violet wider over the coverts)
-		rc = rainbow(clamp(pow(f, 0.85) * 1.04 - 0.02, 0.0, 1.0));
+		rc = rainbow(clamp(pow(max(f, 0.0), 0.85) * 1.04 - 0.02, 0.0, 1.0));
 		// paler toward the leading edge and her back: f across, span along (0 at her back)
 		float pale_by = WING_FADE * smoothstep(0.25, 1.0, f) * (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.6, span)));
 		rc = mix(rc, vec3(1.0, 0.97, 1.0), pale_by * 0.6);
@@ -1003,7 +1003,7 @@ void fragment() {
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.3;
-	BACKLIGHT = pow(white_col, vec3(2.2)) * 0.22;
+	BACKLIGHT = pow(max(white_col, vec3(0.0)), vec3(2.2)) * 0.22;
 	RIM = 0.3;
 	RIM_TINT = 0.3;
 }
@@ -1056,7 +1056,7 @@ void vertex() {
 		float ph = sk ? COLOR.r * 7.0 : 2.0;
 		float w = 0.5 + 0.5 * sin(UV.x * 6.2832 * (sk ? 4.0 : 2.0) - TIME * 1.9 + ph);
 		w = 0.7 * w + 0.3 * (0.5 + 0.5 * sin(UV.x * 6.2832 * 3.0 + TIME * 1.1 + ph * 1.7));
-		VERTEX += NORMAL * (sk ? 0.0065 : 0.0055) * pow(v, 1.6) * w;
+		VERTEX += NORMAL * (sk ? 0.0065 : 0.0055) * pow(max(v, 0.0), 1.6) * w;
 	}
 }
 

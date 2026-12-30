@@ -89,7 +89,7 @@ void vertex() {
 	} else if (k == 1) {
 		// a droplet of light, left hanging where the front passed; drifts out and sinks
 		float along = mix(0.08, 1.0, s1);
-		float st = 0.6 * (1.0 - pow(1.0 - along, 1.0 / 3.0));   // (when the first ring's front gets there)
+		float st = 0.6 * (1.0 - pow(max(1.0 - along, 0.0), 1.0 / 3.0));   // (when the first ring's front gets there)
 		lt = clamp((age - st) / 0.55, 0.0, 1.0);
 		float ang = s2 * TAU;
 		float rad = wid * mix(0.55, 1.0, along) * sqrt(fract(s1 * 7.31 + s2 * 3.7));

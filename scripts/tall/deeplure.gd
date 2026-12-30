@@ -1588,7 +1588,7 @@ void vertex() {
 	} else if (part < 3.5) {
 		// ribbons and threads sway, more toward their tips, a ripple running down them
 		float ph = UV2.x;
-		vec3 off = vec3(sin(TIME * 1.05 + ph), 0.0, cos(TIME * 0.83 + ph * 1.7)) * 0.018 * pow(w, 1.5);
+		vec3 off = vec3(sin(TIME * 1.05 + ph), 0.0, cos(TIME * 0.83 + ph * 1.7)) * 0.018 * pow(max(w, 0.0), 1.5);
 		off += vec3(cos(ph), 0.0, -sin(ph)) * sin(TIME * 2.1 - w * 8.0 + ph) * 0.006 * w;
 		VERTEX += off;
 	} else if (part < 4.5) {
@@ -1602,7 +1602,7 @@ void fragment() {
 	vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float ndv = abs(dot(wn, wv));
-	float fres = pow(1.0 - ndv, 2.0);
+	float fres = pow(abs(1.0 - ndv), 2.0);
 	vec3 c = jelly_col;
 	float op = 0.4;
 	vec3 emit = vec3(0.0);

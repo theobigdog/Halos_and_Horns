@@ -3,7 +3,7 @@
 extends RefCounted
 
 const RATE := 22050
-const ALL := ["p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle"]
+const ALL := ["p_bar_0", "p_bar_1", "p_bar_2", "p_bar_3", "p_bar_4", "p_bar_5", "p_bar_6", "p_flop", "p_boing", "p_squeak", "p_squeak2", "p_squeak_big", "p_squeak_big2", "p_rub", "p_slosh", "p_pat", "p_wobble", "p_raspberry", "p_pump", "p_noodle"]
 # What each slat of the deck chair sounds, from the left: A4 E4 C4 G3 D4 G4 C5 (the longest, in the middle, is the lowest, and up the
 # scale they lie left and right of it by turns).
 const BARS := [440.0, 329.63, 261.63, 196.0, 293.66, 392.0, 523.25]
@@ -21,6 +21,8 @@ static func make(rng: RandomNumberGenerator, what: String) -> PackedFloat32Array
 		"p_boing": return _boing()
 		"p_squeak": return _squeak(rng, 1.0, 0.36)
 		"p_squeak2": return _squeak(rng, 1.28, 0.2)
+		"p_squeak_big": return _squeak(rng, 0.6, 0.52)   # (the ducky float's, Dec 29: a big one is lower and longer)
+		"p_squeak_big2": return _squeak(rng, 0.76, 0.3)
 		"p_rub": return _rub(rng)
 		"p_slosh": return _slosh(rng)
 		"p_pat": return _pat(rng)

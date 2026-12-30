@@ -258,7 +258,7 @@ varying vec3 wn;      // world normal
 varying float kind;   // 1 asphalt, 0 kerb, 0.5 cut sides and bottom
 varying flat vec2 tile;    // where this tile stands (picks its drain and manhole cover; flat: 4.5 m off a 9 m grid the rounding drew them in stripes)
 
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 float h2(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -598,7 +598,7 @@ float n2(vec2 p) {
 }
 void vertex() { lp = VERTEX; }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	vec2 q = lp.xy * 1.3 + lp.zy * 1.7 + lp.xz * 1.1;
 	float m = n2(q * 3.0) * 0.5 + n2(q * 23.0) * 0.3 + n2(q * 61.0) * 0.2;
 	c *= 0.95 + 0.09 * m;                                                      // the board's uneven colour and fibre

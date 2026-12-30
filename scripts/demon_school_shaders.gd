@@ -464,7 +464,7 @@ void fragment() {
 	float c = detail ? st_crack(q + 31.0, 2.2, 0.45, 0.0025 + px * 0.5) * step(0.45, vn(q * 0.7 + 5.0)) : 0.0;
 	col = mix(col, vec3(0.85, 0.85, 0.8), c * 0.7);
 	a = max(a, c * 0.9);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(a, 0.0, 0.95);
 	ROUGHNESS = mix(0.12, 0.6, grime);
 	SPECULAR = 0.6;

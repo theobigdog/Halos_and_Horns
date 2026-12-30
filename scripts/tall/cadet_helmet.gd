@@ -507,7 +507,7 @@ float graze(vec2 p, float px) {
 	q = vec2(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a));
 	float s = 0.0;
 	for (int i = 0; i < 3; i++) {
-		float len = 0.004 + 0.012 * pow(cad_hash(c + vec2(float(i) * 7.0, 101.0)), 2.0);
+		float len = 0.004 + 0.012 * pow(abs(cad_hash(c + vec2(float(i) * 7.0, 101.0))), 2.0);
 		float y = q.y - (float(i) - 1.0) * (0.0015 + 0.0016 * cad_hash(c + vec2(float(i), 61.0))) - 6.0 * q.x * q.x * (cad_hash(c + 9.0) - 0.5);
 		float x = q.x - (cad_hash(c + vec2(5.0, float(i) * 3.0)) - 0.5) * 0.004;
 		float w = 0.0003 * (1.0 - smoothstep(len * 0.3, len, abs(x)));

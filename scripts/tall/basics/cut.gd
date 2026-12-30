@@ -478,14 +478,14 @@ void fragment() {
 #endif
 	// (warmth where the skin is thin: knuckles, elbows, knees)
 	c = mix(c, c * vec3(1.03, 0.9, 0.86), 0.5 * smoothstep(1.06, 1.09, ax) * step(rp.y, 1.83) * step(1.7, rp.y));
-	c = mix(c, c * vec3(1.03, 0.92, 0.89), 0.3 * exp(-pow((ax - 0.63) / 0.03, 2.0)) * step(1.7, rp.y));
-	c = mix(c, c * vec3(1.03, 0.92, 0.89), 0.35 * exp(-pow((rp.y - 0.62) / 0.04, 2.0)));
+	c = mix(c, c * vec3(1.03, 0.92, 0.89), 0.3 * exp(-pow(abs((ax - 0.63) / 0.03), 2.0)) * step(1.7, rp.y));
+	c = mix(c, c * vec3(1.03, 0.92, 0.89), 0.35 * exp(-pow(abs((rp.y - 0.62) / 0.04), 2.0)));
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.4;
 #if TAIL
 	float own = 1.0 - step(0.97, min(vc.r, min(vc.g, vc.b)));
-	ALBEDO = mix(ALBEDO, pow(vc, vec3(2.2)), own);
+	ALBEDO = mix(ALBEDO, pow(max(vc, vec3(0.0)), vec3(2.2)), own);
 	back *= 1.0 - own;
 	ROUGHNESS = 0.42;
 #endif

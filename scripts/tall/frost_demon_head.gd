@@ -1278,7 +1278,7 @@ vec3 ice(vec3 p, vec3 v, float facing, float tint, float glow, float fine, inout
 	float w2 = walls(q2 * fine * 0.55 + vec3(3.1, 0.0, 1.7), 0.03);
 	float cloud = n3(q2 * 60.0);
 	vec3 c = mix(ice_deep_col, ice_col, 0.3 + 0.4 * tint + 0.25 * cloud);
-	float fr = pow(1.0 - facing, 2.2);
+	float fr = pow(max(1.0 - facing, 0.0), 2.2);
 	c = mix(c, ice_edge_col, w1 * 0.3 + w2 * 0.14);
 	c = mix(c, ice_edge_col, fr * 0.8);
 	emit += lin(glow_col) * (glow * (0.12 + 0.35 * facing * facing) * (0.7 + 0.6 * cloud) + w1 * 0.16 * glow + w2 * 0.06);
@@ -1352,22 +1352,22 @@ float relief(vec3 p, vec3 n, out float occ) {
 		float dl = min(abs(p.y - ys.x - arch - tl.x * rr), min(abs(p.y - ys.y - arch - tl.y * rr), abs(p.y - ys.z - arch - tl.z * rr)));
 		float across = exp(-pow(dl / 0.0055, 2.0)) * smoothstep(0.003, 0.012, au);
 		float mid = exp(-pow(au / 0.004, 2.0));
-		float edge = exp(-pow((au - w) / 0.006, 2.0)) * smoothstep(1.24, 1.3, p.y) * smoothstep(1.62, 1.56, p.y);
+		float edge = exp(-pow(abs((au - w) / 0.006), 2.0)) * smoothstep(1.24, 1.3, p.y) * smoothstep(1.62, 1.56, p.y);
 		groove = max(max(across, mid) * in_r, edge);
 		// the pectorals' rounded lower edges, the cleft between them
 		float pe = p.y - pec_edge(ax);
-		float pedge = exp(-pow(pe / 0.006, 2.0)) * smoothstep(0.235, 0.17, ax) * smoothstep(0.004, 0.03, ax);
+		float pedge = exp(-pow(abs(pe / 0.006), 2.0)) * smoothstep(0.235, 0.17, ax) * smoothstep(0.004, 0.03, ax);
 		float cleft = exp(-pow(ax / 0.007, 2.0)) * smoothstep(1.6, 1.65, p.y) * smoothstep(1.84, 1.76, p.y);
 		// the navel
-		float nv = exp(-(u * u + pow((p.y - NAVEL_Y) * 0.8, 2.0)) / (0.006 * 0.006));
+		float nv = exp(-(u * u + pow(abs((p.y - NAVEL_Y) * 0.8), 2.0)) / (0.006 * 0.006));
 		groove = max(max(groove, nv), max(pedge, cleft)) * front;
 		// the armpits
-		occ += exp(-pow((ax - 0.215) / 0.045, 2.0) - pow((p.y - 1.7) / 0.075, 2.0)) * 0.85;
+		occ += exp(-pow(abs((ax - 0.215) / 0.045), 2.0) - pow(abs((p.y - 1.7) / 0.075), 2.0)) * 0.85;
 	}
 	// the inner thighs and the crotch, the backs of the knees
 	float inward = smoothstep(-0.15, -0.7, n.x * sign(p.x));
 	occ += inward * smoothstep(0.6, 0.78, p.y) * smoothstep(1.12, 0.98, p.y) * 0.4;
-	occ += exp(-pow((p.y - 0.635) / 0.05, 2.0)) * smoothstep(-0.2, -0.75, n.z) * 0.8 * step(p.y, 1.0);
+	occ += exp(-pow(abs((p.y - 0.635) / 0.05), 2.0)) * smoothstep(-0.2, -0.75, n.z) * 0.8 * step(p.y, 1.0);
 	occ += groove * 0.28;
 	occ = clamp(occ, 0.0, 1.0);
 	return -0.0022 * groove;
@@ -1457,7 +1457,7 @@ void fragment() {
 			}
 			float a = atan(rp.z, rp.y - ARM_Y);
 			float edge = 0.735 + 0.022 * sin(a * 5.0 + 1.3) + 0.012 * sin(a * 11.0) + 0.02 * (n3(rp * 70.0) - 0.5);
-			float frost = (rp.y > 1.6 ? exp(-pow((ax - edge) / 0.012, 2.0)) : 0.0);
+			float frost = (rp.y > 1.6 ? exp(-pow(abs((ax - edge) / 0.012), 2.0)) : 0.0);
 			c = mix(c, snow_col, frost * 0.7);
 			emit += lin(glow_col) * frost * 0.08;
 			// the shins and feet: packed snow in the fur, glinting
@@ -1487,11 +1487,11 @@ void fragment() {
 			float onm = smoothstep(0.075, 0.1, q.z);
 			vec2 e = vec2(ax - EYE.x, q.y - EYE.y - SLANT * (ax - EYE.x));
 			float near_eye = smoothstep(0.03, 0.06, q.z) * (1.0 - step(0.5, vc.g));
-			float erim = exp(-pow(e.x / 0.019, 2.0) - pow(e.y / 0.0125, 2.0)) * near_eye;
+			float erim = exp(-pow(abs(e.x / 0.019), 2.0) - pow(abs(e.y / 0.0125), 2.0)) * near_eye;
 			c = mix(c, skin_dark_col * 0.5, clamp(erim * 1.35 - 0.2, 0.0, 1.0));
 			h *= 1.0 - erim;
-			emit += lin(glow_col) * exp(-pow(e.x / 0.022, 2.0) - pow(e.y / 0.015, 2.0)) * 0.14 * near_eye;
-			float under = exp(-pow((ax - 0.04) / 0.03, 2.0) - pow((q.y - EYE.y - 0.009 - 0.25 * (ax - EYE.x)) / 0.008, 2.0)) * near_eye;
+			emit += lin(glow_col) * exp(-pow(abs(e.x / 0.022), 2.0) - pow(abs(e.y / 0.015), 2.0)) * 0.14 * near_eye;
+			float under = exp(-pow(abs((ax - 0.04) / 0.03), 2.0) - pow(abs((q.y - EYE.y - 0.009 - 0.25 * (ax - EYE.x)) / 0.008), 2.0)) * near_eye;
 			c *= mix(vec3(1.0), vec3(0.55, 0.58, 0.8), under * 0.6);
 			if (!jaw) {
 				// the nose pad (its own blob, COLOR.g): black leather, pebbled, glossy over its top, two comma nostrils
@@ -1500,7 +1500,7 @@ void fragment() {
 					vec3 nq = (q - NOSE_C) / NOSE_R;
 					float pebble = n3(rp * 900.0);
 					vec3 nc = mix(nose_col, nose_col * 1.8 + vec3(0.03), smoothstep(-0.2, 0.9, nq.y) * 0.4) * (0.85 + 0.3 * pebble);
-					float nst = exp(-pow((abs(nq.x) - 0.42) / 0.15, 2.0) - pow((nq.y + 0.12 + 0.4 * (abs(nq.x) - 0.42)) / 0.16, 2.0)) * smoothstep(0.2, 0.7, nq.z);
+					float nst = exp(-pow(abs((abs(nq.x) - 0.42) / 0.15), 2.0) - pow(abs((nq.y + 0.12 + 0.4 * (abs(nq.x) - 0.42)) / 0.16), 2.0)) * smoothstep(0.2, 0.7, nq.z);
 					nc = mix(nc, vec3(0.004, 0.005, 0.012), nst);
 					c = mix(c, nc, nose);
 					h = mix(h, pebble * 0.00015, nose);
@@ -1512,7 +1512,7 @@ void fragment() {
 				}
 				// the upper lip: a black edge along the mouth's line; a dark line down from the nose to it
 				float lip = smoothstep(ym + 0.0075, ym + 0.0025, q.y) * smoothstep(0.04, 0.07, q.z) * (1.0 - vc.r) * (1.0 - nose);
-				float phil = exp(-pow(q.x / 0.0022, 2.0)) * smoothstep(ym, ym + 0.004, q.y) * smoothstep(NOSE_C.y - NOSE_R.y * 0.4, NOSE_C.y - NOSE_R.y - 0.003, q.y) * onm * (1.0 - nose);
+				float phil = exp(-pow(abs(q.x / 0.0022), 2.0)) * smoothstep(ym, ym + 0.004, q.y) * smoothstep(NOSE_C.y - NOSE_R.y * 0.4, NOSE_C.y - NOSE_R.y - 0.003, q.y) * onm * (1.0 - nose);
 				c = mix(c, lip_col, max(lip, phil * 0.85));
 				h *= 1.0 - lip;
 				rough = mix(rough, 0.35, lip);

@@ -770,11 +770,11 @@ void fragment() {
 	if (mode == 0) {
 		c = mix(vec3(0.62, 0.72, 1.0), vec3(1.0, 0.95, 0.8), smoothstep(0.02, 0.22, ft));
 		c = mix(c, vec3(1.0, 0.8, 0.45), smoothstep(0.5, 1.0, ft));
-		c = pow(c, vec3(2.2)) * (0.55 + 0.45 * facing) * breath;
+		c = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.55 + 0.45 * facing) * breath;
 	} else if (mode == 1) {
 		c = mix(vec3(0.75, 0.1, 0.04), vec3(1.0, 0.55, 0.16), smoothstep(0.02, 0.25, ft));
 		c = mix(c, vec3(0.95, 0.22, 0.06), smoothstep(0.45, 1.0, ft));
-		c = pow(c, vec3(2.2)) * (0.55 + 0.45 * facing) * breath;
+		c = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.55 + 0.45 * facing) * breath;
 	} else if (mode == 2) {
 		c = pow(vec3(1.0, 0.96, 0.86), vec3(2.2)) * (0.6 + 0.4 * facing);
 	} else if (mode == 3) {

@@ -666,7 +666,7 @@ void fragment() {
 		a = (1.0 - smoothstep(max(w, px) * 0.5, max(w, px) * 1.5, dist)) * cover * (1.0 - smoothstep(0.75, 1.0, abs(x)));
 		col = vec3(0.05, 0.045, 0.04);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;
 	ALPHA = clamp(a * COLOR.a, 0.0, 1.0);
 }

@@ -159,7 +159,7 @@ void fragment() {
 		float sky = smoothstep(-0.3, 0.6, r.y);
 		vec3 env = mix(vec3(0.3, 0.25, 0.18), vec3(1.15, 1.1, 1.0), sky);
 		col = base * (0.94 + 0.1 * mix(0.5, n3(wp * 23.0), fine));
-		emit = pow(col, vec3(2.2)) * env * 0.3;
+		emit = pow(max(col, vec3(0.0)), vec3(2.2)) * env * 0.3;
 		col *= 0.74;   // (as seen; 0.55 once linear)
 		metal = 0.4;
 		rough = 0.24;
@@ -169,7 +169,7 @@ void fragment() {
 		vec3 irid = 0.5 + 0.5 * cos(6.2832 * (ndv * 1.6 + vec3(0.0, 0.33, 0.67)));
 		col = base * (0.95 + 0.05 * n3(wp * 60.0));
 		col = mix(col, col * (0.82 + 0.3 * irid), 0.2 + 0.5 * fres);
-		emit = pow(col, vec3(2.2)) * 0.05;
+		emit = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.05;
 		rough = 0.16;
 		spec = 0.7;
 	}

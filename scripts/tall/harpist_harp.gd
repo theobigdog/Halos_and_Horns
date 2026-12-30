@@ -741,7 +741,7 @@ void fragment() {
 		lf = max(lf, band(ax - w * 0.88, 0.0012));
 		c = mix(c, mix(gold_dark_col, gold_col, 0.55 + 0.3 * env), lf * 0.85);
 		// (a soft shade in under the rib and the rims)
-		c *= 1.0 - 0.18 * exp(-pow(ax / 0.007, 2.0));
+		c *= 1.0 - 0.18 * exp(-pow(abs(ax / 0.007), 2.0));
 		metal = 0.0;
 		rough = 0.36;
 		spec = 0.45;
@@ -750,7 +750,7 @@ void fragment() {
 		// a string: gut and gilt; a soft gleam runs slowly up it now and then
 		c = vcol.rgb;
 		float ph = fract(TIME * 0.16 + vcol.a * 1.7);
-		float gl = exp(-pow((UV.y - ph * 1.6 + 0.3) / 0.12, 2.0));
+		float gl = exp(-pow(abs((UV.y - ph * 1.6 + 0.3) / 0.12), 2.0));
 		emit = vcol.rgb * (0.3 + 0.3 * gl);
 		metal = 0.0;
 		glow = 0.0;

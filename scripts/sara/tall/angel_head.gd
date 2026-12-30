@@ -1169,7 +1169,7 @@ void fragment() {
 			s = ((atan(dot(v, e2), dot(v, e1)) * 10.0 + 0.5 * sin(th * 3.0 + sd)) / 6.2832 + 0.5) * 4.0;
 			float az = atan(abs(q.x), q.z);
 			root = smoothstep(0.0, 0.03, q.y - hairline(az)) * 0.6 + 0.4;
-			root *= 1.0 - 0.3 * exp(-pow((q.x - PART_X * smoothstep(-0.01, 0.08, q.z)) / 0.006, 2.0));
+			root *= 1.0 - 0.3 * exp(-pow(abs((q.x - PART_X * smoothstep(-0.01, 0.08, q.z)) / 0.006), 2.0));
 		} else if (vcol.a < 0.8) {
 			// the fringe's shell: FRINGE_LOCKS locks across it
 			s = UV.x * $FRINGE_N * 4.0;
@@ -1244,7 +1244,7 @@ void fragment() {
 		g.x += 0.5 * mod(row, 2.0);
 		float dots = inside(length(fract(g) - 0.5) - 0.2);
 		vec3 rc = ribbon_col;
-		float sheen = pow(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz))), 2.0);
+		float sheen = pow(abs(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz)))), 2.0);
 		rc = mix(rc * 0.82, rc * 1.15 + 0.06, smoothstep(0.1, 0.8, sheen));
 		c = mix(rc, ribbon_dots_col, dots * 0.92);
 		if (!FRONT_FACING) { c *= 0.7; }
@@ -1252,7 +1252,7 @@ void fragment() {
 		spec = 0.45;
 		rim = 0.3;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;

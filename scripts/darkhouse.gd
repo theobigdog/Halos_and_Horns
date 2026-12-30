@@ -1619,7 +1619,7 @@ float nn(vec3 p) {
 	a *= smoothstep(1.5, 8.0, -VERTEX.z);
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	a *= smoothstep(0.0, max(1.2, dot(lp, axis) * spread.y * 1.6), -sv.z / sv.w + VERTEX.z);   // (longer where the beam is wider)
-	ALBEDO = pow(col, vec3(2.2)) * a;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * a;
 	ALPHA = clamp(a * 0.3, 0.0, 0.4);
 }
 """

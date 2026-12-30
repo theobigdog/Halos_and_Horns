@@ -1074,7 +1074,7 @@ void fragment() {
 	float panel = floor(pv.y);
 	float mid = sin(3.1416 * across);
 	// the trailing edge torn into notches (deepest between the finger tips, none at the bones)
-	float tear = 1.0 - mid * (0.1 + 0.16 * n2(vec2(across * 6.0 + panel * 3.7, panel * 1.3)) + 0.12 * pow(n2(vec2(across * 17.0 + panel * 5.1, 4.0)), 2.0));
+	float tear = 1.0 - mid * (0.1 + 0.16 * n2(vec2(across * 6.0 + panel * 3.7, panel * 1.3)) + 0.12 * pow(abs(n2(vec2(across * 17.0 + panel * 5.1, 4.0))), 2.0));
 	// a hole or two burnt through the middle of a panel
 	float hole = n2(vec2(pv.x * 5.0 + panel * 4.3, across * 4.0 + panel * 2.1)) * mid * smoothstep(0.25, 0.45, pv.x) * smoothstep(0.85, 0.7, pv.x);
 	float edge = min(tear - pv.x, (0.62 - hole) * 0.25);

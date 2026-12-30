@@ -1072,8 +1072,8 @@ void vertex() {
 void fragment() {
 	float across = abs(UV.x - 0.5) * 2.0;
 	float puff = 0.55 + 0.45 * vn(vec2(when * 4.0, UV.x * 2.5));
-	float a = pow(1.0 - back, 1.4) * (1.0 - across * across) * puff * smoothstep(0.0, 0.08, back);
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	float a = pow(max(1.0 - back, 0.0), 1.4) * (1.0 - across * across) * puff * smoothstep(0.0, 0.08, back);
+	ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALPHA = clamp(a * 0.85, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 }
@@ -1168,7 +1168,7 @@ void fragment() {
 	vec3 soot = vec3(0.045, 0.03, 0.025);
 	vec3 col = mix(soot, hot, m.r);
 	vec3 emit = hot * heat * 2.6 + vec3(1.0, 0.3, 0.06) * m.g * m.g * breath * 0.9;
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 	// (the scorch fades out well inside the card, so its square never shows)
 	vec2 e2 = min(UV2, 1.0 - UV2);
@@ -1196,7 +1196,7 @@ void fragment() {
 	float keep = detail ? cover - 0.32 - 0.25 * tooth - 0.2 * grain : cover - 0.3;
 	if (keep < 0.0) { discard; }
 	vec3 col = COLOR.rgb * (0.82 + 0.18 * smoothstep(0.0, 0.35, keep));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.05;
 }

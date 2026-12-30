@@ -58,7 +58,7 @@ const SPECS := {
 	"pool_lawn_orange": ["Lawn chair, webbed (orange and yellow)", LAWN, "p_boing", SEATS, "Lawn chair, webbed", {}],
 	"pool_lawn_aqua": ["Lawn chair, webbed (aqua and pink)", LAWN, "p_boing", SEATS, "Lawn chair, webbed", {}],
 	"pool_ducky_yellow": ["Rubber ducky", DUCKY, "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
-	"pool_ducky_devil": ["Rubber ducky (little devil)", Vector3(0.327, 0.443, 0.446), "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
+	"pool_ducky_devil": ["Rubber ducky (little devil)", Vector3(0.327, 0.443, 0.446), "p_laugh", TOYS, "Rubber ducky", {"mass": 0.6}],
 	"pool_ducky_angel": ["Rubber ducky (little angel)", Vector3(0.327, 0.442, 0.414), "p_squeak", TOYS, "Rubber ducky", {"mass": 0.6}],
 	"pool_float_yellow": ["Ducky float", FLOAT, "p_bob", TOYS, "Ducky float", AIR],
 	"pool_float_pink": ["Ducky float (pink, in sunglasses)", FLOAT, "p_bob", TOYS, "Ducky float", AIR],
@@ -192,9 +192,9 @@ static func built_size(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- E
 
-const TIME := {"p_slats": 3.0, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 1.9, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
+const TIME := {"p_slats": 3.0, "p_fold": 0.75, "p_lounge": 0.9, "p_boing": 1.7, "p_squeak": 1.9, "p_laugh": 2.7, "p_bob": 3.2, "p_wobble": 2.6, "p_bounce": 3.2, "p_puff": 3.4, "p_dance": 3.4}
 const VERBS := {"p_slats": "play a tune on its slats", "p_fold": "fold or unfold", "p_lounge": "raise or lower its back", "p_boing": "bounce on its seat",
-		"p_squeak": "squeak", "p_bob": "ride the waves", "p_wobble": "spin and wobble", "p_bounce": "bounce", "p_puff": "deflate and puff up", "p_dance": "dance"}
+		"p_squeak": "squeak", "p_laugh": "laugh wickedly", "p_bob": "ride the waves", "p_wobble": "spin and wobble", "p_bounce": "bounce", "p_puff": "deflate and puff up", "p_dance": "dance"}
 const TOGGLES := {"p_fold": ["open", "folded"], "p_lounge": ["back up", "flat"]}   # what they are called at 1 and at 0
 
 # The deck chair is a marimba: the longest slat, in the middle, is the lowest, and up the scale the notes lie left and right of it by
@@ -212,18 +212,30 @@ const HELD := 0.73             # how steeply a mallet stands on the slat as it s
 const HOPS := [[0.08, 1.3], [1.38, 0.86], [2.24, 0.5], [2.74, 0.28]]
 const HIGH := 1.0
 const PUFFS := [1.55, 2.1, 2.65]   # (the mattress: when each breath goes in)
+# The devil ducky has two laughs, by turns (Dec 29): [its sound, [[a quack's start, its end (seconds into the file, measured), how big], ...]].
+# Which one is told by the number of the press, and by nothing else: every game knows that number, of a real one as of a disguise.
+const LAUGH_AT := 0.06
+const LAUGHS := [
+	["p_laugh_b", [[0.05, 0.21, 0.45], [0.26, 0.40, 0.35], [0.49, 0.80, 1.0], [0.85, 1.18, 0.95], [1.19, 1.52, 1.0], [1.55, 1.91, 0.95], [1.93, 2.26, 0.9]]],
+	["p_laugh_c", [[0.03, 0.46, 1.0], [0.56, 0.71, 0.65], [0.77, 0.93, 0.65], [1.01, 1.19, 0.7], [1.23, 1.41, 0.7], [1.50, 1.93, 0.95]]]]
+const TURNS := {"p_laugh": 2}      # (what does another thing at every other press: power_links.gd next_press)
 
 
-# [when, sound (prop_anim_sounds.gd), dB]
-static func sounds(kind: String) -> Array:
+static func laugh(n: int) -> Array:
+	return LAUGHS[posmod(n - 1, LAUGHS.size())]
+
+
+# [when, sound (prop_anim_sounds.gd), dB]. (`n`: the how-manieth press it is, for what has TURNS)
+static func sounds(kind: String, n := 1) -> Array:
 	var out := []
 	match kind:
 		"p_slats":
-			for n: Array in TUNE:
-				out.append([n[1], "p_bar_%d" % int(n[0]), n[3]])
+			for hit: Array in TUNE:
+				out.append([hit[1], "p_bar_%d" % int(hit[0]), hit[3]])
 		"p_boing": out = [[0.1, "p_boing", -9.0], [0.62, "p_boing", -17.0]]
 		"p_squeak": out = [[0.06, "p_squeak", -7.0], [0.62, "p_squeak2", -11.0], [1.05, "p_slosh", -20.0]]
-		"p_bob": out = [[0.05, "p_rub", -12.0], [0.5, "p_slosh", -15.0], [1.25, "p_slosh", -17.0], [1.6, "p_rub", -17.0], [2.1, "p_slosh", -20.0]]
+		"p_laugh": out = [[LAUGH_AT, laugh(n)[0], -7.0]]
+		"p_bob": out = [[0.06, "p_squeak_big", -7.0], [0.72, "p_squeak_big2", -11.0], [1.25, "p_slosh", -17.0], [2.1, "p_slosh", -20.0]]   # (Dec 29: a duck too, so it squeaks, only bigger)
 		"p_wobble": out = [[0.1, "p_wobble", -10.0]]
 		"p_bounce":
 			out = [[0.06, "p_pat", -8.0]]
@@ -430,6 +442,20 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 			var pitch := 0.09 * sin((t - 0.76) * 13.0 + 0.8) * on
 			acts["Body"].transform = Transform3D(Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, pitch) * Basis().scaled(Vector3(1.0 + sq * 0.42, 1.0 - sq, 1.0 + sq * 0.42)),
 					Vector3(0, hop + 0.09 * absf(roll) + 0.12 * absf(pitch), 0)) * body
+		"p_laugh":   # (its head thrown back, and every quack goes right through it: up it jerks, and shudders)
+			var quacks: Array = laugh(acts["Body"].get_meta("n", 1))[1]
+			var from: float = LAUGH_AT + float(quacks[0][0])
+			var to: float = LAUGH_AT + float(quacks[-1][1])
+			var up := 0.0
+			var shake := 0.0
+			for q: Array in quacks:
+				var x := clampf((t - LAUGH_AT - float(q[0])) / (float(q[1]) - float(q[0])), 0.0, 1.0)
+				up += float(q[2]) * sin(PI * pow(x, 0.6))
+				shake += float(q[2]) * sin(PI * x) * sin((t - LAUGH_AT - float(q[0])) * 58.0)
+			var back := 0.15 * smoothstep(from, from + 0.3, t) * (1.0 - smoothstep(to, to + 0.3, t)) + 0.13 * up
+			var roll := 0.075 * shake
+			acts["Body"].transform = Transform3D(Basis(Vector3.RIGHT, -back) * Basis(Vector3.BACK, roll) * Basis().scaled(Vector3(1.0 - 0.035 * up, 1.0 + 0.08 * up, 1.0 - 0.035 * up)),
+					Vector3(0, 0.03 * up + 0.12 * back + 0.09 * absf(roll), 0)) * body
 		"p_bob":   # (over the waves: its nose goes up each one and down behind it)
 			var pitch := 0.15 * sin(t * 4.4) * ease
 			var roll := 0.1 * sin(t * 3.1 + 0.6) * ease

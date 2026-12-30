@@ -161,7 +161,7 @@ void fragment() {
 	float r;
 	vec3 c = skunk_fur(rp, n, body_flow(rp), vcol.r, vcol.g, h, r);
 	NORMAL = bump(NORMAL, VERTEX, h);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = r;
 	SPECULAR = 0.26;
 	// a cool sheen at the grazing edges (glossy black fur: soft, not a latex shine), caught by the strands, so the

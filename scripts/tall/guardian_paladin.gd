@@ -1197,7 +1197,7 @@ void fragment() {
 		float ang = atan(lp.z, lp.x);
 		glow = 0.3 + 0.45 * tipward * (0.6 + 0.4 * sin(ang * 3.0 - TIME * 2.2));
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.3;
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.2;
@@ -1491,7 +1491,7 @@ void fragment() {
 		float glint = 0.5 + 0.5 * sin(ph * 0.5 + seed * 9.0);
 		col = mix(col, mix(gold_col, gold_light_col, 0.35 * glint), gold);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.8, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1705,7 +1705,7 @@ void fragment() {
 		float tx = abs(rp.x);
 		float fr = smoothstep(HELM_C.z + 0.02, HELM_C.z + 0.06, rp.z);
 #ifdef FALLEN
-		float e = exp(-pow((tx - 0.034) / 0.016, 2.0) - pow((rp.y - VISOR.x) / 0.009, 2.0)) * fr;
+		float e = exp(-pow(abs((tx - 0.034) / 0.016), 2.0) - pow(abs((rp.y - VISOR.x) / 0.009), 2.0)) * fr;
 		col = mix(col, ember_col, e);
 		emit += L(mix(ember_deep_col, ember_hot_col, e)) * (0.12 * fr + 3.2 * e);
 #else
@@ -1887,7 +1887,7 @@ void fragment() {
 			spec = min(spec, 0.35);
 			shine *= 0.5;
 			float u = UV.y;
-			float w = u < 0.12 ? sqrt(sin(clamp(u / 0.12, 0.0, 1.0) * 1.5708)) : (u < 0.36 ? 1.0 : pow(cos(clamp((u - 0.36) / 0.64, 0.0, 1.0) * 1.5708), 0.85));
+			float w = u < 0.12 ? sqrt(sin(clamp(u / 0.12, 0.0, 1.0) * 1.5708)) : (u < 0.36 ? 1.0 : pow(max(cos(clamp((u - 0.36) / 0.64, 0.0, 1.0) * 1.5708), 0.0), 0.85));
 			vec2 p = vec2(UV.x * w * SH.x, (SH.z - u) * SH.y);
 			float edge = (1.0 - abs(UV.x)) * w * SH.x;
 			edge = min(edge, u * SH.y * 0.6);
@@ -1911,7 +1911,7 @@ void fragment() {
 			// split down its length: a jagged crack full of fire
 			float zig = p.x - 0.018 - 0.014 * sin(p.y * 45.0) - 0.008 * sin(p.y * 113.0 + 1.0) - 0.01 * (n3(vec3(p * 30.0, 2.0)) - 0.5);
 			float split = lin(abs(zig), 0.004 + 0.003 * n3(vec3(p * 60.0, 1.0))) * step(-0.29, p.y) * step(p.y, 0.16);
-			float halo = exp(-pow(zig / 0.018, 2.0)) * step(-0.3, p.y) * step(p.y, 0.17);
+			float halo = exp(-pow(abs(zig / 0.018), 2.0)) * step(-0.3, p.y) * step(p.y, 0.17);
 			emit += L(mix(ember_col, ember_hot_col, split)) * (split * 3.0 + halo * 0.5) * (0.8 + 0.2 * sin(TIME * 3.0 + p.y * 20.0));
 			col = mix(col, vec3(0.3, 0.06, 0.02), halo * 0.6);
 			gold *= 1.0 - split;
@@ -1988,12 +1988,12 @@ void fragment() {
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.3, 0.28, 0.26), vec3(0.95, 0.97, 1.0), sky);
-	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
-	ALBEDO = pow(col, vec3(2.2));
+	env += vec3(1.0, 0.98, 0.9) * 0.5 * exp(-pow(abs((r.y - 0.08) / 0.07), 2.0));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	EMISSION = emit + pow(col * env, vec3(2.2)) * shine * 0.2;
+	EMISSION = emit + pow(max(col * env, vec3(0.0)), vec3(2.2)) * shine * 0.2;
 	BACKLIGHT = is(4.0) ? L(cloth_col) * 0.25 : vec3(0.0);
 }
 """

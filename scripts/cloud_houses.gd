@@ -954,7 +954,7 @@ void fragment() {
 		float xp = uv.x / 0.24 + 0.5 * mod(row + 1.0, 2.0);
 		float fxp = fract(xp);
 		// the row above hangs its rounded feet down over this one
-		float s = 0.6 * sqrt(max(1.0 - pow(2.0 * fxp - 1.0, 2.0), 0.0));
+		float s = 0.6 * sqrt(max(1.0 - pow(abs(2.0 * fxp - 1.0), 2.0), 0.0));
 		bool over = fy < s;
 		float id = over ? h2(vec2(floor(xp), row - 1.0)) : h2(vec2(floor(x), row));
 		float t = 0.86 + 0.24 * id;

@@ -414,7 +414,7 @@ void fragment() {
 	float a = exp(-d * d * 2.2);
 	// a second, thinner curl beside it
 	float x2 = 0.5 - 0.12 * sin(y * 9.0 - TIME * 3.0 + k * 3.0) * smoothstep(0.1, 0.8, y);
-	a = max(a, 0.6 * exp(-pow(abs(q.x - x2) / (w * 0.6), 2.0) * 2.2) * smoothstep(0.3, 0.6, y));
+	a = max(a, 0.6 * exp(-pow(abs(abs(q.x - x2) / (w * 0.6)), 2.0) * 2.2) * smoothstep(0.3, 0.6, y));
 	// it climbs as its life runs: the lower part fades first, the whole of it fades out at the end
 	float head = mix(0.35, 1.05, life);
 	a *= smoothstep(head, head - 0.35, y) * smoothstep(life * 0.8 - 0.1, life * 0.8 + 0.25, y);

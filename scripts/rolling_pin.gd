@@ -312,7 +312,7 @@ void fragment() {
 		float d2 = mod(ang + 1.5708, 6.2832);
 		float band = smoothstep(0.55, 0.75, r) * (1.0 - smoothstep(0.88, 0.98, r));
 		float fan = band * (exp(-d1 * 2.4) + exp(-d2 * 2.4)) * 0.3;
-		float arc = exp(-pow((r - 0.86) * 15.0, 2.0)) * (exp(-d1 * 1.7) + exp(-d2 * 1.7)) * 0.5;
+		float arc = exp(-pow(abs((r - 0.86) * 15.0), 2.0)) * (exp(-d1 * 1.7) + exp(-d2 * 1.7)) * 0.5;
 		a = fan + arc;
 	} else if (shape == 1) {
 		// a sprinkle: a little rounded rod (turned by `spin`), a pale streak of shine along it
@@ -331,7 +331,7 @@ void fragment() {
 		float dash = (1.0 - smoothstep(0.025, 0.05, k * r)) * smoothstep(0.7, 0.74, r) * (1.0 - smoothstep(0.86, 0.9, r));
 		a = max(max(edge, dash), fill);
 		c = mix(vec3(1.0, 0.98, 0.94), vec3(0.97, 0.34, 0.58), max(edge, dash));
-		c = pow(c, vec3(2.2));
+		c = pow(max(c, vec3(0.0)), vec3(2.2));
 		a *= 1.0 - smoothstep(0.94, 1.0, r);
 	} else {
 		// a dusting of flour lying on a surface: a soft powdery patch with a ragged edge (`spin` picks its shape),

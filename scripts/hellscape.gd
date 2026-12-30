@@ -245,7 +245,7 @@ void fragment() {
 	molten = mix(molten, vec3(1.0, 0.72, 0.2), smoothstep(0.85, 1.15, heat));
 	vec3 cr = mix(vec3(0.075, 0.05, 0.045), vec3(0.32, 0.11, 0.05), far * 0.6) * (0.7 + 0.6 * h2(best + 3.0).y);
 	float glow = 1.0 - crust;
-	ALBEDO = pow(cr, vec3(2.2)) * crust + pow(molten, vec3(2.2)) * 0.25 * glow;
+	ALBEDO = pow(max(cr, vec3(0.0)), vec3(2.2)) * crust + pow(molten, vec3(2.2)) * 0.25 * glow;
 	EMISSION = pow(molten, vec3(2.2)) * glow * mix(1.25, 0.95, far) + pow(vec3(0.5, 0.07, 0.01), vec3(2.2)) * 0.25 * crust;
 	ROUGHNESS = mix(0.35, 0.9, crust);
 	SPECULAR = 0.3;
@@ -299,7 +299,7 @@ void vertex() {
 	vec3 jit = vec3(hu(k + 1u) - 0.5, 0.0, hu(k + 2u) - 0.5) * 2.4;
 	swell = smoothstep(0.0, 0.72, u);
 	open = smoothstep(0.74, 0.96, u);
-	float r = size * (0.12 + 0.88 * pow(swell, 0.7)) * (1.0 + 0.05 * sin(TIME * 8.0 + ic.w * 40.0) * swell * (1.0 - open));
+	float r = size * (0.12 + 0.88 * pow(max(swell, 0.0), 0.7)) * (1.0 + 0.05 * sin(TIME * 8.0 + ic.w * 40.0) * swell * (1.0 - open));
 	r *= 1.0 + 0.35 * open;
 	float cy = -r * mix(0.85, 0.3, swell) - open * r * 0.75;
 	lat = UV.y;
@@ -321,7 +321,7 @@ void fragment() {
 	skin *= 1.0 - 0.75 * streak;
 	skin = mix(skin, vec3(1.0, 0.75, 0.25), rim);
 	ALBEDO = pow(vec3(0.2, 0.05, 0.02), vec3(2.2));
-	EMISSION = pow(skin, vec3(2.2)) * (1.1 + 0.4 * thin + 0.6 * rim);
+	EMISSION = pow(max(skin, vec3(0.0)), vec3(2.2)) * (1.1 + 0.4 * thin + 0.6 * rim);
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.5;
 	FOG = vec4(haze, 1.0 - exp(-haze_density * length(VERTEX)));

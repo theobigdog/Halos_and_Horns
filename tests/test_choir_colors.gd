@@ -1,7 +1,7 @@
-# The colors of the opera house's parts and of its chairs (choir_colors.gd, Dec 28). Without a color each is what it always was, mesh for mesh;
+# The colors of the opera house's parts and of its chairs, of stools, benches and signs (choir_colors.gd, Dec 28 and 29). Without a color each is what it always was, mesh for mesh;
 # with one only the paint or the cloth changes: no shape, no gilding, no wood, no material. What a map says is checked, and a color survives a
 # file, a copy and a change of size. A demon who looks like a colored chair looks like that chair: a practice bot, a player, and that player as
-# everybody else is shown him, on every graphics setting.
+# everybody else is shown him, on every graphics setting. What is written on a sign can be read on every color.
 #   godot --headless --fixed-fps 60 -s res://tests/test_choir_colors.gd
 extends "res://tests/test_shoves.gd"
 
@@ -11,13 +11,16 @@ const HB = preload("res://scripts/hollow_buildings.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const RED := Color(0.62, 0.07, 0.09)
 const HIGH := [["choir_opening", 8], ["choir_vent", 8]]
-const PLAIN := ["choir_loft", "choir_bridge", "choir_scene", "choir_sign"]   # (bare wood and iron, painted pictures, lettering)
+const PLAIN := ["choir_loft", "choir_bridge", "choir_scene"]   # (bare wood and iron, painted pictures)
+const SIGNS := {"choir_sign": 19, "mu_sign": 11, "hw_sign": 12, "wd_sign": 3, "tn_sign": 10, "sale_sign": 18, "lf_sign": 13, "mu_label": 16}   # how many of its looks take one
+const BOARDS := ["#9e1b22", "#f2d21c", "#4aa3df", "#ffffff", "#000000", "#808080", "#2f8f3a", "#ff7ab8", "#c98a2b"]
 
 
 func _run() -> void:
 	await frames(5)
 	_pieces()
 	_sizes()
+	_signs()
 	_maps()
 	await _creative()
 	await start({"size": 40, "pieces": []})
@@ -39,7 +42,7 @@ func between(a: Node, b: Node) -> Array:
 	var stayed := {}
 	var same := ma.size() == mb.size()
 	for i in mini(ma.size(), mb.size()):
-		same = same and ma[i].name == mb[i].name and ma[i].material_override == mb[i].material_override and ma[i].material_overlay == mb[i].material_overlay \
+		same = same and (ma[i].name == mb[i].name or String(ma[i].name).begins_with("@")) and ma[i].material_override == mb[i].material_override and ma[i].material_overlay == mb[i].material_overlay \
 				and ma[i].cast_shadow == mb[i].cast_shadow and ma[i].get_meta_list() == mb[i].get_meta_list() and ma[i].transform == mb[i].transform
 		if ma[i].mesh == mb[i].mesh:
 			continue
@@ -104,12 +107,12 @@ func _pieces() -> void:
 			check(most < 0.012, "...the color its picker starts from is its own (%.3f off)" % most)
 			for n in [a, r, again, own]:
 				n.free()
-	check(with == 62, "%d of them take a color" % with)
+	check(with == 81, "%d of them take a color" % with)
 	for id: String in Colors.PROPS:
 		var a: Node3D = PropLib.make_visual(id)
 		var r: Node3D = PropLib.make_visual(PropLib.with_color(id, "#" + RED.to_html(false)))
 		var d := between(a, r)
-		check(d[2] and not d[0].is_empty() and not d[0].keys().any(gold) and d[1].keys().all(gold), "%s, %s: %d colors change, nothing else (%d of that cloth stay)" % [id, Colors.label(id), d[0].size(), d[1].size()])
+		check(d[2] and not d[0].is_empty() and (gold(Colors.own(id)) or not d[0].keys().any(gold)) and d[1].keys().all(func(c: Color) -> bool: return gold(c) or (id == "restaurant/chair_stool" and c.b > 0.7)), "%s, %s: %d colors change, nothing else (%d of that cloth stay)" % [id, Colors.label(id), d[0].size(), d[1].size()])
 		a.free()
 		r.free()
 
@@ -149,6 +152,90 @@ func _sizes() -> void:
 			n.free()
 
 
+func light(c: Color) -> float:
+	var l := []
+	for x: float in [c.r, c.g, c.b]:
+		l.append(x / 12.92 if x <= 0.04045 else pow((x + 0.055) / 1.055, 2.4))
+	return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05
+
+
+func ratio(a: Color, b: Color) -> float:
+	return maxf(light(a), light(b)) / minf(light(a), light(b))
+
+
+# Every sign on every color: the board takes it, frames and screws stay, and the words have at least 4 : 1 to it (or what they always had);
+# words that had to change have 7 : 1, or the most there is.
+func _signs() -> void:
+	for kind: String in SIGNS:
+		var with := 0
+		for look in HB.look_names(kind).size():
+			var a: Node3D = HB.make(kind, look)
+			if Colors.label(kind, look) == "":
+				var n: Node3D = HB.make(kind, look)
+				Pieces.paint(n, kind, look, RED)
+				check(meshes(a).map(func(m): return m.mesh) == meshes(n).map(func(m): return m.mesh), "%s %d takes none" % [kind, look])
+				a.free()
+				n.free()
+				continue
+			with += 1
+			var own := Colors.own(kind, look)
+			var row: Array = Colors._row(kind, look)
+			var bad := []
+			var all_same := true
+			var seen_ := 0
+			for hex: String in BOARDS:
+				var to := Color(hex)
+				var b: Node3D = HB.make(kind, look)
+				Pieces.paint(b, kind, look, to)
+				var again: Node3D = HB.make(kind, look)
+				Pieces.paint(again, kind, look, to)
+				var d := between(a, b)
+				all_same = all_same and d[2] and not d[0].is_empty() and meshes(b).map(func(m): return m.mesh) == meshes(again).map(func(m): return m.mesh)
+				var ma := meshes(a)
+				var mb := meshes(b)
+				for i in ma.size():
+					for bucket: String in row[3]:
+						if not (String(ma[i].name) == bucket.to_pascal_case() or String(ma[i].name).ends_with(bucket)):
+							continue
+						var p: PackedColorArray = ma[i].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+						var q: PackedColorArray = mb[i].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+						var done := {}
+						for v in p.size():
+							if done.has(p[v]) or not (row[3][bucket].is_empty() or row[3][bucket].any(func(k: Color) -> bool: return Colors._is(p[v], k))):
+								continue
+							done[p[v]] = true
+							seen_ += 1
+							var enough := ratio(q[v], to) >= minf(4.0, ratio(p[v], own)) - 0.08   # (8 bits a color)
+							if not enough or (q[v] != p[v] and ratio(q[v], to) < 6.9 and Color(q[v], 1.0) not in [Color.BLACK, Color.WHITE]):
+								bad.append("%s on %s %.1f" % [q[v].to_html(false), hex, ratio(q[v], to)])
+				b.free()
+				again.free()
+			check(all_same, "%s %d, %s: only colors change, and two of one color share their meshes" % [kind, look, Colors.label(kind, look)])
+			check(bad.is_empty() and seen_ >= BOARDS.size(), "...what is on it can be read on all %d colors (%s)" % [BOARDS.size(), ", ".join(bad)])
+			var o: Node3D = HB.make(kind, look)
+			Pieces.paint(o, kind, look, own)
+			var off := 0.0
+			var od := between(a, o)
+			for c: Color in od[0]:
+				var e: Color = od[0][c]
+				off = maxf(off, maxf(absf(c.r - e.r), maxf(absf(c.g - e.g), absf(c.b - e.b))))
+			check(off < (0.06 if kind == "lf_sign" else 0.02), "...the color its picker starts from is its own (%.3f off)" % off)
+			a.free()
+			o.free()
+		check(with == SIGNS[kind], "%s: %d looks take a color" % [kind, with])
+	var tall: Node3D = HB.make("lf_sign", 0)
+	Pieces.paint(tall, "lf_sign", 0, RED)
+	tall.scale = Vector3(1, 1.5, 1)
+	var first: Node3D = HB.make("lf_sign", 0)
+	first.scale = Vector3(1, 1.5, 1)
+	var bare: Node3D = HB.make("lf_sign", 0)
+	bare.scale = Vector3(1, 1.5, 1)
+	Pieces.paint(first, "lf_sign", 0, RED)
+	check(meshes(tall).map(func(m): return m.mesh) == meshes(first).map(func(m): return m.mesh) and not between(bare, tall)[0].is_empty(), "a hanging sign on longer chains keeps its color")
+	for n in [tall, first, bare]:
+		n.free()
+
+
 func _maps() -> void:
 	var bad := ["", "red", "#12", "#gggggg", "#ffffff; drop", "res://main.tscn", 5, 1.5, null, true, [1, 2], {"r": 1}, "#" + "f".repeat(5000)]
 	for c in bad:
@@ -162,6 +249,11 @@ func _maps() -> void:
 	check(MapData.from_text(MapData.to_text(ok))["pieces"].map(func(q): return q.get("color", "")) == p.map(func(q): return q.get("color", "")), "...and by a map's file")
 	check(PropLib.placed(p[3]).begins_with("choir_chair@") and PropLib.placed(p[3]).ends_with("^a01020!"), "a chair is a kind of its own: " + PropLib.placed(p[3]))
 	check(PropLib.with_color("choir_chair", "#ffffff") == "choir_chair^ffffff", "white is a color too")
+	var more: Array = MapData.clean({"pieces": [{"type": "building", "kind": "choir_sign", "look": 18, "pos": [0, 0, 0], "color": "#A01020"}, {"type": "building", "kind": "sale_sign", "look": 17, "pos": [0, 0, 5], "color": "#a01020"},
+			{"type": "building", "kind": "wd_sign", "look": 0, "pos": [0, 0, 9], "color": "#a01020"}, {"type": "building", "kind": "tn_sign", "look": 1, "pos": [0, 0, 12], "color": "#a01020"}, {"type": "building", "kind": "lf_sign", "look": 12, "pos": [0, 0, 15], "color": "red; x"},
+			{"type": "prop", "prop": "bench", "pos": [2, 0, 0], "color": "#a01020"}, {"type": "prop", "prop": "med_workbench", "pos": [5, 0, 0], "color": "#a01020"}]})["pieces"].filter(func(q): return q["type"] in ["building", "prop"])
+	check(more.map(func(q): return q.get("color", "")) == ["#a01020", "#a01020", "", "", "", "#a01020", ""] and more[0]["look"] == 18 and more[1]["look"] == 17, "a sign keeps its color, the neon one and a painting have none")
+	check(PropLib.placed(more[5]) == "bench^a01020" and PropLib.placed(more[6]) == "med_workbench", "...and a bench is a kind of its own")
 	var before: Dictionary = MapData.load_file("res://maps/choir_practice.json")
 	check(before["pieces"].all(func(q): return not q.has("color") or q["type"] in ["block", "light"]), "the map Choir Practice has no colored piece")
 
@@ -200,6 +292,22 @@ func _creative() -> void:
 	check(ed._color_label.text == "Felt color", "...in the practice room's felt: Felt color")
 	ed.select(loft)
 	check(not ed._rows["color"].visible, "the organ loft, all bare wood, has none")
+	var stool: int = ed.place("prop:dungeon/stool", Vector3(-6, 0, 2))
+	var sign_: int = ed.place("building:choir_sign", Vector3(-6, 0, 6))
+	ed.placing = ""
+	ed.select(stool)
+	check(ed._rows["color"].visible and ed._color_label.text == "Wood color" and ed._color_pick.color.is_equal_approx(Colors.own("dungeon/stool")) and ed._color_own.visible and ed._color_own.disabled, "a plain stool has a Color row: its wood")
+	ed._color_pick.color_changed.emit(RED)
+	check(ed.piece(stool).get("color", "") == hex, "...it takes the color")
+	ed._color_own.pressed.emit()
+	check(not ed.piece(stool).has("color"), "...and gives it back")
+	ed.select(sign_)
+	check(ed._rows["color"].visible and ed._color_label.text == "Enamel color" and ed._color_pick.color.is_equal_approx(Colors.own("choir_sign")), "the big sign has one: its enamel")
+	ed._color_pick.color_changed.emit(RED)
+	ed.set_value(sign_, "look", 1)
+	check(ed._color_label.text == "Paper color" and ed.piece(sign_).get("color", "") == hex, "...a playbill: its paper")
+	ed._color_own.pressed.emit()
+	check(not ed.piece(sign_).has("color") and ed._color_pick.color.is_equal_approx(Colors.own("choir_sign", 1)), "...and back to its own")
 	_turned(ed, hex)
 	ed.sleep()
 	main.close_editor() if main.has_method("close_editor") else null
@@ -211,7 +319,8 @@ func _creative() -> void:
 func _turned(ed, hex: String) -> void:
 	ed.camera.position = Vector3(20, 3, 10)
 	ed.camera.look_at(Vector3(20, 0, 20))
-	for e: Array in [["prop:choir_chair", 180.0], ["prop:rocking_chair", 180.0], ["prop:med_throne", 180.0], ["building:choir_seats", 180.0], ["building:choir_stage", 180.0], ["building:choir_curtain", 180.0], ["building:choir_doors", 180.0], ["building:choir_wall", 0.0]]:
+	for e: Array in [["prop:choir_chair", 180.0], ["prop:rocking_chair", 180.0], ["prop:med_throne", 180.0], ["building:choir_seats", 180.0], ["building:choir_stage", 180.0], ["building:choir_curtain", 180.0], ["building:choir_doors", 180.0], ["building:choir_wall", 0.0],
+			["prop:dungeon/stool", 0.0], ["prop:bench", 180.0], ["prop:halloween/bench", 180.0], ["prop:city/bench", 180.0], ["building:choir_sign", 180.0], ["building:sale_sign", 180.0], ["building:lf_sign", 180.0]]:
 		ed._arm(e[0])
 		var i: int = ed.place(e[0], Vector3(20, 0, 20))
 		ed.placing = ""
@@ -249,7 +358,7 @@ func looks(root_: Node3D) -> Array:
 		while n != root_:
 			at = n.transform * at
 			n = n.get_parent_node_3d()
-		out.append([String(m.name), m.mesh, m.material_override, m.material_overlay, m.cast_shadow, m.visibility_range_end, m.visibility_range_begin, m.lod_bias, m.layers, m.transparency, m.visible, at])
+		out.append(["" if String(m.name).begins_with("@") else String(m.name), m.mesh, m.material_override, m.material_overlay, m.cast_shadow, m.visibility_range_end, m.visibility_range_begin, m.lod_bias, m.layers, m.transparency, m.visible, at])
 	return out
 
 

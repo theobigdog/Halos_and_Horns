@@ -959,7 +959,7 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	c *= 1.0 - 0.12 * smoothstep(0.03, 0.07, f.y);
 	c *= 1.0 - 0.07 * smoothstep(0.065, 0.1, ax) * smoothstep(0.02, -0.07, f.y) * smoothstep(0.02, 0.06, p.z - DC.z);
 	// blush on the apples of the cheeks, with three tiny strokes of it
-	float bl = exp(-pow((ax - 0.059) / 0.021, 2.0) - pow((f.y + 0.03) / 0.0135, 2.0));
+	float bl = exp(-pow(abs((ax - 0.059) / 0.021), 2.0) - pow(abs((f.y + 0.03) / 0.0135), 2.0));
 	c = mix(c, blush_col, bl * 0.5);
 	vec2 bq = vec2(ax - 0.059, f.y + 0.03);
 	float strokes = 0.0;
@@ -969,13 +969,13 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	}
 	c = mix(c, blush_col * 0.82, strokes * 0.45);
 	// soft light on the cheekbones, down the bridge of the nose and on the chin, so the face has some modelling
-	c = mix(c, c * 1.07 + vec3(0.025, 0.018, 0.015), exp(-pow((ax - 0.05) / 0.02, 2.0) - pow((f.y + 0.012) / 0.01, 2.0)) * 0.5);
-	c = mix(c, c * 1.06 + vec3(0.02), exp(-pow(f.x / 0.005, 2.0) - pow((f.y + 0.016) / 0.02, 2.0)) * 0.45);
-	c = mix(c, c * 1.05 + vec3(0.02), exp(-pow(f.x / 0.012, 2.0) - pow((f.y - CHIN_Y + 0.003) / 0.008, 2.0)) * 0.4);
-	c *= 1.0 - 0.06 * exp(-pow((ax - 0.064) / 0.016, 2.0) - pow((f.y + 0.056) / 0.02, 2.0));   // (under the cheekbones)
+	c = mix(c, c * 1.07 + vec3(0.025, 0.018, 0.015), exp(-pow(abs((ax - 0.05) / 0.02), 2.0) - pow(abs((f.y + 0.012) / 0.01), 2.0)) * 0.5);
+	c = mix(c, c * 1.06 + vec3(0.02), exp(-pow(abs(f.x / 0.005), 2.0) - pow(abs((f.y + 0.016) / 0.02), 2.0)) * 0.45);
+	c = mix(c, c * 1.05 + vec3(0.02), exp(-pow(abs(f.x / 0.012), 2.0) - pow(abs((f.y - CHIN_Y + 0.003) / 0.008), 2.0)) * 0.4);
+	c *= 1.0 - 0.06 * exp(-pow(abs((ax - 0.064) / 0.016), 2.0) - pow(abs((f.y + 0.056) / 0.02), 2.0));   // (under the cheekbones)
 	// the nose: rosy at the tip, a soft shade beneath it, nostrils barely there
-	c = mix(c, blush_col, exp(-pow(f.x / 0.007, 2.0) - pow((f.y - NOSE_Y - 0.001) / 0.006, 2.0)) * 0.12);
-	c *= 1.0 - 0.07 * exp(-pow(f.x / 0.0075, 2.0) - pow((f.y - NOSE_Y + 0.0095) / 0.0022, 2.0));
+	c = mix(c, blush_col, exp(-pow(abs(f.x / 0.007), 2.0) - pow(abs((f.y - NOSE_Y - 0.001) / 0.006), 2.0)) * 0.12);
+	c *= 1.0 - 0.07 * exp(-pow(abs(f.x / 0.0075), 2.0) - pow(abs((f.y - NOSE_Y + 0.0095) / 0.0022), 2.0));
 	c *= 1.0 - 0.05 * inside(length((vec2(ax, f.y) - vec2(0.0064, NOSE_Y - 0.0064)) / vec2(0.0022, 0.0011)) - 1.0);
 	// the lids: a wash of mauve shadow, deepest at the outer corner, a little shimmer in it
 	vec2 q = vec2((ax - EYE.x) / 0.93, f.y - EYE.y);   // (the eyes drawn 7% narrower than their numbers)
@@ -985,11 +985,11 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	c = mix(c, lids_col, shadow * 0.55);
 	emit += glint_col * shadow * step(0.88, h3(floor(vec3(p * 2400.0)))) * 0.25;
 	// a soft glow under each eye (the "smiling eyes" puff)
-	c = mix(c, c * 1.04 + vec3(0.02, 0.0, 0.01), exp(-pow(q.x / 0.018, 2.0) - pow((q.y + 0.015) / 0.0028, 2.0)) * 0.6);
+	c = mix(c, c * 1.04 + vec3(0.02, 0.0, 0.01), exp(-pow(abs(q.x / 0.018), 2.0) - pow(abs((q.y + 0.015) / 0.0028), 2.0)) * 0.6);
 	// brows: soft, arched, fuller at the inner end, feathered
 	vec2 bqq = vec2(ax - EYE.x - 0.002, f.y - EYE.y - 0.03);
 	float bt = bqq.x / 0.027;
-	float by = bqq.y - 0.0052 * (1.0 - pow((bt - 0.15) / 1.15, 2.0)) + 0.0012 * bt;
+	float by = bqq.y - 0.0052 * (1.0 - pow(abs((bt - 0.15) / 1.15), 2.0)) + 0.0012 * bt;
 	float bw = mix(0.0022, 0.0007, smoothstep(-0.9, 1.0, bt));
 	float brow = band(by, bw) * smoothstep(-1.08, -0.85, bt) * (1.0 - smoothstep(0.85, 1.05, bt));
 	brow *= 0.78 + 0.22 * n3(vec3(f.x * 3000.0, f.y * 900.0, 1.0));
@@ -1011,11 +1011,11 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec, inout vec3 emi
 	float gd = max(f.y - top, bot - f.y);   // (inside the parting below 0; shut, the distance from the line)
 	float line = band(gd, lwm) * (1.0 - smoothstep(0.95, 1.1, abs(mx)));
 	float tick = inside(seg_d(vec2(ax, f.y), vec2(0.0162, MOUTH_Y + 0.0043), vec2(0.0182, MOUTH_Y + 0.0066)) - 0.0004);
-	float upper = exp(-pow(f.x / 0.0135, 2.0) - pow((f.y - top - 0.0038) / 0.0024, 2.0));
-	float lower = exp(-pow(f.x / 0.0115, 2.0) - pow((f.y - bot + 0.0056) / 0.0032, 2.0));
+	float upper = exp(-pow(abs(f.x / 0.0135), 2.0) - pow(abs((f.y - top - 0.0038) / 0.0024), 2.0));
+	float lower = exp(-pow(abs(f.x / 0.0115), 2.0) - pow(abs((f.y - bot + 0.0056) / 0.0032), 2.0));
 	c = mix(c, lips_col, upper * 0.32);
 	c = mix(c, mix(c, lips_col * 1.06, 0.8), lower * 0.62);
-	c = mix(c, vec3(1.0, 0.92, 0.92), exp(-pow((f.x + 0.0025) / 0.003, 2.0) - pow((f.y - bot + 0.0062) / 0.0009, 2.0)) * 0.35);
+	c = mix(c, vec3(1.0, 0.92, 0.92), exp(-pow(abs((f.x + 0.0025) / 0.003), 2.0) - pow(abs((f.y - bot + 0.0062) / 0.0009), 2.0)) * 0.35);
 	if (mouth_open > 0.0) {
 		// a soft dark rose inside, the edge of her top teeth just showing in the middle
 		vec3 deep = lips_col * vec3(0.34, 0.15, 0.2);
@@ -1097,7 +1097,7 @@ void fragment() {
 			s = ((atan(dot(v, e2), dot(v, e1)) * 10.0 + 0.5 * sin(th * 3.0 + sd)) / 6.2832 + 0.5) * 4.0;
 			float az = atan(abs(q.x), q.z);
 			root = smoothstep(0.0, 0.03, q.y - hairline(az)) * 0.6 + 0.4;
-			root *= 1.0 - 0.3 * exp(-pow((q.x - PART_X * smoothstep(-0.01, 0.08, q.z)) / 0.006, 2.0));
+			root *= 1.0 - 0.3 * exp(-pow(abs((q.x - PART_X * smoothstep(-0.01, 0.08, q.z)) / 0.006), 2.0));
 		} else if (vcol.a < 0.8) {
 			// the fringe's shell: FRINGE_LOCKS locks across it
 			s = UV.x * $FRINGE_N * 4.0;
@@ -1172,7 +1172,7 @@ void fragment() {
 		g.x += 0.5 * mod(row, 2.0);
 		float dots = inside(length(fract(g) - 0.5) - 0.2);
 		vec3 rc = ribbon_col;
-		float sheen = pow(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz))), 2.0);
+		float sheen = pow(abs(1.0 - abs(dot(vn, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz)))), 2.0);
 		rc = mix(rc * 0.82, rc * 1.15 + 0.06, smoothstep(0.1, 0.8, sheen));
 		c = mix(rc, ribbon_dots_col, dots * 0.92);
 		if (!FRONT_FACING) { c *= 0.7; }
@@ -1180,12 +1180,12 @@ void fragment() {
 		spec = 0.45;
 		rim = 0.3;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
 	EMISSION = pow(emit, vec3(2.2));
-	BACKLIGHT = pow(back, vec3(2.2));
+	BACKLIGHT = pow(max(back, vec3(0.0)), vec3(2.2));
 	RIM = rim;
 	RIM_TINT = 0.5;
 }

@@ -583,7 +583,7 @@ vec2 tongue(vec2 p, float rnd, float tt, float age, float fork) {
 	float n1 = vnoise(vec3(p.x * 1.6 + rnd * 13.0, p.y * 1.4 - tt * 2.6, rnd * 5.0));
 	float n2 = vnoise(vec3(p.x * 3.6 - rnd * 7.0, p.y * 3.0 - tt * 4.2, 2.0 + rnd * 3.0));
 	float x = p.x * 1.4 + (n1 - 0.5) * 0.8 * y;
-	float w = 0.8 * pow(sin(3.14159 * pow(clamp(y, 0.0, 1.0), 0.6)), 0.8);
+	float w = 0.8 * pow(max(sin(3.14159 * pow(clamp(y, 0.0, 1.0), 0.6)), 0.0), 0.8);
 	float v = 1.0 - abs(x) / max(w, 0.02) - (n2 - 0.35) * 1.1 * y - age * 0.25;
 	v -= fork * smoothstep(0.5, 0.95, y) * (1.0 - smoothstep(0.0, 0.2, abs(x))) * 0.8;
 	return vec2(v, v * 0.75 + (1.0 - y) * 0.42 - age * 0.55 + (n2 - 0.5) * 0.15);

@@ -251,7 +251,7 @@ vec2 trail(vec2 p, vec2 a, vec2 b, float seed, float depth) {
 	float fade = 0.6 + 0.4 * h3(vec3(k, seed, 9.0));
 	// (loose sand: soft walls that slump in, a low crumbled rim; the toe pushed deeper going uphill)
 	float push = 1.0 + 0.35 * smoothstep(-0.05, 0.08, l.y);
-	float hgt = -depth * fade * push * (1.0 - smoothstep(0.35, 1.15, e)) + depth * 0.12 * fade * exp(-pow((e - 1.3) / 0.3, 2.0));
+	float hgt = -depth * fade * push * (1.0 - smoothstep(0.35, 1.15, e)) + depth * 0.12 * fade * exp(-pow(abs((e - 1.3) / 0.3), 2.0));
 	return vec2(hgt, (1.0 - smoothstep(0.5, 1.1, e)) * fade);
 }
 

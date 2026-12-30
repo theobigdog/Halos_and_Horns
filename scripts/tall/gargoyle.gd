@@ -728,7 +728,7 @@ void fragment() {
 			float ring = 0.5 + 0.5 * cos(pv.y * 6.2832 * 7.0);
 			// (the root plain dressed stone out of his shoulder blade, the rings starting along the arm)
 			ring = mix(ring, 0.75, plainv > 0.75 ? 1.0 : plainv * smoothstep(0.5, 0.0, pv.y));
-			h += 0.002 * pow(ring, 3.0);
+			h += 0.002 * pow(max(ring, 0.0), 3.0);
 			c *= 0.84 + 0.2 * ring;
 			float up = sin(pv.x * 6.2832);
 			moss = smoothstep(0.62, 0.72, fbm(p * 7.0 + 13.0) + 0.25 * up);

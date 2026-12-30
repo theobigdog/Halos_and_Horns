@@ -147,7 +147,7 @@ void fragment() {
 	float dull = id == 7 ? 1.0 - h : id == 8 ? 0.35 : id == 5 ? 0.7 : 0.0;
 	e = mix(e, 0.62, dull * 0.6);                                   // (satin ground, polished ornament)
 	float cut = id == 7 ? mix(0.5, 1.05, h) : id == 8 ? mix(0.62, 1.08, clamp(h, 0.0, 1.0)) : id == 9 ? mix(0.82, 1.06, h) : id == 6 ? mix(0.78, 1.04, h) : id == 4 ? mix(0.66, 1.06, clamp(h, 0.0, 1.0)) : 1.0;
-	tint *= vec3(cut, pow(cut, 1.4), pow(cut, 1.9));   // (hollows go amber, never gray)
+	tint *= vec3(cut, pow(max(cut, 0.0), 1.4), pow(max(cut, 0.0), 1.9));   // (hollows go amber, never gray)
 	NORMAL = n;
 	ALBEDO = tint * vec3(0.44, 0.39, 0.33);   // (a little redder than the reflection: sunlight alone would turn it lemon)
 	METALLIC = 0.45;
@@ -252,7 +252,7 @@ void fragment() {
 		float band = inside(abs(r - 2.24) - 0.2, aa);
 		col = mix(col, cool, band);
 		vec2 fe = vec2(r * f32, r - 2.24);
-		float feather = max(fe.x - 0.075 * sqrt(max(1.0 - pow(fe.y / 0.15, 2.0), 0.0)) * (0.75 - 1.6 * fe.y), abs(fe.y) - 0.15);
+		float feather = max(fe.x - 0.075 * sqrt(max(1.0 - pow(abs(fe.y / 0.15), 2.0), 0.0)) * (0.75 - 1.6 * fe.y), abs(fe.y) - 0.15);
 		g = max(g, inside(feather, aa) * (1.0 - 0.8 * line(fe.x, 0.006, aa)));
 		g = max(g, line(r - 2.04, 0.022, aa));
 		g = max(g, line(r - 2.44, 0.022, aa));
@@ -316,7 +316,7 @@ void fragment() {
 		vec2 w = vec2(0.6675 - abs(p.x), p.y);
 		float frame = max(w.x - 0.17, abs(w.y) - 0.56);
 		g = max(g, line(frame, 0.012, aa));
-		float fea = max(w.x - 0.085 * sqrt(max(1.0 - pow(w.y / 0.44, 2.0), 0.0)) * (0.8 + 0.5 * w.y), abs(w.y) - 0.44);
+		float fea = max(w.x - 0.085 * sqrt(max(1.0 - pow(abs(w.y / 0.44), 2.0), 0.0)) * (0.8 + 0.5 * w.y), abs(w.y) - 0.44);
 		g = max(g, inside(fea, aa));
 		tilt -= vec2(sign(p.x) * clamp(w.x / 0.03, 0.0, 1.0) * 0.55 * inside(fea, aa), 0.0);
 		rough = 0.45;
@@ -369,8 +369,8 @@ void fragment() {
 		g = max(g, 1.0 - inside(r - 1.0, aa));
 		rough = 0.12;
 	}
-	col = pow(col, vec3(2.2));
-	gold = pow(gold, vec3(2.2));
+	col = pow(max(col, vec3(0.0)), vec3(2.2));
+	gold = pow(max(gold, vec3(0.0)), vec3(2.2));
 	nn = normalize(nn + gu * tilt.x + gv * tilt.y);
 	float e = env_of((INV_VIEW_MATRIX * vec4(reflect(-VIEW, nn), 0.0)).xyz);
 	vec3 metal = metal_of(gold, mix(e, 0.8, 0.25));

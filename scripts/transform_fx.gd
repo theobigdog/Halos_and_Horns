@@ -207,13 +207,13 @@ void fragment() {
 		sm *= mix(1.0, 0.45, dark);
 		float under = vheat * smoothstep(0.1, -0.75, nrm.y) * (0.45 + 0.55 * smoothstep(-0.3, 0.0, d));
 		float a = clamp(body * eat * va * 0.92 * soft, 0.0, 1.0);
-		col = pow(sm, vec3(2.2)) * a + pow(vec3(1.0, 0.36, 0.08), vec3(2.2)) * under * 0.8 * body * va * soft;
+		col = pow(max(sm, vec3(0.0)), vec3(2.2)) * a + pow(vec3(1.0, 0.36, 0.08), vec3(2.2)) * under * 0.8 * body * va * soft;
 		cover = a;
 	} else if (k == 1) {
 		float m = 1.0 - smoothstep(0.15, 1.0, r);
 		float hot = 1.0 - smoothstep(0.0, 0.55, r);
 		vec3 c = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.82, 0.5), hot * vheat);
-		col = pow(c, vec3(2.2)) * 0.9 * m * va * soft;
+		col = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.9 * m * va * soft;
 	} else if (k == 6) {
 		float arms = exp(-abs(q.x) * 13.0) + exp(-abs(q.y) * 13.0);
 		float m = clamp(arms * (1.0 - r) + (1.0 - smoothstep(0.0, 0.25, r)), 0.0, 1.0);
@@ -227,7 +227,7 @@ void fragment() {
 		float hole = eout(vlt) * 0.85 * rr;
 		inside *= smoothstep(hole - 0.05, hole + 0.03, r);
 		vec3 c = mix(vec3(1.0, 0.92, 0.6), vec3(1.0, 0.5, 0.16), smoothstep(0.2, 0.8, r / rr));
-		col = pow(c, vec3(2.2)) * 0.7 * inside * va * soft;
+		col = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.7 * inside * va * soft;
 		cover = inside * va * 0.12;
 	} else {
 		// the sigil: two rings with little marks between them and a horned circle in the middle, drawn round from

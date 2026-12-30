@@ -38,7 +38,7 @@ vec3 rgb2hsv(vec3 c) {
 	float d = q.x - min(q.w, q.y);
 	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
 }
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 vec3 hsv2rgb(vec3 c) {
 	vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
 	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
@@ -98,7 +98,7 @@ void vertex() {
 void fragment() {
 	vec3 c = texture(tex, UV).rgb * tint.rgb;      // (linear)
 	vec3 hl = rgb2hsv(c);                           // hue/sat/value of the linear colour (as Models.GREEN_SHADER)
-	vec3 h = rgb2hsv(pow(c, vec3(1.0 / 2.2)));      // ... and of the colour as painted (sRGB): what's used to sort it
+	vec3 h = rgb2hsv(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)));      // ... and of the colour as painted (sRGB): what's used to sort it
 	float up = ln.y;
 	vec3 p = lp;
 
@@ -145,7 +145,7 @@ void fragment() {
 		float gl = smoothstep(0.03, 0.07, hl.x) * (1.0 - smoothstep(0.2, 0.26, hl.x)) * smoothstep(0.35, 0.5, hl.y) * smoothstep(0.3, 0.45, hl.z);
 		vec3 g = hsv2rgb_full(vec3(0.3 + (hl.x - 0.12) * 0.3, min(hl.y * 0.95, 0.85), hl.z * 0.62));
 		c = mix(c, g, gl);
-		h = rgb2hsv(pow(c, vec3(1.0 / 2.2)));
+		h = rgb2hsv(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)));
 	}
 
 	vec3 col = c;

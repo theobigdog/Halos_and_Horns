@@ -1139,11 +1139,11 @@ void fragment() {
 			// the face: a dark rim round each eye, the grin, the philtrum, whisker dots
 			float ax = abs(q.x);
 			vec2 e = vec2(ax - EYE_C.x, p.y - EYE_C.y);
-			float rim = exp(-pow((length(e * vec2(0.88, 1.06)) - 0.0195) / 0.0026, 2.0)) * step(0.0, q.z);
+			float rim = exp(-pow(abs((length(e * vec2(0.88, 1.06)) - 0.0195) / 0.0026), 2.0)) * step(0.0, q.z);
 			c = mix(c, mask_dark_col, rim * 0.85);
 			float lift = q.x > 0.0 ? 0.017 : 0.011;
 			float my = -0.033 + lift * smoothstep(0.112, 0.055, q.z);
-			float mouth = exp(-pow((q.y - my) / 0.0021, 2.0)) * smoothstep(0.04, 0.056, q.z) * step(ax, 0.036);
+			float mouth = exp(-pow(abs((q.y - my) / 0.0021), 2.0)) * smoothstep(0.04, 0.056, q.z) * step(ax, 0.036);
 			float phil = (1.0 - smoothstep(0.0008, 0.0016, ax)) * step(my, q.y) * step(q.y, -0.013) * smoothstep(0.095, 0.115, q.z);
 			c = mix(c, lip_col, max(mouth, phil) * 0.9);
 			// a dimple at the grin's high corner
@@ -1216,7 +1216,7 @@ void fragment() {
 		float shut = shut_eye(sx * 0.5 + 0.5);
 		lidy = mix(lidy + 0.12 * lit, -0.42 + 0.3 * e0.x * e0.x, shut);
 		float lid = smoothstep(lidy - 0.03, lidy + 0.03, e0.y);
-		float lline = exp(-pow((e0.y - lidy) / 0.07, 2.0));
+		float lline = exp(-pow(abs((e0.y - lidy) / 0.07), 2.0));
 		// (a shut lid is her warm sable, the lashes a dark curve across it, or a wink would look like a missing eye)
 		lid = max(lid, smoothstep(0.75, 1.0, shut));
 		c = mix(c, mix(mask_col * 0.9, fur_tip_col * 0.85, shut), lid);

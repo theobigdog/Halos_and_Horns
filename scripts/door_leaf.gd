@@ -447,11 +447,18 @@ func _play(opening: bool) -> void:
 		_snd.max_distance = 35.0
 		add_child(_snd)
 		_snd.position = Vector3(0, 1.2, 0)
-	if opening and not _sounds.has(kind):
-		_sounds[kind] = _make_creak(kind)
-	Sfx.put(_snd, _sounds[kind] if opening else Sfx.file("door_%s_shut" % kind))
+	Sfx.put(_snd, _voice(opening))
 	_snd.pitch_scale = 0.94 + 0.12 * fposmod(key().x * 0.37 + key().z * 0.61, 1.0)   # (each door its own voice)
 	_snd.play()
+
+
+# What it says as it starts to move, and when it has fallen shut. (A gate has its own: swing_gate.gd)
+func _voice(moves: bool) -> AudioStream:
+	if not moves:
+		return Sfx.file("door_%s_shut" % kind)
+	if not _sounds.has(kind):
+		_sounds[kind] = _make_creak(kind)
+	return _sounds[kind]
 
 
 # A door opening. Wood: a dry creak that rises and falls (stick and slip). Iron: a thin squeal of the hinge.
