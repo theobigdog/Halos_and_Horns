@@ -331,6 +331,7 @@ func _put_on_body() -> void:
 
 func _apply_form() -> void:
 	_forget_shove()
+	_forget_stone()
 	hanging = false
 	_rig = null
 	_tumble = Basis()
@@ -1002,6 +1003,8 @@ func _physics_step(delta: float) -> void:
 	velocity += tips
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
+	if not _stone.is_empty() and _to_go > DEEP_IN and _shove == null:
+		velocity.y = minf(velocity.y, 0.0)   # (that far in, nobody goes up through the stone)
 	var going := velocity
 	move_and_slide()
 	if _pressed_into_a_wall(rests, delta):
@@ -1024,6 +1027,8 @@ func _physics_step(delta: float) -> void:
 				velocity.y = maxf(velocity.y, -1.0)   # (with nothing under us we fall all the same, two steps later)
 			elif sunk and floored:
 				global_position.y = rests.y   # (walking off from there: sideways only)
+	if possessed_type != "" and get_platform_velocity() == Vector3.ZERO and rests.y - global_position.y > going.length() * delta + floor_snap_length + PRESSED_DOWN:
+		global_position.y = rests.y   # (further down than we were going: pressed there by what we are in. See _find_stone)
 	if tips != Vector3.ZERO:   # (that is not our own speed)
 		var own := pushed
 		if is_on_wall() and own.dot(get_wall_normal()) < 0.0:
@@ -1040,6 +1045,8 @@ func _physics_step(delta: float) -> void:
 		_try_step_up(dragged, delta)   # (a curb holds the real things in an orb no more than this)
 	velocity.x /= brush
 	velocity.z /= brush
+	if not _stone.is_empty():
+		_keep_to_the_way_out(rests)
 	if hanging:
 		global_position = _hang_at
 		velocity = Vector3.ZERO
@@ -1280,6 +1287,132 @@ func _slim(on: bool) -> void:
 		shape_node.shape = slim[0]
 		_slim_by = slim[1]
 	_sync_shape()
+
+
+# A prop may stand well inside something solid: on an early Ash Island a ribcage, a table and a big box stood 0.7 m in the stone ledges. Nothing moves
+# the real one, but us the engine works out of there in one step, by the shortest way, and for something 65 cm tall in a stone that goes down to the
+# ground that is straight down: 60 to 80 cm under the floor for good, where the host took us for a cheater (Dec 22). Standing still we have been held
+# there since Dec 26 (_stood_at), but whoever flew, jumped, was shoved or came out of the air with a key held went under all the same, and nobody could
+# walk away from there (Dec 29). So that stone lets us be till we are out of it: towards the nearest way out we may go, and never further in.
+# (A house whose floor we stand on can't: its walls and its floor are one body. There we only aren't pressed down: PRESSED_DOWN.)
+const STONE_FROM := 0.002    # m in it: less is only touching
+const WAY_OUT := 3.0         # m: as far as a way out is looked for (first guess)
+const WAY_STEP := 0.1
+const DEEP_IN := 0.3         # m still to go, or more: no jumping or flying up through it (first guess)
+const PRESSED_DOWN := 0.05   # m down in a step, over what our own speed and the feeling for the floor may take us
+var _stone: Array[PhysicsBody3D] = []   # what we are in like that
+var _way_out := Vector3.ZERO
+var _to_go := 0.0
+var _stone_box := Transform3D()         # our box when we last looked
+
+
+func _find_stone() -> void:
+	_forget_stone()
+	if not is_inside_tree():
+		return
+	var space := get_world_3d().direct_space_state
+	var q := _stone_query(Vector3.ZERO)
+	var all := {}
+	for hit in space.intersect_shape(q, 64):
+		all[hit["collider"]] = hit["rid"]
+	for b: Object in all:
+		if not Rides.ConveyorBelt.is_wall(b):
+			continue
+		var others := _not_in_way()
+		for o: Object in all:
+			if o != b:
+				others.append(all[o])
+		q.exclude = others
+		if _pushes(space, q, false):
+			q.transform.origin.y -= 0.03
+			if not _pushes(space, q, true):
+				_stone.append(b)
+			q.transform.origin.y += 0.03
+	if not _stone.is_empty() and not _look_for_a_way_out():
+		_stone.clear()
+	for b in _stone:
+		add_collision_exception_with(b)
+
+
+# Would what is in our box push us up, or (not up) down or aside?
+func _pushes(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, up: bool) -> bool:
+	var met := space.collide_shape(q, 32)   # (pairs: from how deep in, to where it ends)
+	for i in range(0, met.size() - 1, 2):
+		var out := met[i + 1] - met[i]
+		if out.length() > STONE_FROM and (out.normalized().y >= cos(floor_max_angle)) == up:
+			return true
+	return false
+
+
+func _stone_query(off: Vector3) -> PhysicsShapeQueryParameters3D:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape_node.shape
+	q.transform = shape_node.global_transform.translated(off)
+	q.collision_mask = collision_mask
+	q.exclude = _not_us()
+	return q
+
+
+# Our box, so far from here: out of the stone?
+func _out_of_stone(off: Vector3) -> bool:
+	return not get_world_3d().direct_space_state.intersect_shape(_stone_query(off), 64).any(func(hit: Dictionary) -> bool: return hit["collider"] in _stone)
+
+
+# The nearest way out that is level, and best one that doesn't end in something else.
+func _look_for_a_way_out() -> bool:
+	_way_out = Vector3.ZERO
+	_stone_box = shape_node.global_transform
+	var b := Basis(Vector3.UP, shown_yaw()) * _fit
+	for k in roundi(WAY_OUT / WAY_STEP):
+		var far := (k + 1) * WAY_STEP
+		if _way_out != Vector3.ZERO and far > _to_go + 0.5:
+			break
+		for i in 16:
+			var to := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+			if not _out_of_stone(to * far):
+				continue
+			var room := _pose_clear(b, global_position + to * far + Vector3.UP * 0.1, 0.0, true)
+			if room or _way_out == Vector3.ZERO:
+				_way_out = to
+				_to_go = far
+			if room:
+				return true
+	return _way_out != Vector3.ZERO
+
+
+# After our move from `rests`: not further in than we were, and once we are out it is as solid as ever.
+func _keep_to_the_way_out(rests: Vector3) -> void:
+	_stone = _stone.filter(func(b) -> bool: return is_instance_valid(b))
+	if _shove != null:   # (we go where the real one would, further in as well, and look again once it has us there)
+		_to_go = INF
+		return
+	if _to_go == INF and (_out_of_stone(Vector3.ZERO) or not _look_for_a_way_out()):
+		_forget_stone()
+	if _stone.is_empty() or shape_node.global_transform.is_equal_approx(_stone_box):
+		return
+	var on := (global_position - rests).dot(_way_out)
+	if on < 0.0:
+		global_position -= _way_out * on
+		velocity -= _way_out * minf(velocity.dot(_way_out), 0.0)
+	var left := maxf(_to_go - maxf(on, 0.0), 0.0)
+	if _out_of_stone(Vector3.ZERO):
+		_forget_stone()
+		return
+	if _out_of_stone(_way_out * left):
+		_to_go = left
+	else:   # (along the stone, and there it goes further in)
+		global_position = Vector3(rests.x, minf(global_position.y, rests.y), rests.z)
+		velocity.y = minf(velocity.y, 0.0)
+		if not _out_of_stone(_way_out * _to_go) and not _look_for_a_way_out():   # (we turned)
+			_forget_stone()
+	_stone_box = shape_node.global_transform
+
+
+func _forget_stone() -> void:
+	for b in _stone:
+		if is_instance_valid(b) and not (b in _went_through or b in _shells or _pinned_by.has(b)):
+			_feel(b)
+	_stone.clear()
 
 
 # The box we are to a door swinging at us (door_leaf.gd): the prop's own, just as it is drawn, rocking and all, as a real one's is.
@@ -2753,6 +2886,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		_ride_on = _ride_at(pos + Vector3.UP * 0.2, 0.5)
 	# Keep looking where we were looking; only the prop keeps its own facing.
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
+	_sync_shape()
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
 	var on := _ride_at(pos + Vector3.UP * 0.2, 0.5)
@@ -2764,6 +2898,8 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		path_t = Rides.host_now()
 		if path_t - on[0].put_at < 0.5:
 			path_t = on[0].put_at
+	else:
+		_find_stone()
 	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
 		if p is PhysicsBody3D:
 			passed_by(p)
@@ -3202,7 +3338,7 @@ func _not_us() -> Array[RID]:
 
 func _not_in_way() -> Array[RID]:
 	var out := _not_us()
-	for b in _went_through:
+	for b in _went_through + _stone:
 		if is_instance_valid(b):
 			out.append(b.get_rid())
 	return out

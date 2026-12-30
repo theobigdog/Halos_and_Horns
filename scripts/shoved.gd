@@ -321,7 +321,7 @@ func look() -> Array:
 func end() -> void:
 	_p.floor_snap_length = _snap
 	for b in _banks:
-		if is_instance_valid(b):
+		if is_instance_valid(b) and not ("_stone" in _p and b in _p._stone):   # (player.gd _find_stone)
 			_p.remove_collision_exception_with(b)
 	_banks.clear()
 	if is_instance_valid(_prop):
