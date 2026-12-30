@@ -281,6 +281,14 @@ func _aim_at(at: Vector3) -> void:
 		await _tell()
 
 
+# Each of our hosts has a copy of them, which stands where they are: who falls as a ball goes by the ball's own code, and that would land on it as on
+# anybody who looks like a prop (look_alikes.gd). In a real match there is nobody there. (Dec 29)
+func _out_of_the_way() -> void:
+	for h: Node in hosts:
+		for g: StringName in [&"snow_walker", &"demon"]:
+			h.remotes[h.peers[7]["eid"]].remove_from_group(g)
+
+
 func _copies() -> void:
 	any_copy = false
 	var list := COPIES.duplicate()
@@ -346,9 +354,11 @@ func _copies() -> void:
 			for i in 90:
 				p.test_input = {"dir": Vector2(0, 1), "run": true}
 				await _tell()
+				_out_of_the_way()
 			p.test_input = {}
 			for i in 30:
 				await _tell()
+				_out_of_the_way()
 			for n in LINES.size():
 				if hosts[n].peers[7]["form"] != type or not hosts[n].cheat_log.is_empty():
 					refused.append("%s, %s, %.1f m off, line %d: a %s there %s" % [type, how, reach, n, hosts[n].peers[7]["form"], hosts[n].cheat_log.slice(0, 2)])

@@ -60,6 +60,15 @@ func loose(t: String, at: Vector3, v := Vector3.ZERO) -> Node3D:   # (its middle
 	return p
 
 
+# (Dec 29: balls bounce on for a while. So not where it is after a time, but how far down its foot got: one that lies on the tape never gets to the floor.)
+func lowest(n: Node3D, for_frames: int) -> float:
+	var low := INF
+	for i in for_frames:
+		await physics_frame
+		low = minf(low, n.global_position.y)
+	return low
+
+
 func gone(n: Node3D) -> void:
 	n.global_position += Vector3(0, -60, 0)
 	var k := n.get_node_or_null("Knock")
@@ -129,13 +138,19 @@ func _balls(kind: String) -> void:
 					var n := loose(t, Vector3(x, top - 0.45, side * 2.2), Vector3(0, 1.5 if speed < 6.0 else 0.0, -side * speed))
 					var through := false
 					var nearest := INF
+					var low := INF
+					var under := false   # (it went by under the net, and may bounce up behind it. Dec 29)
 					for i in 150:
 						await physics_frame
+						low = minf(low, n.global_position.y)
 						var c := n.global_position + Vector3.UP * PropLib.height(t) * 0.5
+						under = under or c.z * side < 0.0 and c.y <= top - VN.DEEP
+						if under:
+							break
 						if c.y > top - VN.DEEP and absf(c.x) < 4.0:
 							nearest = minf(nearest, c.z * side)
 							through = through or c.z * side < r * 0.5
-					if through or n.global_position.y > fl + 0.2:
+					if through or low > fl + 0.2 and not under:
 						bad.append("%s %.0f m/s from %.0f: %s" % [t, speed, side, n.global_position])
 					elif speed > 6.0 and nearest > r + 0.1:
 						bad.append("%s %.0f m/s never got to it (%.2f)" % [t, speed, nearest])
@@ -146,8 +161,7 @@ func _balls(kind: String) -> void:
 		for z: float in [0.0, 0.02, -0.05]:
 			for x: float in [0.0, 2.1, -4.0]:
 				var n := loose(t, Vector3(x, top + 0.8, z))
-				await frames(200)
-				if n.global_position.y > fl + 0.2:
+				if await lowest(n, 200) > fl + 0.2:
 					bad.append("%s %s at %s" % [t, Vector2(x, z), n.global_position])
 				gone(n)
 	check(bad.is_empty(), "...none stays on the tape when dropped on it %s" % [bad])
@@ -161,10 +175,12 @@ func _balls(kind: String) -> void:
 		player.global_position = Vector3(0.5, top - 0.6, 1.5) if v != Vector3.ZERO else Vector3(0.5, top + 0.5, 0.01)
 		player.velocity = v
 		var over := false
+		var low := INF
 		for i in 200:
 			await physics_frame
+			low = minf(low, player.global_position.y)
 			over = over or (v != Vector3.ZERO and player.global_position.y > top - VN.DEEP and player.global_position.z < 0.0)
-		if over or player.global_position.y > fl + 0.2:
+		if over or low > fl + 0.2:
 			bad.append("%s at %s" % [v, player.global_position])
 	check(bad.is_empty(), "...nor does a demon disguised as one %s" % [bad])
 	player.unpossess()
@@ -435,13 +451,19 @@ func _played_at_size(kind: String, look: int, s: Vector3) -> void:
 				var n := loose(t, Vector3(x, top - deep * 0.45, side * 2.0), Vector3(0, 0.0, -side * 14.0))
 				var through := false
 				var nearest := INF
+				var low := INF
+				var under := false
 				for i in 130:
 					await physics_frame
+					low = minf(low, n.global_position.y)
 					var c := n.global_position + Vector3.UP * PropLib.height(t) * 0.5
+					under = under or c.z * side < 0.0 and c.y <= top - deep
+					if under:
+						break
 					if c.y > top - deep and absf(c.x) < w:
 						nearest = minf(nearest, c.z * side)
 						through = through or c.z * side < r * 0.5
-				if through or n.global_position.y > fl + 0.2 or nearest > r + 0.1:
+				if through or low > fl + 0.2 and not under or nearest > r + 0.1:
 					bad.append("%s from %.0f at x %.1f: %s, nearest %.2f" % [t, side, x, n.global_position, nearest])
 				gone(n)
 		# over it, a hand's breadth above the tape, and beside it, past the post: nothing in the way
@@ -454,8 +476,7 @@ func _played_at_size(kind: String, look: int, s: Vector3) -> void:
 				bad.append("%s stopped by nothing at %s: %s" % [t, at, n.global_position])
 			gone(n)
 		var on_tape := loose(t, Vector3(w * 0.6, top + 0.7, 0.01))
-		await frames(200)
-		if on_tape.global_position.y > fl + 0.2:
+		if await lowest(on_tape, 200) > fl + 0.2:
 			bad.append("%s lies on the tape: %s" % [t, on_tape.global_position])
 		gone(on_tape)
 	check(bad.is_empty(), "%s: a ball is stopped by the net there is, goes over it and round it, and none stays on the tape %s" % [name, bad])
