@@ -72,7 +72,7 @@ const HASHES := {
 	"res://scripts/tall/harpist.gd": "a017e313179464c31b70475bb602ca8bb2b229cc",
 	"res://scripts/tall/moon_priestess.gd": "a9dbd034dabe5c8636a81dc156ab7466af095a84",
 	"res://scripts/tall/night_guardian.gd": "e6a74dcc8cea8d5cfc9dd71bb10979c81d04a135",
-	"res://scripts/tall/road_captain.gd": "53a28c6d526160d9cf48bbab9a353a2b4110a9f9",
+	"res://scripts/tall/road_captain.gd": "25da923d5eb864093656f879971ee4d4a7df048a",
 	"res://scripts/tall/disco_angel.gd": "3774056e5754c8672b55007ccfe1756299f0cde0",
 	"res://scripts/tall/snow_angel.gd": "7693da748e25d2f2b1aebea02f442f874d0a2e98",
 	"res://scripts/tall/cadet_angel.gd": "e48a9cd13c07229fa0d2906d99699bb774a20bec",

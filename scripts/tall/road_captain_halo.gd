@@ -1,19 +1,19 @@
-# The Road Captain's crown (road_captain.gd's CROWN "chrome_halo", "Chrome halo"): a polished chrome wheel rim lying as a
-# halo: two rolled lips with a dropped channel between them, rivets round the channel, a fine wire bead inside.
-# A metallic surface only mirrors what's round it (a flat sky reads as grey plastic), so the reflections are painted: a
-# bright sky, a hard dark horizon and a warm road under it, looked up by the real reflection, and part of them is its
-# own light, so it reads as chrome in the shade too. It turns slowly; nothing strobes (the picture in the metal hangs
-# on the view, not on the turn).
+# The Road Captain's crown (road_captain.gd's CROWN "chrome_halo"; a chrome wheel rim until Dec 30): a ring of motorcycle
+# chain, real rollers between real figure-eight plates, hot in its rollers and its lower plates and cooling to steel on
+# top. The heat wanders round it slowly, it turns slowly, nothing strobes. (The key stays: people own it.)
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
+const Mt = preload("res://scripts/tall/road_captain_metal.gd")
 
-const R := 0.168               # the rim's radius at its lips (head-bone units, before the holder's scale)
-const CLEAR := 0.092           # its underside over the top of the head
+const R := 0.172               # the ring's radius at its pins (head-bone units, before the holder's scale)
+const LINKS := 20
+const CLEAR := 0.098           # its middle over the top of the head
 const TILT := -0.17            # leaning back a little
-const RIVETS := 16
+const PLATE := 0.0215          # the plates' round ends
+const HALF := 0.0150           # from the ring's middle to the plates
 
-static var _cache := {}
+static var _mesh: ArrayMesh
 
 
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
@@ -44,110 +44,110 @@ static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	n.add_child(holder)
 	var mi := MeshInstance3D.new()
 	mi.name = "Halo"
-	mi.mesh = _rim_mesh()
-	mi.material_override = K.material("chrome_halo", SHADER, {})
+	mi.mesh = _ring()
+	mi.material_override = K.material("road_captain_halo", SHADER.replace("$METAL", Mt.GLSL + Mt.CHAIN_GLSL), {})
 	holder.add_child(mi)
 	return n
 
 
-# The rim's section (out from the axis, up), once round: the outer face with its two lips and the channel, then the
-# plain inner face.
-const SECTION := [[0.0000, 0.0301], [0.0061, 0.0325], [0.0119, 0.0301], [0.0133, 0.0241], [0.0090, 0.0189], [0.0014, 0.0161], [-0.0032, 0.0084],
-		[-0.0043, 0.0000], [-0.0032, -0.0084], [0.0014, -0.0161], [0.0090, -0.0189], [0.0133, -0.0241], [0.0119, -0.0301], [0.0061, -0.0325],
-		[0.0000, -0.0301], [-0.0080, -0.0231], [-0.0123, -0.0112], [-0.0133, 0.0000], [-0.0123, 0.0112], [-0.0080, 0.0231]]
-
-
-static func _rim_mesh() -> ArrayMesh:
-	if _cache.has("rim"):
-		return _cache["rim"]
+# COLOR.b: 0.5 a roller, 1 an outer plate, 0.75 an inner one, 0 a pin's head; COLOR.r 1 where the UV is chain_relief's.
+static func _ring() -> ArrayMesh:
+	if _mesh != null:
+		return _mesh
 	var b := K.Bag.new()
 	b.use(["head"])
-	var segs := 44
-	var rows := []
-	for i in SECTION.size() + 1:
-		var e: Array = SECTION[i % SECTION.size()]
-		var row := []
-		for j in segs:
-			var ph := TAU * j / segs
-			row.append(Vector3(cos(ph), 0.0, sin(ph)) * (R + float(e[0])) + Vector3(0, float(e[1]), 0))
-		rows.append(row)
+	var far := PackedInt32Array()
+	var pins := []
+	for i in LINKS:
+		var a := TAU * i / LINKS
+		pins.append(Vector3(cos(a), 0, sin(a)) * R)
+	var th := PLATE * 0.20
+	for i in LINKS:
+		var c: Vector3 = pins[i]
+		var c1: Vector3 = pins[(i + 1) % LINKS]
+		b.paint(Color(0, 1, 0.5, 1), 0.0)
+		Mt.disc(b, c, Vector3.UP, [[PLATE * 0.66, -HALF + th], [PLATE * 0.66, HALF - th]], 9)
+		far.append_array(b.idx.slice(b.idx.size() - 54))
+		var outer := i % 2 == 0
+		var off := HALF + (th * 0.9 if outer else -th * 1.2)
+		for s: float in [1.0, -1.0]:
+			b.paint(Color(0, 1, 0.0, 1), 0.0)
+			Mt.disc(b, c, Vector3.UP * s, [[PLATE * 0.36, HALF + th * 1.6], [PLATE * 0.33, HALF + th * 3.0], [0.0, HALF + th * 3.6]], 5)
+			b.paint(Color(1, 1, 1.0 if outer else 0.75, 1), 0.0)
+			var i0: int = b.idx.size()
+			Mt.plate(b, c, c1, Vector3.UP * s, off + th, PLATE, 0.0, 6)
+			far.append_array(b.idx.slice(i0))
+			# the plate's edge, all round
+			_edge(b, c, c1, Vector3.UP * s, off, th)
+	# (far away: the rollers and the plates' faces, no pins and no edges)
+	_mesh = Mt.with_far(b, b.idx.size(), far, 0.006)
+	return _mesh
+
+
+static func _edge(b, c0: Vector3, c1: Vector3, n: Vector3, off: float, th: float) -> void:
+	var x := (c1 - c0).normalized()
+	var k := c0.distance_to(c1) / (Mt.PITCH * PLATE)
+	var y := n.cross(x).normalized()
+	var mid := (c0 + c1) * 0.5
+	b.paint(Color(0, 1, b.cur_col.b, 1), 0.0)
 	b.group()
-	b.paint(Color(1, 1, 1), 0.0)
-	# (every quad wound the same way round the section, the way that faces the channel's middle outward)
 	var base: int = b.v.size()
-	for i in rows.size():
-		for j in segs:
-			b.add(rows[i][j], Vector2(float(j) / segs, float(i) / (rows.size() - 1)))
-	var q0: Vector3 = b.v[base + 7 * segs]
-	var flip: bool = ((b.v[base + 7 * segs + 1] as Vector3) - q0).cross((b.v[base + 8 * segs + 1] as Vector3) - q0).dot(q0) > 0.0
-	for i in rows.size() - 1:
-		for j in segs:
-			var j2 := (j + 1) % segs
-			var q := [base + i * segs + j, base + i * segs + j2, base + (i + 1) * segs + j2, base + (i + 1) * segs + j]
-			b.idx.append_array([q[0], q[2], q[1], q[0], q[3], q[2]] if flip else [q[0], q[1], q[2], q[0], q[2], q[3]])
-	# the wire bead inside
-	var wire := []
-	for i in 6:
-		var a := TAU * i / 5.0
-		var row := []
-		for j in 36:
-			var ph := TAU * j / 36.0
-			row.append(Vector3(cos(ph), 0.0, sin(ph)) * (R - 0.031 + cos(a) * 0.0036) + Vector3(0, sin(a) * 0.0036, 0))
-		wire.append(row)
-	b.group()
-	b.paint(Color(1, 1, 1), 1.0)
-	b.grid(wire, func(p: Vector3) -> Vector3: return p - Vector3(p.x, 0.0, p.z).normalized() * (R - 0.031), true)
-	# short stays from the wire to the rim, and the rivets in the channel
-	for k in RIVETS:
-		var ph := TAU * k / RIVETS
-		var rad := Vector3(cos(ph), 0.0, sin(ph))
-		b.group()
-		b.paint(Color(1, 1, 1), 2.0)
-		var c := rad * (R - 0.0035)
-		var side := Vector3(-rad.z, 0.0, rad.x)
-		b.blob(c, 3, 7, func(d: Vector3) -> Vector3: return side * d.x * 0.0074 + Vector3.UP * d.y * 0.0074 + rad * d.z * 0.0074)
-		if k % 4 == 0:
-			b.group()
-			b.paint(Color(1, 1, 1), 1.0)
-			b.round_tube([rad * (R - 0.033), rad * (R - 0.022), rad * (R - 0.010)], Vector3.UP, 5, func(_t: float) -> float: return 0.0024)
-	_cache["rim"] = b.commit_rigid()
-	return _cache["rim"]
+	var pts := []
+	for lobe: Array in Mt._eight(6):
+		pts.append_array(lobe.slice(0, lobe.size() - 1))
+	for h: float in [off - th, off + th]:
+		for q: Vector2 in pts:
+			b.add(c0 + x * q.x * PLATE * k + y * q.y * PLATE + n * h)
+	var cnt := pts.size()
+	for j in cnt:
+		var j2 := (j + 1) % cnt
+		var o: Vector3 = ((b.v[base + j] as Vector3) + (b.v[base + j2] as Vector3)) * 0.5 - mid
+		b.tri(base + j, base + j2, base + cnt + j2, o - n * o.dot(n))
+		b.tri(base + j, base + cnt + j2, base + cnt + j, o - n * o.dot(n))
 
 
 const SHADER := """
 shader_type spatial;
 render_mode diffuse_burley;
-varying float pt;
+varying vec3 rp;
+varying vec4 vc;
+$METAL
 void vertex() {
+	rp = CUSTOM0.xyz;
+	vc = COLOR;
 	// turning slowly about its own upright
-	float a = TIME * 0.2;
+	float a = TIME * 0.16;
 	mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
 	VERTEX.xz = r * VERTEX.xz;
 	NORMAL.xz = r * NORMAL.xz;
-	pt = CUSTOM0.w;
-}
-// what the chrome sees that way: road, a hard dark horizon, a pale haze, a blue sky going white overhead
-vec3 seen(vec3 d) {
-	float y = d.y + 0.05 * sin(atan(d.z, abs(d.x) < 1e-5 ? 1e-5 : d.x) * 3.0);
-	vec3 c = mix(vec3(0.70, 0.69, 0.68), vec3(0.47, 0.475, 0.49), smoothstep(-0.95, -0.2, y));
-	c = mix(c, vec3(0.17, 0.18, 0.21), smoothstep(-0.13, -0.05, y));
-	c = mix(c, vec3(0.98, 0.99, 1.0), smoothstep(0.0, 0.05, y));
-	c = mix(c, vec3(0.66, 0.75, 0.86), smoothstep(0.12, 0.42, y));
-	c = mix(c, vec3(0.95, 0.97, 0.99), smoothstep(0.5, 0.9, y));
-	return c;
 }
 void fragment() {
-	vec3 n = normalize(NORMAL);
+	vec3 n = munit(NORMAL, vec3(0.0, 0.0, 1.0));
+	vec2 dux = dFdx(UV);
+	vec2 duy = dFdy(UV);
+	float dt = sign(dux.x * duy.y - duy.x * dux.y + 1e-20);
+	vec3 tu = munit((dFdx(VERTEX) * duy.y - dFdy(VERTEX) * dux.y) * dt, vec3(1.0, 0.0, 0.0));
+	vec3 tv = munit((dFdy(VERTEX) * dux.x - dFdx(VERTEX) * duy.x) * dt, vec3(0.0, 1.0, 0.0));
+	vec4 link = chain_relief(UV) * step(0.5, vc.r);
+	n = munit(n + tu * link.x + tv * link.y, n);
+	float g = mn3(rp * 90.0);
+	n = munit(n + (vec3(g, mn3(rp * 60.0 + 5.0), 0.5) - 0.5) * 0.14, n);
 	vec3 rr = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
-	vec3 col = seen(rr);
-	float f = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-	col = mix(col, vec3(0.9, 0.93, 0.97), 0.35 * f);
-	if (pt < 0.5) { col *= 0.96; }
-	vec3 lin = pow(clamp(col, 0.0, 1.0), vec3(2.2));
-	ALBEDO = lin * 0.62;
-	METALLIC = 0.0;
-	ROUGHNESS = 0.16;
-	SPECULAR = 0.6;
-	EMISSION = lin * 0.4;
+	float s = seen(rr) * (0.62 + 0.45 * g) + 0.04;
+	s *= 1.0 - 0.6 * link.w;
+	bool roller = vc.b > 0.4 && vc.b < 0.6;
+	vec3 c = mix(vec3(0.085, 0.060, 0.048), vec3(0.74, 0.62, 0.50), clamp(s, 0.0, 1.0));
+	// how hot: the rollers and the undersides most, slow warm patches walking round the ring
+	float an = atan(rp.z, abs(rp.x) < 1e-5 ? 1e-5 : rp.x);
+	float walk = 0.5 + 0.28 * sin(an * 2.0 - TIME * 0.45) + 0.22 * sin(an * 3.0 + TIME * 0.31 + 1.0);
+	float low = smoothstep(0.012, -0.022, rp.y);
+	float heat = clamp((roller ? 0.60 : 0.15) + 0.40 * low + 0.36 * (walk - 0.5) + 0.40 * (g - 0.5), 0.0, 1.0);
+	vec3 hot = mix(vec3(0.42, 0.030, 0.003), vec3(0.95, 0.17, 0.012), smoothstep(0.15, 0.55, heat));
+	hot = mix(hot, vec3(1.25, 0.46, 0.07), smoothstep(0.55, 1.0, heat));
+	vec3 lin = pow(clamp(c, vec3(0.0), vec3(1.0)), vec3(2.2));
+	ALBEDO = lin * 0.6;
+	ROUGHNESS = 0.4;
+	SPECULAR = 0.5;
+	EMISSION = lin * 0.22 + hot * smoothstep(0.12, 0.80, heat) * (0.68 + 0.50 * s);
 }
 """
