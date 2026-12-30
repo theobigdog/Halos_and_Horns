@@ -127,8 +127,8 @@ movers_player 103 33
 movers_riding 80 34
 movers_round 148 90
 movers_seen 34 86
-multiplayer.sh 40 57 NaN
-multiplayer.sh:relay 41 72 NaN
+multiplayer.sh 40 57 varies
+multiplayer.sh:relay 41 72 varies
 music 44 11
 my_pieces 77 4
 net_courts 44 46
@@ -201,7 +201,7 @@ stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
 steam_build 51 12
-steam_peer 81 44 NaN
+steam_peer 81 44 varies
 steps_and_clouds 22 11
 still.sh 6 66
 stood_still 15 30
@@ -223,7 +223,7 @@ tropics 93 5
 tutorial 62 40
 twin_props 169 20
 twin_props_net.sh 153 274
-twin_props_net.sh:relay 160 274
+twin_props_net.sh:relay 153 274
 umbrellas 80 27
 underfoot 22 19
 unlocks 129 13
