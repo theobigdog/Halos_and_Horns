@@ -85,6 +85,7 @@ hot_tub 16 24
 household 228 7
 hud_relics 51 15
 hung 68 44
+in_stone 19 60
 information 35 25
 instruments 21 17
 jingle 53 15

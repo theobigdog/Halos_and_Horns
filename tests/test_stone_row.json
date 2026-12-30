@@ -1,0 +1,21 @@
+{
+	"name": "Stone row",
+	"size": 42,
+	"ceiling": 26,
+	"random_props": 0,
+	"pieces": [
+		{"type": "angel_spawn", "pos": [0,0.12,33]},
+		{"type": "demon_spawn", "pos": [2,0.12,-30]},
+		{"type": "building", "kind": "slab_ledge_low", "look": 0, "pos": [33.5,0,5], "rot": [0,90,0]},
+		{"type": "building", "kind": "slab_ledge_mid", "look": 0, "pos": [-0.116,0,-31.981], "rot": [0,184.383,0]},
+		{"type": "building", "kind": "slab_ledge_high", "look": 0, "pos": [33.913,0,4.12], "rot": [0,80.572,0]},
+		{"type": "building", "kind": "slab_ledge_mid", "look": 0, "pos": [32.166,0,10.568], "rot": [0,72.529,0]},
+		{"type": "building", "kind": "slab_ledge_mid", "look": 0, "pos": [-28.575,0,-17.781], "rot": [0,247.047,0]},
+		{"type": "building", "kind": "stone_pillar_leaning", "look": 0, "pos": [-3.189,0,-29.331], "rot": [0,83.182,0]},
+		{"type": "building", "kind": "slab_mound_small", "look": 0, "pos": [-29,0,-15], "rot": [0,140,0], "size": [1.14354,1.14354,1.14354]},
+		{"type": "building", "kind": "slab_mound_small", "look": 0, "pos": [33,0,12], "rot": [0,10,0], "size": [0.8904,0.8904,0.8904]},
+		{"type": "prop", "prop": "dungeon/box_large", "pos": [-28.6,0,-20.4], "rot": [0,40,0]},
+		{"type": "prop", "prop": "halloween/ribcage", "pos": [-1.6,0,-31.6], "rot": [0,120,0]},
+		{"type": "prop", "prop": "dungeon/table_medium_broken", "pos": [31.6,0,9], "rot": [0,80,0]}
+	]
+}
