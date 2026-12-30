@@ -90,6 +90,8 @@ func _files() -> void:
 			put_together["knock_%s_%s" % [says[1], "abc"[take]]] = "file(\"knock_%s_%s\""
 	for n: String in PropAnimSounds.FILES:   # (the props' own: _props_play looks who plays them)
 		put_together[n] = "Sfx.file(sound_name)"
+	for one: Array in SkillFx.SWINGS:   # (another of them each swing: main.gd _next_swing)
+		put_together[one[0]] = "file(one[0])"
 	var unused := Sfx.FILES.filter(func(n): return not n in Sfx.GAME and not code.contains(put_together.get(n, "file(\"%s\")" % n)))
 	check(unused.is_empty(), "every one is played somewhere (not: %s)" % [unused])
 
@@ -215,6 +217,10 @@ func _channels() -> void:
 class Round extends Node3D:   # (stands in for main.gd)
 	func fx_parent() -> Node:
 		return self
+	func _blast_props(_center: Vector3, _radius: float, _strength: float) -> void:
+		pass
+	func _shake_near(_where: Vector3, _amount: float, _reach: float) -> void:
+		pass
 
 
 func _playing(under: Node) -> Array:
@@ -228,6 +234,19 @@ func _skills() -> void:
 		SkillFx.show(fx, x[0], [Vector3(3, 1, 2)])
 		check(_playing(fx) == [[Sfx.file(x[1]), Sfx.BRIGHT_BUS]], "\"%s\" is heard: %s" % x)
 		fx.free()
+	# (these go to nobody further off than they are heard: main.gd broadcast_near. All but the Fire Burst, which everybody is sent, reach on to the camera)
+	var near := SkillFx.REACH.keys().map(func(n): return [n, [Vector3(3, 1, 2)], n, SkillFx.REACH[n]])
+	for i in SkillFx.SWINGS.size():
+		near.append(["swing", [Vector3(3, 1, 2), i], SkillFx.SWINGS[i][0], SkillFx.SWINGS[i][1]])
+	for x: Array in near:
+		var fx := Round.new()
+		root.add_child(fx)
+		SkillFx.show(fx, x[0], x[1])
+		var p: Array = fx.find_children("*", "AudioStreamPlayer3D", true, false)
+		check(p.size() == 1 and p[0].stream == Sfx.file(x[2]) and p[0].bus == Sfx.BRIGHT_BUS and p[0].global_position.is_equal_approx(Vector3(3, 1, 2)) and p[0].max_distance == x[3] + (0.0 if x[0] == "fire_burst" else SkillFx.BEHIND),
+				"\"%s\" is heard from where it is, up to %d m off: %s" % [x[0], x[3], x[2]])
+		fx.free()
+	check(SkillFx.swing_of(-3) == SkillFx.SWINGS[0] and SkillFx.swing_of(99) == SkillFx.SWINGS[-1], "a swing there is no sound for is one of the six all the same")
 	await process_frame
 
 

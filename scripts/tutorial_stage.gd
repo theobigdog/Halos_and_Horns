@@ -76,6 +76,7 @@ signal looped
 var team := "angel"
 var looks := {}                          # {"angel": outfit, "demon": outfit}: what they wear (starter looks if not said)
 var length := 8.0
+var stands_off := 3.0                    # a clip is watched from about 10 m, a player from 3 to 4: what is only heard close by carries that much further (skill_fx.gd)
 var loud := 0.0                          # dB on all of this clip's sounds, so that no card is much louder than the next (_set_up says it)
 var t := 0.0                             # seconds into the clip, by its own clock
 var rate := 1.0                          # how fast that clock runs (a moment of slow motion)
@@ -150,13 +151,18 @@ func _ready() -> void:
 	_drawn[team] = true
 	_drawn[(get_script() as Script).resource_path] = true
 	_set_up()
-	for bus: String in BUSES:
-		AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0).volume_db = loud
+	_sounds_at(loud)
 	_furnished = true
 
 
 func _set_up() -> void:
 	pass
+
+
+# All of this clip's sounds at `db` from now on: `loud`, unless one of them is far softer than the rest (tutorial_leap.gd).
+func _sounds_at(db: float) -> void:
+	for bus: String in BUSES:
+		AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), 0).volume_db = db
 
 
 # What this clip has standing about besides the garden: Callables that each make one Node3D (a wall, a balcony), placed.

@@ -42,6 +42,9 @@ const FILES := [
 	"spoon_stirs", "spoon_taps", "bottle_ring_a", "bottle_ring_b", "glass_lid_up", "glass_lid_down", "cups_rattle", "cup_down", "cheese_knife", "cheese_out", "cheese_back",
 	"chair_folds", "casters", "casters_click", "cart_rattles", "wicker", "scale_chain_a", "scale_chain_b",
 	"closet_gasp", "closet_hangers",
+	# (the skills that had no sound, the melee, a Minion's end: skill_fx.gd, and vanish_ in the user's own ears alone, main.gd)
+	"teleport_out", "teleport_in", "fire_burst", "leap", "minion_pop", "vanish_on", "vanish_off",
+	"melee_stick_1", "melee_stick_2", "melee_stick_3", "melee_pillow_1", "melee_pillow_2", "melee_pillow_3",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",
 	"curtain_run", "organ_chord_a", "organ_chord_b", "organ_chord_c", "organ_chord_d", "organ_chord_e",
@@ -189,7 +192,7 @@ static func tone(partials: Array, seconds: float, volume: float, attack: float,
 
 # The sounds a round plays to whoever they concern, by name, each made or read once: main.gd gets all of them on a worker while
 # the game starts; the Tutorial's clips ask for one at a time.
-const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt"]
+const GAME := ["hit", "caught", "boom", "distress", "possess", "sense", "bounce", "powerup", "fear", "hurt", "vanish_on", "vanish_off"]
 static var game_sounds := {}
 
 
@@ -217,7 +220,7 @@ static func make(what: String) -> AudioStream:
 			return file("fear_2")
 		"hurt":       # hit as a demon, under the yelp: a gravelly grunt
 			return file("hurt_a")
-	return file(what)   # ("hit", "caught", "boom", "possess", "powerup")
+	return file(what)   # ("hit", "caught", "boom", "possess", "powerup", "vanish_on", "vanish_off")
 
 
 # ---------- voices ----------

@@ -116,4 +116,13 @@ qubodup, ["Unfolding metal chair.wav"](https://freesound.org/people/SpliceSound/
 castors.mp3"](https://freesound.org/people/Iamgiorgio/sounds/371371/) by Iamgiorgio, ["metal rattle push"](https://freesound.org/people/squarfington/sounds/815604/) by
 squarfington, ["chains_hang"](https://freesound.org/people/C_Sander/sounds/733601/) by C_Sander.
 
+Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
+game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**
+([**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/)), half of the angels' swings are
+["Pillow Hits"](https://freesound.org/people/CheChoDj/sounds/609353/) by **CheChoDj** ([**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/)), and
+Invisibility comes off with ["cape-swoosh"](https://freesound.org/people/CosmicEmbers/sounds/161415/) by **CosmicEmbers**
+([**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/)). The rest are **CC0 1.0** (public domain): matches and a gas stove by HunteR4708 and Kacko282,
+a hard blow by Mikes-MultiMedia, firecrackers by j1987, a bedsheet by kyles, bamboo sticks by Evan_McLoud and Sadiquecat, and soap bubbles by bojan_t95.
+`assets/sfx/README.txt` has each with its link.
+
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

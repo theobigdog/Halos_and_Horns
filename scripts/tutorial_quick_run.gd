@@ -29,6 +29,7 @@ var _eye := 0.0
 
 func _set_up() -> void:
 	length = 6.1
+	loud = -1.5
 	angel = cast("angel", Vector3(FROM, 0.0, LANE), -PI / 2)
 	friend = cast("angel", Vector3(FROM + 2.1, 0.0, -1.2), -PI / 2)
 	demon = cast("demon", Vector3(FROM + 4.7, 0.0, 0.5), -PI / 2)
@@ -92,6 +93,7 @@ func _swing() -> void:
 	_hits += 1
 	_next_swing = t + Skills.MELEE_COOLDOWN
 	_bars[demon]["to"] = t
+	SkillFx.show(self, "swing", [w(angel.position + Vector3.UP * 0.9), _hits - 1])   # (another one each time, as in a round)
 	Effects.swing(_fx, w(angel.position + Vector3.UP * 1.1), Vector3.RIGHT)
 	SkillFx.show(self, "hit_blast", [w(demon.position + Vector3.UP * 0.5)])
 	_play_at(Sfx.game("hit"), w(demon.position), 1.0)

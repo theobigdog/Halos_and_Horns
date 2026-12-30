@@ -11,6 +11,8 @@ signal launched(origin, velocity, kind, gravity, seq)   # a throw left our hand 
 signal hit_taken(damage, by)              # a counted hit on us as a demon (host decides); by = who
 signal skill_used(skill_id, origin, dir, point, index)   # main decides what actually happens
 signal melee_used(origin, dir)
+signal leapt                              # an angel with Leap of Faith jumped
+signal vanish_over                        # our Invisibility has just run out (not: it was taken from us)
 signal released_possessed                 # we left a real (possessed) prop behind
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
@@ -776,6 +778,8 @@ func _physics_step(delta: float) -> void:
 	_tick_powerups(delta)
 	if vanish_time > 0.0:
 		vanish_time -= delta
+		if vanish_time <= 0.0:
+			vanish_over.emit()
 	_ghostly(vanish_time > 0.0)
 	_ride_along()
 	var on_floor := is_on_floor()
@@ -938,6 +942,8 @@ func _physics_step(delta: float) -> void:
 			_leaping = _is_leaper()
 			_jump_buffer = 0.0
 			_coyote = 0.0
+			if _leaping:
+				leapt.emit()
 
 		_update_sprint(delta, want_run and not sneaking and input_dir != Vector2.ZERO)
 
