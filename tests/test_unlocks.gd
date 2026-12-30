@@ -56,7 +56,7 @@ func _run() -> void:
 
 
 # Names (Ted, Dec 30: "use title-case for all of the items"): every word starts with a capital, small ones inside a name don't, and what
-# comes after a hyphen is as it was typed. Two things of one team and kind never share a name (but for the two plain heads). Steam's list
+# comes after a hyphen is as it was typed. Two things of one team and kind never share a name. Steam's list
 # says what each thing is ("Golden (Angel Halo)"), and is made from today's names.
 func _names() -> void:
 	var small := ["of", "the", "and", "in", "a", "with"]
@@ -79,7 +79,7 @@ func _names() -> void:
 			unsaid.append("%s: %s" % [it["id"], steam.get(it["id"], "not there")])
 	check(bad.is_empty(), "every item's name is in title case %s" % [bad])
 	var same := twins.keys().filter(func(k): return twins[k] > 1)
-	check(same == ["angel head: plain"], "no two things of one team and kind share a name, but for the two plain heads %s" % [same])
+	check(same.is_empty(), "no two things of one team and kind share a name %s" % [same])
 	check(unsaid.is_empty(), "Steam's list has today's names, each with what it is (else tools/make_steam_itemdefs.gd) %s" % [unsaid.slice(0, 5)])
 
 

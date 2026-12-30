@@ -220,7 +220,7 @@ const LISTED_HEADS := {
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
 		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""], ["CadetAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
-		["TallKnightBare", "Plain"], ["TallMageBare", "Plain"],
+		["TallKnightBare", "Blonde"], ["TallMageBare", "Bookworm"],
 			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
@@ -325,7 +325,7 @@ const SKINS := [
 	["natural", "As Drawn", "", ""], ["pale", "Fair", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
 	["brown", "Brown", "#8a5a3c", "#2b1a10"], ["dark", "Dark", "#5a3a28", "#141010"],
 	["ghost", "Ghostly White", "#e9eef7", "#8fa2c4"], ["gold", "Golden", "#e6b84a", "#6b3410"],
-	["hellred", "Hell Red", "#b8281e", ""], ["ash", "Ash Gray", "#6c6a70", ""], ["zombie", "Zombie Green", "#7fa35a", ""],
+	["hellred", "Hell Red", "#b8281e", ""], ["ash", "Ash Gray", "#6c6a70", ""], ["zombie", "Goblin", "#7fa35a", ""],
 	["ocean", "Ocean Blue", "#4a7fc2", "#eef5ff"], ["violet", "Violet", "#8a55c0", ""], ["coal", "Charred", "#2a2426", ""],
 	["sulfur", "Sulfur", "#c9b33a", ""], ["blood", "Blood", "#6e0f12", ""], ["rose", "Rose", "#e7a5a0", ""],
 	# Dec 9 (Ted: "Way too many similar skin-colors for angels. Let's include skin tones, but not so many. It would be fun
@@ -959,7 +959,7 @@ static func skin_card(skin: String) -> String:
 # item list: tools/make_steam_itemdefs.gd). Only the name: the id is still the head's, and the head keeps its own.
 const SKIN_NAMES := {
 	"own:BasicWomanDemon": "Rosewood", "own:DeepLure": "Deep Ocean", "own:HellReceptionist": "Karen's Complexion",
-	"own:ElementalAir": "Storm Cloud", "own:ZombieDemon": "Zombie", "own:FrostDemon": "Frosty", "own:VenomDemon": "Toxic",
+	"own:ElementalAir": "Storm Cloud", "own:ZombieDemon": "Rotten", "own:FrostDemon": "Frosty", "own:VenomDemon": "Toxic",
 	"own:LanternGhost": "Lantern Luster", "own:PlagueDoctor": "Plague", "own:DemonCultist": "Dark Amethyst",
 	"own:DemonTrickster": "Scarlet", "own:BasicEmberDemon": "Smolder", "own:BasicWildDemon": "Aqua", "own:BasicPonyDemon": "Lilac",
 }

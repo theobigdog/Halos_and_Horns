@@ -121,7 +121,7 @@ static func kind_name(it: Dictionary) -> String:
 
 
 # An item's name for a place where nothing else says what kind of thing it is: "Golden  (halo)". Many names don't tell by themselves
-# ("Double", "Goat", "Plain"). `it` needs only "role", "kind" and "label".
+# ("Double", "Goat", "Blonde"). `it` needs only "role", "kind" and "label".
 static func named(it: Dictionary) -> String:
 	return "%s  (%s)" % [it["label"], kind_name(it).to_lower()]
 
