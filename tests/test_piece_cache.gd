@@ -15,6 +15,8 @@ const LOOKS := [["demon", "Krampus"], ["angel", "TallKnightAmari"], ["angel", "S
 	["angel", "AngelHerald"]]
 
 const SHIP := "user://body_shipped_test/"
+const BESIDE := "--beside"                  # (this script again, as another game: _side_by_side)
+const RACE := "user://body_race_test/"
 
 var failures := 0
 var _auto := RegEx.create_from_string("@(\\w+)@\\d+")
@@ -22,6 +24,10 @@ var _ids := RegEx.create_from_string("#-?\\d+")
 
 
 func _initialize() -> void:
+	if BESIDE in OS.get_cmdline_user_args():
+		_beside()
+		quit()
+		return
 	_run.call_deferred()
 
 
@@ -85,8 +91,77 @@ func _run() -> void:
 	_shipped("demon", "DemonScamp")
 	_shipped("angel", "AngelHerald")
 	_wipe()
+	await _side_by_side()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+# Three games keep the same piece in the same folder at the same time, over and over (as the builders of tools/make_body_pack.gd may): the file is
+# whole whenever anybody reads it. (All of them wrote into one half-made file: some twenty of 450 came out damaged, and once a release's build stopped.)
+func _side_by_side() -> void:
+	load("res://scripts/body_pack.gd").wipe(RACE)
+	DirAccess.make_dir_recursive_absolute(RACE)
+	var ids := []
+	for i in 3:
+		ids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s",
+				"res://tests/test_piece_cache.gd", "--", BESIDE]))
+	var t := Time.get_ticks_msec()
+	while ids.any(func(id): return OS.is_process_running(id)) and Time.get_ticks_msec() - t < 90000:
+		await create_timer(0.1).timeout
+	var read := 0
+	var damaged := 0
+	var notes := 0
+	var left := []
+	for f in DirAccess.get_files_at(RACE):
+		if f.begins_with("note_"):
+			var n: Array = str_to_var(FileAccess.get_file_as_string(RACE + f))
+			read += n[0]
+			damaged += n[1]
+			notes += 1
+		elif f.contains(".part"):
+			left.append(f)
+	check(notes == 3 and read > 150 and damaged == 0 and left.is_empty(), "three games keeping one piece at the same time never damage it (%d of %d damaged, %d games, half-made files left: %s)" % [
+			damaged, read, notes, left])
+	load("res://scripts/body_pack.gd").wipe(RACE)
+
+
+func _beside() -> void:
+	PieceCache.dir = RACE
+	PieceCache.use_shipped = false
+	var v := PackedVector3Array()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 30000:
+		v.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = ArrayMesh.new()
+	mi.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	root.add_child(mi)
+	mi.owner = root
+	var ps := PackedScene.new()
+	ps.pack(root)
+	root.free()
+	var mine := "user://body_race_%d.scn" % OS.get_process_id()
+	var read := 0
+	var damaged := 0
+	for i in 150:
+		PieceCache._save("side by side", ps)
+		var bytes := FileAccess.get_file_as_bytes(PieceCache._path("side by side"))
+		if bytes.is_empty():   # (Windows: just being changed for another's)
+			continue
+		read += 1
+		var f := FileAccess.open(mine, FileAccess.WRITE)
+		f.store_buffer(bytes)
+		f.close()
+		var got = ResourceLoader.load(mine, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
+		if not (got is PackedScene) or not got.can_instantiate():
+			damaged += 1
+	DirAccess.remove_absolute(mine)
+	FileAccess.open(RACE + "note_%d" % OS.get_process_id(), FileAccess.WRITE).store_string(var_to_str([read, damaged]))
 
 
 # Pieces that come with the game: a pack of this one look, made as tools/make_body_pack.gd makes them.

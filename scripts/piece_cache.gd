@@ -747,12 +747,13 @@ static func _save(k: String, ps: PackedScene) -> void:
 	if not _dir():
 		return
 	var p := _path(k)
-	var tmp := p + ".part.scn"
+	# (this game's own half-made file: the builders of tools/make_body_pack.gd share a folder, and two of them at the same piece wrote
+	# into one file, which came out damaged. Dec 30)
+	var tmp := p + ".%d.part.scn" % OS.get_process_id()
 	var ok := ResourceSaver.save(ps, tmp, ResourceSaver.FLAG_COMPRESS) == OK
 	_unstamp()
-	if ok:
-		if DirAccess.rename_absolute(tmp, p) == OK:
-			_files[k] = p
+	if ok and DirAccess.rename_absolute(tmp, p) == OK:
+		_files[k] = p
 	else:
 		DirAccess.remove_absolute(tmp)
 
