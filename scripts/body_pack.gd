@@ -1,11 +1,12 @@
 # The stock sets' pieces that come ready built with the game (piece_cache.gd SHIPPED): which looks they cover, and whether
-# any is missing. Used by tools/make_body_pack.gd (which builds them), tests/test_body_pack.gd, and the release workflow,
-# which asks the finished game itself:
+# any is missing. The horns on the Horn Mill come with them (horn_mill_horns.gd). Used by tools/make_body_pack.gd (which builds
+# them), tests/test_body_pack.gd, and the release workflow, which asks the finished game itself:
 #   HalosAndHorns.x86_64 --headless -- --check-bodies      (prints "every stock set comes ready built", or what is missing)
 extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
+const MillHorns = preload("res://scripts/horn_mill_horns.gd")
 const CHECK_DIR := "user://body_pack_check/"
 
 
@@ -47,7 +48,8 @@ static func basic_looks() -> Array:
 	return out
 
 
-# Stock sets looks() had to leave out because nothing says which sources they are made from (a hash table behind the skins).
+# Stock sets looks() had to leave out because nothing says which sources they are made from (a hash table behind the skins); and the mill's
+# horns, which would be made anew in every game then.
 static func unknown() -> Array:
 	var out := []
 	for team in ["angel", "demon"]:
@@ -57,10 +59,20 @@ static func unknown() -> Array:
 				var at: String = Characters.tall_script(head).resource_path
 				if PieceCache.source_hash(at) == "" and not "/sara/" in at:
 					out.append("%s %s (no hash for its sources)" % [team, head])
+	for kind: String in MillHorns.KINDS:
+		if PieceCache.source_hash(MillHorns.source(kind)) == "":
+			out.append("the Horn Mill's %s (no hash for its sources)" % kind)
 	return out
 
 
-# The pieces a game with an empty folder would still have to build to show these looks (it builds them, to find out).
+# Every pair of horns on the Horn Mill, asked for as if for the first time.
+static func mill_horns() -> void:
+	MillHorns.forget()
+	for kind: String in MillHorns.KINDS:
+		MillHorns.parts(kind)
+
+
+# The pieces a game with an empty folder would still have to build to show these looks and the mill's horns (it builds them, to find out).
 static func missing(which: Array) -> Array:
 	var was := PieceCache.dir
 	PieceCache.dir = CHECK_DIR
@@ -73,6 +85,7 @@ static func missing(which: Array) -> Array:
 		var rig: Node3D = Characters.build_unready(l[0], l[1], 1.0)
 		if rig != null:
 			rig.free()
+	mill_horns()
 	var out := PieceCache.saved_keys.duplicate()
 	for k in PieceCache._never:
 		out.append("%s (%s)" % [k.left(120), PieceCache._never[k]])

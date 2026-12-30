@@ -359,6 +359,7 @@ const KINDS := {
 	"chandelier_wheel": "Medieval chandelier (wagon wheel, candles)",
 	"ceiling_enamel": "Contemporary ceiling lamp (enamel shade)",
 	"ceiling_globes": "Contemporary ceiling lamp (glass globes)",
+	"hw_mill": "The Horn Mill (another pair of horns each time a switch it is linked to is worked)",   # (Dec 30: horn_mill.gd)
 }
 const GATES := ["gate", "gate_open", "arch_gate", "arch_gate_open"]
 const TREES := ["oak", "birch", "maple", "park_round", "park_oval", "arborvitae", "palm", "evil_tree_small", "evil_tree_med", "evil_tree_large", "swing_oak", "swing_oak_rope",

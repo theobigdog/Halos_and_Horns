@@ -380,6 +380,7 @@ func _run() -> void:
 
 	await _starts()
 	await _press()
+	await _mill()
 	await _opera()
 
 	# ---- Creative ----
@@ -449,6 +450,61 @@ func _press() -> void:
 	check(press.strokes == n and int(PowerLinks.links[1]["count"]) == 1, "...nor for a joiner who is told that its lever is thrown")
 	PowerLinks.remote_set(1, 2, find_trigger("power_lever_floor_modern").key())
 	check(press.strokes == n + 1, "...but it does as somebody pulls the lever back")
+
+
+
+# The Horn Mill: one stroke a pull, and which horns are in front follows from the strokes it took and the host's clock (Dec 30).
+func _mill() -> void:
+	main.load_map(MapData.clean({"pieces": [{"type": "building", "kind": "hw_mill", "pos": [0, 0, 14], "power": 1}, trig("power_lever_floor_modern", [8, 0, 14], 1)]}))
+	main.start_practice()
+	await frames(5)
+	var mill: Node = get_first_node_in_group("horn_mill")
+	var lever := find_trigger("power_lever_floor_modern")
+	check(mill != null and mill.strokes == 0 and not mill.working() and _in_front(mill) == 0, "(a horn mill and its lever, its first pair in front)")
+	if mill == null:
+		return
+	PowerLinks.host_fire(lever)
+	await frames(2)
+	check(mill.strokes == 1 and mill.working(), "its lever worked, the Horn Mill begins a stroke")
+	PowerLinks.host_fire(lever)
+	check(mill.strokes == 1 and int(PowerLinks.links[1]["count"]) == 2, "...and a pull while it is at it does nothing")
+	# by the host's clock, whenever the word comes: 14 strokes, each a second after the last was over, and a pull too soon after each
+	mill.reset()
+	var t: float = mill.Rides.host_now() - 1000.0
+	var good := true
+	for i in 14:
+		PowerLinks.remote_set(1, 3 + i * 2, lever.key(), t)
+		PowerLinks.remote_set(1, 4 + i * 2, lever.key(), t + mill.LONG - 0.1)
+		t += mill.LONG + 1.0
+		good = good and mill.strokes == i + 1 and _in_front(mill) == (i + 1) % mill.Horns.KINDS.size() and not mill.working()
+	check(good, "...after each stroke the next pair is in front, round and round, and a pull judged too soon by the host's clock never counts")
+	# somebody who joins in the middle of a stroke
+	PowerLinks.remote_set(1, 40, lever.key(), mill.Rides.host_now() - 2.0)
+	var told: Array = PowerLinks.states()
+	check(told.size() == 1 and told[0].size() == 5 and told[0][4] == [15, mill.begun], "a joiner is told the strokes and when the last one began")
+	mill.reset()
+	PowerLinks.links[1]["count"] = 0
+	PowerLinks.apply_states(told)
+	check(mill.strokes == 15 and absf(mill.since - 2.0) < 0.3 and mill.working(), "...and is in the same place of the same stroke")
+	for bad: Array in [["a", "b"], [1], [3, NAN], [2, INF], [null, 0.0]]:
+		PowerLinks.apply_states([[1, 40, [], [], bad]])
+	check(mill.strokes == 15, "...nonsense told instead changes nothing")
+	main.start_practice()
+	await frames(5)
+	mill = get_first_node_in_group("horn_mill")
+	check(mill.strokes == 0 and not mill.working() and _in_front(mill) == 0 and int(PowerLinks.links[1]["count"]) == 0, "a new round starts with the first pair again")
+
+
+# Which pair stands nearest to the bell.
+func _in_front(mill: Node) -> int:
+	var best := -1
+	var near := INF
+	for h: Node3D in mill._holders:
+		var d: float = ((h.get_parent() as Node3D).transform * h.position).distance_to(Vector3(0, mill.CROWN, mill.STAND))
+		if h.visible and d < near:
+			near = d
+			best = h.get_meta(&"pair")
+	return best if near < 0.05 else -1
 
 
 # How each thing a trigger switches starts a round (Dec 24: power_links.gd START, starts()).

@@ -23,8 +23,8 @@ and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but five, the bagpipe drones,
-the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), and 22 of the props'
-at the end (CC BY 4.0 or 3.0) and the doors' wooden creaks (CC BY 4.0) and iron slam (CC BY 3.0); credits below:
+the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), 22 of the props'
+and five in the Horn Mill at the end (CC BY 4.0 or 3.0), and the doors' wooden creaks (CC BY 4.0) and iron slam (CC BY 3.0); credits below:
 bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ");
@@ -215,3 +215,16 @@ pillow       freesound.org 609353, "Pillow Hits" by CheChoDj, CC BY 4.0 (https:/
              with fades: melee_pillow_1 to _3. https://freesound.org/people/CheChoDj/sounds/609353/
 soap bubbles freesound.org 507006, "Soap bubbles pop" by bojan_t95: minion_pop. https://freesound.org/people/bojan_t95/sounds/507006/
 (Teleport, Fire Burst, Invisibility, the Leap of Faith's jump, the melee and a Minion's end: cut by tools/sound_lab/skill_sounds.py from the site's own previews)
+The Horn Mill, one stroke of it (horn_mill), is ten recordings and boom's bass drum, cut, bent, mixed and timed to scripts/horn_mill.gd by
+tools/sound_lab/horn_mill.py from the site's own previews. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+vault door   freesound.org 840553, "Cell/Vault door open, creak and slam" by multijoy. https://freesound.org/people/multijoy/sounds/840553/
+cell door    freesound.org 322451, "Cell Door 2.wav" by GoodListener. https://freesound.org/people/GoodListener/sounds/322451/
+lathe        freesound.org 58496, "Treadle Metalworking Lathe.wav" by Benboncan. https://freesound.org/people/Benboncan/sounds/58496/
+pole ring    freesound.org 850438, "Metal sliding on pole" by brandelthewizard. https://freesound.org/people/brandelthewizard/sounds/850438/
+small bell   freesound.org 856337, "Metal Bell Ding" by LoafDV. https://freesound.org/people/LoafDV/sounds/856337/
+             and CC0 1.0:
+metal door   freesound.org 438455, "G31-17-Rickety Metal Door.wav" by craigsmith. https://freesound.org/people/craigsmith/sounds/438455/
+old press    freesound.org 637769, "printing press spinning wheel.flac" by kyles. https://freesound.org/people/kyles/sounds/637769/
+chains       freesound.org 733601, "chains_hang" by C_Sander. https://freesound.org/people/C_Sander/sounds/733601/
+balloon fire freesound.org 778358, "Hot air balloon burner" by YannSauvin. https://freesound.org/people/YannSauvin/sounds/778358/
+oven door    freesound.org 788439, "Oven Door" by RealSquink. https://freesound.org/people/RealSquink/sounds/788439/

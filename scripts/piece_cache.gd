@@ -217,8 +217,8 @@ static func live_hash(path: String) -> String:
 	return "\n".join(all).sha1_text()
 
 
-# Every path whose pieces may be kept: each tall skin's script, each crown's, and "crowns" (what tools/make_piece_hashes
-# writes, and tests/test_piece_cache.gd compares).
+# Every path whose pieces may be kept: each tall skin's script, those of the horns on the Horn Mill, and "crowns" (what
+# tools/make_piece_hashes writes, and tests/test_piece_cache.gd compares).
 static func every_path() -> Array:
 	var Characters = load("res://scripts/characters.gd")
 	Characters.check_tall()
@@ -227,6 +227,10 @@ static func every_path() -> Array:
 		var p := str(Characters.TALL[n])
 		if p != "" and not p in out and source_hash(p) != "":
 			out.append(p)
+	var Horns = load("res://scripts/horn_mill_horns.gd")
+	for kind in Horns.KINDS:
+		if source_hash(Horns.source(kind)) != "":
+			out.append(Horns.source(kind))
 	return out
 
 

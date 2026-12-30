@@ -16,7 +16,7 @@ holy_castle hell_castle holy_church hell_church holy_market hell_market holy_win
 holy_townhouse hell_townhouse holy_town_* hell_town_* hell_gate log_lodge beach_bar resort_hotel lifeguard_tower yard_garage picker_shack lf_barn nr_stall nr_kiosk
 nr_striker village/sign_crossroads village/sign_notice village/sign_stake village/wagon_* nr_wagon nr_stage nr_gate wd_stage choir_stage choir_curtain choir_organ choir_keys choir_seats choir_scene
 sign_* resort_sign sale_sign sale_banner neon_arch hoop_pole bone_skull dumpster_open mourning_angel uc_stair uc_hearth uc_wine_rack surf_rack dc_toy_chest dc_bookcase
-garden_steps cascade_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_desk mu_shelf hw_press tn_counter tn_ticket tn_cubicle
+garden_steps cascade_stair lf_stair wd_oven wd_range wd_rack umpire_chair mu_desk mu_shelf hw_press hw_mill tn_counter tn_ticket tn_cubicle
 tn_desk tn_shelf tn_pigeon tn_snack tn_complaints lf_rack lf_counter snowman* tube_man
 city/building_* city/car_* city/trafficlight_* city/dumpster city/bench dungeon/bed_* dungeon/keg* dungeon/stairs dungeon/stairs_narrow dungeon/stairs_walled dungeon/stairs_wide dungeon/stairs_wood* dungeon/chair dungeon/chest* dungeon/trunk_*
 dungeon/shelves dungeon/bottle_A_labeled_* furniture/armchair* furniture/bed_* furniture/cabinet_* furniture/chair_A* furniture/chair_B* furniture/chair_C furniture/couch*
