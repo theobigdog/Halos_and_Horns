@@ -1125,164 +1125,9 @@ static func _posy_mesh(tie_l: Vector3, tie_r: Vector3, head_c := Vector3(0.0, 2.
 
 # ================================================================ her halo ("sara_tall_halo")
 
-const RING_R := 0.118
-
-
-# In the head bone's space, fitted to the head's hull (so any head can wear it): a fine gold ring floating over it.
+# In the head bone's space, fitted to the head's hull (so any head can wear it): see angel_halo.gd.
 static func crown(hull: PackedVector3Array) -> Node3D:
-	var n := Node3D.new()
-	n.name = "SaraHalo"
-	# (its size from the head's width a little under the top: pigtails, bows and hats lower down don't count)
-	var top := -INF
-	for p in hull:
-		top = maxf(top, p.y)
-	var rx := 0.0
-	var z0 := INF
-	var z1 := -INF
-	for p in hull:
-		if absf(p.y - (top - 0.06)) < 0.01:
-			rx = maxf(rx, absf(p.x))
-		if p.y > top - 0.1:
-			z0 = minf(z0, p.z)
-			z1 = maxf(z1, p.z)
-	if hull.is_empty() or rx == 0.0:
-		top = 0.38
-		rx = 0.107
-	var zc := (z0 + z1) * 0.5 if z1 > z0 else 0.0
-	var k := clampf(rx / 0.107, 0.6, 2.5)
-	var holder := Node3D.new()
-	holder.name = "Ring"
-	# (just over the top of her hair: the stray curl on her crown, ~4.5 cm up, peeks into the ring)
-	holder.position = Vector3(0, top + 0.048, zc)
-	holder.rotation.x = -0.09
-	holder.scale = Vector3.ONE * k
-	n.add_child(holder)
-	var mi := MeshInstance3D.new()
-	mi.name = "Halo"
-	mi.mesh = _halo_mesh()
-	mi.material_override = material("", true, 1.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.extra_cull_margin = 0.05
-	holder.add_child(mi)
-	var mote := MeshInstance3D.new()
-	mote.name = "Mote"
-	mote.mesh = _mote_mesh()
-	mote.material_override = K.material("sara_tall_mote", MOTE_SHADER, {"ring": RING_R + 0.016})
-	mote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mote.custom_aabb = AABB(Vector3(-0.2, -0.06, -0.2), Vector3(0.4, 0.12, 0.4))
-	holder.add_child(mote)
-	var l := OmniLight3D.new()
-	l.light_color = Color(0.96, 0.9, 1.0)
-	l.light_energy = 0.3
-	l.omni_range = 1.2 * k
-	l.light_specular = 0.0
-	l.light_volumetric_fog_energy = 0.0
-	l.position = Vector3(0, top + 0.04, zc)
-	n.add_child(l)
-	return n
-
-
-static func _ring_dir(a: float) -> Vector3:
-	return Vector3(sin(a), 0.0, cos(a))
-
-
-static func _halo_mesh() -> ArrayMesh:
-	if _cache.has("halo"):
-		return _cache["halo"]
-	var b := MBag.new()
-	var R := RING_R
-	# the gold ring: an oval section, a raised rib every eighth of the way round
-	b.paint(Color(0.5, 0, 0, 1), P_GOLD)
-	var rings := []
-	var segs := 64
-	for i in segs + 1:
-		var a := TAU * i / segs
-		var k := 1.0 + 0.25 * pow(absf(cos(a * 4.0)), 40.0)
-		var ring := []
-		for j in 7:
-			var bb := TAU * j / 7.0
-			ring.append(_ring_dir(a) * (R + cos(bb) * 0.0078 * k) + Vector3.UP * sin(bb) * 0.006 * k)
-		rings.append(ring)
-	b.tube(rings, false)
-	# the vine, seven turns round it
-	b.group()
-	b.paint(Color(0, 0, 0, 1), P_VINE)
-	var wraps := 7.0
-	var vpts := []
-	for i in 81:
-		var a := TAU * i / 80.0
-		vpts.append(_ring_dir(a) * (R + 0.0098 * cos(a * wraps)) + Vector3.UP * 0.0098 * sin(a * wraps))
-	b.round_tube(vpts, Vector3.UP, 4, func(t: float) -> float: return 0.0021 + 0.0004 * sin(t * TAU * 3.0))
-	# five flowers; the front one biggest. They close and open in turn, a wave going round.
-	var flowers := [[0.0, 1.0, 0.0], [1.25, 0.78, 1.0], [-1.25, 0.78, 0.5], [2.5, 0.72, 0.0], [-2.5, 0.72, 1.0]]
-	# leaves between them, swaying
-	b.paint(Color(0, 0, 0, 1), P_LEAF)
-	var nleaf := 16
-	for kk in nleaf:
-		var a := TAU * (kk + 0.5) / nleaf + 0.05
-		var near := false
-		for f in flowers:
-			if absf(wrapf(a - float(f[0]), -PI, PI)) < 0.24:
-				near = true
-		if near:
-			continue
-		var base := _ring_dir(a) * (R + 0.0098 * cos(a * wraps)) + Vector3.UP * 0.0098 * sin(a * wraps)
-		var outw := _ring_dir(a)
-		var tang := Vector3(cos(a), 0.0, -sin(a))
-		var dir := (outw * 0.7 + tang * (0.6 if kk % 2 == 0 else -0.6) + Vector3.UP * (0.35 if kk % 3 == 0 else -0.12)).normalized()
-		var nrm := (Vector3.UP + outw * 0.3).normalized()
-		b.group()
-		b.mot = _swing(base, dir.cross(nrm), 0.16, M_BREEZE, kk * 1.7)
-		_leaf(b, base, dir, nrm, 0.02 - 0.003 * (kk % 3), 0.0075, 0.1)
-	b.mot = null
-	var fi := 0
-	for f in flowers:
-		var a: float = f[0]
-		var s: float = f[1]
-		var at := _ring_dir(a) * (R + 0.006) + Vector3.UP * 0.0075
-		var face := (_ring_dir(a) * 0.55 + Vector3.UP).normalized()
-		_flower(b, at, face, 0.021 * s, float(f[2]), 1.05, float(fi) * 1.26)
-		fi += 1
-	b.mot = null
-	_cache["halo"] = b.finish(true)
-	return _cache["halo"]
-
-
-# The mote: one glowing bead and four fading ones behind it, all at the origin: MOTE_SHADER flies them round.
-static func _mote_mesh() -> ArrayMesh:
-	if _cache.has("mote"):
-		return _cache["mote"]
-	var b := MBag.new()
-	for i in 5:
-		var lag := float(i) / 4.0
-		var r := 0.0055 * (1.0 - lag * 0.6)
-		b.group()
-		b.paint(Color(lag, 0, 0, 1), 0.0)
-		b.blob(Vector3.ZERO, 5 if i == 0 else 3, 8 if i == 0 else 5, func(d: Vector3) -> Vector3: return d * r)
-	_cache["mote"] = b.finish(true)
-	return _cache["mote"]
-
-
-const MOTE_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
-uniform float ring = 0.128;
-varying float lag;
-void vertex() {
-	lag = COLOR.r;
-	float t = TIME * 0.62 - lag * 0.22;
-	float r = ring + 0.008 * sin(t * 3.7);
-	vec3 c = vec3(sin(t) * r, 0.018 * sin(t * 2.3) + 0.01, cos(t) * r);
-	VERTEX = VERTEX + c;
-	VERTEX.y += 0.006 * sin(TIME * 1.25) + 0.002 * sin(TIME * 2.7);
-}
-void fragment() {
-	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 c = mix(vec3(0.85, 0.75, 1.0), vec3(1.0, 0.97, 0.85), f);
-	float tw = 0.75 + 0.25 * sin(TIME * 9.0 + lag * 5.0);
-	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (2.2 - lag * 1.8) * (0.35 + 0.65 * f) * tw;
-}
-"""
+	return load("res://scripts/sara/tall/angel_halo.gd").crown(hull)
 
 
 # ================================================================ her wings
@@ -1318,6 +1163,8 @@ static func wings(_skin := "") -> Node3D:
 		bud.mesh = _bud_mesh()
 		bud.material_override = material("", false)
 		wing.add_child(bud)
+	# (raised to the height of her halo they stand behind it: at least 4 cm clear of it, on a dash)
+	load("res://scripts/sara/tall/calm_wings.gd").keep(n, {"lift": 0.4, "behind": 0.3})
 	return n
 
 
