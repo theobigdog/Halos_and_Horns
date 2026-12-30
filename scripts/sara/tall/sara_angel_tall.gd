@@ -1163,6 +1163,8 @@ static func wings(_skin := "") -> Node3D:
 		bud.mesh = _bud_mesh()
 		bud.material_override = material("", false)
 		wing.add_child(bud)
+	# (raised to the height of her halo they stand behind it: at least 4 cm clear of it, on a dash)
+	load("res://scripts/sara/tall/calm_wings.gd").keep(n, {"lift": 0.4, "behind": 0.3})
 	return n
 
 
