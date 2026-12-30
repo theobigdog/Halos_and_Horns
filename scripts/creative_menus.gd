@@ -88,6 +88,7 @@ const FAMILIES := {
 	"model:village/sign_smith": "Trade sign", "model:village/sign_locksmith": "Trade sign", "model:village/sign_fishmonger": "Trade sign",
 	"model:village/wagon_covered": "Wagon", "model:village/wagon_hay": "Wagon", "model:village/wagon_coach": "Wagon", "model:village/wagon_broken": "Wagon",   # (Dec 29: village_wagons.gd)
 	"prop:camera_red": "Instant camera", "prop:camera_teal": "Instant camera", "prop:camera_black": "Instant camera",   # (Dec 28: camera_props.gd)
+	"prop:cutout_angel_medieval": "Wooden cutout", "prop:cutout_angel_modern": "Wooden cutout", "prop:cutout_demon_medieval": "Wooden cutout", "prop:cutout_demon_modern": "Wooden cutout",   # (Dec 29: cutout_props.gd)
 }
 
 

@@ -225,6 +225,7 @@ static func built(main: Node) -> void:
 	if root != null and root.get_instance_id() == _build_root:
 		_close(root, root.get_child_count())
 	links = {}
+	_joined = {}
 	hint = ""
 	var own := -1
 	for m: Array in _marks:
@@ -473,17 +474,25 @@ static func _press_prop(main: Node, i: int, count: int, before := false) -> void
 
 # The number of a disguise's next press, `n` so far. (What takes TURNS, pool_props.gd, does what the real ones on a lever have just done, or
 # the devil ducky that joins in with them would be the only one to laugh the other way. Dec 29. A linked one itself can't be possessed.)
+# (A wooden cutout, cutout_props.gd, chooses for itself as long as nobody works that lever again.)
+static var _joined := {}   # kind -> [the link, how often it had been worked] as our disguise last joined in
 static func next_press(type_name: String, n: int) -> int:
-	var turns: int = PropAnims.PoolProps.TURNS.get(PropAnims.kind(type_name), 1)
+	var kind := PropAnims.kind(type_name)
+	var chooses := PropAnims.ShopKit.turns(kind)
+	var turns: int = maxi(PropAnims.PoolProps.TURNS.get(kind, 1), chooses)
 	var main := _m()
 	if turns > 1 and main != null:
-		for L: Dictionary in links.values():
+		for link in links:
+			var L: Dictionary = links[link]
 			for t: Dictionary in L["targets"]:
 				var i := int(t.get("prop", -1))
 				if int(L["count"]) > 0 and i >= 0 and i < main.props.size() and is_instance_valid(main.props[i]) \
-						and PropAnims.kind(str(main.props[i].get_meta("prop_type", ""))) == PropAnims.kind(type_name):
+						and PropAnims.kind(str(main.props[i].get_meta("prop_type", ""))) == kind:
+					if chooses > 1 and _joined.get(kind) == [link, int(L["count"])]:
+						continue
+					_joined[kind] = [link, int(L["count"])]
 					return n + 1 + posmod(int(L["count"]) - n - 1, turns)
-	return n + 1
+	return PropAnims.ShopKit.another(kind, n)
 
 
 # A placed prop's starting state, from its type name ("<type>[@scale]#n...").

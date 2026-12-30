@@ -2522,6 +2522,8 @@ func _tool_act() -> void:
 	if not _find_acts():
 		return
 	_p["act_last"] = -1.0
+	if ShopKit.turns(e["kind"]) > 1:
+		_hush()   # (a wooden cutout has one voice: Dec 29)
 	(_p["acts"]["Body"] as Node3D).set_meta("n", presses)   # (which press this is: camera_props.gd shows another picture each time)
 	var T: float = _tool_kit().TIME[e["kind"]]
 	_tween("tool").tween_method(_tool_act_at, 0.0, T, T)
@@ -2652,7 +2654,7 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 func _tool_act_at(t: float) -> void:
 	var last: float = _p.get("act_last", -1.0)
 	_p["act_last"] = t
-	for s: Array in PoolProps.sounds(e["kind"], presses) if PoolProps.TURNS.has(e["kind"]) else _tool_kit().sounds(e["kind"]):
+	for s: Array in PoolProps.sounds(e["kind"], presses) if PoolProps.TURNS.has(e["kind"]) else (ShopKit.sounds(e["kind"], presses) if ShopKit.has(e["kind"]) else _tool_kit().sounds(e["kind"])):
 		if last < float(s[0]) and t >= float(s[0]):
 			_sound(s[1], s[2], Vector3(0, 0.3, 0))
 	_tool_kit().pose(id.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), _p["acts"], t)
