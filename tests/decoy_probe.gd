@@ -12,6 +12,7 @@
 #   own:      Abe's decoy walks into real books, Ben's into Ben, who looks like some
 #   plates:   then each of the two walks back, over a pressure plate
 #   edge:     Ben, a barrel, his decoy and Abe's walk to an edge and stop with their middle past it: down they go
+#   foot:     each demon, a crate, uses the skill as a player does, aimed at the foot of a wall: out comes a bench, its long side to the wall
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -19,7 +20,7 @@ const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Tell = preload("res://tests/tell_probe.gd")
 const Power = preload("res://scripts/power_links.gd")
 
-const HUNT := 68.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 74.0           # (as test_decoy_net.sh starts it: a guest isn't told how long the hunt was to be)
 const X := -12.0
 const CRATES := [-3.0, -1.4]     # z of the real crate and of Abe's decoy...
 const BARRELS := [1.4, 3.0]      # ...of the real barrel and of Ben's
@@ -34,6 +35,8 @@ const PASS := [Vector3(-16, 0, -10.5), Vector3(-16, 0, -13), Vector3(-16, 0, -15
 const OWN := [Vector3(-18, 0, 18.5), Vector3(-18, 0, 21), Vector3(-15.5, 0, 21)]          # Abe's decoy, Ben's, and Ben
 const EDGE := [Vector3(-3, 0.9, -11), Vector3(-3, 0.9, -13.5), Vector3(-3, 0.9, -16)]     # Ben, his decoy, Abe's: up on a block that ends at...
 const EDGE_X := -1.0
+const FOOT := [Vector3(14, 0, -8), Vector3(14, 0, -14)]      # where Abe and Ben stand, looking along x at...
+const FACE := 17.8           # ...the face of a wall
 const WALKS := 0.75          # s they walk
 const LOOKS := {             # what -> [from, to (s into the hunt), {who: number of the prop, or [form, near where]}]
 	"lies": [2.0, 7.0, {"real crate": 5}],
@@ -46,6 +49,7 @@ const LOOKS := {             # what -> [from, to (s into the hunt), {who: number
 	"pass": [44.5, 48.5, {"real oven": 10, "Abe oven": [OVEN, PASS[0]], "Ben oven": [OVEN, PASS[1]], "decoy oven": [OVEN, PASS[2]],
 			"real crate": 11, "Abe crate": 12, "Ben crate": 13, "decoy crate": 14}],
 	"edge": [63.0, 66.6, {"real Ben": ["barrel", EDGE[0]], "disguise Ben": ["barrel", EDGE[1]], "disguise Abe": ["barrel", EDGE[2]]}],
+	"foot": [68.6, 72.5, {"disguise Abe": ["bench", Vector3(FACE - 0.6, 0, FOOT[0].z)], "disguise Ben": ["bench", Vector3(FACE - 0.6, 0, FOOT[1].z)]}],
 	"own": [52.5, 56.5, {"real books": 15, "disguise books": ["books", OWN[2]]}],
 }
 const SWINGS := {"shuts": [17.5, 20.0], "opens": [20.9, 23.0]}
@@ -125,7 +129,7 @@ func _walkers(p, t: float, abe: bool) -> void:
 	if walking:
 		p.test_input = {"dir": Vector2(1, 0)}
 		p.pivot.rotation.y = 0.0
-	elif t < 38.0 or t > 41.0:
+	elif t < 38.0 or t > 41.0 and t < 66.9:
 		_face(p, -PI / 2.0 if t < 41.0 else 0.0)
 	if _once("over the plates", t > 56.8) and is_instance_valid(p.minion):
 		p.minion.walk_to(Vector3(-21.6, 0, p.minion.global_position.z))
@@ -143,12 +147,50 @@ func _walkers(p, t: float, abe: bool) -> void:
 			p.minion._fidget_timer = INF
 
 
+# Down to the wall's foot with the crosshair, and Q.
+func _to_the_foot(p, t: float, abe: bool) -> void:
+	if _once("crates again", t > 67.2):
+		p.force_possess("crate")
+	if t < 67.6 or _done.has("sent there"):
+		return
+	var to: Vector3 = Vector3(FACE, 0.3, FOOT[0 if abe else 1].z) - p.camera.global_position
+	p.rotation.y = atan2(-to.x, -to.z)
+	p.visual_root.rotation.y = -p.rotation.y
+	p.pivot.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), 0, 0)
+	if t > 68.2:
+		_done["sent there"] = true
+		p.pick_minion_form = func() -> String: return "bench"
+		p.hatred = 100.0
+		p.skill_cd.clear()
+		var went: bool = p.use_skill(p.loadout["demon"].find("minion"))
+		print("foot-sent %s %.3v" % [went, p.minion.global_position if is_instance_valid(p.minion) else Vector3.ZERO])
+		if is_instance_valid(p.minion):
+			p.minion._fidget_timer = INF
+
+
+# How each bench stood on this screen, first to last: its lowest, and how far it reached toward the wall.
+func _said_foot() -> void:
+	for who: String in LOOKS["foot"][2]:
+		var low := INF
+		var far := -INF
+		var end := Vector3.ZERO
+		var d := PropLib.dims("bench") * 0.5
+		for s: Array in _seen.get("foot " + who, []):
+			var b: Basis = (s[1] as Transform3D).basis
+			end = (s[1] as Transform3D).origin
+			low = minf(low, end.y - absf(b.x.y) * d.x - absf(b.y.y) * d.y - absf(b.z.y) * d.z)
+			far = maxf(far, end.x + absf(b.x.x) * d.x + absf(b.y.x) * d.y + absf(b.z.x) * d.z)
+		print("foot-seen %s low %.3f into %.3f at %.3f %.3f %.3f looks %d" % [who.trim_prefix("disguise "), low, far - FACE, end.x, end.y, end.z, _seen.get("foot " + who, []).size()])
+
+
 func _to_the_edge(p, t: float, abe: bool) -> void:
 	if _once("up there", t > 60.9) and not abe:
 		p.force_possess("barrel")
 	if _once("decoys up there", t > 61.6):
 		_send_out(p, "barrel", EDGE[2 if abe else 1])
-	if t < 63.6:
+	if t > 66.9:
+		_to_the_foot(p, t, abe)
+	if t < 63.6 or t > 66.9:
 		return
 	var stops: float = EDGE_X + PropLib.half_width("barrel") * 0.5 - pow(PropLib.speed("barrel"), 2.0) / 70.0
 	if not abe and not _done.has("he stops"):
@@ -217,7 +259,7 @@ func _host(p, t: float) -> void:
 
 # The later three: who is where, and the hard shove (an angel's, and he runs as fast as they can: 10 m/s).
 func _place_them(ben: int, cal: int, t: float) -> void:
-	for e: Array in [[33.8, WALK[0], WALK[2]], [41.2, PASS[0], PASS[1]], [48.8, Vector3(-10, 0, 14), OWN[2]], [60.4, Vector3(-3, 0.9, -18.5), EDGE[0]]]:
+	for e: Array in [[33.8, WALK[0], WALK[2]], [41.2, PASS[0], PASS[1]], [48.8, Vector3(-10, 0, 14), OWN[2]], [60.4, Vector3(-3, 0.9, -18.5), EDGE[0]], [66.8, FOOT[0], FOOT[1]]]:
 		if _once("places at %.0f" % e[0], t > e[0]):
 			main.net.teleport_player(1, e[1])
 			main.net.teleport_player(ben, e[2])
@@ -277,6 +319,9 @@ func _watch(p, t: float) -> void:
 						_seen[key] = []
 					_seen[key].append([now, xf])
 		elif t >= l[1] and _once("said " + what, true):
+			if what == "foot":
+				_said_foot()
+				continue
 			for who: String in l[2]:
 				print("decoy-seen %s %s %s" % [what.strip_edges(), who, _tell._sum(_seen.get(what + " " + who, []))])
 	for at: float in [56.6, 60.0]:

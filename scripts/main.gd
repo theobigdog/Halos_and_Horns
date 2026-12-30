@@ -362,12 +362,14 @@ func _ready() -> void:
 	player.bumped.connect(_on_player_bumped)
 	player.no_room.connect(func(): _toast("No room to change here!", 1.5))
 	player.no_landing.connect(func(): _toast("No room for you there!", 1.5))
+	player.no_minion_room.connect(func(): _toast("No room for your Minion there!", 1.5))
 	player.cant_possess.connect(func(): _toast("That one can't be possessed. You can still copy it!", 2.0))
 	player.cant_copy.connect(func(): _toast("That one can't be copied.", 2.0))
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
 	player.pick_minion_form = random_map_prop_type
 	player.teleport_dest = teleport_dest
+	player.minion_spot = minion_spot
 	powerups = PowerUps.new()
 	powerups.main = self
 	add_child(powerups)
@@ -5273,18 +5275,67 @@ func map_has_prop_type(type_name: String) -> bool:
 	return false
 
 
+func _minion_form(index: int) -> String:
+	var types: Array = PropLib.type_names()
+	return types[index] if index >= 0 and index < types.size() else ""
+
+
+# Where a Minion that looks like prop `form_index` (-1: like its owner), turned by `yaw`, stands when it is sent to `point`: on what is under
+# there, or as near beside that as it has room, on this side of any wall (teleport_spot.gd). INF: nowhere near. Before Dec 30 only the floor under
+# the point was looked for, 0.3 m short of what was aimed at, so whatever is wider stood partly in the wall; the engine frees a body the shortest
+# way, and for something wide and low that is straight down, under the floor.
+# `told`: its owner's game has looked already, and `point` is what it found.
+func minion_spot(from: Vector3, point: Vector3, form_index: int, yaw: float, told := false) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var body := _minion_body(_minion_form(form_index), yaw)
+	if told:
+		var there = TeleportSpot.rests_at(space, body, point, [])
+		if there != null:
+			there = _off_the_floor(space, body, there)
+			return point if there.distance_to(point) < 0.01 else there
+	var top := ThrowStart.under_roof(space, point, point + Vector3.UP * 1.5) + Vector3.UP * 0.5
+	var under = TeleportSpot.floor_under(space, top, TeleportSpot.DOWN, [])
+	var spot: Vector3 = under if under != null else Vector3(point.x, 0.0, point.z)
+	var far := maxf(Skills.MINION_RANGE + 1.0, Vector2(spot.x - from.x, spot.z - from.z).length())
+	var to = TeleportSpot.find(space, body, spot, top.y, [], EDGE, from, far)
+	return _off_the_floor(space, body, to) if to != null else Vector3.INF
+
+
+# On the floor there and not a little in it, or the engine may well free it downward. (Its look for the floor goes up to 10 cm through it under a
+# capsule, at about 1 spot in 10: player.gd out_of_floor, a ray doesn't. And a few cm into a mesh, whatever the shape.)
+func _off_the_floor(space: PhysicsDirectSpaceState3D, body: Array, feet: Vector3) -> Vector3:
+	var up := minf((body[1] as Transform3D).origin.y, 0.15)
+	var f = TeleportSpot.floor_under(space, feet + Vector3.UP * up, up + 0.01, [])   # (what found `feet` stops a hair short of the floor)
+	if f != null:
+		feet = f
+	for lift: float in [0.0, 0.005, 0.015, 0.03]:
+		if TeleportSpot.clear_at(space, body, feet + Vector3.UP * lift, []):
+			return feet + Vector3.UP * lift
+	return feet + Vector3.UP * TeleportSpot.LIFT
+
+
+# Host: has it room there, as its owner's game says?
+func minion_fits(at: Vector3, form: String, yaw: float) -> bool:
+	return TeleportSpot.holds(get_world_3d().direct_space_state, _minion_body(form, yaw), at, [])
+
+
+func _minion_body(form: String, yaw: float) -> Array:
+	return TeleportSpot.disguise(form, yaw, Basis()) if form != "" else Bodies.solid("demon")
+
+
 # Our own decoy: we run it (we steer it); the host shows it to everyone else.
 func _spawn_my_minion(at: Vector3, form_index: int) -> void:
 	if is_instance_valid(player.minion):
 		player.minion.queue_free()
+		player.minion.collision_layer = 0   # (it is gone at the end of this frame: not in the new one's way)
 	var m := Minion.new()
-	var types: Array = PropLib.type_names()
-	m.form = types[form_index] if form_index >= 0 and form_index < types.size() else ""
+	m.form = _minion_form(form_index)
 	m.outfit = player.outfits["demon"]
 	m.fall_gravity = player.gravity * player.tuning["gravity_scale"] * GameRules.f("gravity")
 	m.jump_velocity = player.tuning["jump_velocity"] * sqrt(GameRules.f("demon_jump"))   # (as its owner jumps: player.gd)
+	var stands := minion_spot(player.global_position, at, form_index, player.shown_yaw(), true)   # (`at` is what it found for us: player.gd use_skill)
 	round_root.add_child(m)
-	m.global_position = ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))   # (as net.minion_spawned)
+	m.global_position = stands if stands != Vector3.INF else ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, at, at + Vector3.UP * 1.5))
 	m.rotation.y = player.shown_yaw()
 	player.minion = m
 	m.bumped.connect(_on_minion_bumped)
@@ -5376,7 +5427,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 	match id:
 		"minion":
 			if net and net.is_host:
-				net.minion_spawned(user_key, point, index)
+				net.minion_spawned(user_key, point, index, dir)
 		"teleport":
 			var from: Vector3 = user.global_position
 			var dest := teleport_dest(from, point, user, true)

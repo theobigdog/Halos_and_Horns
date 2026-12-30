@@ -15,6 +15,7 @@ const Knock = preload("res://scripts/knock.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 
 # All first guesses.
 const FASTEST := 40.0        # m/s it may move us at (books shoved at a sprint: 14, an apple: 33)
@@ -27,6 +28,8 @@ const STRAY := 0.3           # m: this far off a fall that was worked out for it
 const EDGE_TIME := 0.25      # ...till we're clear of it, or this much longer than that should take
 const PAST := 0.04           # m: this far from what it took us through we are past it...
 const ON_TOP := 0.03         # ...and with our foot no further below its top than this we are on it
+const IN_US := 0.01          # m deep in us as it comes to rest: that would push us off (or up: Dec 30)
+const ON_US := 0.02          # m: raised by this we still meet who stands on us, and no longer what we stand on
 
 var over := false            # it has come to rest, or something else has taken us somewhere...
 var keep := false            # ...or it can't go on, and we keep the speed it had
@@ -41,6 +44,7 @@ var _rise := 0.0
 var _held := 0.0
 var _way := Vector3.ZERO
 var _going := Vector3.ZERO   # the way we were sent in this step
+var _on_us := []             # props and people that touch us as we set out, for this one move (_not_held)
 var _banks := []             # what of the map's we have met that is too steep to stand on: that is for it to go by, not for us (knock.gd _on_steep)
 
 
@@ -161,6 +165,12 @@ static func by_a_bank(p: CharacterBody3D) -> bool:
 	return false
 
 
+# Is that one on the move just now, a real prop by its knock or somebody who looks like one with a shove?
+static func goes(n: Node) -> bool:
+	var k: Node = n.get_node_or_null("Knock")
+	return k != null and k.is_physics_processing() or n.has_method("goes_with_a_shove") and n.goes_with_a_shove()
+
+
 # How fast it's going now (what we keep if we carry on by ourselves).
 func speed() -> Vector3:
 	return _k.vel
@@ -176,6 +186,7 @@ func step(delta: float, ride: Vector3) -> void:
 	_k.step(delta)
 	_go_by(_k.slides_on)
 	_p.went_along(_k.rode, _k.rode_at)   # (a belt under it, or a cabin's floor: we go where it goes)
+	_not_held()
 	var to: Vector3 = _k.shown().origin
 	var here := _p.global_position
 	var v := (Vector3(to.x - here.x, 0.0, to.z - here.z) / delta).limit_length(FASTEST)
@@ -194,6 +205,46 @@ func step(delta: float, ride: Vector3) -> void:
 	# met the ledge first, and we fell where the real one lay on it, up to 1.7 m away)
 	elif _k.vel.y < 0.0 and _k.heading() == null and _over_a_curb(Vector3(v.x, 0.0, v.z) * delta):
 		_p.velocity.y = 0.0   # (onto it first, or we would be down beside it again)
+
+
+# Whoever stands on a real prop, or in it, doesn't hold it: it slides out from under them. Us they did. Our body is slimmer than the prop as we go, so
+# who has just stepped up on us comes down onto that, and within the engine's margin of it (a mm, by chance of the height they came at) they and the
+# floor had us between them: not one move got through, till they walked off. (Dec 30: a decoy walked over a demon who looked like books, and they stayed
+# where real ones slide 3.4 m. Nearly every prop low enough to be stepped onto did that.) So nothing loose that touches us is there for this one move of
+# ours, only for its own: who stands on us still does. What we stand on is not meant.
+func _not_held() -> void:
+	_hold_again()
+	for b in _loose_in(_p.shape_node.shape, ON_US):
+		_p.add_collision_exception_with(b)
+		_on_us.append(b)
+
+
+func _loose_in(shape: Shape3D, up: float) -> Array:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = _p.shape_node.global_transform.translated(Vector3.UP * up)
+	q.collision_mask = _p.collision_mask
+	q.exclude = _p._not_in_way()
+	return _p.get_world_3d().direct_space_state.intersect_shape(q, 16).map(func(hit: Dictionary) -> Object: return hit["collider"]).filter(
+			func(b: Object) -> bool: return b is PhysicsBody3D and _is_loose(b) and not _is_under(b) and not b in _p.get_collision_exceptions())
+
+
+# (what lies askew may reach up into us, and hold us up all the same: then the middle of it is further down than our foot)
+func _is_under(b: PhysicsBody3D) -> bool:
+	var type: String = str(b.get_meta("prop_type")) if b.has_meta("prop_type") else DoorLeaf.form_of(b)
+	return PropLib.TYPES.has(type) and LookAlikes.middle(b, type).origin.y < _p.global_position.y
+
+
+# A prop, or anybody at all: no part of the map, and of nothing that moves there.
+static func _is_loose(b: PhysicsBody3D) -> bool:
+	return b is CharacterBody3D or b.is_in_group("prop") or b.has_method("take_hit")
+
+
+func _hold_again() -> void:
+	for b in _on_us:
+		if is_instance_valid(b):
+			_p.remove_collision_exception_with(b)
+	_on_us.clear()
 
 
 # A bank too steep to stand on: our own body has another shape than the prop, and it would push us off our way, and that after us.
@@ -285,6 +336,7 @@ func after(delta: float) -> void:
 		_rise = move_toward(_rise, 0.0, delta)
 	if _k.resting:
 		over = true
+	_hold_again()
 	_p.let_go_past(_k.grounded and _k.heading() == null)
 
 
@@ -319,6 +371,11 @@ func look() -> Array:
 
 
 func end() -> void:
+	_hold_again()
+	if _p.is_inside_tree():
+		for b in _loose_in(Unstick._slimmer(_p.shape_node.shape, IN_US), 0.0):   # (who still stands in us: as with what we were taken through, after())
+			_p.add_collision_exception_with(b)
+			_p._went_through.append(b)
 	_p.floor_snap_length = _snap
 	for b in _banks:
 		if is_instance_valid(b) and not ("_stone" in _p and b in _p._stone):   # (player.gd _find_stone)

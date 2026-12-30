@@ -15,6 +15,7 @@ signal released_possessed                 # we left a real (possessed) prop behi
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
 signal no_landing                         # aimed a Teleport where there is no room for us as we are
+signal no_minion_room                     # ...or a Minion where there is none for what it looks like
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
@@ -184,6 +185,7 @@ var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
+var minion_spot: Callable      # main: where a Minion sent there stands (INF: nowhere)
 var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
@@ -735,7 +737,16 @@ func _physics_process(delta: float) -> void:
 	if held:
 		velocity = Vector3.ZERO
 	else:
+		var decoy: Node = minion if is_instance_valid(minion) else null
+		if decoy != null:
+			decoy.full_size(true)
+			if _shove != null:
+				_drew = _as_drawn()
 		_physics_step(delta)
+		if is_instance_valid(decoy):
+			decoy.full_size(false)
+			if _shove != null:
+				decoy.passed_by(self)   # (as the real prop on its way tells it, knock.gd: it walks on through that. On us it stayed up, or fell over us. Dec 30)
 	_tick_from = from
 	_tick_to = global_position
 	_trail_to = _step_ahead + Vector3.UP * _step_lift
@@ -1021,7 +1032,7 @@ func _physics_step(delta: float) -> void:
 		elif pushed.y < 0.01 and _stood_at.distance_to(rests) < 1.0:
 			# (taken over where the real one stands partly in something, an outhouse in a tree line's leaves: the engine works us out of
 			# there at once, up to 50 cm aside or 20 down into the floor, whichever it feels first. The real one stays, so do we. Dec 26)
-			var sunk := _pressed_down(rests)
+			var sunk := pressed_down(self, rests)
 			if still and _stood_at.distance_to(rests) < AT_REST and (sunk or global_position.y > rests.y - 0.01):
 				global_position = rests
 				velocity.y = maxf(velocity.y, -1.0)   # (with nothing under us we fall all the same, two steps later)
@@ -1275,6 +1286,10 @@ func _forget_shove() -> void:
 # one and a disguise in different places (Dec 24). What stops the prop stops its stand-in (shoved.gd), and that stops us.
 const SLIMMER := 0.07         # m, all round (knock.gd: OVERLAP_IN and the hair its sweep leaves)
 var _slim_by := 0.0
+var _slim_shape: Shape3D
+var _slim_at := Transform3D()
+var _drew := Transform3D()     # our box as it was drawn when this step began, from where we stood
+var _full := false             # ...but not just now
 
 
 func _slim(on: bool) -> void:
@@ -1286,7 +1301,31 @@ func _slim(on: bool) -> void:
 		var slim := Shoved.slimmer(possessed_type, SLIMMER)
 		shape_node.shape = slim[0]
 		_slim_by = slim[1]
+		_slim_shape = slim[0]
+		_drew = _as_drawn()
+	_full = false
 	_sync_shape()
+
+
+func _as_drawn() -> Transform3D:
+	return global_transform.affine_inverse() * (solid_shape()[1] as Transform3D)
+
+
+# That is for our own way only. Our decoy is the one other body that moves about in our game, and it meets us as we look, as it does the real prop: it
+# sank up to 14 cm into whoever had been shoved, low as they were, and a dish that rocked didn't lift it, so it got over them another way than over the
+# real one (Dec 30). For its step (minion.gd) our box is as big as what we look like, and rocks with it; for ours, so does its. (Of a real one that has just
+# gone on, the engine tells the others in the next step. So with us: as we were drawn before this one, or the decoy gets up on us otherwise.)
+func full_size(on: bool) -> void:
+	if _slim_by <= 0.0 or on == _full:
+		return
+	_full = on
+	if on:
+		_slim_at = shape_node.transform
+		shape_node.shape = PropLib.make_shape(possessed_type)
+		shape_node.transform = _drew
+	else:
+		shape_node.shape = _slim_shape
+		shape_node.transform = _slim_at
 
 
 # A prop may stand well inside something solid: on an early Ash Island a ribcage, a table and a big box stood 0.7 m in the stone ledges. Nothing moves
@@ -2184,10 +2223,10 @@ static func out_of_floor(who: CharacterBody3D, rests: Vector3) -> void:
 
 
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
-func _pressed_down(rests: Vector3) -> bool:
-	if global_position.y < rests.y - 0.01:
-		for i in get_slide_collision_count():
-			var c := get_slide_collision(i)
+static func pressed_down(who: CharacterBody3D, rests: Vector3) -> bool:
+	if who.global_position.y < rests.y - 0.01:
+		for i in who.get_slide_collision_count():
+			var c := who.get_slide_collision(i)
 			for k in c.get_collision_count() if c.get_depth() > 0.01 else 0:   # (the floor may come after what presses us)
 				if c.get_normal(k).y > 0.7:
 					return true
@@ -2785,6 +2824,12 @@ func use_skill(slot: int) -> bool:
 			index = -1
 			if possessed_type != "" and pick_minion_form.is_valid():
 				index = PropLib.type_names().find(pick_minion_form.call())
+			if minion_spot.is_valid():
+				point = minion_spot.call(global_position, point, index, shown_yaw())   # (the very spot, as for a Teleport)
+				if point == Vector3.INF:
+					no_minion_room.emit()
+					return false
+			dir = Vector3.FORWARD.rotated(Vector3.UP, shown_yaw())   # (it faces as we do: the host has it turned just so from the start)
 			hatred -= Skills.hatred_cost(id)
 		"possess":
 			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
@@ -4028,8 +4073,7 @@ func passed_by(thing: PhysicsBody3D) -> void:
 			or not _meets(thing, TOUCHING):
 		return
 	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
-		var knock: Node = thing.get_node_or_null("Knock")
-		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path():
+		if not Shoved.goes(thing) or hanging or flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path():
 			return
 		_from_under.goes(thing)
 		_hang_over()
@@ -4155,7 +4199,7 @@ func _past_leaves() -> void:
 # Is it within `near` m of our box?
 func _meets(thing: PhysicsBody3D, near: float) -> bool:
 	var t := _looks_like(thing)
-	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5,
+	return t != "" and DoorLeaf._into(FromUnder.middle(thing, t), Vector3.ZERO, PropLib.dims(t) * 0.5,
 			shape_node.shape, shape_node.global_transform) > -near
 
 
@@ -4166,9 +4210,9 @@ static func _looks_like(thing: Node) -> String:
 # How low and how high it reaches (x, y).
 static func _reach_of(thing: Node3D) -> Vector2:
 	var t := _looks_like(thing)
-	var mid := thing.global_transform * Vector3(0.0, PropLib.height(t) * 0.5, 0.0)
-	var half := PropLib.half_tall(t, thing.global_basis)
-	return Vector2(mid.y - half, mid.y + half)
+	var mid := FromUnder.middle(thing, t)
+	var half := PropLib.half_tall(t, mid.basis)
+	return Vector2(mid.origin.y - half, mid.origin.y + half)
 
 
 func _is_someone(n: Object) -> bool:
@@ -4182,7 +4226,7 @@ func _unpin() -> void:
 			_pinned_by.erase(n)
 			continue
 		if n.has_meta("prop_type") or _looks_like(n) != "":
-			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
+			if (n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) or Shoved.goes(n)) and _meets(n, TOUCHING) or _meets(n, 0.0):
 				continue   # (still going by, or lying on us, or we in it)
 			if not n in _went_through and not n in _shells:
 				_feel(n)
