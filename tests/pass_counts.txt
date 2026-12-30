@@ -239,7 +239,7 @@ visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
 walls 5 23
-wardrobe 58 71
+wardrobe 97 71
 wardrobe_tiers 25 16
 wardrobe_view 43 27
 water 134 29
