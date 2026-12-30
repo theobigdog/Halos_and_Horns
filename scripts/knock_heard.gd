@@ -220,9 +220,12 @@ const SAME := 0.05           # s
 func _been_heard(e: Array) -> bool:
 	if e[1] <= 0.0:
 		return false
-	if _touched.any(func(t: float) -> bool: return absf(t - float(e[0])) < SAME):
+	# (a wall and the floor at the same moment: the louder of the two, as knock.gd _thump has it)
+	var lasts := maxf(Knock.thud_lasts(_type), SAME)
+	if _touched.any(func(t: Array) -> bool: return e[0] - float(t[0]) < lasts and e[1] < t[1] * 1.05 or absf(e[0] - float(t[0])) < SAME and e[1] < t[1] * 1.3) \
+			or _then.any(func(t: Array) -> bool: return absf(t[0] - float(e[0])) < SAME and e[1] < t[1]):
 		return true
-	_touched.append(e[0])
+	_touched.append(e)
 	if _touched.size() > 12:
 		_touched.pop_front()
 	return false
@@ -532,7 +535,7 @@ func _by_eye(from: Array, s: Array, steps: int) -> void:
 		_eye = {}   # (a jump, or a portal: that is they themselves)
 		return
 	if _gap(from[1], _turn(from[2], from[3]), s) < 0.1:   # (what comes down over an edge is slow at the end: till it really lies)
-		if _eye["down"] > DOWN:
+		if _eye["down"] > DOWN and not ball:
 			_heard_at(from[0] + LAST, 0.5)   # (it came down slowly, over the edge of something: knock.gd follow)
 		_eye = {}
 		_lay = true
@@ -554,9 +557,10 @@ func _by_eye(from: Array, s: Array, steps: int) -> void:
 		lands += Knock.GRAVITY * t
 		if lands > LANDS:
 			_heard_at(from[0] + t, minf(lands / 10.0, 1.0))
-	elif flat_was.length() > HITS and (flat_was - flat).length() > flat_was.length() * 0.5 + Knock.FRICTION * secs:
+	elif flat_was.length() > HITS and flat.length() < flat_was.length() and (flat_was - flat).length() > flat_was.length() * 0.5 + Knock.FRICTION * secs:
 		_heard_at(from[0] + secs * 0.5, minf(flat_was.length() / 6.0, 1.0))
-	if _eye["turns"] > 1.5 and turns < _eye["turns"] * 0.3 and _eye["for"] > _eye["tips"]:   # (over it went)
+	var a_roller: bool = PropLib.TYPES.get(_type, {}).get("round", false)   # (never goes over: it rolls, and stops as it likes)
+	if not a_roller and _eye["turns"] > 1.5 and turns < _eye["turns"] * 0.3 and _eye["for"] > _eye["tips"]:   # (over it went)
 		var over: bool = _up(s) < 0.7 and _eye["stood"] >= 0.7
 		_heard_at(from[0] + secs * 0.5, 0.8 if over else 0.6)
 		if over:
@@ -567,7 +571,7 @@ func _by_eye(from: Array, s: Array, steps: int) -> void:
 		_eye["stood"] = _up(s)
 	# (what slides or rolls gets slower: who doesn't is on his feet)
 	var level := absf(v.y) < 0.3 and absf(was.y) < 0.3 and turns < 0.3
-	var slows := (Knock.ROLL_FRICTION if PropLib.TYPES.get(_type, {}).get("round", false) or _up(s) < 0.7 else Knock.FRICTION) * secs * 0.4
+	var slows := (Knock.ROLL_FRICTION if a_roller or _up(s) < 0.7 else Knock.FRICTION) * secs * 0.4
 	_eye["even"] = _eye["even"] + 1 if level and flat.length() > 0.5 and flat.length() > flat_was.length() - slows else 0
 	if _eye["even"] >= EVEN:
 		_eye = {}

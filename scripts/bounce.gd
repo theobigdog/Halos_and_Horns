@@ -66,6 +66,14 @@ static func along(v: Vector3, n: Vector3) -> float:
 	return minf(-(v.x * n.x + v.z * n.z) / n.y, 0.0) if n.y > 0.5 and n.y < 0.99 else 0.0
 
 
+# In the air it went along at `was`, and goes at `now` in the next moment: it has run into a wall, hard enough to be heard (knock.gd bounce_off).
+const WALL := 1.5            # m/s
+static func hits_a_wall(was: Vector3, now: Vector3) -> bool:
+	var fast := Vector2(was.x, was.z)
+	var then := Vector2(now.x, now.z)
+	return fast.length() > WALL and then.length() < fast.length() and (fast - then).length() > fast.length() * 0.5 + 0.3
+
+
 # As high as it bounces after coming down `from` m.
 static func height(t: String, from: float) -> float:
 	var up := up_again(t, lands(t, 0.0, from))

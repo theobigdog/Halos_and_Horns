@@ -1239,6 +1239,8 @@ var _by_itself := false     # what we go with isn't somebody's shove, but our ow
 var _hopping := false       # steering: we have touched the floor and come up off it again
 var _arc := 0.0             # m/s that this step goes faster upward than our speed at its end
 var _thuds: AudioStreamPlayer3D
+var _thud_till := 0.0       # s: so long no quieter one is heard...
+var _thud_loud := 0.0       # ...than this
 
 
 # Falling, with no key pressed and nothing else that has us?
@@ -1252,6 +1254,8 @@ func _bounces_off(on_floor: bool) -> bool:
 func _stop_bouncing() -> void:
 	var going: Vector3 = _shove.speed()
 	_hopping = _shove.in_the_air()
+	if _hopping:
+		_coyote = 0.0   # (what was left of it from the edge we came off: that was a jump in mid-air)
 	_end_shove()
 	_slim(false)
 	_lies_as_left = false
@@ -1267,22 +1271,36 @@ func _hop(floored: bool, went: Vector3, from: Vector3) -> void:
 		return
 	if not is_on_floor():
 		velocity.y -= arc
+		if not floored and is_on_wall() and Bounce.hits_a_wall(went, velocity):
+			_thud_of_ours(Vector2(went.x, went.z).length() / 6.0)
 		return
 	if floored and went.y > 0.0:
 		return   # (up from there in this very step, and something is right over us)
 	_hopping = false
-	if floored or sneaking or _wet > 0.0 or _stomping:
+	if floored or _wet > 0.0 or _stomping:
 		return
 	var along := Bounce.along(velocity, get_floor_normal())
 	var hits := Bounce.lands(possessed_type, went.y + arc * 2.0, from.y - global_position.y)
 	var up := Bounce.up_again(possessed_type, hits + along)
 	if up > 0.0:
-		_hopping = true
-		velocity.y = along + up
-		if _thuds == null:   # (as the real one is heard; on everybody else's screen: knock_heard.gd)
-			_thuds = Shoved.Knock.thud_voice()
-			add_child(_thuds)
-		Shoved.Knock.thud(_thuds, possessed_type, minf(hits / 10.0, 1.0))
+		_thud_of_ours(hits / 10.0)   # (landing dead too: the others hear it come down)
+		if not sneaking:
+			_hopping = true
+			velocity.y = along + up
+
+
+# As the real one is heard; on everybody else's screen: knock_heard.gd.
+func _thud_of_ours(loud: float) -> void:
+	if _thuds == null:
+		_thuds = Shoved.Knock.thud_voice()
+		add_child(_thuds)
+	var now := Time.get_ticks_msec() / 1000.0
+	loud = minf(loud, 1.0)
+	if now < _thud_till and loud <= _thud_loud:   # (knock.gd _thump)
+		return
+	_thud_till = now + Shoved.Knock.thud_lasts(possessed_type)
+	_thud_loud = loud
+	Shoved.Knock.thud(_thuds, possessed_type, loud)
 
 
 # (main.gd: what we run into meanwhile, the prop we look like runs into)

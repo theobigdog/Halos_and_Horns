@@ -3,27 +3,35 @@
 # Word of where they are comes twenty times a second, and is drawn a tenth of a second later (remote_player.gd). In a straight line from one word to the
 # next a ball that comes down fast turned round in the air, up to a hand's width over the floor, and a real one never does. So from one word to the
 # next it goes here the way a ball goes: down on its arc, onto the floor there is, and up again by its share. Nothing is asked of anybody and
-# nobody is told more than before: how fast it went is known from the words before, where the floor is everybody can see.
-# Each touch found like that is a thud as well, as loud as the real one's (knock_heard.gd).
+# nobody is told more than before: the words say at which step of the game they were true, where the floor is everybody can see, and how fast they went is
+# worked out from that, step by step as their own game does it. Two ways that both fit (down on the floor in between, or not) are kept till the next word.
+# Each touch found like that is a thud as well, as loud as the real one's (knock_heard.gd), and so is a wall they come off.
 #
-# Where they went otherwise (a jump, a wall, a step), they are drawn as ever.
+# Where they went otherwise (up into a jump, up a step), they are drawn as ever.
 extends RefCounted
 
 const Bounce = preload("res://scripts/bounce.gd")
+const PropLib = preload("res://scripts/prop_library.gd")
+const Knock = preload("res://scripts/knock.gd")
 
 # All first guesses.
-const OFF := 0.03            # m from where the ball would be by now, and it is that ball
-const OFF_TIME := 0.01       # ...or s: some words come without the moment they were true (a decoy's)
-const STEP := 1.0 / 60.0     # s: it may lie on the floor so long at a touch (the steps the game goes by)
-const LONGEST := 0.3         # s without a word: nobody knows what it did meanwhile
+const OFF := 0.012           # m from where the ball would be by now, and it is that ball
+const NEAR := 0.003          # m: and no other way there comes that much nearer to it
+const LONGEST := 18          # steps without a word: nobody knows what it did meanwhile
 const KEPT := 24             # ways
+const TRIES := 24            # speeds it may have had, looked through for one that brings it there by way of the floor
+const AGAIN := 0.07          # s: no ball is down twice within that (it was a step or two earlier or later than thought)
+const LIES := 0.004          # m over the floor: it is down
 
 var _who: Node3D             # remote_player.gd
 var _type := ""
 var _last := []              # the last word it has gone by
-var _v := NAN                # m/s it goes up then (NAN: not known)
-var _floor := NAN            # where it touched last
-var _ways := {}              # the moment a word was true -> [how high then, how fast, when it is down (INF: not before the next word), the floor there, when it is off again, how fast]
+var _maybe := []             # how it may have gone from the word before to that one, the likeliest first: _run()
+var _flat := Vector3.ZERO    # m/s it went along the floor then...
+var _before := []            # ...and the word before that: [how fast, _rolls] (it may have come to the wall in the middle between two)
+var _rolls := false          # ...and it did so as a ball does by itself: through the air, or slower and slower (who walks doesn't, and isn't heard at a wall)
+var _ways := {}              # the moment a word was true -> [how high at each step from then on, at which of them it was down]
+var _said := -INF            # when the last touch was
 var thuds := []              # [[when, how hard, m/s], ...]
 
 
@@ -40,120 +48,221 @@ func hears(snaps: Array) -> void:
 			_last = s
 
 
+static func _steps_a_second() -> float:
+	return float(Engine.physics_ticks_per_second)
+
+
 func _goes_to(s: Array) -> void:
 	if _last.is_empty():
 		return
-	var secs := float(s[0]) - float(_last[0])
+	var steps := roundi((float(s[0]) - float(_last[0])) * _steps_a_second())
 	var from: Vector3 = _last[1]
 	var to: Vector3 = s[1]
-	var knew := _v
-	_v = NAN
-	if secs > LONGEST or float(s[4]) >= 0.0 or float(_last[4]) >= 0.0 or from.distance_to(to) > 40.0 * secs:
+	var before := _maybe
+	_maybe = []
+	if steps < 1 or steps > LONGEST or float(s[4]) >= 0.0 or float(_last[4]) >= 0.0 or from.distance_to(to) > 40.0 * steps / _steps_a_second():
+		_say(before)
+		_flat = Vector3.ZERO
 		return
-	var by := to.y - from.y
-	if absf(by) < 0.002 and (is_nan(knew) or absf(knew) < Bounce.LEAST):
-		_v = 0.0   # (it rolls, or lies there)
-		return
-	var g := Bounce.pull(_type)
-	if not is_nan(knew):
-		if absf(_high(knew, secs) - by) < OFF + absf(knew) * OFF_TIME:
-			_keep(from.y, by / secs + g * secs * 0.5, INF, 0.0, 0.0, 0.0)
-			_v = Bounce.falls(_type, knew, secs)
-			_v += (by - _high(knew, secs)) / secs   # (as they are, not as they should be)
-			return
-		if _touches(from, to, knew, secs):
-			return
-	_v = by / secs - g * secs * 0.5
+	var went := Vector3(to.x - from.x, 0.0, to.z - from.z) * _steps_a_second() / steps
+	var ground := _ground(from, to)
+	for w: Dictionary in before:
+		for longer: int in [0, 1]:   # (now and then somebody's own body takes a step more to come off the floor)
+			var on := _run(from.y, w["v"], steps, ground, longer)
+			if absf(on["y"] - to.y) < OFF:
+				on["was"] = w
+				_maybe.append(on)
+				# (right on the floor at that very step, or just not yet: a hair decides, and the next word tells)
+				if absf(to.y - ground[0]) < LIES and on["falls"] < -Bounce.LEAST:
+					var other := on.duplicate(true)
+					other["was"] = w
+					if on["v"] < 0.0:
+						other["v"] = Bounce.up_again(_type, -on["falls"] + ground[1]) + ground[1]
+						other["downs"].append([steps, -on["falls"]])
+					elif not on["downs"].is_empty() and on["downs"][-1][0] == steps:
+						other["v"] = on["falls"]
+						other["downs"].pop_back()
+					_maybe.append(other)
+				break
+			if on["downs"].is_empty() and from.y - ground[0] >= LIES:
+				break
+	if not _maybe.is_empty():
+		_only_the_near(to.y)
+		_say([_maybe[0]["was"]])   # (now it is known which)
+		_into_a_wall(from, went, steps)
+	else:
+		_say(before)
+		_maybe = _found(from.y, to.y, steps, ground)
+	_before = [_flat, _rolls] if _rolls else []
+	var slower := (_flat.length() - went.length()) * _steps_a_second() / steps
+	var up_there: bool = not _maybe.is_empty() and maxf(from.y, to.y) > ground[0] + LIES
+	_rolls = up_there or _rolls and slower > Knock.ROLL_FRICTION * 0.5 and slower < Knock.ROLL_FRICTION * 2.0
+	for w: Dictionary in _maybe:
+		w.erase("was")
+		w["at"] = float(_last[0])
+	_flat = went
+	if not _maybe.is_empty():
+		var w: Dictionary = _maybe[0]
+		_ways[_last[0]] = [w["ys"], w["downs"]]
+		if _ways.size() > KEPT:
+			_ways.erase(_ways.keys()[0])
+		if _maybe.size() == 1:
+			_say(_maybe)
 
 
-# How far up it gets in that time, let go at `v`.
-func _high(v: float, secs: float) -> float:
-	var most := float(Bounce.of(_type)["most"])
-	var g := Bounce.pull(_type)
-	var till := clampf((v + most) / g, 0.0, secs)   # (faster than that it doesn't fall)
-	return v * till - g * till * till * 0.5 + (v if v < -most else -most) * (secs - till)
-
-
-# Down on the floor on the way, and up again?
-func _touches(from: Vector3, to: Vector3, v: float, secs: float) -> bool:
-	var ground := _ground(from, to, v, secs)
-	if is_nan(ground) or ground > from.y + 0.02:
-		return false
-	var drop := maxf(from.y - ground, 0.0)
-	var g := Bounce.pull(_type)
-	var hits := Bounce.lands(_type, v, drop)
-	var down := maxf((v + hits) / g, 2.0 * drop / maxf(hits - v, 0.01))   # (at most as fast as it falls: the last of it at one speed)
-	if down > secs + STEP:
-		return false
-	var up := Bounce.up_again(_type, hits)
-	if up <= 0.0:
-		if absf(to.y - ground) > OFF:
-			return false
-		_keep(from.y, v, minf(down, secs), ground, INF, 0.0)
-		_v = 0.0
-		return true
-	# (when was it off again, to be where it is by now?)
-	var rises := to.y - ground
-	var root := up * up - 2.0 * g * rises
-	if root < -2.0 * g * OFF:
-		return false
-	root = sqrt(maxf(root, 0.0))
+# Of the ways that fit, only those that fit about as well as the best one, and each once.
+func _only_the_near(y: float) -> void:
 	var best := INF
-	for since: float in [(up - root) / g, (up + root) / g]:
-		var lay := secs - since - down
-		if absf(lay) < absf(best):
-			best = lay
-	if best < -STEP or best > STEP * 2.5:
-		return false
-	_keep(from.y, v, minf(down, secs), ground, minf(down, secs) + maxf(best, 0.0), up)
-	_v = up - g * (secs - down - best)
-	_floor = ground
-	thuds.append([float(_last[0]) + minf(down, secs), hits])
-	return true
+	for w: Dictionary in _maybe:
+		best = minf(best, absf(w["y"] - y))
+	var near := []
+	for w: Dictionary in _maybe:
+		if absf(w["y"] - y) < best + NEAR and not near.any(func(o: Dictionary) -> bool: return absf(o["v"] - w["v"]) < 0.01 and is_same(o["was"], w["was"])):
+			near.append(w)
+	_maybe = near
 
 
-# The floor under it, where it comes down.
-func _ground(from: Vector3, to: Vector3, v: float, secs: float) -> float:
+# So it went: each time it was down on the way is heard, once.
+func _say(maybe: Array) -> void:
+	if maybe.is_empty():
+		return
+	for d: Array in maybe[0]["downs"]:
+		var at: float = maybe[0]["at"] + d[0] / _steps_a_second()
+		if d[1] > 0.0 and absf(at - _said) > AGAIN:
+			thuds.append([at, d[1]])
+			_said = at
+		d[1] = -absf(d[1])
+
+
+# From `y` at `v` m/s, step by step, as knock.gd has it: where it is then and how fast, how high at each step, and [at which it was down, how hard].
+# `ground`: [how high the floor is, how fast a slope takes it down anyway]. `longer`: steps more that it lies on the floor, the first time.
+func _run(y: float, v: float, steps: int, ground: Array, longer := 0) -> Dictionary:
+	var delta := 1.0 / _steps_a_second()
+	var ys := [y]
+	var downs := []
+	var lies := longer if y - ground[0] < LIES and v > 0.0 else 0
+	var later := longer - lies
+	var falls := v   # (how fast it came to the end of the last step, before the floor)
+	for i in steps:
+		if lies > 0:
+			lies -= 1
+			ys.append(y)
+			continue
+		var was := v
+		v = Bounce.falls(_type, was, delta)
+		var on := y + (was + v) * 0.5 * delta
+		falls = v
+		if on <= ground[0] and was <= 0.0 or on < ground[0] - LIES:
+			var hits := Bounce.lands(_type, was, y - ground[0])
+			var up := Bounce.up_again(_type, hits + ground[1])
+			on = ground[0]
+			v = ground[1] + up if up > 0.0 else 0.0
+			if up > 0.0:
+				downs.append([i + 1, hits])
+				lies = later if downs.size() == 1 else 0
+		y = on
+		ys.append(y)
+	return {"y": y, "v": v, "ys": ys, "downs": downs, "falls": falls}
+
+
+# Nothing is known of how fast it went: which ways would bring it from `y` to `to` in that time?
+func _found(y: float, to: float, steps: int, ground: Array) -> Array:
+	var out := []
+	var most := float(Bounce.of(_type)["most"])
+	if y - ground[0] < LIES and absf(to - y) < LIES:
+		return [_run(y, 0.0, steps, ground)]   # (it rolls, or lies there)
+	# (through the air: the faster up, the higher)
+	var secs := steps / _steps_a_second()
+	var low := (to - y) / secs - 1.0
+	var high := (to - y) / secs + Bounce.pull(_type) * secs + 1.0
+	var free := _between(y, to, steps, [-INF, 0.0], low, high)
+	if free["ys"].min() > ground[0] - LIES and absf(free["y"] - to) < OFF:
+		out.append(free)
+	# (or by way of the floor. From there it goes only up)
+	if ground[0] > -INF:
+		var last := {}
+		for i in TRIES + 1:
+			var v := -most * i / TRIES if y - ground[0] >= LIES else most * i / TRIES
+			var w := _run(y, v, steps, ground)
+			w["from"] = v
+			if not w["downs"].is_empty() and not last.is_empty() and last["downs"].size() == w["downs"].size() and (last["y"] - to) * (w["y"] - to) <= 0.0:
+				var fits := _between(y, to, steps, ground, last["from"], v)
+				if absf(fits["y"] - to) < OFF and not out.any(func(o: Dictionary) -> bool: return absf(o["v"] - fits["v"]) < 0.05):
+					out.append(fits)
+			last = w
+	return out
+
+
+# ...one that is between those two speeds.
+func _between(y: float, to: float, steps: int, ground: Array, a: float, b: float) -> Dictionary:
+	var at_a: float = _run(y, a, steps, ground)["y"] - to
+	var w := {}
+	for i in 16:
+		var mid := (a + b) * 0.5
+		w = _run(y, mid, steps, ground)
+		if (w["y"] - to) * at_a > 0.0:
+			a = mid
+		else:
+			b = mid
+	return w
+
+
+# The floor under it, where it comes down: [how high (-INF: none near), how fast a slope takes it down].
+func _ground(from: Vector3, to: Vector3) -> Array:
 	var at := from.lerp(to, 0.5)
-	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, from.y + 0.15, at.z), Vector3(at.x, from.y + minf(_high(v, secs + STEP), 0.0) - 0.05, at.z), 1, _not_them())
+	var up := PropLib.height(_type) * 0.5
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, maxf(from.y, to.y) + up, at.z), Vector3(at.x, minf(from.y, to.y) - 1.6, at.z), 1, _not_them())
 	var hit := _who.get_world_3d().direct_space_state.intersect_ray(q)
-	return float(hit["position"].y) if not hit.is_empty() and hit["normal"].y > 0.5 else NAN
+	if hit.is_empty() or hit["normal"].y < 0.5:
+		return [-INF, 0.0]
+	var n: Vector3 = hit["normal"]
+	return [float(hit["position"].y), Bounce.along(_flat, n)]
 
 
 func _not_them() -> Array[RID]:
 	return [_who.get_rid()] if _who is CollisionObject3D else []
 
 
-func _keep(y: float, v: float, down: float, ground: float, off: float, up: float) -> void:
-	_ways[_last[0]] = [y, v, down, ground, off, up]
-	if _ways.size() > KEPT:
-		_ways.erase(_ways.keys()[0])
+# It goes on as a ball does, but it has turned round, or lost most of its way: it has come off a wall, if there is one.
+func _into_a_wall(from: Vector3, went: Vector3, steps: int) -> void:
+	var was := _flat
+	if not (_rolls and Bounce.hits_a_wall(was, went)):
+		if _before.is_empty() or _flat.length() > _before[0].length() * 0.9 or not Bounce.hits_a_wall(_before[0], went):
+			return
+		was = _before[0]
+	var fast := maxf(was.length(), _before[0].length() if not _before.is_empty() and _before[0].dot(was) > 0.0 else 0.0)   # (the word before may be half from before the wall, half from after)
+	var up := Vector3.UP * PropLib.height(_type) * 0.5
+	var q := PhysicsRayQueryParameters3D.create(from + up, from + up + was.normalized() * (PropLib.half_width(_type) + fast * steps / _steps_a_second() + 0.1), 1, _not_them())
+	var hit := _who.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or absf(hit["normal"].y) > 0.5:
+		return
+	var till := clampf((from + up).distance_to(hit["position"]) - PropLib.half_width(_type), 0.0, fast * steps / _steps_a_second()) / fast
+	thuds.append([float(_last[0]) + till, minf(fast / 6.0, 1.0) * 10.0])
+	_flat = Vector3.ZERO
+	_rolls = false
 
 
 # How high it is `secs` s after that word (NAN: that isn't known; as ever then).
 func high(word: Array, secs: float) -> float:
 	var w: Array = _ways.get(word[0], [])
-	if w.is_empty():
-		return NAN
-	if secs < w[2]:
-		return maxf(w[0] + _high(w[1], secs), w[3]) if w[2] < INF else w[0] + _high(w[1], secs)
-	if secs < w[4]:
-		return w[3]
-	return w[3] + maxf(_high(w[5], secs - w[4]), 0.0)
+	return _on_the_way(w[0], w[1], secs) if not w.is_empty() else NAN
 
 
 # No newer word yet: where will it be, `secs` s after the last? (NAN: that isn't known)
 func ahead(secs: float) -> float:
-	if _last.is_empty() or is_nan(_v) or absf(_v) < 0.05 and is_nan(_floor):
+	if _last.is_empty() or _maybe.is_empty():
 		return NAN
 	var at: Vector3 = _last[1]
-	var to := _high(_v, secs)
-	if to >= 0.0:
-		return at.y + to
-	var ground := _ground(at, at, _v, secs)
-	if is_nan(ground) or at.y + to > ground:
-		return at.y + to
-	var drop := maxf(at.y - ground, 0.0)
-	var hits := Bounce.lands(_type, _v, drop)
-	var down := 2.0 * drop / maxf(hits - _v, 0.01)
-	return ground + maxf(_high(Bounce.up_again(_type, hits), maxf(secs - down, 0.0)), 0.0)
+	var steps := ceili(secs * _steps_a_second()) + 1
+	var w := _run(at.y, _maybe[0]["v"], steps, _ground(at, at))
+	return _on_the_way(w["ys"], w["downs"], secs)
+
+
+# (a real ball is seen on the floor for as long as one step of the game lasts: so are they)
+func _on_the_way(ys: Array, downs: Array, secs: float) -> float:
+	var at := clampf(secs * _steps_a_second(), 0.0, ys.size() - 1.0)
+	for d: Array in downs:
+		if absf(at - d[0]) <= 0.5:
+			return ys[d[0]]
+	var i := mini(int(at), ys.size() - 2)
+	return lerpf(ys[i], ys[i + 1], at - i)

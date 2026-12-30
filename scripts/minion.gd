@@ -95,6 +95,7 @@ func _tall() -> float:
 func walk_to(point: Vector3) -> void:
 	target = point
 	_has_target = true
+	_lands_there = false
 
 
 # (zero: nowhere, or it is there)
@@ -146,7 +147,7 @@ func _physics_process(delta: float) -> void:
 		_own_way()
 		if by_itself:   # (on with the speed the ball had: player.gd _stop_bouncing)
 			velocity = going
-	elif _shove == null and _to_go() == Vector3.ZERO and not is_on_floor() and velocity.y < -Bounce.LEAST and Bounce.bounces(form) \
+	elif _shove == null and not _has_target and not _lands_there and not is_on_floor() and velocity.y < -Bounce.LEAST and Bounce.bounces(form) \
 			and _ride_on.is_empty() and DeepWater.depth_at(get_tree(), global_position) <= 0.0:
 		_walks = false
 		_by_itself = true
@@ -170,6 +171,7 @@ func _physics_process(delta: float) -> void:
 		want = _to_go().normalized() * Player.demon_walk(form)
 		if want == Vector3.ZERO and not steering:
 			_has_target = false     # arrived after a wander
+			_lands_there = not on_floor and Bounce.bounces(form)   # (a ball, on a hop: down it comes and stays, or it would roll on a long way)
 	elif not steering and not _tip.off and not _tip.busy():
 		_idle(delta)
 	_walks = want != Vector3.ZERO
@@ -216,13 +218,20 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if not is_on_floor():
 		velocity.y -= arc
+		if ball and not on_floor and is_on_wall() and Bounce.hits_a_wall(pushed, velocity):
+			_thud_of_ours(Vector2(pushed.x, pushed.z).length() / 6.0)
 	elif not on_floor or pushed.y <= 0.0:
 		_hopping = false
 		if ball and not on_floor and wet <= 0.0:   # (up again: player.gd _hop)
 			var along := Bounce.along(velocity, get_floor_normal())
-			var up := Bounce.up_again(form, Bounce.lands(form, falls, was_at.y - global_position.y) + along)
-			_hopping = up > 0.0
-			velocity.y = along + up if _hopping else velocity.y
+			var hits := Bounce.lands(form, falls, was_at.y - global_position.y)
+			var up := Bounce.up_again(form, hits + along)
+			if up > 0.0:
+				_thud_of_ours(hits / 10.0)
+				if not _lands_there:
+					_hopping = true
+					velocity.y = along + up
+		_lands_there = false
 	# (left by a shove a little in the slant beside us: the engine works it out of there, and the real one stays. player.gd _stood_at)
 	if _lies_at.distance_to(was_at) < Player.AT_REST and tips == Vector3.ZERO and pushed.y < 0.01 and Vector2(pushed.x, pushed.z).length() < 0.01 \
 			and Vector2(velocity.x, velocity.z).length() < 0.01 and global_position.y > was_at.y - 0.01 and Shoved.by_a_bank(self):
@@ -526,9 +535,26 @@ var _bump_ready := {}                       # thing -> time it can be walked int
 var _shove: RefCounted = null
 var _by_itself := false          # ...or a ball come down by itself (player.gd "Being a ball")...
 var _hopping := false            # ...and bouncing on as it walks
+var _lands_there := false        # it is where it was sent, in mid-air: there it stays when it is down
+var _thuds: AudioStreamPlayer3D
+var _thud_till := 0.0       # s: so long no quieter one is heard...
+var _thud_loud := 0.0       # ...than this
 var _lies_at := Vector3.INF      # where it left us
 var _pose := Transform3D.IDENTITY           # how we are drawn (player.gd prop_pose)...
 var _lift := 0.0                            # ...and how far that is raised
+
+
+func _thud_of_ours(loud: float) -> void:   # (player.gd)
+	if _thuds == null:
+		_thuds = Shoved.Knock.thud_voice()
+		add_child(_thuds)
+	var now := Time.get_ticks_msec() / 1000.0
+	loud = minf(loud, 1.0)
+	if now < _thud_till and loud <= _thud_loud:   # (knock.gd _thump)
+		return
+	_thud_till = now + Shoved.Knock.thud_lasts(form)
+	_thud_loud = loud
+	Shoved.Knock.thud(_thuds, form, loud)
 
 
 func shove(impulse: Vector3, drops := false) -> void:

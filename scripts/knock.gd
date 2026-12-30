@@ -738,10 +738,15 @@ func _settle(tell := true) -> void:
 
 # Down it comes, or into something: heard from where it is, wherever it goes on to. (Dec 26: this node has no place of its own, so every
 # thud came from the middle of the map.)
+# For how long after a thud no quieter one of the same thing is heard.
+static func thud_lasts(t: String) -> float:
+	return THUD_FOR * sqrt(PropLib.mass(t))
+
+
 func _thump(loudness: float) -> void:
 	if _as != null or _thud_for > 0.0 and loudness <= _thud_loud:
 		return
-	_thud_for = THUD_FOR * sqrt(PropLib.mass(type_name))
+	_thud_for = thud_lasts(type_name)
 	_thud_loud = loudness
 	if tell.is_valid():
 		tell.call(loudness, Vector3.ZERO)
