@@ -311,6 +311,7 @@ func _marks() -> void:
 		names.sort()
 		print("[shader_pack] %s: %d, names %s, code %s" % [g.left(44), names.size(), "\n".join(names).sha256_text().left(16),
 				"\n".join(names.map(func(n): return n + by[g][n])).sha256_text().left(16)])
+		print("[shader_pack] each: ", "".join(names.map(func(n): return n.get_file().left(5) + by[g][n].left(3))))   # (which ones differ, if they do)
 
 
 func _block(n: int, raw: PackedByteArray, files: Array) -> Array:
