@@ -5305,7 +5305,7 @@ func minion_spot(from: Vector3, point: Vector3, form_index: int, yaw: float, tol
 # capsule, at about 1 spot in 10: player.gd out_of_floor, a ray doesn't. And a few cm into a mesh, whatever the shape.)
 func _off_the_floor(space: PhysicsDirectSpaceState3D, body: Array, feet: Vector3) -> Vector3:
 	var up := minf((body[1] as Transform3D).origin.y, 0.15)
-	var f = TeleportSpot.floor_under(space, feet + Vector3.UP * up, up, [])
+	var f = TeleportSpot.floor_under(space, feet + Vector3.UP * up, up + 0.01, [])   # (what found `feet` stops a hair short of the floor)
 	if f != null:
 		feet = f
 	for lift: float in [0.0, 0.005, 0.015, 0.03]:
