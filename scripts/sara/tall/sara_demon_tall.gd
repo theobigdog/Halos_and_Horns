@@ -13,8 +13,7 @@
 #   - a slender tail from the small of her back (over the peplum) that sways all the time and now and then flicks,
 #     a rose-gold cuff and a pink bow near its tip, ending in a glossy heart-shaped spade;
 #   - crown: long plated horns lit from inside, with glowing pink ends, rose-gold bands and chains (demon_horns.gd);
-#   - wings: sleek succubus bat wings, plum-black bones with rose-gold rings and claws, a rose-to-violet membrane with
-#     a lacy scalloped edge and hearts of light in it that glow up one after another;
+#   - wings: a gothic bat's, thorny and torn, glowing like stained glass, a second smaller pair under them (thorn_wings.gd);
 #   - head: rose-gold heart earrings that swing (hung from demon_head.gd's ANCHORS); high pigtails, bangs, dark makeup.
 # Her body is tall_figure.gd's hourglass (F): the torso, arms, hands and legs are its own, and everything worn on
 # them is placed with its surface helpers and skinned by its rule (F.rule; the peplum by _pep_weights).
@@ -26,7 +25,6 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
-const WingMotion = preload("res://scripts/wing_motion.gd")
 const NAME := "SaraDemon"
 const LABEL := "Violet Vixen"
 const ROLE := "demon"
@@ -45,8 +43,7 @@ const PALETTE := {
 	"gold": "#eea48e", "gold_light": "#ffe2d4",
 	"net": "#140913", "lace": "#1d0d1d", "velvet": "#2c0a28", "nails": "#3a0c37",
 	"heart": "#ff2f7c", "violet": "#a067f5", "bow": "#f08fb4",
-	"tail": "#2e1030", "spade": "#8c2468", "bone": "#1f0d1f",
-	"rose": "#e0679a", "wing_violet": "#6a3cb0",
+	"tail": "#2e1030", "spade": "#8c2468",
 }
 
 # Body parts (CUSTOM0.w, BODY_SHADER)
@@ -68,7 +65,6 @@ const B_GEM := 1.0
 const B_VIOLET := 2.0
 const B_SATIN := 3.0
 const B_TAIL := 5.0
-const B_BONE := 6.0
 const B_SPADE := 7.0
 # Bits' motions (UV2.y's whole part)
 const M_STILL := 0
@@ -1231,162 +1227,8 @@ static func crown(hl: PackedVector3Array) -> Node3D:
 
 # ---------------- her wings ----------------
 
-const WING_ROOT := Vector3(0.09, 1.68, -0.135)
-const WING_SCALE := 0.98
-# the wing's bones in its own space (x out from her back, y up, z toward her front): shoulder, elbow, wrist, and
-# each finger's [middle, tip] from the wrist
-const WS := Vector3(0.0, 0.0, 0.0)
-const WE := Vector3(0.3, 0.32, -0.07)
-const WW := Vector3(0.62, 0.6, -0.05)
-const WFINGERS := [
-	[Vector3(0.28, 0.24, 0.0), Vector3(0.56, 0.4, -0.04)],
-	[Vector3(0.36, 0.02, -0.01), Vector3(0.74, -0.08, -0.06)],
-	[Vector3(0.28, -0.26, -0.01), Vector3(0.56, -0.56, -0.06)],
-	[Vector3(0.1, -0.45, -0.01), Vector3(0.15, -0.94, -0.05)],
-]
-# hearts of light in the membrane: [panel, along, across, size]; they light in this order
-const WING_HEARTS := [[3, 0.42, 0.55, 0.05], [3, 0.72, 0.6, 0.064], [2, 0.5, 0.5, 0.058], [1, 0.44, 0.5, 0.045],
-	[0, 0.6, 0.5, 0.048], [2, 0.82, 0.5, 0.044], [1, 0.78, 0.46, 0.054], [0, 0.86, 0.45, 0.034]]
-
-
 static func wings(_skin := "") -> Node3D:
-	var n := Node3D.new()
-	n.name = "Wings"
-	for side: float in [-1.0, 1.0]:
-		var wing := Node3D.new()
-		wing.name = "L" if side < 0 else "R"
-		wing.position = Vector3(WING_ROOT.x * side, WING_ROOT.y, WING_ROOT.z)
-		n.add_child(wing)
-		var mem := MeshInstance3D.new()
-		mem.name = "Membrane"
-		mem.mesh = _membrane_mesh(side)
-		mem.material_override = _membrane_mat()
-		wing.add_child(mem)
-		var bones := MeshInstance3D.new()
-		bones.name = "Bones"
-		bones.mesh = _wing_bones(side)
-		bones.material_override = bits_mat()
-		wing.add_child(bones)
-	return n
-
-
-static func _ribs() -> Array:
-	var out := []
-	for f in WFINGERS:
-		out.append(K.spline([WW, WW + (f[0] as Vector3), WW + (f[1] as Vector3)], 14))
-	out.append(K.spline([WW, WE, WS], 14))
-	return out
-
-
-static func _along(pts: Array, u: float) -> Vector3:
-	var f := u * (pts.size() - 1)
-	var i := mini(int(f), pts.size() - 2)
-	return (pts[i] as Vector3).lerp(pts[i + 1], f - i)
-
-
-# A point of the membrane: panel pi (between rib pi and pi + 1), u from the wrist out, v across.
-static func _membrane_at(ribs: Array, pi: int, u: float, v: float) -> Vector3:
-	var pa := _along(ribs[pi], u)
-	var pb := _along(ribs[pi + 1], u)
-	var p := pa.lerp(pb, v)
-	var bow := sin(PI * v)
-	var sag := -0.12 if pi == 3 else 0.24
-	p = p.lerp((ribs[pi] as Array)[0], sag * bow * pow(u, 3.0))
-	p.z -= 0.05 * bow * sin(PI * minf(u * 1.15, 1.0)) * (pa.distance_to(pb) / 0.6)
-	return p
-
-
-static func _membrane_mesh(side: float) -> ArrayMesh:
-	var key := "membrane_%d" % int(side)
-	if _cache.has(key):
-		return _cache[key]
-	var b := K.Bag.new()
-	b.use(_rigid)
-	var ribs := _ribs()
-	var rows := 12
-	var cols := 8
-	for pi in 4:
-		b.group()
-		var idx := []
-		for r in rows + 1:
-			var u := float(r) / rows
-			var row := []
-			for c in cols + 1:
-				var v := float(c) / cols
-				var p := _membrane_at(ribs, pi, u, v)
-				b.paint(Color(sin(PI * v), 0, 0, 1), 0.0)
-				row.append(b.add(Vector3(p.x * side, p.y, p.z) * WING_SCALE, Vector2(u, pi + v * 0.999)))
-			idx.append(row)
-		for r in rows:
-			for c in cols:
-				b.tri(idx[r][c], idx[r][c + 1], idx[r + 1][c + 1], Vector3.BACK)
-				b.tri(idx[r][c], idx[r + 1][c + 1], idx[r + 1][c], Vector3.BACK)
-	_cache[key] = WingMotion.tag(b.commit_rigid(), _wing_desc())
-	return _cache[key]
-
-
-# The wing's joints for wing_motion.gd (shoulder, elbow, wrist, the fingers), scaled as the meshes are: the membrane
-# and the bones are skinned onto the same little skeleton, so they fold together like a bat's.
-static func _wing_desc() -> Dictionary:
-	var fingers := []
-	for f in WFINGERS:
-		fingers.append([(f[0] as Vector3) * WING_SCALE, (f[1] as Vector3) * WING_SCALE])
-	return WingMotion.membrane(WS * WING_SCALE, WE * WING_SCALE, WW * WING_SCALE, fingers)
-
-
-static func _membrane_mat() -> ShaderMaterial:
-	var ribs := _ribs()
-	var spots := PackedVector4Array()
-	for i in WING_HEARTS.size():
-		var s: Array = WING_HEARTS[i]
-		var p := _membrane_at(ribs, int(s[0]), float(s[1]), float(s[2])) * WING_SCALE
-		spots.append(Vector4(absf(p.x), p.y, float(s[3]) * WING_SCALE, float(i)))
-	return K.material("sarad_membrane", MEMBRANE_SHADER, {"spots": spots, "rose_col": Color(PALETTE["rose"]),
-			"violet_col": Color(PALETTE["wing_violet"]), "bone_col": Color(PALETTE["bone"]), "glow_col": Color("#ffb0d4")})
-
-
-# The wing's bones: plum-black satin-matte leather, rose-gold rings at the elbow and wrist, rose-gold claws.
-static func _wing_bones(side: float) -> ArrayMesh:
-	var key := "wingbones_%d" % int(side)
-	if _cache.has(key):
-		return _cache[key]
-	_marks.clear()
-	var b := K.Bag.new()
-	b.use(_rigid)
-	var m := Vector3(side, 1.0, 1.0) * WING_SCALE
-	var tube := func(pts: Array, n: int, r: Callable, sides: int) -> void:
-		var path := []
-		for p: Vector3 in K.spline(pts, n):
-			path.append(p * m)
-		b.group()
-		b.round_tube(path, Vector3.BACK, sides, func(t: float) -> float: return float(r.call(t)) * WING_SCALE)
-	b.paint(Color(PALETTE["bone"]), B_BONE)
-	tube.call([Vector3(-0.09, -0.035, 0.065), Vector3(-0.02, 0.0, 0.0), WE * 0.45], 8, func(t: float) -> float: return lerpf(0.062, 0.038, t), 10)
-	tube.call([WE * 0.4, WE * 0.75, WE], 8, func(t: float) -> float: return lerpf(0.038, 0.029, t), 9)
-	tube.call([WE, WE.lerp(WW, 0.5) + Vector3(0, 0.02, 0.01), WW], 12, func(t: float) -> float: return lerpf(0.03, 0.023, t) + 0.006 * exp(-pow((t - 0.5) * 5.0, 2.0)), 8)
-	for f in WFINGERS:
-		tube.call([WW, WW + (f[0] as Vector3), WW + (f[1] as Vector3)], 12, func(t: float) -> float: return lerpf(0.018, 0.0055, t) + 0.004 * exp(-pow((t - 0.5) * 6.0, 2.0)), 6)
-	# knuckles
-	for c: Vector3 in [WE, WW]:
-		b.group()
-		b.blob(c * m, 5, 8, func(d: Vector3) -> Vector3: return d * 0.036 * WING_SCALE)
-	# rose gold: rings at the elbow and wrist, the claws and a hooked thumb
-	b.paint(Color(PALETTE["gold"]), B_GOLD)
-	var fa := (WW - WE).normalized()
-	for jn in [[WE + fa * 0.045, 0.034], [WE + fa * 0.06, 0.032], [WW - fa * 0.05, 0.028]]:
-		var c: Vector3 = jn[0]
-		var r: float = jn[1]
-		var ax := (fa * m).normalized()
-		var p1 := ax.cross(Vector3.BACK).normalized()
-		var p2 := ax.cross(p1).normalized()
-		_ring(b, c * m, p1, p2, r * WING_SCALE, r * WING_SCALE, 0.0045 * WING_SCALE, 12, 4)
-	tube.call([WW + Vector3(0.0, 0.03, 0.02), WW + Vector3(0.02, 0.11, 0.05), WW + Vector3(0.065, 0.15, 0.025)], 8, func(t: float) -> float: return 0.018 * (1.0 - t * 0.95), 7)
-	for f in WFINGERS:
-		var tip: Vector3 = WW + (f[1] as Vector3)
-		var dir := ((f[1] as Vector3) - (f[0] as Vector3)).normalized()
-		tube.call([tip - dir * 0.01, tip + dir * 0.035 + Vector3(0, -0.008, -0.008), tip + dir * 0.05 + Vector3(0, -0.028, -0.016)], 6, func(t: float) -> float: return 0.008 * (1.0 - t * 0.95), 6)
-	_cache[key] = WingMotion.tag(_commit_bits(b), _wing_desc())
-	return _cache[key]
+	return load("res://scripts/sara/tall/thorn_wings.gd").wings()
 
 
 # ---------------- materials ----------------
@@ -1773,7 +1615,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 uniform vec3 gold_col; uniform vec3 gold_light_col; uniform vec3 heart_col; uniform vec3 violet_col; uniform vec3 bow_col;
 uniform vec3 tail_col; uniform vec3 spade_col;
-uniform vec3 bone_col; uniform vec3 satin_hi_col;
+uniform vec3 satin_hi_col;
 varying vec3 lp;
 varying float part;
 varying vec4 vcol;
@@ -1876,14 +1718,6 @@ void fragment() {
 		rough = 0.22;
 		spec = 0.7;
 		rim = 0.35;
-	} else if (part < 6.5) {
-		// wing bone
-		// satin-matte leather over the bone: a soft sheen at the edges, no mirror highlights
-		c = bone_col * (1.05 + 0.15 * n3(lp * 120.0)) * (0.95 + 0.1 * n3(lp * 900.0));
-		c = mix(c, satin_hi_col * 0.3, fres * 0.3);
-		rough = 0.68;
-		spec = 0.18;
-		rim = 0.25;
 	} else {
 		// the spade: glossy plum-rose
 		c = spade_col * (0.7 + 0.45 * sky) + vec3(1.0, 0.7, 0.85) * fres * 0.3;
@@ -1898,82 +1732,5 @@ void fragment() {
 	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 	RIM = rim;
 	RIM_TINT = 0.6;
-}
-"""
-
-
-const MEMBRANE_SHADER := """
-shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, diffuse_burley;
-uniform vec4 spots[8];
-uniform vec3 rose_col; uniform vec3 violet_col; uniform vec3 bone_col; uniform vec3 glow_col;
-varying vec2 pv;     // x: from the wrist (0) to the edge (1); y: panel + across (0..1)
-varying float thin;  // 1 in the middle of a panel, 0 at the bones
-varying vec2 wp;     // wing space (as the right wing)
-float h(vec2 p) {
-	uvec2 q = uvec2(ivec2(p) + ivec2(10000));
-	uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
-	n = n * 1597334677u;
-	n ^= n >> 16u;
-	return float(n) / 4294967295.0;
-}
-float n2(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-}
-float sd_heart(vec2 p) {
-	p.x = abs(p.x);
-	p.y += 0.55;
-	if (p.y + p.x > 1.0) { return sqrt(dot(p - vec2(0.25, 0.75), p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0; }
-	return sqrt(min(dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)), dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
-}
-void vertex() {
-	pv = UV;
-	thin = COLOR.r;
-	// the rest position (wing_motion.gd skins the wing: VERTEX moves, and the hearts would slide over the membrane)
-	wp = vec2(abs(CUSTOM0.x), CUSTOM0.y);
-}
-void fragment() {
-	float across = fract(pv.y);
-	float panel = floor(pv.y);
-	// a lacy edge: little round scallops between the finger tips
-	float edge = 1.0 - 0.045 * (1.0 - sqrt(abs(sin(across * 3.14159 * 3.0))));
-	if (pv.x > edge) { discard; }
-	// rose by the body and the wrist, deepening to violet toward the edge
-	float k = smoothstep(0.05, 0.95, pv.x * 0.8 + (1.0 - across) * 0.1 * step(2.5, panel) + panel * 0.04);
-	vec3 c = mix(rose_col, violet_col, k);
-	float nv = floor(2.0 + pv.x * 3.0);
-	float w = across * nv + (n2(vec2(pv.x * 6.0, panel * 3.1 + across * 2.0)) - 0.5) * 0.9;
-	float vein = 1.0 - smoothstep(0.0, 0.05 + 0.03 * (1.0 - pv.x), abs(fract(w) - 0.5) * 2.0);
-	vein *= smoothstep(0.04, 0.2, pv.x) * smoothstep(0.0, 0.15, thin);
-	vec2 mq = vec2(pv.x * 16.0, across * 12.0 + panel * 7.0);
-	float mott = 0.6 * n2(mq) + 0.4 * n2(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * mq * 2.3 + 17.0);
-	c *= 0.9 + 0.14 * mott;
-	c = mix(c, bone_col * 1.6, (1.0 - smoothstep(0.0, 0.3, thin)) * 0.6);
-	c = mix(c, violet_col * 0.45, smoothstep(edge - 0.06, edge, pv.x) * 0.7);
-	c = mix(c, violet_col * 0.4, vein * 0.5);
-	// the hearts of light: always a soft glow, each lighting right up in its turn
-	float glow = 0.0;
-	float rimg = 0.0;
-	for (int i = 0; i < 8; i++) {
-		vec4 s = spots[i];
-		float sz = s.z * 0.85;
-		float d = sd_heart((wp - s.xy) / sz) * sz;
-		float fw = max(fwidth(d), 1e-5);
-		float ins = 1.0 - smoothstep(-fw, fw, d);
-		float f = fract(TIME / 5.0 - s.w / 8.0);
-		float pulse = 0.16 + 0.84 * smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.08, 0.4, f));
-		glow += ins * pulse * (0.55 + 0.45 * smoothstep(0.0, -sz * 0.35, d));
-		rimg += (1.0 - smoothstep(0.0, 0.006 + fw, abs(d + 0.004))) * pulse;
-	}
-	c = mix(c, glow_col, clamp(glow, 0.0, 1.0) * 0.6);
-	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
-	ROUGHNESS = 0.4 + 0.2 * mott;
-	SPECULAR = 0.55;
-	RIM = 0.3;
-	RIM_TINT = 0.7;
-	BACKLIGHT = pow(rose_col, vec3(2.2)) * thin * (1.0 - vein * 0.7) * 0.8;
-	EMISSION = pow(glow_col, vec3(2.2)) * (clamp(glow, 0.0, 1.5) * 0.75 + rimg * 0.45);
 }
 """
