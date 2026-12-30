@@ -78,7 +78,7 @@ honest_things 244 210
 honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
-host_checks 146 36
+host_checks 158 40
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24

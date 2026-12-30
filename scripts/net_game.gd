@@ -4206,6 +4206,9 @@ static func hung_for(rec: Dictionary, y: float, dt: float) -> float:
 # Is their own shape held up by something within the next `down` m (2.5: what counts as ground at most)? Standing on a thin wall, or a
 # wide prop on a roof's edge, all five rays above go past what they stand on. (A wall beside them, or a ceiling, holds nobody up.)
 # `at`: where they stand (else: where the host shows them just now, which is a moment behind).
+# (Dec 29: the engine first frees a body of whatever is in it, and looks below from there. Everybody else, and all that is loose, is on the
+# host's screen where it was a moment ago, so somebody next to them may well be 10 cm in them there: on a thin wall or a rail that was a step
+# off the edge, and they were said to float. Whoever is in them is left out then, and the very same thing asked again.)
 static func _held_up(body, down := 2.5, at := Vector3.INF) -> bool:
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return false
@@ -4215,6 +4218,13 @@ static func _held_up(body, down := 2.5, at := Vector3.INF) -> bool:
 	q.margin = 0.01
 	q.recovery_as_collision = true
 	q.max_collisions = 6
+	if _comes_down_on(body, q):
+		return true
+	q.exclude_bodies = _loose_in(body, q.from)
+	return not q.exclude_bodies.is_empty() and _comes_down_on(body, q)
+
+
+static func _comes_down_on(body, q: PhysicsTestMotionParameters3D) -> bool:
 	var hit := PhysicsTestMotionResult3D.new()
 	if not PhysicsServer3D.body_test_motion(body.get_rid(), q, hit):
 		return false
@@ -4222,6 +4232,25 @@ static func _held_up(body, down := 2.5, at := Vector3.INF) -> bool:
 		if hit.get_collision_normal(i).y > 0.3:
 			return true
 	return false
+
+
+# The people and the loose things that are in `body`, were it at `at`.
+static func _loose_in(body: PhysicsBody3D, at: Transform3D) -> Array[RID]:
+	var out: Array[RID] = []
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = body.collision_mask
+	q.exclude = [body.get_rid()]
+	for owner_id in body.get_shape_owners():
+		if body.is_shape_owner_disabled(owner_id):
+			continue
+		q.transform = at * body.shape_owner_get_transform(owner_id)
+		for i in body.shape_owner_get_shape_count(owner_id):
+			q.shape = body.shape_owner_get_shape(owner_id, i)
+			for hit: Dictionary in body.get_world_3d().direct_space_state.intersect_shape(q, 16):
+				var o: Object = hit["collider"]
+				if o is RemotePlayer or o is CharacterBody3D or o is Node and (o as Node).is_in_group("prop"):
+					out.append(hit["rid"])
+	return out
 
 
 # What pulls everyone down (m/s2) as they rise, by the rules (`standard`: by the standard ones).
