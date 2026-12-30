@@ -1,9 +1,9 @@
-# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script (and "crowns"):
+# Made by tools/make_piece_hashes.gd (don't edit by hand: run it again). Each tall skin's script, the Horn Mill's horns' (and "crowns"):
 # a hash of its source and everything it loads, which piece_cache.gd keeps built pieces under.
 extends RefCounted
 
 const HASHES := {
-	"crowns": "0601c50a0bbc4db0c022bc168b31146df91be600",
+	"crowns": "fe8216aa1862513c6bdfdbf574c1a22db0d63749",
 	"res://scripts/tall/knight.gd": "9cb76a97d6aa2b4572cf8ed180a9bd26d572425a",
 	"res://scripts/tall/knight_bare.gd": "71ec2decfa8b454622589d6881ffe2883fced687",
 	"res://scripts/tall/knight_amari.gd": "6fd9714883cc1f93ead799969d48525688e36ccf",
@@ -72,7 +72,7 @@ const HASHES := {
 	"res://scripts/tall/harpist.gd": "ed6cf6d160e7fbe66458a0a9c3010c4976dfe75c",
 	"res://scripts/tall/moon_priestess.gd": "5ab8a2363c2dcac3137caddad4b47485bca797cd",
 	"res://scripts/tall/night_guardian.gd": "040ed1e73256930ec1b6947112a431bbbbf3dae4",
-	"res://scripts/tall/road_captain.gd": "4b92ca0ef11c2e556084ee7811c46af16f561476",
+	"res://scripts/tall/road_captain.gd": "61366c6be640e9206ceb9ddfd4b24a121b168a4e",
 	"res://scripts/tall/disco_angel.gd": "622c7c042d7f0d05a15997654d7501a2ba4ed3ec",
 	"res://scripts/tall/snow_angel.gd": "a3a84dfe0536c4164b6fee7193522eefe1127b13",
 	"res://scripts/tall/cadet_angel.gd": "9bbf802fd6c398ffd9de81a8f1393f4bb708aabd",
@@ -145,4 +145,16 @@ const HASHES := {
 	"res://scripts/tall/basics/pleats_angel.gd": "5b1d5948f94556534d3b7e2222fcb26834a28c70",
 	"res://scripts/tall/basics/cargo_demon.gd": "7b50b692416cde550e14492cdbcb424bdb5f5c1d",
 	"res://scripts/tall/basics/leggings_demon.gd": "2f162642ab59b7648f90135abbffb237b0bfb79c",
+	"res://scripts/tall/crowns/horns_ibex.gd": "4004b520a51aa645cbc78a2ccebbd56dadb11291",
+	"res://scripts/tall/crowns/horns_serpent.gd": "f8170e82bc4056b814b04ebd8f07bf086883cd80",
+	"res://scripts/tall/crowns/horns_croissant.gd": "0ac38278a72b5785532b14a990d5e701fb376441",
+	"res://scripts/tall/crowns/horns_spine.gd": "dd275d4bd199734befcc337815f98ea10cc94eb4",
+	"res://scripts/tall/crowns/horns_chili.gd": "e048100d036b3fdb443b9f4b23f8d11d5196f79a",
+	"res://scripts/tall/crowns/horns_scorpion.gd": "9e7c7c806d1f813c005161a7d5716faa98ce5d2e",
+	"res://scripts/tall/crowns/horns_batwing.gd": "cf15446ffadd9a7408c504975116f35a00b6ac3d",
+	"res://scripts/tall/crowns/horns_kudu.gd": "c29dfdfd6696b2cb7ffe9e1dfd29cbb99766e9d9",
+	"res://scripts/tall/crowns/horns_tentacle.gd": "00ad454b779f3672845acb33418523f063f75423",
+	"res://scripts/tall/crowns/horns_beetle.gd": "d07e8cdf604d633c7779facd65d68b6e5c42f097",
+	"res://scripts/tall/crowns/horns_hands.gd": "6f31277fa103d47097373cd4c14d4ad2d4af7a82",
+	"res://scripts/tall/crowns/horns_ruby.gd": "65c195a1a8665e69e278f405a44058563d0105ba",
 }
