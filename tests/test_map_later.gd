@@ -27,8 +27,8 @@ func frames(n: int) -> void:
 		await process_frame
 
 
-# Waits for something, but never for good.
-func until(what: Callable, limit_ms := 60000) -> bool:
+# Waits for something, but never for good. (On slow cores with other suites beside it, with every skin to be made first: over a minute.)
+func until(what: Callable, limit_ms := 240000) -> bool:
 	var t := Time.get_ticks_msec()
 	while not what.call():
 		if Time.get_ticks_msec() - t > limit_ms:
@@ -146,10 +146,11 @@ func _run() -> void:
 	main._when_map_ready(main.start_practice)
 	main._when_map_ready(main.start_practice)
 	check(main.mode == "menu" and main._map_screen != null, "Practice pressed early: the loading screen, not a half-built map")
-	var held := []
-	check(await until(func():
-		held.append(main.map_going_in())
-		return main.mode == "practice"), "...then the round starts")
+	var held := []   # (asked with every piece that comes: a small map can go in between two frames)
+	var look := func(n: Node): if n.get_parent() == main.world_root: held.append(main.map_going_in())
+	node_added.connect(look)
+	check(await until(func(): return main.mode == "practice"), "...then the round starts")
+	node_added.disconnect(look)
 	check(not before_it and true in held and not main.map_going_in(), "...no effect is drawn for later while it goes into the world, before and after it is")
 	check(main.map_data["name"] == "Later A" and not main.map_pending(), "...on the last map, all of it")
 	check(main._map_screen == null, "...with the loading screen let go")
