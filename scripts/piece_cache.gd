@@ -502,9 +502,9 @@ static func _scan(s: Script, depth := 0, path := "", chain := [], seen := {}) ->
 		return
 	if path == "":
 		path = s.resource_path
-		if path == "" or seen.has(path):
+		if path == "" or int(seen.get(path, 9)) <= depth:   # (met before, but further down: what it holds wasn't looked at then)
 			return
-		seen[path] = true
+		seen[path] = depth
 	var cm: Dictionary = s.get_script_constant_map()
 	for name in cm:
 		var v = cm[name]

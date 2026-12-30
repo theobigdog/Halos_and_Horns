@@ -12,6 +12,7 @@ const PieceCache = preload("res://scripts/piece_cache.gd")
 const Characters = preload("res://scripts/characters.gd")
 
 var failures := 0
+var _looked := 0
 
 
 func _initialize() -> void:
@@ -22,6 +23,30 @@ func check(cond: bool, what: String) -> void:
 	print(("PASS  " if cond else "FAIL  ") + what)
 	if not cond:
 		failures += 1
+
+
+# A piece whose nodes run a class made inside another script can only be kept when _scan finds that class from the
+# piece's own skin. One builder makes many skins, so one that misses it goes unnoticed until it is built first.
+func _inner_lost(keys: Array) -> Array:
+	var lost := []
+	for k: String in keys:
+		var path := k.get_slice("|", 1)
+		var ps: PackedScene = PieceCache._kept(k, k) if k.begins_with("piece|") else null
+		if ps == null:
+			continue
+		var root := ps.instantiate()
+		var wants := root.find_children("*", "", true, false).filter(func(n): return n.has_meta("pc_inner")).map(func(n): return n.get_meta("pc_inner"))
+		root.free()
+		if wants.is_empty():
+			continue
+		PieceCache._inner.clear()
+		PieceCache._scan(load(path))
+		for w in wants:
+			_looked += 1
+			if not PieceCache._inner.has(PieceCache._inner_script(w)):
+				lost.append("%s %s of %s" % [path.get_file(), str(w[1][-1]), str(w[0]).get_file()])
+	print("      %d nodes that run such a class" % _looked)
+	return lost
 
 
 func _run() -> void:
@@ -51,6 +76,8 @@ func _run() -> void:
 			basic.append_array([Characters.basics("upper", team)[0], Characters.basics("lower", team)[0]])
 		var gone := basic.filter(func(n): return not keys.any(func(k): return str(k).begins_with("piece|%s|" % Characters.tall_script(n).resource_path)))
 		check(gone.is_empty(), "the basic heads and the clothes they come with are among them%s" % ("" if gone.is_empty() else ": not " + ", ".join(gone)))
+		var lost := _inner_lost(keys)
+		check(lost.is_empty(), "a skin alone finds the scripts its pieces run, whatever was built before it%s" % ("" if lost.is_empty() else ": not " + ", ".join(lost)))
 		var out := BodyPack.missing(all)
 		check(out.is_empty(), "they are up to date%s" % ("" if out.is_empty() else ": %d missing: run tools/make_body_pack.gd (%s)" % [out.size(), ", ".join(out.slice(0, 4))]))
 	preload("res://scripts/characters.gd").release()

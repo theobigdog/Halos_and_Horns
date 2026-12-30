@@ -9,7 +9,7 @@ basics 28 159
 battleground 40 7
 beach_water 34 60
 boat 29 17
-body_pack 11 24
+body_pack 12 24
 body_rest 6 24
 boot 46 45
 box27 270 36
