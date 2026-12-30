@@ -22,7 +22,7 @@ const PRESETS := [2, 1, 0, 3]      # Medium first: most new players get that one
 const MOST_MS := 600000            # for one map
 const MOST_RUN := 1500000          # ...and for one run of several
 const MAPS := 9                    # in one run
-const FOUND := WORK + "found"      # what the runs before found: `steps`, `first_steps`, `seen`, and whether that was all
+const FOUND := WORK + "found"      # what the runs before found: `steps`, `first_steps`, `seen`, `engines`, and whether that was all
 
 class Main extends "res://scripts/main.gd":
 	func _refresh_mouse() -> void:   # (never asks for it)
@@ -33,6 +33,7 @@ class Main extends "res://scripts/main.gd":
 var main: Node
 var t0 := 0
 var seen := {}
+var engines := {}   # the engine's own few, made before our first line runs: a player's are too, so they don't go in
 var steps := []   # [what it was, [files new with it]]
 var first_steps := 0   # so many of them are the first block
 var only := PackedStringArray()   # --maps=
@@ -85,6 +86,7 @@ func _all() -> void:
 			return
 		all = _is_all
 		n += 1
+	_new("as the last run ended")
 	await _gather()
 
 
@@ -97,7 +99,8 @@ func _found() -> int:
 	steps = had[1]
 	first_steps = had[2]
 	seen = had[3]
-	_is_all = had[4]
+	engines = had[4]
+	_is_all = had[5]
 	return had[0]
 
 
@@ -108,8 +111,12 @@ func _go() -> void:
 	if _found() != part:
 		_stop("run %d comes after %d others: start it without --run" % [part + 1, part])
 		return
-	for f in ShaderPack.on_disk():
-		seen[f] = true   # (the engine's own few, made before our first line runs: a player's are too)
+	if part == 0:
+		for f in ShaderPack.on_disk():
+			engines[f] = true
+			seen[f] = true
+	else:
+		_new("as the last run ended")   # (a game goes on making some till it has quit)
 	_say("on " + RenderingServer.get_video_adapter_name())
 	root.disable_3d = true
 	node_added.connect(func(n): if n is SubViewport: n.disable_3d = true)
@@ -144,7 +151,7 @@ func _go() -> void:
 	if last and only.is_empty():
 		await _the_rest()
 	var f := FileAccess.open(FOUND, FileAccess.WRITE)
-	f.store_var([part + 1, steps, first_steps, seen, last])
+	f.store_var([part + 1, steps, first_steps, seen, engines, last])
 	f.close()
 	main.close_game()
 
@@ -196,6 +203,10 @@ func _note(what: String) -> void:
 		await process_frame
 	for i in 3:
 		await process_frame
+	_new(what)
+
+
+func _new(what: String) -> void:
 	var new := ShaderPack.on_disk().filter(func(f): return not seen.has(f))
 	for f in new:
 		seen[f] = true
@@ -230,11 +241,19 @@ func _gather() -> void:
 			files = []
 	if not files.is_empty():
 		blocks.append(_block(blocks.size(), raw, files))
-	await _pack(blocks, size)
+	var goes_in := {}
+	for b in blocks:
+		for f in b[3]:
+			goes_in[f[0]] = true
+	var left := ShaderPack.on_disk().filter(func(f): return not goes_in.has(f) and not engines.has(f))
+	if not left.is_empty() or engines.size() > 30:
+		_stop("%d shaders would be left out, %d are taken for the engine's own" % [left.size(), engines.size()])
+		return
+	await _pack(blocks, size, goes_in.size())
 
 
 # Each block packed as tight as it goes by another Godot (the level is a project setting), a few at a time.
-func _pack(blocks: Array, size: int) -> void:
+func _pack(blocks: Array, size: int, count: int) -> void:
 	var own := ProjectSettings.globalize_path(WORK)
 	var f := FileAccess.open(WORK + "project.godot", FileAccess.WRITE)
 	f.store_string("config_version=5\n\n[application]\n\nconfig/name=\"shader packer\"\n\n[compression]\n\nformats/zstd/compression_level=%d\nformats/zstd/long_distance_matching=true\n" % LEVEL)
@@ -269,24 +288,28 @@ func _pack(blocks: Array, size: int) -> void:
 	f.store_var(blocks)
 	f.store_buffer(all)
 	f.close()
-	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, seen.size(), blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
+	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, count, blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
 	_marks()
 	quit()
 
 
-# A fingerprint of each group of them, to hold a pack made on another card beside this one: the names, and the names with what is in the files.
+# A fingerprint of each group of them, to hold a pack made on another card beside this one: the names, and the names with the code in the files
+# (not the whole files: Godot leaves four bytes of their heads as they happen to be). The line ends of the source count too: a copy with Windows' own has
+# other names.
 func _marks() -> void:
 	var by := {}
 	for b in ShaderPack.read_index(ShaderPack.FILE):
 		for f in ShaderPack.files_of(ShaderPack.FILE, b):
 			var h := HashingContext.new()
 			h.start(HashingContext.HASH_SHA256)
-			h.update(f[1])
+			ShaderPack._again(f[1], func(code: PackedByteArray, _size: int) -> Array:
+				h.update(code)
+				return [code, 0], 0)
 			by.get_or_add(f[0].get_base_dir(), {})[f[0]] = h.finish().hex_encode()
 	for g in by:
 		var names: Array = by[g].keys()
 		names.sort()
-		print("[shader_pack] %s: %d, names %s, files %s" % [g.left(44), names.size(), "\n".join(names).sha256_text().left(16),
+		print("[shader_pack] %s: %d, names %s, code %s" % [g.left(44), names.size(), "\n".join(names).sha256_text().left(16),
 				"\n".join(names.map(func(n): return n + by[g][n])).sha256_text().left(16)])
 
 
