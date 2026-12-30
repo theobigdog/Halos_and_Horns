@@ -198,6 +198,7 @@ func _alike() -> void:
 	var where := Vector3(1.5, 0, 26.0)
 	where = _free_bed()
 	for kind: String in SMALL + ["sport_beachball", "crate", "barrel"]:
+		main.time_left = main.HUNT_TIME   # (all of them together take longer than a round, and the end of one takes the stand-ins away)
 		main._spawn_prop(kind, where + Vector3(0, BED, 0), Vector3.ZERO)
 		var real: Node3D = main.props[-1]
 		main._spawn_bot(kind, where + Vector3(1.6, BED, 0))
