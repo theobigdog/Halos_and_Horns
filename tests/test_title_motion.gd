@@ -223,6 +223,12 @@ func _on_the_title() -> void:
 		if stage.angel.anim.has_animation(OpenWings.CLIP):
 			break
 	check(stage.angel.anim.has_animation(OpenWings.CLIP), "the standing angel has it long before the demon first hides")
+	var hides_as: Node3D = stage._pumpkin
+	stage.covered = true
+	stage._gag_at = 0.0
+	stage._process(DT)
+	check(stage._gag_at > stage._t + 2.0 and stage._pumpkin == hides_as, "behind a loading screen the demon doesn't hide, nor right after it")
+	stage.covered = false
 	stage._gag_at = 0.0
 	var hers := []
 	var his := []

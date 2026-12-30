@@ -27,8 +27,8 @@ func frames(n: int) -> void:
 		await process_frame
 
 
-# Waits for something, but never for good.
-func until(what: Callable, limit_ms := 60000) -> bool:
+# Waits for something, but never for good. (On slow cores with other suites beside it, with every skin to be made first: over a minute.)
+func until(what: Callable, limit_ms := 240000) -> bool:
 	var t := Time.get_ticks_msec()
 	while not what.call():
 		if Time.get_ticks_msec() - t > limit_ms:
@@ -142,10 +142,16 @@ func _run() -> void:
 
 	# Practice, pressed straight away (twice: the second press does nothing).
 	_pend(a)
+	var before_it: bool = main.map_going_in()   # (as the effects' little view asks: fx_warmup.gd)
 	main._when_map_ready(main.start_practice)
 	main._when_map_ready(main.start_practice)
 	check(main.mode == "menu" and main._map_screen != null, "Practice pressed early: the loading screen, not a half-built map")
+	var held := []   # (asked with every piece that comes: a small map can go in between two frames)
+	var look := func(n: Node): if n.get_parent() == main.world_root: held.append(main.map_going_in())
+	node_added.connect(look)
 	check(await until(func(): return main.mode == "practice"), "...then the round starts")
+	node_added.disconnect(look)
+	check(not before_it and true in held and not main.map_going_in(), "...no effect is drawn for later while it goes into the world, before and after it is")
 	check(main.map_data["name"] == "Later A" and not main.map_pending(), "...on the last map, all of it")
 	check(main._map_screen == null, "...with the loading screen let go")
 	main._show_menu("")
@@ -162,6 +168,7 @@ func _run() -> void:
 	check(main.mode == "client", "a game joined meanwhile isn't thrown over by the Practice that was waiting")
 	main.mode = "menu"
 	main._drop_map_later()
+	check(not main.map_going_in(), "...and the effects are drawn again")
 
 	# Creative opened while the map is still on its way.
 	_pend(a)
@@ -174,6 +181,14 @@ func _run() -> void:
 	await until(func(): return not main.map_pending(), 60000)
 	await frames(4)
 	check(main.mode == "menu" and main.map_data["name"] == "Later A" and not main.map_pending(), "...and leaving it brings the last map back (was building \"%s\")" % editing)
+
+	# What somebody waits for goes before all that nobody does (a new player's PC has hundreds of those queued after the first map).
+	var jobs: GDScript = load("res://scripts/bg_tasks.gd")
+	for i in jobs.pool_size() * 4:
+		jobs.add(func(): OS.delay_msec(100), "nobody waits")
+	var got = await main.OffMain.run(func(): return 7, "somebody waits", true)
+	check(got == 7 and jobs.pending() > jobs.pool_size(), "work somebody waits for goes before the rest (%d others still to do)" % jobs.pending())
+	await until(func(): return jobs.pending() == 0, 60000)
 
 	# While a worker is making a piece, the main thread keeps off the scripts it uses.
 	var ahead: GDScript = main.PropsAhead

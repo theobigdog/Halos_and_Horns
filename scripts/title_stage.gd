@@ -26,6 +26,7 @@ var _pumpkin: Node3D
 var _prop_rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _gag_at := 9.0
+var covered := false               # a loading screen is over it (title_screen.hold)
 var _demon_away := false           # hiding as the pumpkin
 var want := Vector2.ZERO           # how much of heaven's lamps and of hell's should be on...
 var _lit := Vector2.ZERO           # ...and are
@@ -318,6 +319,8 @@ func _process(delta: float) -> void:
 	_ember.light_energy = 3.0 + 0.35 * sin(_t * 2.2) * sin(_t * 1.3)
 	if not _lamps.is_empty() and _lit != want:   # (slowly: they come up over half a second and more, and never flicker)
 		_light_lamps(Vector2(move_toward(_lit.x, want.x, delta * 1.6), move_toward(_lit.y, want.y, delta * 1.6)))
+	if covered:   # (no disguise nobody sees: one asked for here was still on its way as the round began, and the round stood still for it. Dec 30)
+		_gag_at = maxf(_gag_at, _t + 3.0)
 	if _t >= _gag_at and is_instance_valid(demon) and _built(demon):
 		_gag_at = _t + 16.0
 		_disguise()
