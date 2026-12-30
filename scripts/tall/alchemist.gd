@@ -30,7 +30,7 @@ const NAME := "Alchemist"
 const LABEL := "Alchemist"
 const ROLE := "angel"
 const CROWN := "potion_halo"
-const CROWN_LABEL := "Potion halo"
+const CROWN_LABEL := "Alchemist's Crown"
 # Colours as seen (Ted's blue exactly for the navy; the lighter blues from his clear fade).
 const PALETTE := {
 	"skin": "#efc6a8",

@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_seashell"
-const CROWN_LABEL := "Seashells and pearls"
+const CROWN_LABEL := "Seashells and Pearls"
 
 const R := 0.157
 const ROPE := 0.0088           # the rope's thickness (radius)

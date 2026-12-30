@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_snapped"
-const CROWN_LABEL := "Snapped and capped"
+const CROWN_LABEL := "Snapped and Capped"
 
 const DIR := Vector3(0.52, 0.85, 0.06)
 const SINK := 0.014

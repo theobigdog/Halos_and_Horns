@@ -1,4 +1,4 @@
-# The Oddest Cadet's crown, the angel (cadet_angel.gd's CROWN "waveform_halo", "Waveform halo"): a line of light that runs round
+# The Oddest Cadet's crown, the angel (cadet_angel.gd's CROWN "waveform_halo", "Waveform Wrap"): a line of light that runs round
 # the head as a slowly traveling sound wave, ten waves to the round. Over twenty seconds it goes from a sine to a triangle,
 # a square and a saw, and back. It runs round a slim instrument hoop, its zero line: graphite between brushed metal rims, fine
 # ticks, a small light at every half wave that comes up as the crest passes it, and at the back a little box with two knobs.

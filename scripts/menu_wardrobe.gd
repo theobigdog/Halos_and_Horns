@@ -291,7 +291,7 @@ func _voucher(box: VBoxContainer) -> void:
 	for it in offer:
 		var c := VoucherPanel.choice_card(it)
 		c.set_meta("id", it["id"])
-		c.set_meta("label", it["label"])
+		c.set_meta("label", VoucherPanel.named(it))
 		c.pressed.connect(func():
 			_picked = it["id"]
 			light.call())
@@ -367,6 +367,9 @@ func _won(box: VBoxContainer, it: Dictionary, chosen := false) -> void:
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, roundi(Kit.r(12)))
 	CardFrame.behind(card, pic)
 	box.add_child(card)
+	var what := Kit.label(VoucherPanel.kind_text(it), 26.0, Kit.DIM)   # (the window's title is only its name)
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(what)
 	var n := Unlocks.copies(str(it["id"]))
 	var line := Kit.row(16)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER

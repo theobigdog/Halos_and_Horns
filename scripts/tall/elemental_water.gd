@@ -33,7 +33,7 @@ const NAME := "ElementalWater"
 const LABEL := "Water Elemental"
 const ROLE := "demon"
 const CROWN := "horns_coral"
-const CROWN_LABEL := "Coral horns"
+const CROWN_LABEL := "Coral Reef"
 const PALETTE := WH.PALETTE
 
 const P_BODY := WH.P_BODY

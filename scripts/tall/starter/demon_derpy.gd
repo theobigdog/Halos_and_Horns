@@ -17,7 +17,7 @@ const DB = preload("res://scripts/tall/starter/demon_body.gd")
 const DBR = preload("res://scripts/tall/starter/demon_brawler.gd")
 
 const NAME := "DemonDerpy"
-const LABEL := "Derpy Brawler"
+const LABEL := "Bumbling Brawler"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_neon"
-const CROWN_LABEL := "Neon sign"
+const CROWN_LABEL := "Neon Sign"
 
 # The two tubes: [ring radius, height, the glass's radius, the gas's radius, where its gap is (degrees; 90 the front, 270 the back),
 #  how far each side of that it ends]

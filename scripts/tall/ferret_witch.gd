@@ -29,7 +29,7 @@ const NAME := "FerretWitch"
 const LABEL := "Ferret Witch"
 const ROLE := "demon"
 const CROWN := "horns_witch_hat"
-const CROWN_LABEL := "Witch's hat"
+const CROWN_LABEL := "Witch's Hat"
 const PALETTE := FH.PALETTE
 
 const P_FUR := FH.P_FUR

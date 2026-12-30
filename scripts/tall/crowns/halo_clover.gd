@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_clover"
-const CROWN_LABEL := "Lucky clover"
+const CROWN_LABEL := "Lucky Clover"
 
 const R := 0.154
 const RING := 0.0036           # the lower ring's thickness (radius); the upper one is thinner

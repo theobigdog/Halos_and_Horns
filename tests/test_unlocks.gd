@@ -39,6 +39,7 @@ func _run() -> void:
 	_levels()
 	_starters()
 	_owned()
+	_names()
 	_vouchers()
 	_loot()
 	_linked()
@@ -52,6 +53,34 @@ func _run() -> void:
 	Unlocks.force_all = null
 	print("test_unlocks: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# Names (Ted, Dec 30: "use title-case for all of the items"): every word starts with a capital, small ones inside a name don't, and what
+# comes after a hyphen is as it was typed. Two things of one team and kind never share a name (but for the two plain heads). Steam's list
+# says what each thing is ("Golden (Angel Halo)"), and is made from today's names.
+func _names() -> void:
+	var small := ["of", "the", "and", "in", "a", "with"]
+	var bad := []
+	var twins := {}
+	var steam := {}
+	for d in JSON.parse_string(FileAccess.get_file_as_string("res://steam/itemdefs.json"))["items"]:
+		steam[str(d.get("tags", "")).get_slice("game_id:", 1).replace("/", ":") + ("#starter" if ", Starter)" in d["name"] else "")] = d["name"]
+	var unsaid := []
+	for it in Unlocks.every_item():
+		var words := str(it["label"]).split(" ")
+		for i in words.size():
+			var w := words[i]
+			if (w in small) != (w.to_lower() in small and i > 0) or not w in small and w.left(1) != w.left(1).to_upper():
+				bad.append(it["label"])
+		var k := "%s %s: %s" % [it["role"], it["kind"], str(it["label"]).to_lower()]
+		twins[k] = twins.get(k, 0) + 1
+		var kind := str({"crown": {"angel": "Halo", "demon": "Horns"}, "trail": {"angel": "Blessing", "demon": "Flame"}}.get(it["kind"], {}).get(it["role"], Unlocks.KIND_LABELS.get(it["kind"], "").capitalize()))
+		if steam.get(it["id"], "") != "%s (%s %s)" % [it["label"], str(it["role"]).capitalize(), kind]:
+			unsaid.append("%s: %s" % [it["id"], steam.get(it["id"], "not there")])
+	check(bad.is_empty(), "every item's name is in title case %s" % [bad])
+	var same := twins.keys().filter(func(k): return twins[k] > 1)
+	check(same == ["angel head: plain"], "no two things of one team and kind share a name, but for the two plain heads %s" % [same])
+	check(unsaid.is_empty(), "Steam's list has today's names, each with what it is (else tools/make_steam_itemdefs.gd) %s" % [unsaid.slice(0, 5)])
 
 
 func _headless() -> void:

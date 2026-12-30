@@ -120,6 +120,12 @@ static func kind_name(it: Dictionary) -> String:
 	return t
 
 
+# An item's name for a place where nothing else says what kind of thing it is: "Golden  (halo)". Many names don't tell by themselves
+# ("Double", "Goat", "Plain"). `it` needs only "role", "kind" and "label".
+static func named(it: Dictionary) -> String:
+	return "%s  (%s)" % [it["label"], kind_name(it).to_lower()]
+
+
 # Its baked Wardrobe picture (assets/wardrobe_thumbs, through the manifest's ids); for a blessing or a flame a patch of its
 # colour (for the tools: on a card picture_rect() shows the real thing).
 static func picture(it: Dictionary) -> Texture2D:

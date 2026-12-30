@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_blade"
-const CROWN_LABEL := "Hot blades"
+const CROWN_LABEL := "Hot Blades"
 
 # the sword's middle line, drawn flat (x outward, y up), and how far the whole of it is swung back round the upright
 const LINE := [Vector3(-0.012, -0.020, 0), Vector3(0.010, 0.010, 0), Vector3(0.034, 0.040, 0), Vector3(0.063, 0.086, 0), Vector3(0.083, 0.146, 0),

@@ -34,7 +34,7 @@ const NAME := "PrismaticFiend"
 const LABEL := "Prismatic Fiend"
 const ROLE := "demon"
 const CROWN := "horns_prismatic"
-const CROWN_LABEL := "Prismatic ram horns"
+const CROWN_LABEL := "Prismatic Ram"
 const PALETTE := FH.PALETTE
 
 const P_SKIN := FH.P_SKIN

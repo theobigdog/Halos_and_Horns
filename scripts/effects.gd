@@ -403,7 +403,7 @@ void fragment() {
 #             octaves of turbulence scrolling down it, ragged tongues at its sides, a white-hot root;
 #   flames    (kind 0) shed into the world: teardrops whose tips lick about on noise rising through them, white-hot
 #             at the heart while young, cooling through the colour to its deep shade and breaking up as they die;
-#             a dark trail colour ("Black smoke") makes billowing puffs with an ember glow in them instead;
+#             a dark trail colour ("Black Smoke") makes billowing puffs with an ember glow in them instead;
 #   embers    (kind 0.5) little sparks drifting up off the fire, twinkling (kept at least ~2 px wide far off,
 #             and dimmed to match, so they never shimmer).
 # Premultiplied blending: the hot parts add light (they bloom), the cooler fringes and smoke cover what's
@@ -1505,7 +1505,7 @@ static func flame_body(p: CPUParticles3D, body_of: Callable) -> void:
 		p.get_meta("fx").body_of = body_of
 
 
-# Flying flames in another colour (a demon's wardrobe choice). A dark colour ("Black smoke") burns as smoke.
+# Flying flames in another colour (a demon's wardrobe choice). A dark colour ("Black Smoke") burns as smoke.
 static func tint_flames(p: CPUParticles3D, c: Color) -> void:
 	if p and p.has_meta("fx"):
 		var fx = p.get_meta("fx")

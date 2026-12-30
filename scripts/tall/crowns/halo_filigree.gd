@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_filigree"
-const CROWN_LABEL := "Sapphire filigree"
+const CROWN_LABEL := "Sapphire Filigree"
 
 const R := 0.153
 const N := 14

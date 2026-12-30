@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_shattered"
-const CROWN_LABEL := "Shattered halo"
+const CROWN_LABEL := "Shattered"
 
 const R := 0.158
 const GAP := 0.0064            # half the space at a break, before the pieces drift

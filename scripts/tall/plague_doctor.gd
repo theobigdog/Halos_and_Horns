@@ -36,7 +36,7 @@ const NAME := "PlagueDoctor"
 const LABEL := "Plague Doctor"
 const ROLE := "demon"
 const CROWN := "horns_plague"
-const CROWN_LABEL := "Plague horns"
+const CROWN_LABEL := "Plagued"
 const PALETTE := PL.PALETTE
 
 const P_SKIN := PL.P_SKIN

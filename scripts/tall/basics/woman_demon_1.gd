@@ -7,7 +7,7 @@ extends RefCounted
 const W = preload("res://scripts/tall/basics/woman_head.gd")
 
 const NAME := "BasicWomanDemon"
-const LABEL := "Black Bob"
+const LABEL := "Simple Bob"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

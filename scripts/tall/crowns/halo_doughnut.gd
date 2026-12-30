@@ -7,7 +7,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_doughnut"
-const CROWN_LABEL := "Glazed doughnut"
+const CROWN_LABEL := "Frosted Donut"
 
 const R := 0.152               # the ring's radius
 const T := 0.058               # the dough's thickness (radius of its section)

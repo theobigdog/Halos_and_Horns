@@ -39,7 +39,7 @@ const NAME := "DoomHerald"
 const LABEL := "Doom Herald"
 const ROLE := "angel"
 const CROWN := "doom_blade_halo"
-const CROWN_LABEL := "Halo of blades"
+const CROWN_LABEL := "Halo of Blades"
 
 # Colours as seen (sent as linear_to_srgb, the shader turns them linear once).
 const PALETTE := {

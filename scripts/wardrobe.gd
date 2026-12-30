@@ -331,7 +331,7 @@ func _what_it_is() -> Array:
 		var slot: String = SLOTS[_tabs.current_tab][0]
 		for e in Characters.options(slot, team):
 			if e[0] == o.get(slot):
-				return [e[1], WardrobeTiers.option_tier(team, slot, e[0])]
+				return [e[1] if e[0] in ["none", "natural"] else VoucherPanel.named({"role": team, "kind": slot, "label": e[1]}), WardrobeTiers.option_tier(team, slot, e[0])]
 	return ["Your own mix", WardrobeTiers.NONE]
 
 
@@ -427,7 +427,7 @@ func _new_row(grid: GridContainer) -> void:
 
 
 # The Skin tab (Ted, Dec 8): the team's plain colours and each listed outfit's own colour by its name, then the
-# owner-only set's; since Dec 17 all sorted by tier, then name. No "As drawn" card: "natural" (the head's own colour,
+# owner-only set's; since Dec 17 all sorted by tier, then name. No "As Drawn" card: "natural" (the head's own colour,
 # what old settings and other players still send) lights the card of the head you wear's own colour, or none if it hasn't one.
 func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	var own_hex := Characters.skin_hex_of(Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))).to_lower()

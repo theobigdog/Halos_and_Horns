@@ -7,7 +7,7 @@
 #   head / upper / lower   one piece of a skin on a shared body (men's, women's, skeletons', the starter bodies);
 #   crown  a halo or horns;  trail  a blessing or demon flame;  skin  a skin colour (a Skin tab card).
 # Ted: winning a linked set does NOT bring its crown, blessing, flame or colour; those are unlocks of their own.
-# Free for everyone: "No halo" and "natural" (a head's own colour). The owner-only set is never an item: its own PC
+# Free for everyone: "No Halo" and "natural" (a head's own colour). The owner-only set is never an item: its own PC
 # check decides it, as before, and nothing here (vouchers, codes) ever names or offers it.
 #
 # Everyone starts with two full sets PER TEAM, dealt at random (Ted, Dec 17: "Instead of letting the first time player

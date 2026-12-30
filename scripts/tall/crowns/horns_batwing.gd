@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_batwing"
-const CROWN_LABEL := "Bat wings"
+const CROWN_LABEL := "Bat Wings"
 
 # the wing is drawn flat (x outward, y up), then turned back by SWEEP and leaned back a little
 const SWEEP := 0.5

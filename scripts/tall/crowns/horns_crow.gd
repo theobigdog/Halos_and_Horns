@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_crow"
-const CROWN_LABEL := "Dead tree and crow"
+const CROWN_LABEL := "Dead Tree and Crow"
 
 # the trunk, from its root (his left; mirrored for his right)
 const TRUNK := [Vector3(0, 0, 0), Vector3(0.02, 0.026, 0.003), Vector3(0.041, 0.06, -0.004), Vector3(0.037, 0.105, 0.004), Vector3(0.058, 0.15, -0.006), Vector3(0.076, 0.19, 0.002), Vector3(0.068, 0.235, -0.006), Vector3(0.08, 0.275, 0.004)]
