@@ -245,10 +245,11 @@ func beach() -> void:
 		var from: float = LAPS[i - 1][0] - 2.2 if i > 0 else -99.0
 		paint("sand", 0.0, LAPS[i][1], south_half, func(x, z): return out(x, z) < float(LAPS[i][0]) + wash(x, z, i) and out(snappedf(x, 2.0), snappedf(z, 2.0)) > from, {"smooth": 1.5, "color": "#" + DRY.lerp(WET, float(i) / (LAPS.size() - 1)).to_html(false)})
 	for i in UNDER.size():
-		# (it begins only just under the edge of the one before: a weak card works all of it out, hidden or not, 3 % of a frame for each of these on Medium)
+		# (cheap ones, on Medium each cost a weak card 3 % of a frame: it begins only just under the edge of the one before, as the card works
+		# out what lies hidden too, and does without the mixing at its edges, which nobody sees under the water)
 		var j: int = i + LAPS.size()
 		var before: float = UNDER[i - 1][0] if i > 0 else LAPS[-1][0]
-		paint("sand", UNDER[i][1] - 0.2, 0.2, south_half, func(x, z): return out(x, z) < float(UNDER[i][0]) + wash(x, z, j) and out(x, z) - wash(x, z, j - 1) > before - 0.9, {"smooth": 1.5, "color": "#" + WET.lerp(UNDER_BLUE, [0.2, 0.5][i]).to_html(false)})
+		paint("sand", UNDER[i][1] - 0.2, 0.2, south_half, func(x, z): return out(x, z) < float(UNDER[i][0]) + wash(x, z, j) and out(x, z) - wash(x, z, j - 1) > before - 0.9, {"smooth": 1.5, "blend": false, "color": "#" + WET.lerp(UNDER_BLUE, [0.2, 0.5][i]).to_html(false)})
 	surf()
 	# the party's paving and the bar's forecourt
 	paint("crazy", SAND - 0.05, 0.13, Rect2(4, -4, 26, 18), func(x, z): return party_floor(x, z), {"color": "#fff2df", "edge": 0.2, "smooth": 1.0, "wear": 1}, 0.25)
