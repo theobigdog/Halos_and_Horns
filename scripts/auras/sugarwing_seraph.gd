@@ -100,7 +100,7 @@ const FRAGMENT := """
 			vec2 q = vec2(p.x * cos(an) + p.y * sin(an), -p.x * sin(an) + p.y * cos(an));
 			float d = length(vec2(max(abs(q.x) - 0.6 * lf, 0.0), q.y)) - 0.26;
 			a = 1.0 - smoothstep(-0.07, 0.07, d);
-			float sh = exp(-pow((q.y - 0.09) / 0.07, 2.0)) * (1.0 - smoothstep(0.45 * lf, 0.6 * lf + 0.1, abs(q.x)));
+			float sh = exp(-pow(abs((q.y - 0.09) / 0.07), 2.0)) * (1.0 - smoothstep(0.45 * lf, 0.6 * lf + 0.1, abs(q.x)));
 			col = sw_sprinkle(ci) * (0.95 - 0.3 * smoothstep(0.0, 0.26, -q.y)) + vec3(0.6) * sh;
 			glow = 0.2;
 		} else {

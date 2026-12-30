@@ -809,7 +809,7 @@ void fragment() {
 	float billow = n3(vec3(pv.x * 6.0 - t, across * 5.0 + panel * 2.0, t * 0.5)) * 0.65 + n3(vec3(pv.x * 15.0 - t * 2.0, across * 12.0, 3.0)) * 0.35;
 	float smoke = smoothstep(0.6, 0.95, pv.x + 0.18 * (billow - 0.5));
 	c = mix(c, vec3(0.42, 0.4, 0.4) * (0.7 + 0.5 * billow), smoke * 0.85);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.6, 0.95, smoke);
 	SPECULAR = mix(0.35, 0.1, smoke);
 	BACKLIGHT = pow(thinc, vec3(2.2)) * thin * 0.4 * (1.0 - smoke);
@@ -842,7 +842,7 @@ void fragment() {
 		c = vec3(0.1, 0.085, 0.08) * (0.7 + 0.6 * n3(lp * 60.0));
 		rough = 0.6;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.4;
 }
@@ -982,7 +982,7 @@ void fragment() {
 				c *= 1.0 - 0.35 * lin(arm, 0.0009);
 				c = mix(c, piping_col * 0.75, gk_stitch(arm - 0.003, rp.y + rp.z, 0.0005, 0.005) * 0.55);
 				float ex = ax - 0.629;
-				c *= 1.0 - 0.15 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.15 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 			}
 			if (shell) {
 				// the hem's turn: a pressed line a finger's width up, piped, stitched

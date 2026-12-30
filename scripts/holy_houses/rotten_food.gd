@@ -214,7 +214,7 @@ void fragment() {
 			// the cut through the rind: pale flesh, the light off the flame on its inner half
 			c = mix(vec3(0.86, 0.6, 0.26), vec3(0.95, 0.5, 0.14), wall) * (0.75 + 0.35 * vn(vp * 190.0));
 			c = mix(c, vec3(0.25, 0.14, 0.05), smoothstep(0.65, 0.8, vn(vp * 60.0 + 5.0)) * 0.6);
-			em = vec3(1.0, 0.36, 0.05) * pow(wall, 2.0) * 0.6 * fl;
+			em = vec3(1.0, 0.36, 0.05) * pow(abs(wall), 2.0) * 0.6 * fl;
 			r = 0.6;
 		} else {
 			vec3 f = vec3(0.0, -0.2, 0.05);

@@ -1263,7 +1263,7 @@ void fragment() {
 	SPECULAR = clamp(spec, 0.0, 1.0);
 	BACKLIGHT = pow(clamp(back, 0.0, 1.0), vec3(2.2));
 	// (a faint warm glow in the shade under her jaw: the light bounced up off her robe)
-	EMISSION = pow(skin_col * vec3(1.0, 0.62, 0.5), vec3(2.2)) * 0.13 * under;
+	EMISSION = pow(max(skin_col * vec3(1.0, 0.62, 0.5), vec3(0.0)), vec3(2.2)) * 0.13 * under;
 	RIM = rim;
 	RIM_TINT = 0.5;
 }

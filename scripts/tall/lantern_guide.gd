@@ -1171,7 +1171,7 @@ void fragment() {
 		bars *= 1.0 - smoothstep(0.2, 0.6, fwidth(ph));
 		col = mix(col, mix(pale_col, brown_col, 0.55), bars * (top ? 0.22 : 0.5));
 		float band_c = kind < 0.5 ? 0.72 : 0.76;
-		float pb = exp(-pow((u - band_c) / 0.055, 2.0));
+		float pb = exp(-pow(abs((u - band_c) / 0.055), 2.0));
 		col = mix(col, pale_col * 0.85, pb * (top ? 0.45 : 0.6));
 		col = mix(col, dark_col * 0.55, smoothstep(band_c + 0.06, band_c + 0.16, u));
 		if (!top) { col = mix(col, pale_col * 0.6, 0.18 * (1.0 - smoothstep(0.5, 0.8, u))); }
@@ -1260,13 +1260,13 @@ float feather_d(vec2 q, float s) {
 	q /= s;
 	float d = seg_d(q, vec2(0.0, -0.5), vec2(0.0, 0.45));
 	float y = clamp(q.y, -0.35, 0.5);
-	float w = 0.22 * sqrt(max(0.0, 1.0 - pow((y - 0.05) / 0.45, 2.0)));
+	float w = 0.22 * sqrt(max(0.0, 1.0 - pow(abs((y - 0.05) / 0.45), 2.0)));
 	float vane = abs(abs(q.x) - w);
 	vane = max(vane, max(-0.35 - q.y, q.y - 0.5));
 	d = min(d, vane);
 	for (int k = 0; k < 4; k++) {
 		float yy = -0.2 + 0.17 * float(k);
-		float ww = 0.22 * sqrt(max(0.0, 1.0 - pow((yy + 0.08 - 0.05) / 0.45, 2.0)));
+		float ww = 0.22 * sqrt(max(0.0, 1.0 - pow(abs((yy + 0.08 - 0.05) / 0.45), 2.0)));
 		d = min(d, seg_d(vec2(abs(q.x), q.y), vec2(0.0, yy), vec2(ww * 0.95, yy + 0.08)));
 	}
 	return d * s;
@@ -1304,7 +1304,7 @@ vec3 coatc(vec3 p, vec3 n, vec3 view, mat4 ivm) {
 	return c;
 }
 
-float crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
+float crease(float d, float w) { return exp(-pow(abs(d / w), 2.0)) - 0.5 * exp(-pow(abs((d - w * 1.6) / w), 2.0)); }
 
 // how much of a gold thread is left (rubbed off in patches: "faded golden highlights")
 float worn(vec3 p) {
@@ -1318,7 +1318,7 @@ vec3 furc(vec3 p, vec3 wn, float facing, out vec2 o) {
 	float strands = n3(vec3(p.x * sp, p.y * 100.0, p.z * sp));
 	strands = mix(strands, 0.5, smoothstep(0.3, 1.0, fwidth(p.x * sp)));
 	vec3 c = mix(fur_shade_col, fur_col, 0.62 + 0.38 * smoothstep(0.25, 0.75, clump)) * (0.88 + 0.15 * strands);
-	c = mix(c, vec3(1.0), pow(1.0 - facing, 1.6) * 0.35);
+	c = mix(c, vec3(1.0), pow(max(1.0 - facing, 0.0), 1.6) * 0.35);
 	c *= 0.84 + 0.16 * smoothstep(-0.6, 0.6, wn.y);
 	o = vec2(0.95, 0.15);
 	return c;
@@ -1409,7 +1409,7 @@ void fragment() {
 					float kk = float(k);
 					f += crease(ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk, 0.0035) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.14 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.14 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 			}
 			emb *= worn(rp);
 			vec3 gv = goldc(nv, VIEW, INV_VIEW_MATRIX);

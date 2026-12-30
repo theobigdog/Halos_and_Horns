@@ -256,7 +256,7 @@ float grain(float t, float a, float calm) {
 	float h = n3(vec3(cs * 10.0, t * 7.0)) * 0.00011 * (0.4 + 0.6 * raw) + n3(vec3(cs * 27.0, t * 14.0)) * 0.00006 * calm * raw;
 	h += n3(vec3(cs * 2.2, t * 95.0)) * 0.00015 * calm * raw;
 	float cr = n3(vec3(cs * 7.0, t * 5.0 + 20.0));
-	h -= pow(1.0 - abs(cr * 2.0 - 1.0), 14.0) * 0.00060 * smoothstep(0.40, 0.23, t) * calm;
+	h -= pow(max(1.0 - abs(cr * 2.0 - 1.0), 0.0), 14.0) * 0.00060 * smoothstep(0.40, 0.23, t) * calm;
 	return h;
 }
 // the tooled band: p in one panel (0,0 its middle, 1 wide and high): a scroll, a flower at each side of it; x height, y ground

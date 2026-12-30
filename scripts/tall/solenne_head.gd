@@ -1417,7 +1417,7 @@ void fragment() {
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
 	BACKLIGHT = pow(clamp(back, 0.0, 1.0), vec3(2.2));
-	EMISSION = pow(skin_col * vec3(1.0, 0.9, 0.8), vec3(2.2)) * fill;
+	EMISSION = pow(max(skin_col * vec3(1.0, 0.9, 0.8), vec3(0.0)), vec3(2.2)) * fill;
 	RIM = rim;
 	RIM_TINT = 0.5;
 }

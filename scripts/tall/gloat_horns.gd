@@ -211,14 +211,14 @@ void fragment() {
 		float rg = pow(abs(sin(t * 30.0)), 0.7);
 		rg = mix(rg, 0.6, smoothstep(0.3, 1.0, fwidth(t * 30.0) / 3.0));
 		c *= 0.75 + 0.3 * rg;
-		ALBEDO = pow(c, vec3(2.2));
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 		ROUGHNESS = mix(0.35, 0.15, t);
 		SPECULAR = 0.65;
 	} else {
 		vec3 rgb = hue(fract(UV.x - TIME * 0.075));
 		ALBEDO = pow(rgb * 0.6, vec3(2.2));
 		ROUGHNESS = 0.3;
-		EMISSION = pow(mix(rgb, vec3(1.0), 0.15 * flies), vec3(2.2)) * (0.9 + 0.9 * flies);
+		EMISSION = pow(max(mix(rgb, vec3(1.0), 0.15 * flies), vec3(0.0)), vec3(2.2)) * (0.9 + 0.9 * flies);
 	}
 }
 """

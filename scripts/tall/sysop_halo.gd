@@ -169,14 +169,14 @@ void fragment() {
 	} else if (part < 1.5) {
 		// a light: steady green, lifted toward mint-white as the glow passes
 		c = mix(led_col, head_col, sweep * 0.7);
-		emit = pow(c, vec3(2.2)) * (0.55 + 0.7 * sweep);
+		emit = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.55 + 0.7 * sweep);
 		rough = 0.15;
 	} else {
 		c = glow_col;
 		emit = pow(glow_col, vec3(2.2)) * (0.25 + 0.45 * sweep);
 		rough = 0.4;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = 0.5;

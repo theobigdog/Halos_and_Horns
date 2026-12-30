@@ -337,7 +337,7 @@ void fragment() {
 	ROUGHNESS = mix(0.8, 0.38, goldness);
 	SPECULAR = mix(0.3, 0.6, goldness);
 	METALLIC = 0.35 * goldness;
-	EMISSION = pow(FADE[0], vec3(2.2)) * 0.05 * goldness + pow(fade(t), vec3(2.2)) * 0.03 * smoothstep(0.6, 1.0, t);
+	EMISSION = pow(max(FADE[0], vec3(0.0)), vec3(2.2)) * 0.05 * goldness + pow(max(fade(t), vec3(0.0)), vec3(2.2)) * 0.03 * smoothstep(0.6, 1.0, t);
 	BACKLIGHT = mix(vec3(0.25, 0.22, 0.12), vec3(0.03, 0.06, 0.16), smoothstep(0.2, 0.8, t));
 	RIM = 0.25;
 	RIM_TINT = 0.5;

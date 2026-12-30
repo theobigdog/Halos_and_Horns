@@ -660,7 +660,7 @@ float rose_open(float at, float t) {
 // the light that goes out over the glass as it opens
 float rose_light(float r, float t) {
 	float c = mod(t, 12.0) - 8.6;
-	return smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.2, 3.4, c)) * exp(-pow((r - c * 0.5) / 0.2, 2.0));
+	return smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.2, 3.4, c)) * exp(-pow(abs((r - c * 0.5) / 0.2), 2.0));
 }
 vec3 jewel(int n) {
 	int i = n % 6;
@@ -1223,7 +1223,7 @@ void fragment() {
 		g *= 0.93 + 0.1 * rip;
 		float shim = 0.88 + 0.12 * sin(TIME * (0.6 + 0.5 * h.y) + h.x * 30.0 + pos * 4.0);
 		c = mix(g * mix(0.38, 0.52, centre), lead_col, lead);
-		emit = pow(g, vec3(2.2)) * mix(0.45, 0.95, centre) * shim * (1.0 - lead);
+		emit = pow(max(g, vec3(0.0)), vec3(2.2)) * mix(0.45, 0.95, centre) * shim * (1.0 - lead);
 		back = g * 0.5 * (1.0 - lead);
 		rough = mix(0.1, 0.45, lead);
 		// (Dec 14, Ted: "The Stained-glass Saint's wings look dull now". Since Dec 13 every angel's wings are drawn under
@@ -1390,7 +1390,7 @@ float voro(vec3 p, int salt, out ivec3 id) {
 // A slow beam of sunlight sliding down her now and then, and each pane breathing a little.
 float sunbeam(vec3 p, float t) {
 	float s = 2.9 - mod(t * 0.12, 4.2);
-	return exp(-pow((p.y - 0.35 * p.x - 0.15 * p.z - s) / 0.09, 2.0));
+	return exp(-pow(abs((p.y - 0.35 * p.x - 0.15 * p.z - s) / 0.09), 2.0));
 }
 
 // A pane of glass: its colour g (as seen), how far into it from the lead (md, cell units) and the lead's half width
@@ -1405,7 +1405,7 @@ void glass(vec3 p, float t, vec3 g, float md, float lw, vec3 h, float lit, inout
 	g *= 0.92 + 0.14 * tex;
 	float shim = 0.86 + 0.14 * sin(t * (0.45 + 0.5 * h.x) + h.y * 40.0);
 	c = mix(g * mix(0.32, 0.46, centre), lead_col, lead);
-	emit = pow(g, vec3(2.2)) * mix(0.5, 1.05, centre) * shim * lit * (1.0 - lead);
+	emit = pow(max(g, vec3(0.0)), vec3(2.2)) * mix(0.5, 1.05, centre) * shim * lit * (1.0 - lead);
 	rough = mix(0.28, 0.45, lead);
 	spec = mix(0.42, 0.3, lead);
 	metal = lead * 0.45;
@@ -1594,7 +1594,7 @@ void fragment() {
 		}
 		float flick = 0.85 + 0.1 * sin(TIME * 7.3) + 0.05 * sin(TIME * 13.1);
 		c = mix(g * 0.6, lead_col, lead);
-		emit = pow(g, vec3(2.2)) * 1.1 * flick * (1.0 - lead);
+		emit = pow(max(g, vec3(0.0)), vec3(2.2)) * 1.1 * flick * (1.0 - lead);
 		rough = mix(0.1, 0.45, lead);
 		spec = 0.6;
 	} else if (part < 8.5) {
@@ -1608,7 +1608,7 @@ void fragment() {
 		float glow;
 		vec3 g = rose_window(UV * 1.02, TIME, lead, glow);
 		c = mix(g * 0.6, lead_col, lead);
-		emit = pow(g, vec3(2.2)) * glow * 0.9 * (1.0 - lead);
+		emit = pow(max(g, vec3(0.0)), vec3(2.2)) * glow * 0.9 * (1.0 - lead);
 		rough = mix(0.08, 0.45, lead);
 		spec = 0.6;
 		metal = lead * 0.5;

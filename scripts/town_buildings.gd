@@ -1636,7 +1636,7 @@ void fragment() {
 		c = mix(c * vec3(1.08, 1.02, 0.92), vec3(0.97, 0.93, 0.84), 0.1) * (1.0 - 0.15 * into);
 		c = mix(c, vec3(0.95, 0.78, 0.4), step(abs(hit.y - lo.y - 0.95), 0.03) * step(-0.5, -abs(-hit.z - depth)));
 		grime = 0.0;
-		EMISSION = pow(c, vec3(2.2)) * 0.3;
+		EMISSION = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.3;
 	} else if (theme == 2) {
 		float up = clamp((hit.y - lo.y) / (hi.y - lo.y), 0.0, 1.0);
 		float emb = 0.0;
@@ -1650,11 +1650,11 @@ void fragment() {
 		bool broke = pid < 0.2;
 		float soot = broke ? 0.0 : clamp(smoothstep(0.3, 1.0, UV.y) * 0.6 + step(0.6, h21(floor(UV * 9.0) + rid)) * 0.3, 0.0, 1.0);
 		float see = mix(0.75, 0.15, soot);
-		EMISSION = (pow(c, vec3(2.2)) * 0.6 + vec3(1.0, 0.25, 0.04) * emb * 1.2) * see;
+		EMISSION = (pow(max(c, vec3(0.0)), vec3(2.2)) * 0.6 + vec3(1.0, 0.25, 0.04) * emb * 1.2) * see;
 		c = mix(c * see, vec3(0.06, 0.045, 0.035), soot * 0.6);
 		grime = broke ? 0.0 : grime + soot * 0.6;
 	}
-	ALBEDO = pow(c, vec3(2.2)) * 0.55 + vec3(0.01, 0.01, 0.008) * grime;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.55 + vec3(0.01, 0.01, 0.008) * grime;
 	ROUGHNESS = 0.06 + grime * 0.25;
 	SPECULAR = 0.55;
 	METALLIC = 0.0;
@@ -1674,7 +1674,7 @@ void fragment() {
 		pt *= 0.9 + 0.12 * h21(floor(vec2(p.x * 90.0, p.y * 9.0)));
 		pt *= 1.0 - 0.18 * low;
 		pt *= 1.0 - 0.35 * cast;
-		ALBEDO = mix(ALBEDO * (1.0 - 0.5 * cast) * (1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.02, -m))), pow(pt, vec3(2.2)), on);
+		ALBEDO = mix(ALBEDO * (1.0 - 0.5 * cast) * (1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.02, -m))), pow(max(pt, vec3(0.0)), vec3(2.2)), on);
 		EMISSION *= 1.0 - on;
 		ROUGHNESS = mix(ROUGHNESS, 0.55, on);
 		SPECULAR = mix(SPECULAR, 0.4, on);

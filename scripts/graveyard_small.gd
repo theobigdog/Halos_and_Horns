@@ -185,7 +185,7 @@ void fragment() {
 		col *= 0.9 + 0.08 * n3(lp * 40.0) + 0.05 * lump;
 		rough = 0.5 + 0.15 * lump;
 		spec = 0.3;
-		emit = col * vec3(1.0, 0.62, 0.3) * (0.02 + lit * 0.8 * pow(COLOR.a, 3.0));
+		emit = col * vec3(1.0, 0.62, 0.3) * (0.02 + lit * 0.8 * pow(max(COLOR.a, 0.0), 3.0));
 		height = lump * 0.0004;
 	} else if (mode == 5) {
 		// a flame: blue at the wick, white-gold in its body, amber at the tip

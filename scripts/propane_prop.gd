@@ -300,7 +300,7 @@ void fragment() {
 		vec3 rust = mix(vec3(0.45, 0.22, 0.10), vec3(0.25, 0.13, 0.08), smoothstep(0.3, 0.7, n3(lp * 160.0 + 5.0)));
 		// it runs down from the weld and from under the collar
 		float rx = an * 13.0;
-		float len = 0.02 + 0.11 * pow(n3(vec3(rx, 9.0, 1.0)), 2.0);
+		float len = 0.02 + 0.11 * pow(abs(n3(vec3(rx, 9.0, 1.0))), 2.0);
 		float start = smoothstep(0.60, 0.72, n3(vec3(rx, 2.0, 3.0)));
 		float d1 = 0.213 - lp.y;
 		float d2 = 0.362 - lp.y;
@@ -313,7 +313,7 @@ void fragment() {
 	} else if (sub == 4) {
 		float up = smoothstep(-0.2, 0.6, rv.y);
 		float pat = smoothstep(0.50, 0.76, fb(lp * 70.0 + seed * 5.0));
-		col = base * (mix(0.55, 1.15, up) + 0.35 * exp(-pow((atan(rv.x, rv.z) + 0.7) / 0.35, 2.0)) * up);
+		col = base * (mix(0.55, 1.15, up) + 0.35 * exp(-pow(abs((atan(rv.x, rv.z) + 0.7) / 0.35), 2.0)) * up);
 		col = mix(col, base * vec3(0.52, 0.45, 0.36), pat * 0.6);
 		metal = 0.35 * (1.0 - pat); rough = mix(0.30, 0.7, pat); spec = 0.6;
 	} else if (sub == 5) {

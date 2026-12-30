@@ -1229,7 +1229,7 @@ void fragment() {
 		metal = 0.0;
 		spec = 0.2;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
@@ -1560,7 +1560,7 @@ void fragment() {
 	float glit = 0.0;
 	vec3 gl = mix(gold_col, gold_hi_col, 0.25 + 0.35 * smoothstep(0.9, 1.0, u));
 	col = mix(col, gl, gold);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.82, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1632,7 +1632,7 @@ vec3 velvet(vec3 p, vec3 n, vec3 view, mat4 ivm) {
 }
 
 // soft creases: a shadowed fold with a lit ridge beside it, d the distance across it
-float crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
+float crease(float d, float w) { return exp(-pow(abs(d / w), 2.0)) - 0.5 * exp(-pow(abs((d - w * 1.6) / w), 2.0)); }
 
 // the waistcoat's brocade: marigold and teal harlequin diamonds, a magenta pip in each, a gold thread between
 vec3 vest(vec3 p) {
@@ -1656,7 +1656,7 @@ vec3 vest(vec3 p) {
 float vest_hem(vec3 p) {
 	float ax = abs(p.x);
 	float front = smoothstep(-0.02, 0.06, p.z);
-	return mix(1.245, 1.228 - 0.024 * exp(-pow((ax - 0.032) / 0.02, 2.0)) + 0.012 * smoothstep(0.05, 0.12, ax), front);
+	return mix(1.245, 1.228 - 0.024 * exp(-pow(abs((ax - 0.032) / 0.02), 2.0)) + 0.012 * smoothstep(0.05, 0.12, ax), front);
 }
 
 void fragment() {
@@ -1698,7 +1698,7 @@ void fragment() {
 				c *= 1.0 - 0.1 * band(abs(rp.x) - 0.006, 0.0006);
 			}
 			// the waistcoat's edge: a shade where it lies over the shirt
-			c *= 1.0 - 0.18 * exp(-pow((abs(rp.x) - vx - 0.002) / 0.003, 2.0)) * step(1.5, rp.y) * step(0.0, rp.z) * (1.0 - open_v);
+			c *= 1.0 - 0.18 * exp(-pow(abs((abs(rp.x) - vx - 0.002) / 0.003), 2.0)) * step(1.5, rp.y) * step(0.0, rp.z) * (1.0 - open_v);
 		}
 	} else if (part < 2.5) {
 		if (!FRONT_FACING) {
@@ -1742,7 +1742,7 @@ void fragment() {
 					float kk = float(k);
 					f += crease(ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk, 0.0035) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.16 * f * fr * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.16 * f * fr * exp(-pow(abs(ex / 0.05), 2.0));
 				float cuff = band(abs(rp.x) - 0.885, 0.0022);
 				c = mix(c, goldc(nv, VIEW, INV_VIEW_MATRIX), cuff);
 				metal = 0.45 * cuff;

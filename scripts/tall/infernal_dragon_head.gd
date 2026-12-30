@@ -1316,7 +1316,7 @@ void fragment() {
 			vec3 bc = mix(belly_dark_c, belly_c, pl.x) * (0.85 + 0.2 * n3(rp * 160.0));
 			// the plates darken and lighten in a band across their faces, scuffed
 			bc *= 0.9 + 0.15 * n3(rp * vec3(30.0, 4.0, 30.0));
-			float hot = head ? 0.35 : mix(0.4, 1.0, exp(-pow((rp.y - 1.62) / 0.16, 2.0))) * mix(1.0, 0.6, smoothstep(1.78, 1.92, rp.y));
+			float hot = head ? 0.35 : mix(0.4, 1.0, exp(-pow(abs((rp.y - 1.62) / 0.16), 2.0))) * mix(1.0, 0.6, smoothstep(1.78, 1.92, rp.y));
 			float seam = pl.y * (1.0 - smoothstep(bw * 0.7, bw, abs(rp.x)));
 			vec3 molten = mix(ember_col, ember_hot_col, 0.4 + 0.4 * n3(rp * 60.0 + TIME * 0.3));
 			bc = mix(bc, molten * 0.6, seam);
@@ -1328,8 +1328,8 @@ void fragment() {
 			rough = mix(rough, 0.35, bm);
 		}
 		// ember cracks over the hide: the forearms, knees, shoulders and thighs most
-		float amount = 0.6 * exp(-pow((abs(rp.x) - 0.75) / 0.18, 2.0)) * step(1.6, rp.y) + 0.6 * exp(-pow((rp.y - 0.62) / 0.1, 2.0))
-				+ 0.35 * exp(-pow((rp.y - 0.92) / 0.14, 2.0)) + 0.4 * exp(-pow((abs(rp.x) - 0.33) / 0.1, 2.0)) * step(1.7, rp.y);
+		float amount = 0.6 * exp(-pow(abs((abs(rp.x) - 0.75) / 0.18), 2.0)) * step(1.6, rp.y) + 0.6 * exp(-pow(abs((rp.y - 0.62) / 0.1), 2.0))
+				+ 0.35 * exp(-pow(abs((rp.y - 0.92) / 0.14), 2.0)) + 0.4 * exp(-pow(abs((abs(rp.x) - 0.33) / 0.1), 2.0)) * step(1.7, rp.y);
 		if (!head && bm < 0.5) {
 			float e = embers(rp, amount);
 			vec3 molten = mix(ember_col, ember_hot_col, n3(rp * 40.0 + TIME * 0.2));
@@ -1353,7 +1353,7 @@ void fragment() {
 			for (int k = 0; k < 2; k++) {
 				float sx = k == 0 ? 1.0 : -1.0;
 				vec2 q = vec2(rp.x * sx - 0.026, rp.z - 0.298);
-				float slot = exp(-pow(q.x / 0.0045, 2.0) - pow((q.y + q.x * 0.6) / 0.009, 2.0)) * smoothstep(2.07, 2.08, rp.y);
+				float slot = exp(-pow(abs(q.x / 0.0045), 2.0) - pow(abs((q.y + q.x * 0.6) / 0.009), 2.0)) * smoothstep(2.07, 2.08, rp.y);
 				float breath = 0.5 + 0.5 * sin(TIME * 1.3 + sx * 0.4);
 				c = mix(c, vec3(0.02, 0.0, 0.0), slot);
 				emit += lin(ember_col) * slot * (0.1 + 0.7 * breath * breath * breath);
@@ -1378,7 +1378,7 @@ void fragment() {
 			emit += lin(ember_col) * e * 1.2 * pulse;
 			c *= mix(0.55, 1.0, smoothstep(-0.2, 0.3, rn.z));
 		} else {
-			float ridge = exp(-pow(uv2v.y / 0.18, 2.0)) * smoothstep(0.0, 0.3, along);
+			float ridge = exp(-pow(abs(uv2v.y / 0.18), 2.0)) * smoothstep(0.0, 0.3, along);
 			c = mix(hide_dark_c * 1.4, hide_c * 1.25, 0.25 + 0.5 * along + 0.25 * ridge);
 			c *= 0.85 + 0.25 * n3(rp * 90.0);
 			// growth lines following its outline
@@ -1406,7 +1406,7 @@ void fragment() {
 				// (his breath's heat, out of the grooves between the rings; the tip glows through)
 				float hot = heat(t);
 				float w = clamp(1.6 - fwidth(t) * 40.0, 0.0, 1.0);
-				float gr = mix(0.4, pow(1.0 - ring, 1.6), w);
+				float gr = mix(0.4, pow(max(1.0 - ring, 0.0), 1.6), w);
 				vec3 molten = mix(ember_col, ember_hot_col, 0.35 + 0.5 * t);
 				c = mix(c, molten * 0.6, hot * max(gr, smoothstep(0.7, 1.0, t)) * 0.8);
 				emit += lin(molten) * hot * (gr * 1.9 + 1.6 * smoothstep(0.7, 1.0, t));
@@ -1424,7 +1424,7 @@ void fragment() {
 		float r = length(e * vec2(1.0, 1.6));
 		vec3 ec = mix(eye_hot_col, eye_col, smoothstep(0.0, 0.85, r));
 		ec = mix(ec, ember_col * 0.5, smoothstep(0.75, 1.0, r));
-		float slit = exp(-pow(e.x / 0.09, 2.0)) * smoothstep(0.95, 0.4, abs(e.y));
+		float slit = exp(-pow(abs(e.x / 0.09), 2.0)) * smoothstep(0.95, 0.4, abs(e.y));
 		ec = mix(ec, vec3(0.01, 0.0, 0.0), slit);
 		float cyc = mod(TIME + 1.7, 5.3);
 		float lid = smoothstep(0.0, 0.08, cyc) * (1.0 - smoothstep(0.12, 0.22, cyc));

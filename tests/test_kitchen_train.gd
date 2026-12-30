@@ -39,10 +39,14 @@ func _run() -> void:
 	await process_frame
 	_same(one, two)
 	_on_the_shelf(one, piece)
+	_rattles(one, two)
 	_bill(one)
 	await _empty_shelf(piece)
 	check(not PropLib.TYPES.keys().any(func(t): return "wd_train" in str(t)), "nobody can be it")
 	Rides.preview_time = -1.0
+	one.queue_free()   # (they still rattle: quiet before the game goes)
+	two.queue_free()
+	await create_timer(0.3).timeout
 	print("test_kitchen_train: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -143,6 +147,29 @@ func _bill(one: Node3D) -> void:
 		most = maxi(most, n)
 		print("      %s: %d triangles" % [(c[0] as Node3D).name, n])
 	check(tris["track"] + tris["cars"] < 40000, "under the budget for a structure: %d triangles of track, %d of train (a car %d at most)" % [tris["track"], tris["cars"], most])
+
+
+# Softly, near it only, out of the train itself and everywhere the same.
+func _rattles(one: Node3D, two: Node3D) -> void:
+	var sfx: GDScript = load("res://scripts/sfx.gd")
+	var a := _train_of(one)
+	var b := _train_of(two)
+	var v: AudioStreamPlayer3D = a.voice
+	check(v != null and v.stream == sfx.file("train_rattle") and v.stream.loop and v.playing and sfx.bus_for(v.stream) == sfx.BRIGHT_BUS, "it rattles, round and round, with its highs")
+	var p := v.stream.instantiate_playback()
+	p.start(0.0)
+	var top := 0.0
+	for s: Vector2 in p.mix_audio(1.0, int(v.stream.get_length() * AudioServer.get_mix_rate())):
+		top = maxf(top, absf(s.x))
+	check(top > 0.1 and top < 0.4 and v.volume_db <= -6.0 and v.unit_size <= 3.0, "...softly: the file itself is quiet (its loudest %.2f)" % top)
+	check(v.max_distance > 0.0 and v.max_distance <= 10.0, "...and nobody further off than %.0f m hears it" % v.max_distance)
+	var off := 0.0
+	for i in 40:
+		var t := 1766900000.0 + 2.9 * i
+		a.go(t)
+		b.go(t)
+		off = maxf(off, maxf(v.position.distance_to((a.cars[a.cars.size() / 2][0] as Node3D).position), v.position.distance_to(b.voice.position)))
+	check(off < 0.001 and one.find_children("*", "AudioStreamPlayer3D", true, false).size() == 1, "...from the middle of the train, wherever it is, in the same place in every game")
 
 
 # A shelf with nothing on it, and nothing stays on it: things as small as a cup, laid on it all along and in a corner, slide off.

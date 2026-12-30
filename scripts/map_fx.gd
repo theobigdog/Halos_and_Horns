@@ -335,7 +335,7 @@ void vertex() {
 			if (pat == 1) {
 				d = (e1 * cos(th) + e2 * sin(th)) * (0.96 + 0.06 * w);
 			} else if (pat == 2) {
-				float hx = pow(sin(th), 3.0);
+				float hx = sin(th) * sin(th) * sin(th);   // (never pow(): it goes under 0 on the heart's left side)
 				float hy = (13.0 * cos(th) - 5.0 * cos(2.0 * th) - 2.0 * cos(3.0 * th) - cos(4.0 * th)) / 16.0;
 				d = (e1 * hx + up * (hy + 0.15)) * (0.92 + 0.1 * w);
 				droop = 0.22;
@@ -685,7 +685,7 @@ void fragment() {
 		colr = tint * (0.84 + 0.32 * cloud(q * 2.2 + rnd * 9.0 + 3.0));
 	} else if (sh == 5) {
 		vec2 q = vec2(abs(d.x), d.y + 0.1) * 2.6;
-		float hrt = q.x * q.x + pow(q.y - sqrt(q.x) * 0.75, 2.0);
+		float hrt = q.x * q.x + pow(abs(q.y - sqrt(q.x) * 0.75), 2.0);
 		a = 1.0 - smoothstep(0.86, 1.0, hrt);
 		colr = tint * (1.0 - 0.28 * smoothstep(0.2, 1.0, hrt));
 		colr = mix(colr, tint2, 0.8 * exp(-dot(d - vec2(-0.13, 0.12), d - vec2(-0.13, 0.12)) * 190.0));
@@ -702,7 +702,7 @@ void fragment() {
 		colr = mix(colr, tint3, clamp(glint, 0.0, 1.0));
 	} else if (sh == 7) {
 		// bright and wide at the head (uv.x = 1), thinning and fading down the tail
-		a = (1.0 - smoothstep(0.0, 0.5 * (0.2 + 0.8 * uv.x), abs(d.y))) * pow(uv.x, 2.0) * (1.0 - smoothstep(0.94, 1.0, uv.x));
+		a = (1.0 - smoothstep(0.0, 0.5 * (0.2 + 0.8 * uv.x), abs(d.y))) * pow(abs(uv.x), 2.0) * (1.0 - smoothstep(0.94, 1.0, uv.x));
 	} else if (sh == 8) {
 		// A leaf, one of two kinds: a toothed oval one with a midrib and side veins, or a five-lobed maple.
 		// Its second colour blotches in from the edges; a stalk at the bottom.
@@ -712,7 +712,7 @@ void fragment() {
 		if (rnd < 0.55) {
 			float t = (d.y + 0.36) / 0.8;
 			float tt = clamp(t, 0.0, 1.0);
-			float w = 0.2 * pow(sin(3.14159 * pow(tt, 0.72)), 0.85) * (1.0 + 0.07 * sin(t * 58.0));
+			float w = 0.2 * pow(max(sin(3.14159 * pow(tt, 0.72)), 0.0), 0.85) * (1.0 + 0.07 * sin(t * 58.0));
 			inside = smoothstep(0.0, 0.012, w - abs(d.x)) * step(0.0, t) * step(t, 1.0);
 			float side = abs(fract((d.y - abs(d.x) * 0.95) * 10.0) - 0.5);
 			vein = max(1.0 - smoothstep(0.003, 0.009, abs(d.x)), (1.0 - smoothstep(0.03, 0.07, side)) * 0.7);
@@ -736,7 +736,7 @@ void fragment() {
 	} else if (sh == 9) {
 		// a petal: a rounded teardrop with a notch in its tip, paler toward the tip, a crease down the middle
 		float t = clamp((d.y + 0.42) / 0.84, 0.0, 1.0);
-		float w = 0.27 * pow(sin(3.14159 * pow(t, 1.35)), 0.8);
+		float w = 0.27 * pow(max(sin(3.14159 * pow(max(t, 0.0), 1.35)), 0.0), 0.8);
 		float top = 0.42 - 0.07 * (1.0 - smoothstep(0.0, 0.09, abs(d.x)));
 		a = smoothstep(0.0, 0.014, w - abs(d.x)) * (1.0 - smoothstep(top - 0.012, top, d.y));
 		colr = mix(tint3, mix(tint, tint2, smoothstep(0.3, 1.0, t)), smoothstep(0.0, 0.3, t));
@@ -746,8 +746,8 @@ void fragment() {
 		// mouth that opens and shuts, fading away toward the hem.
 		vec2 q = d;
 		q.x += 0.03 * sin(tm * 1.7 + q.y * 7.0 + rnd * 30.0) * (0.4 - q.y);
-		float halfw = q.y > 0.13 ? 0.21 * sqrt(max(0.0, 1.0 - pow((q.y - 0.13) / 0.29, 2.0))) : 0.21 + (0.13 - q.y) * 0.16;
-		halfw += 0.07 * exp(-pow((q.y - 0.0) / 0.055, 2.0));
+		float halfw = q.y > 0.13 ? 0.21 * sqrt(max(0.0, 1.0 - pow(abs((q.y - 0.13) / 0.29), 2.0))) : 0.21 + (0.13 - q.y) * 0.16;
+		halfw += 0.07 * exp(-pow(abs((q.y - 0.0) / 0.055), 2.0));
 		float hem = -0.37 + 0.04 * sin(q.x * 30.0 + tm * 3.0 + rnd * 20.0);
 		float body = smoothstep(0.0, 0.022, halfw - abs(q.x)) * smoothstep(0.0, 0.02, q.y - hem);
 		float holes = max(max(ell(q - vec2(-0.085, 0.22), vec2(0.042, 0.06)), ell(q - vec2(0.085, 0.22), vec2(0.042, 0.06))),

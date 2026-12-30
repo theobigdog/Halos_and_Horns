@@ -407,11 +407,11 @@ void fragment() {
 		float front = smoothstep(0.012, 0.03, hp.z);
 		// soft planes in the black: paler along the bridge, over the brows, on the pads, the cheeks and the chin; dark beside the nose
 		float lift = 0.5 * exp(-pow(ax / 0.0075, 2.0)) * smoothstep(-0.012, 0.004, hp.y) * smoothstep(0.04, 0.016, hp.y);
-		lift += 0.6 * exp(-pow((hp.y - 0.0182 - 0.17 * ax) / 0.004, 2.0)) * smoothstep(0.006, 0.014, ax) * smoothstep(0.046, 0.034, ax);
-		lift += 0.6 * exp(-pow((ax - 0.0098) / 0.0078, 2.0) - pow((hp.y + 0.0233) / 0.0054, 2.0));
-		lift += 0.45 * exp(-pow((hp.y + 0.017 + 0.25 * (ax - 0.04)) / 0.008, 2.0)) * smoothstep(0.024, 0.036, ax);
-		lift += 0.45 * exp(-pow(ax / 0.0085, 2.0) - pow((hp.y + 0.0395) / 0.0045, 2.0));
-		float dark_n = 0.45 * exp(-pow((ax - 0.0125) / 0.0055, 2.0) - pow((hp.y + 0.009) / 0.0075, 2.0));
+		lift += 0.6 * exp(-pow(abs((hp.y - 0.0182 - 0.17 * ax) / 0.004), 2.0)) * smoothstep(0.006, 0.014, ax) * smoothstep(0.046, 0.034, ax);
+		lift += 0.6 * exp(-pow(abs((ax - 0.0098) / 0.0078), 2.0) - pow(abs((hp.y + 0.0233) / 0.0054), 2.0));
+		lift += 0.45 * exp(-pow(abs((hp.y + 0.017 + 0.25 * (ax - 0.04)) / 0.008), 2.0)) * smoothstep(0.024, 0.036, ax);
+		lift += 0.45 * exp(-pow(ax / 0.0085, 2.0) - pow(abs((hp.y + 0.0395) / 0.0045), 2.0));
+		float dark_n = 0.45 * exp(-pow(abs((ax - 0.0125) / 0.0055), 2.0) - pow(abs((hp.y + 0.009) / 0.0075), 2.0));
 		// the line under its nose, parting round the two pads: its corners turn down
 		float ml = -0.0352 + 0.0036 * sin(clamp(ax / 0.0115, 0.0, 1.9) * 1.5708);
 		float mo = max((1.0 - smoothstep(0.0003, 0.0011, ax)) * step(hp.y, -0.018) * step(-0.0352, hp.y), (1.0 - smoothstep(0.0004, 0.0013, abs(hp.y - ml))) * step(ax, 0.0215));

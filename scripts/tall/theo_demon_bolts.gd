@@ -137,6 +137,6 @@ void fragment() {
 	vec3 green = vec3(0.2, 0.92, 0.22);
 	vec3 core = vec3(0.82, 1.0, 0.72);
 	vec3 c = mix(green, core, smoothstep(0.55, 0.95, f));
-	ALBEDO = pow(c, vec3(2.2)) * 1.6;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 1.6;
 }
 """

@@ -829,7 +829,7 @@ void fragment() {
 	float glit = step(0.72, hv(floor(vec2(u * len * 320.0, v * 14.0)) + seed * 91.0));
 	gold = max(gold * (0.55 + 0.45 * glit), (kind > 1.5 && kind < 2.5 ? 1.0 : 0.0) * step(0.993, hv(floor(vec2(u * len * 200.0, v * 10.0)) + seed * 17.0)));
 	col = mix(col, gold_col * (0.85 + 0.4 * glit), gold * 0.9);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.85, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1070,7 +1070,7 @@ void fragment() {
 		spec = 0.55;
 	} else if (part < 11.5) {
 		// the sash: sky-blue satin, sheen along its folds
-		float fres = pow(1.0 - abs(dot(nv, VIEW)), 2.0);
+		float fres = pow(abs(1.0 - abs(dot(nv, VIEW))), 2.0);
 		c = sash_col * (0.78 + 0.35 * fres) * (0.95 + 0.05 * n3(rp * 200.0));
 		rough = 0.35;
 		spec = 0.6;

@@ -439,7 +439,7 @@ float beard_sd(vec3 q) {
 	float mtop = min(NOSE_Y - 0.0118, lip_top(q.x) + 0.0098 * (1.0 - 0.45 * mr * mr));
 	float ex = ax / (MOUTH_W + 0.0068 + 0.004 * smoothstep(MOUTH_Y - 0.01, MOUTH_Y - 0.04, y));
 	float ey = (y - MOUTH_Y + 0.006) / 0.05;
-	float sd = min(mtop - y, (1.0 - pow(pow(ex, 2.6) + pow(abs(ey), 2.6), 1.0 / 2.6)) * 0.03);
+	float sd = min(mtop - y, (1.0 - pow(pow(max(ex, 0.0), 2.6) + pow(abs(ey), 2.6), 1.0 / 2.6)) * 0.03);
 	sd = min(sd, (0.62 - az) * 0.08);
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W);

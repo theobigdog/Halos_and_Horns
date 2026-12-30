@@ -1280,7 +1280,7 @@ void fragment() {
 	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 c = mix(vec3(0.85, 0.75, 1.0), vec3(1.0, 0.97, 0.85), f);
 	float tw = 0.75 + 0.25 * sin(TIME * 9.0 + lag * 5.0);
-	ALBEDO = pow(c, vec3(2.2)) * (2.2 - lag * 1.8) * (0.35 + 0.65 * f) * tw;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (2.2 - lag * 1.8) * (0.35 + 0.65 * f) * tw;
 }
 """
 
@@ -1480,7 +1480,7 @@ void fragment() {
 	vec3 vcol = mix(vec3(1.0, 0.9, 0.6), vec3(0.88, 0.95, 1.0), u);
 	// light pulses out along the veins, slowly, one wing pair after the other
 	float pulse_at = fract(TIME * 0.19 + lobe * 0.5) * 1.5 - 0.2;
-	float pulse = exp(-pow((u - pulse_at) * 7.0, 2.0));
+	float pulse = exp(-pow(abs((u - pulse_at) * 7.0), 2.0));
 	// glints, twinkling
 	vec2 cell = floor(vec2(u * 46.0, v * 14.0));
 	float tw = step(0.93, h21(cell + floor(TIME * 2.0 + h21(cell) * 3.0)));
@@ -1488,7 +1488,7 @@ void fragment() {
 	float glint = tw * exp(-dot(fc, fc) * 30.0) * (0.3 + 0.7 * pulse) * smoothstep(0.15, 0.5, u);
 	vec3 c = mix(col, vcol, vein);
 	float a = 0.3 + 0.32 * fres + 0.7 * vein + pulse * 0.1 + glint;
-	vec3 emit = pow(c, vec3(2.2)) * (0.1 + 0.55 * vein * (0.5 + 0.8 * pulse)) + pow(irid, vec3(2.2)) * pulse * 0.16
+	vec3 emit = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.1 + 0.55 * vein * (0.5 + 0.8 * pulse)) + pow(irid, vec3(2.2)) * pulse * 0.16
 			+ vec3(1.0, 0.95, 0.85) * glint * 0.9;
 	// the lower wings: a sparkly green heart on the lobe, a glowing drop at the swallowtail's end
 	if (lobe > 0.5) {
@@ -1513,7 +1513,7 @@ void fragment() {
 		emit += pow(dc, vec3(2.2)) * dropf * (0.5 + 1.2 * core) * beat;
 		a = max(a, dropf * 0.92);
 	}
-	vec3 lin = pow(c, vec3(2.2));
+	vec3 lin = pow(max(c, vec3(0.0)), vec3(2.2));
 	ALBEDO = lin * 0.45;
 	ROUGHNESS = 0.18;
 	SPECULAR = 0.65;
@@ -1936,7 +1936,7 @@ void fragment() {
 		vec3 gold = gold_col * (0.7 + 0.6 * sky) * (0.9 + 0.2 * n3(rp * 260.0));
 		c = mix(gold, green * (0.75 + 0.45 * sky) + vec3(0.05, 0.1, 0.07) * fres, enamel * 0.92);
 		float gt = fract(TIME * 0.19 + vcol.g * 0.37 + rp.x * 0.5);
-		glint = exp(-pow((rp.y - 1.75 + rp.x * 0.3 - gt * 0.9 + 0.1 + rp.z) * 16.0, 2.0)) * smoothstep(0.3, 0.0, length(fwidth(rp)) * 100.0);
+		glint = exp(-pow(abs((rp.y - 1.75 + rp.x * 0.3 - gt * 0.9 + 0.1 + rp.z) * 16.0), 2.0)) * smoothstep(0.3, 0.0, length(fwidth(rp)) * 100.0);
 		emit = vec3(1.0, 0.93, 0.72) * glint * 0.8 + c * 0.04 + sparkle(rp * 2.0, v, 300.0) * (1.0 - enamel) * 1.2;
 		metal = mix(0.65, 0.15, enamel);
 		rough = mix(0.28, 0.18, enamel);
@@ -1991,7 +1991,7 @@ void fragment() {
 		if (!FRONT_FACING) {
 			// the inside of the flower: a soft blush, faintly lit from within (a lantern, not a shadow)
 			c = mix(c * 0.85, vec3(1.0, 0.84, 0.94), 0.22);
-			emit += pow(c, vec3(2.2)) * 0.06;
+			emit += pow(max(c, vec3(0.0)), vec3(2.2)) * 0.06;
 		}
 		back = c * 0.4;
 		metal = gedge * 0.5;
@@ -2004,7 +2004,7 @@ void fragment() {
 		c = mix(base, tipc, smoothstep(0.0, 0.75, UV.y));
 		c *= 0.93 + 0.07 * sin(s * 18.0);
 		c = mix(c, vec3(0.62, 0.42, 0.85), exp(-s * s * 60.0) * (1.0 - clamp(UV.y, 0.0, 1.0)) * 0.45);
-		emit = pow(c, vec3(2.2)) * 0.08;
+		emit = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.08;
 		back = c * 0.4;
 		rough = 0.55;
 		spec = 0.3;

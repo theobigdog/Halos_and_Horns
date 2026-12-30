@@ -606,7 +606,7 @@ void fragment() {
 	}
 	c = mix(c, cur * folds, cover);
 	ALBEDO = vec3(0.015);
-	EMISSION = pow(c, vec3(2.2)) * 1.5;
+	EMISSION = pow(max(c, vec3(0.0)), vec3(2.2)) * 1.5;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.6;
 }
@@ -1369,8 +1369,8 @@ void fragment() {
 	}
 	vec2 eg = max(min(p - pane.xy, pane.zw - p), vec2(0.0));
 	float grime = 1.0 - smoothstep(0.0, 0.08, min(eg.x, eg.y));
-	ALBEDO = pow(c, vec3(2.2)) * 0.55 * (1.0 - 0.7 * on) + vec3(0.01, 0.01, 0.008) * grime;
-	EMISSION = pow(e, vec3(2.2)) * 1.2;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.55 * (1.0 - 0.7 * on) + vec3(0.01, 0.01, 0.008) * grime;
+	EMISSION = pow(max(e, vec3(0.0)), vec3(2.2)) * 1.2;
 	ROUGHNESS = 0.06 + grime * 0.25;
 	SPECULAR = 0.55;
 	METALLIC = 0.0;

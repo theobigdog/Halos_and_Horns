@@ -1347,7 +1347,7 @@ void fragment() {
 	float b = n2(vec2(u * 2.9 - seed * 0.7, v * 5.0 - t * 3.6));
 	u += (a - 0.5) * 0.7 * v;
 	float vb = v / 0.8;
-	float wid = (vb < 0.28 ? pow(sin(1.5708 * vb / 0.28), 0.6) : pow(max(1.0 - vb, 0.0) / 0.72, 0.8)) * (0.86 + 0.28 * (b - 0.5));
+	float wid = (vb < 0.28 ? pow(max(sin(1.5708 * vb / 0.28), 0.0), 0.6) : pow(max(1.0 - vb, 0.0) / 0.72, 0.8)) * (0.86 + 0.28 * (b - 0.5));
 	float body = wid - abs(u);
 	float brk = n2(vec2(u * 2.2 + seed * 3.1, v * 4.0 - t * 3.0));
 	body -= smoothstep(0.4, 1.0, vb) * (brk - 0.38) * 0.55;
@@ -1359,14 +1359,14 @@ void fragment() {
 	float shape = max(body, lick * 1.5);
 	if (shape < -0.06) { discard; }
 	float vi = v / 0.55;
-	float wi = (vi < 0.3 ? pow(sin(1.5708 * vi / 0.3), 0.6) : pow(max(1.0 - vi, 0.0) / 0.7, 0.9)) * 0.5;
+	float wi = (vi < 0.3 ? pow(max(sin(1.5708 * vi / 0.3), 0.0), 0.6) : pow(max(1.0 - vi, 0.0) / 0.7, 0.9)) * 0.5;
 	float inner = wi - abs(u * (1.0 + 0.2 * (a - 0.5)));
 	float hb = clamp(body / max(wid, 0.08), 0.0, 1.0);
 	float h = mix(0.15, 0.55, hb) * (1.0 - 0.6 * vb) + heat * 0.25;
 	h = max(h, smoothstep(-0.02, 0.08, inner) * (0.55 + 0.25 * heat));
 	h = max(h, (1.0 - smoothstep(0.0, 0.16, v)) * 0.9 * clamp(1.0 - abs(u) * 1.2, 0.0, 1.0));
 	// the rainbow up the flame, flowing upward; deeper and darker at the outside, paler in the inner tongue
-	float hue = 0.02 + 0.98 * pow(v, 1.7) + 0.08 * (a - 0.5) + 0.05 * sin(t * 0.45 + seed * 0.3);
+	float hue = 0.02 + 0.98 * pow(max(v, 0.0), 1.7) + 0.08 * (a - 0.5) + 0.05 * sin(t * 0.45 + seed * 0.3);
 	vec3 hc = spectrum(hue);
 	vec3 deep = spectrum(hue - 0.03) * 0.55;
 	vec3 c = mix(deep, hc, smoothstep(0.08, 0.32, h));

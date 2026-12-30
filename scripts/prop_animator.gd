@@ -145,6 +145,9 @@ func press(n: int) -> void:
 		"e_speaker", "e_boombox", "e_phone":
 			_hush()
 			_tool_act()
+		"p_laugh":   # (Dec 29: pool_props.gd; pressed again while it laughs, it stops and laughs the other way)
+			_hush()
+			_tool_act()
 		"p_slats", "p_boing", "p_squeak", "p_bob", "p_wobble", "p_bounce", "p_puff", "p_dance": _tool_act()
 		_:
 			if HouseholdProps.TOGGLES.has(e["kind"]):   # (Dec 27: household_props.gd; pressed again, what still sounds stops)
@@ -2644,7 +2647,7 @@ func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 func _tool_act_at(t: float) -> void:
 	var last: float = _p.get("act_last", -1.0)
 	_p["act_last"] = t
-	for s: Array in _tool_kit().sounds(e["kind"]):
+	for s: Array in PoolProps.sounds(e["kind"], presses) if PoolProps.TURNS.has(e["kind"]) else _tool_kit().sounds(e["kind"]):
 		if last < float(s[0]) and t >= float(s[0]):
 			_sound(s[1], s[2], Vector3(0, 0.3, 0))
 	_tool_kit().pose(id.get_slice("!", 0).get_slice("^", 0).get_slice("#", 0).get_slice("@", 0), _p["acts"], t)

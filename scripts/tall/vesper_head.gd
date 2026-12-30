@@ -840,7 +840,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 float freck_mask(vec2 f) {
 	float ax = abs(f.x);
 	float band_y = f.y + 0.012 - 0.2 * (ax - 0.05);
-	float m = exp(-pow(band_y / 0.008, 2.0)) * smoothstep(0.03, 0.042, ax) * (1.0 - smoothstep(0.074, 0.088, ax));
+	float m = exp(-pow(abs(band_y / 0.008), 2.0)) * smoothstep(0.03, 0.042, ax) * (1.0 - smoothstep(0.074, 0.088, ax));
 	m *= 1.0 - 0.9 * smoothstep(EYE.y - 0.009, EYE.y - 0.005, f.y);
 	return 0.24 * m;
 }
@@ -1118,7 +1118,7 @@ void fragment() {
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
-	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(inner, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) + pow(max(inner, vec3(0.0)), vec3(2.2));
 	BACKLIGHT = pow(clamp(back, 0.0, 1.0), vec3(2.2));
 	RIM = rim;
 	RIM_TINT = 0.5;

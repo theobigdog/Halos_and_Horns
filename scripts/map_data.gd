@@ -603,8 +603,6 @@ static func clean(raw: Dictionary) -> Dictionary:
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.HaloWorksPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 26)
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.ChoirPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
-				if HollowBuildings.color_label(p["kind"], c["look"]) != "" and HollowBuildings.ChoirPieces.Colors.clean(p.get("color")) != "":
-					c["color"] = HollowBuildings.ChoirPieces.Colors.clean(p["color"])   # (Dec 28; choir_colors.gd)
 			if HollowBuildings.is_of(p["kind"], "LostPieces"):   # (thirteen signs, five umbrellas: Dec 26)
 				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.LostPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "Blankets"):   # its pattern, how it lies (Dec 27; blanket_props.gd)
@@ -620,6 +618,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 				if tempo != HollowBuildings.DanceFloor.TEMPO:
 					c["tempo"] = tempo
 			_keep_bright(p, c)
+			if PropLib.ChoirColors.label(p["kind"], int(c.get("look", 0))) != "" and PropLib.ChoirColors.clean(p.get("color")) != "":
+				c["color"] = PropLib.ChoirColors.clean(p["color"])   # (the opera house: Dec 28; the signs: Dec 29; choir_colors.gd)
 			if p["kind"] in HollowBuildings.RIDES and p.get("still", false) == true:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:

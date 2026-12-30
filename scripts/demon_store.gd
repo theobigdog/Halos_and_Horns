@@ -947,7 +947,7 @@ void fragment() {
 	float n1 = n3(vec3(uv.x * 3.0, uv.y * 2.4 - t * 2.1, ph));
 	float n2 = n3(vec3(uv.x * 8.0, uv.y * 6.0 - t * 3.6, ph + 5.0));
 	float x = uv.x - 0.5 + (n1 - 0.5) * 0.5 * uv.y;
-	float width = 0.5 * (1.0 - pow(uv.y, 1.3) * 0.9);
+	float width = 0.5 * (1.0 - pow(max(uv.y, 0.0), 1.3) * 0.9);
 	float body = 1.0 - smoothstep(0.55, 1.0, abs(x) / max(width, 0.02) + (n2 - 0.5) * 0.6);
 	float top = 1.0 - smoothstep(0.3, 1.0, uv.y + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.25);
 	float root = smoothstep(0.0, 0.3, uv.y);

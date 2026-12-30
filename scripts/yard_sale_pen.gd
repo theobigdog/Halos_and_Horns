@@ -214,7 +214,7 @@ void vertex() {
 	float lift = 0.0; float slope = 0.0;
 	if (s > 0.0) {   // an arm, thrown up and down from its shoulder, the hand late
 		float w = 0.75 * sin(t * 2.7 - s * 1.5 + UV2.y * 1.3) + 0.35;
-		lift = pow(s, 1.25) * w;
+		lift = pow(max(s, 0.0), 1.25) * w;
 		p.y += lift;
 		p.x -= UV2.y * 0.22 * lift * lift / (s + 0.3);
 	}

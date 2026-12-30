@@ -276,7 +276,7 @@ void fragment() {
 	x += (n - 0.5) * mix(0.18, 0.95, wild) * f;
 	// the outline: round at the root, widest a third of the way up, drawn out to a tip
 	// (a calm flame is a fuller teardrop: a thin one read as a match head at a few metres)
-	float wdt = mix(1.5, 1.16, wild) * pow(f + 0.015, 0.42) * pow(max(1.0 - f, 0.0), mix(0.85, 0.55, wild));
+	float wdt = mix(1.5, 1.16, wild) * pow(max(f + 0.015, 0.0), 0.42) * pow(max(1.0 - f, 0.0), mix(0.85, 0.55, wild));
 	float d = abs(x) / max(wdt, 0.001);
 	float dens = 1.0 - smoothstep(mix(0.45, 0.3, wild), 1.0, d);
 	// the noise eats it away from the top and the sides: a calm flame stays whole, a big one splits into tongues

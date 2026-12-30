@@ -769,7 +769,7 @@ void fragment() {
 		c = mix(c, mix(gold_col, hot_col, 0.55), heart);
 		a = smoothstep(0.0, 0.35, body) * (0.85 + 0.15 * vn(TIME * 6.0 + s, 7.0)) * (1.0 - 0.3 * smoothstep(0.7, 1.0, y));
 	}
-	ALBEDO = pow(c, vec3(2.2)) * (who.x < 0.75 ? 1.0 : 1.12);
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (who.x < 0.75 ? 1.0 : 1.12);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
 """

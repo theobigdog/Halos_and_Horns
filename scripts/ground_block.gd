@@ -323,7 +323,7 @@ varying vec3 wn;      // the bent surface's normal, world
 varying vec3 dn;      // the same, the block's own axes
 varying vec3 ln;      // the land's normal under it, world (a bent block's: worked back from how its normal was bent)
 
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 float h2(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);
@@ -2067,7 +2067,7 @@ float n3(vec3 x) {
 			mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 void vertex() {
-	tint = pow(COLOR.rgb, vec3(2.2));
+	tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	vec3 seed = MODEL_MATRIX[3].xyz * 0.0 + vec3(float(INSTANCE_ID) * 3.7);
 	lp = VERTEX + seed;
 	VERTEX += NORMAL * (n3(VERTEX * 3.2 + seed) - 0.5) * lumpy * 2.0;

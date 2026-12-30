@@ -1140,7 +1140,7 @@ vec4 eye(vec2 q, out float gloss, out float glint) {
 float brow(vec2 q) {
 	float W = 0.09;
 	float t = q.x / W;
-	float y = 0.019 * (1.0 - pow((t - 0.38) / 1.38, 2.0) * 1.7) + 0.002 * t;
+	float y = 0.019 * (1.0 - pow(abs((t - 0.38) / 1.38), 2.0) * 1.7) + 0.002 * t;
 	float w = mix(0.0092, 0.0017, smoothstep(-0.85, 1.0, t));
 	return band(q.y - y, w) * (1.0 - smoothstep(0.9, 1.02, abs(t))) * smoothstep(-1.04, -0.92, t);
 }
@@ -1220,10 +1220,10 @@ void fragment() {
 			float side = sign(f.x);
 			vec2 e = vec2(abs(f.x) - 0.185, f.y - 1.585);
 			// blush, soft, on the apples of the cheeks
-			float bl = exp(-pow((abs(f.x) - 0.235) / 0.068, 2.0) - pow((f.y - 1.47) / 0.04, 2.0));
+			float bl = exp(-pow(abs((abs(f.x) - 0.235) / 0.068), 2.0) - pow(abs((f.y - 1.47) / 0.04), 2.0));
 			c = mix(c, blush_col, bl * 0.42);
 			// nose tip, a touch rosier
-			c = mix(c, blush_col, exp(-pow(f.x / 0.04, 2.0) - pow((f.y - 1.47) / 0.03, 2.0)) * 0.18 * step(0.46, rp.z));
+			c = mix(c, blush_col, exp(-pow(abs(f.x / 0.04), 2.0) - pow(abs((f.y - 1.47) / 0.03), 2.0)) * 0.18 * step(0.46, rp.z));
 			float gl;
 			float gi;
 			// lids: a soft wash of shadow, deepest at the outer corner
@@ -1252,7 +1252,7 @@ void fragment() {
 			float gd = max(my - top, bot - my);   // (inside the parting below 0; shut, the distance from the line)
 			float line = band(gd, lw) * (1.0 - smoothstep(0.98, 1.08, abs(mx)));
 			float tick = inside(seg_d(vec2(abs(f.x), f.y), vec2(0.058, 1.3796), vec2(0.066, 1.3855)) - 0.0012);   // the corners' little curl
-			float lower = exp(-pow(f.x / 0.036, 2.0) - pow((my - bot + 0.012) / 0.008, 2.0));
+			float lower = exp(-pow(abs(f.x / 0.036), 2.0) - pow(abs((my - bot + 0.012) / 0.008), 2.0));
 			c = mix(c, mix(c, lips_col * 1.08, 0.7), lower * 0.55);
 			if (mouth_open > 0.0) {
 				// a soft dark rose inside, the edge of her top teeth just showing in the middle
@@ -1269,7 +1269,7 @@ void fragment() {
 		}
 	} else if (part < 1.5) {
 		// the torso: a fitted sleeveless top, scoop neck, piping round the neck and the hem of the shoulders
-		float neck = 1.115 - 0.065 * exp(-pow(rp.x / 0.17, 2.0)) * step(0.0, rp.z) + 0.02 * step(rp.z, 0.0);
+		float neck = 1.115 - 0.065 * exp(-pow(abs(rp.x / 0.17), 2.0)) * step(0.0, rp.z) + 0.02 * step(rp.z, 0.0);
 		float top = inside(rp.y - neck);
 		float hips = inside(rp.y - 0.56);
 		vec3 knit = top_col * (0.93 + 0.1 * n2);
@@ -1307,14 +1307,14 @@ void fragment() {
 		rough = mix(0.8, 0.45, boot);
 		spec = mix(0.3, 0.5, boot);
 	}
-	ALBEDO = pow(c, vec3(2.2));
-	EMISSION = pow(emit, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	RIM = rim;
 	RIM_TINT = 0.6;
 	if (sss > 0.0) {
-		BACKLIGHT = pow(skin_col * vec3(1.0, 0.55, 0.45), vec3(2.2)) * 0.25 * sss;
+		BACKLIGHT = pow(max(skin_col * vec3(1.0, 0.55, 0.45), vec3(0.0)), vec3(2.2)) * 0.25 * sss;
 	}
 }
 """

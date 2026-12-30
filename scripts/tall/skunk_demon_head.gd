@@ -772,7 +772,7 @@ float mouth_v(vec2 m) {
 	float k = 1.0 - u * u;
 	float yc = $MY + 0.0018 * u;
 	float yt = yc - 0.004 * k;
-	float yb = yc - 0.022 * pow(k, 0.6);
+	float yb = yc - 0.022 * pow(max(k, 0.0), 0.6);
 	return min(min(m.y - yb, yt - m.y), $MW - abs(m.x));
 }
 float brow_y(float ax) {
@@ -1014,9 +1014,9 @@ void fragment() {
 	}
 	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO += pow(sheen_col, vec3(2.2)) * fres * 0.12 * sheen;
+	ALBEDO += pow(max(sheen_col, vec3(0.0)), vec3(2.2)) * fres * 0.12 * sheen;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = pow(emit, vec3(2.2)) * 1.6;
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * 1.6;
 }
 """

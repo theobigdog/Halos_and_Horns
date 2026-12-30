@@ -55,7 +55,7 @@ const VERTEX := """
 			P = mix(5.0, 8.0, s2); t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			float an = s3 * 6.2832 + rnd * 2.0 + age * (0.5 + 0.4 * s2) * (s2 > 0.5 ? 1.0 : -1.0);
 			float r = 0.42 + 0.3 * hf(cy, s3 + 0.3);
-			float y0 = 0.1 + 0.9 * pow(hf(cy, s3 + 0.5), 1.3);
+			float y0 = 0.1 + 0.9 * pow(max(hf(cy, s3 + 0.5), 0.0), 1.3);
 			pc = vec3(cos(an) * r + sin(age * 4.0 + rnd * 9.0) * 0.05, y0 + age * 0.3 + sin(age * 3.0 + rnd * 7.0) * 0.05,
 					sin(an) * r + cos(age * 3.4 + rnd * 5.0) * 0.05);
 			sz = 0.035 + 0.025 * hf(cy, s3 + 0.7);
@@ -130,7 +130,7 @@ const FRAGMENT := """
 			float e = length(q);
 			float under = q.y + 0.25 - 0.2 * q.x * q.x;   // (its underside: a shallow arch)
 			float bell = (1.0 - smoothstep(0.86, 1.0, e)) * smoothstep(0.0, 0.12, under);
-			float rim = exp(-pow((e - 0.9) * 8.0, 2.0)) * smoothstep(-0.05, 0.1, under) + exp(-pow(under * 9.0, 2.0)) * (1.0 - smoothstep(0.8, 1.0, e)) * 0.7;
+			float rim = exp(-pow(abs((e - 0.9) * 8.0), 2.0)) * smoothstep(-0.05, 0.1, under) + exp(-pow(abs(under * 9.0), 2.0)) * (1.0 - smoothstep(0.8, 1.0, e)) * 0.7;
 			float canal = pow(abs(cos(atan(q.x, q.y + 0.9) * 5.0)), 10.0) * bell * (1.0 - smoothstep(0.3, 0.95, e)) * 0.6;
 			float tent = 0.0;
 			float yy = 0.1 - p.y;   // (0 at the bell's lip, growing downward)
@@ -165,7 +165,7 @@ const FRAGMENT := """
 			float wb = sin(tm * 5.0 + rnd * 30.0) * 0.06;
 			vec2 q = vec2(p.x * (1.0 + wb), p.y * (1.0 - wb));
 			float r = length(q);
-			float rim = exp(-pow((r - 0.62) * 10.0, 2.0));
+			float rim = exp(-pow(abs((r - 0.62) * 10.0), 2.0));
 			float hl = exp(-dot(q - vec2(-0.24, 0.26), q - vec2(-0.24, 0.26)) * 45.0);
 			a = rim * 0.7 + (1.0 - smoothstep(0.58, 0.62, r)) * 0.1 + hl * 0.9;
 			col = mix(dl_abyss(0.62 + rim * 0.2), lin(vec3(0.85, 1.0, 1.0)) * 1.3, hl);

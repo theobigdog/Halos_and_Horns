@@ -7,7 +7,8 @@
 # their brackets, and the brass rail along its edge.
 #
 # Scenery: nobody can be it, touch it or stand in its way (the shelf's solid slopes: well_done_pieces.gd). It goes by the clock all games share
-# (rides.gd host_now), so everybody sees it in the same place and nothing is sent. No sound, no light of its own, no shadow.
+# (rides.gd host_now), so everybody sees it in the same place and nothing is sent. No light of its own, no shadow.
+# It rattles softly (Dec 29), out of the middle of the train and only for who is near: the same loop at the same place for everybody, whoever is about.
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
@@ -24,6 +25,9 @@ const HEAD := 0.058                        # the top of the rails
 const GAUGE := 0.054                       # each rail from the middle
 const SPEED := 0.85                        # m/s (a first guess: a lap of the kitchen takes 1 min 48 s)
 const GROWN := 1.2                         # the cars are drawn at 1 and shown this big
+const LOUD := -6.0                         # dB, its rattle, a quiet file (first guesses, these three: the shelf is 3.75 m up, nobody's ear gets nearer than 2.5)
+const NEAR := 3.0                          # m: as loud as that so near...
+const HEARD := 10.0                        # ...and no further than this
 const TIE := 0.17                          # m from one tie to the next
 
 const OX := Color(0.5, 0.07, 0.055, 1.0)
@@ -543,9 +547,25 @@ class Train extends Node3D:
 	var line: Line
 	var cars := []            # [node, how far its middle is behind the engine's, half its wheelbase]
 	var rods: Node3D
+	var voice: AudioStreamPlayer3D
 	static var _rides: GDScript
 
+	func _ready() -> void:
+		var sfx: GDScript = load("res://scripts/sfx.gd")
+		voice = AudioStreamPlayer3D.new()
+		voice.name = "Rattle"
+		sfx.put(voice, sfx.file("train_rattle"))
+		voice.volume_db = LOUD
+		voice.unit_size = NEAR
+		voice.max_distance = HEARD
+		add_child(voice)
+		if _rides == null:
+			_rides = load(RD)
+		voice.position = (cars[cars.size() / 2][0] as Node3D).position
+		voice.play(fposmod(_rides.host_now(), voice.stream.get_length()))
+
 	func _process(_delta: float) -> void:
+		voice.stream_paused = not is_visible_in_tree()
 		if is_visible_in_tree():
 			if _rides == null:
 				_rides = load(RD)
@@ -560,6 +580,8 @@ class Train extends Node3D:
 			var b: Vector3 = line.at(mid - float(c[2]))[0]
 			var way := (a - b).normalized()
 			(c[0] as Node3D).transform = Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)).scaled(Vector3.ONE * GROWN), (a + b) * 0.5 + Vector3(0, HEAD, 0))
+		if voice != null:
+			voice.position = (cars[cars.size() / 2][0] as Node3D).position
 		if rods != null:
 			var turn := fposmod(s / (0.029 * GROWN), TAU)
 			rods.position = Vector3(cos(turn), -sin(turn), 0.0) * THROW

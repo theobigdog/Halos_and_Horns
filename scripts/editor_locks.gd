@@ -83,7 +83,7 @@ void fragment() {
 	col = mix(col, dark, clamp(0.5 - hole / aa, 0.0, 1.0) * cov_body);
 	col = mix(dark, col, cov);
 	float a = mix(cov_out * 0.7, 1.0, cov);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = a * v_a;
 }
 """

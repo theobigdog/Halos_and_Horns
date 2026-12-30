@@ -41,7 +41,7 @@ void fragment() {
 	vec3 col = COLOR.rgb * (0.74 + 0.36 * broad) * (0.86 + 0.28 * streak);
 	col *= (1.0 - 0.32 * pore) * (1.0 - 0.45 * split);
 	col = mix(col, vec3(0.36, 0.33, 0.29), 0.22 * vn(UV * 6.0 + 2.0));   // (dust, and gray with age)
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.25;
 	float height = (streak - 0.5) * 0.0012 - pore * 0.0008 - split * 0.0025 * far;
@@ -70,7 +70,7 @@ void fragment() {
 	float ash = smoothstep(0.55, 0.85, vn(UV * 19.0 + 7.0)) * heat;
 	vec3 col = COLOR.rgb * (0.7 + 0.6 * id) * (1.0 - 0.5 * seam);
 	col = mix(col, vec3(0.42, 0.4, 0.38), ash * 0.55 * (1.0 - seam));
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
 	float glow = lit * (seam * 0.8 + 0.35 * smoothstep(0.55, 1.0, id) * lit) * breath;
@@ -91,7 +91,7 @@ void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5) * (1.0 - wax);
 	vec3 col = COLOR.rgb * (1.0 + rim * 1.6) * (0.9 + 0.2 * n * wax);
 	col = mix(col, vec3(0.43, 0.4, 0.35), clamp(dust, 0.0, 1.0) * 0.5);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(mix(0.12, 0.8, clamp(dust * 0.9, 0.0, 1.0)), 0.5, wax);
 	SPECULAR = 0.5;
 }
@@ -135,7 +135,7 @@ void fragment() {
 	float px = max(fwidth(UV.x), fwidth(UV.y));
 	float n = mix(vn(UV * 420.0) * 0.6 + vn(UV * 170.0) * 0.4, 0.5, smoothstep(0.001, 0.003, px));
 	vec3 col = mix(COLOR.rgb, COLOR.rgb * (0.62 + 0.55 * n), COLOR.a);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.6, 1.0, COLOR.a);
 	SPECULAR = 0.3;
 }

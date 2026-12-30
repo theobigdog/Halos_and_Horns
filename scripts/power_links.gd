@@ -471,6 +471,21 @@ static func _press_prop(main: Node, i: int, count: int, before := false) -> void
 			return
 
 
+# The number of a disguise's next press, `n` so far. (What takes TURNS, pool_props.gd, does what the real ones on a lever have just done, or
+# the devil ducky that joins in with them would be the only one to laugh the other way. Dec 29. A linked one itself can't be possessed.)
+static func next_press(type_name: String, n: int) -> int:
+	var turns: int = PropAnims.PoolProps.TURNS.get(PropAnims.kind(type_name), 1)
+	var main := _m()
+	if turns > 1 and main != null:
+		for L: Dictionary in links.values():
+			for t: Dictionary in L["targets"]:
+				var i := int(t.get("prop", -1))
+				if int(L["count"]) > 0 and i >= 0 and i < main.props.size() and is_instance_valid(main.props[i]) \
+						and PropAnims.kind(str(main.props[i].get_meta("prop_type", ""))) == PropAnims.kind(type_name):
+					return n + 1 + posmod(int(L["count"]) - n - 1, turns)
+	return n + 1
+
+
 # A placed prop's starting state, from its type name ("<type>[@scale]#n...").
 static func _placed_state(type_name: String) -> int:
 	if not "#" in type_name:

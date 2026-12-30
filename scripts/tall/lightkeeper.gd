@@ -1381,7 +1381,7 @@ void fragment() {
 		c = glow_col;
 		emit = mix(glow_col, vec3(1.0, 0.98, 0.92), 0.4) * (1.5 + 0.6 * flare) * (0.92 + 0.08 * sin(TIME * 3.1));
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
@@ -1413,7 +1413,7 @@ void fragment() {
 	float a = exp(-across * across * 3.2) * pow(clamp(1.0 - along, 0.0, 1.0), 1.8) * smoothstep(0.0, 0.08, along);
 	a *= smoothstep(0.06, 0.55, abs(dot(NORMAL, VIEW)));
 	vec3 c = mix(vec3(1.0, 0.97, 0.88), glow_col, smoothstep(0.0, 0.5, along));
-	vec3 lit = pow(c, vec3(2.2)) * a * strength;
+	vec3 lit = pow(max(c, vec3(0.0)), vec3(2.2)) * a * strength;
 	// (still light only added, the same in the game. Its alpha follows its brightness: at 1 the Wardrobe's card, which has no
 	// background, came out with a black wedge round the beam. Added light counts its alpha twice there, hence the root)
 	ALPHA = sqrt(clamp(max(lit.r, max(lit.g, lit.b)), 0.0001, 1.0));
@@ -1777,7 +1777,7 @@ void fragment() {
 		col *= 1.0 - 0.07 * smoothstep(0.7, 1.0, av);
 		col *= 0.975 + 0.045 * h1(seed * 29.0);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.1, 0.105, 0.11) * (1.0 - blk);
@@ -1911,8 +1911,8 @@ float anchor(vec2 q) {
 // one rope cable: x across it (-1..1), t along it (a crossing every unit)
 float rope_cable(float x, float t) {
 	float ca = 0.5 * cos(3.14159 * t);
-	float ha = sqrt(max(0.0, 1.0 - pow((x - ca) / 0.56, 2.0)));
-	float hb = sqrt(max(0.0, 1.0 - pow((x + ca) / 0.56, 2.0)));
+	float ha = sqrt(max(0.0, 1.0 - pow(abs((x - ca) / 0.56), 2.0)));
+	float hb = sqrt(max(0.0, 1.0 - pow(abs((x + ca) / 0.56), 2.0)));
 	bool a_top = fract(t * 0.5) > 0.5;
 	return max(a_top ? ha : hb, (a_top ? hb : ha) * 0.6);
 }
@@ -2214,7 +2214,7 @@ void fragment() {
 		vec3 q = vec3(0.0);
 #endif
 		float fl = 0.8 + 0.2 * sin(TIME * 11.0 + 2.0 * sin(TIME * 5.3)) * sin(TIME * 7.7 + 1.0);
-		float core = exp(-pow((q.y + 0.004) / 0.013, 2.0)) * pow(ndv, 2.0);
+		float core = exp(-pow(abs((q.y + 0.004) / 0.013), 2.0)) * pow(ndv, 2.0);
 		c = vec3(0.95, 0.85, 0.62);
 		emit = glow_col * (0.4 + 1.8 * core * fl) + vec3(1.0, 0.96, 0.85) * core * core * fl * 0.6;
 		rough = 0.05;
@@ -2223,14 +2223,14 @@ void fragment() {
 	if (hk > 0.0) {
 		NORMAL = bump_n(NORMAL, VERTEX, h * hk);
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
 	CLEARCOAT = coat;
 	CLEARCOAT_ROUGHNESS = 0.25;
-	EMISSION = pow(emit, vec3(2.2));
-	BACKLIGHT = pow(back, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
+	BACKLIGHT = pow(max(back, vec3(0.0)), vec3(2.2));
 	RIM = 0.12;
 	RIM_TINT = 0.5;
 }

@@ -228,7 +228,7 @@ void fragment() {
 		c = mix(c, vec3(1.0), hi);
 		a = max(a, hi);
 	}
-	ALBEDO = pow(c, vec3(2.2)) * 1.2;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 1.2;
 	ALPHA = clamp(a, 0.0, 1.0);
 }
 """
@@ -264,7 +264,7 @@ void fragment() {
 	if (shape == 0) {
 		// a tiny bubble: a thin rim of her rainbow going round it (turned by `spin`), a faint fill, a white glint
 		// high on one side (fixed to the view, as the big one's)
-		float rim = exp(-pow((r - 0.8) * 10.0, 2.0));
+		float rim = exp(-pow(abs((r - 0.8) * 10.0), 2.0));
 		float fill = 0.1 * (1.0 - smoothstep(0.72, 0.86, r));
 		float hl = 1.0 - smoothstep(0.1, 0.2, length(p - vec2(-0.34, 0.36)));
 		c = mix(mix(keeper(ang / 6.2832 + spin * 0.15), vec3(1.0), 0.3), vec3(1.0), hl);
@@ -274,8 +274,8 @@ void fragment() {
 		// where it tears), soft flecks just outside it
 		float brk = 0.55 * sin(ang * 5.0 + spin * 3.0) + 0.45 * sin(ang * 9.0 - spin * 2.0);
 		float keep = smoothstep(-0.35, 0.15, brk);
-		float ring = exp(-pow((r - 0.78) * 13.0, 2.0)) * keep;
-		float fl = exp(-pow((r - 0.9) * 22.0, 2.0)) * smoothstep(0.55, 0.85, sin(ang * 17.0 + spin * 5.0)) * 0.7;
+		float ring = exp(-pow(abs((r - 0.78) * 13.0), 2.0)) * keep;
+		float fl = exp(-pow(abs((r - 0.9) * 22.0), 2.0)) * smoothstep(0.55, 0.85, sin(ang * 17.0 + spin * 5.0)) * 0.7;
 		c = mix(keeper(ang / 6.2832 + spin * 0.2), vec3(1.0), 0.25);
 		a = (ring + fl) * (1.0 - smoothstep(0.92, 1.0, r));
 	} else {
@@ -285,7 +285,7 @@ void fragment() {
 		c = mix(keeper(h), vec3(1.0), 0.32);
 		a = (1.0 - smoothstep(0.35, 0.95, r)) * (0.32 + 0.14 * sin(h * 12.566));
 	}
-	ALBEDO = pow(c, vec3(2.2)) * col.rgb * boost;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * col.rgb * boost;
 	ALPHA = clamp(a * col.a * fade, 0.0, 1.0);
 }
 """

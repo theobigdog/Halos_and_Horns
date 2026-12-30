@@ -140,7 +140,7 @@ void fragment() {
 		vec3 d = op - %s;
 		d.x /= %.4f; d.z /= %.4f; d.y /= d.y >= 0.0 ? %.4f : %.4f;
 		vec3 u = normalize(d);
-		float f = 1.0 - (pow(u.x / %.3f, 2.0) + pow((u.y + %.3f) / %.3f, 2.0)) - max(0.0, 0.2 - u.z) * 6.0;
+		float f = 1.0 - (pow(abs(u.x / %.3f), 2.0) + pow(abs((u.y + %.3f) / %.3f), 2.0)) - max(0.0, 0.2 - u.z) * 6.0;
 		f = max(f, 1.0 - dot(u - eye_l, u - eye_l) / %.4f);
 		f = max(f, 1.0 - dot(u - eye_r, u - eye_r) / %.4f);
 		float aa = max(fwidth(f), 0.012);

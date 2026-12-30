@@ -888,8 +888,8 @@ vec3 bump(vec3 nn, vec3 v, float h) {
 // something bright for gold to show, as fine_shaders.gd has it
 float room(vec3 rv) {
 	float up = smoothstep(-0.3, 0.7, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / 0.3, 2.0));
-	float win = exp(-pow((atan(rv.x, rv.z) + 0.75) / 0.3, 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	float hor = exp(-pow(abs((rv.y - 0.02) / 0.3), 2.0));
+	float win = exp(-pow(abs((atan(rv.x, rv.z) + 0.75) / 0.3), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.42, 1.0, up) - 0.34 * hor + 0.55 * win;
 }
 void fragment() {

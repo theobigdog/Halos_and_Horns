@@ -165,7 +165,7 @@ void fragment() {
 	} else {
 		rough = 0.2;
 	}
-	vec3 lin = pow(col, vec3(2.2));
+	vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = lin;
 	ROUGHNESS = rough;
 	METALLIC = metal;

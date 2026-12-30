@@ -192,11 +192,11 @@ void fragment() {
 		col = mix(dark_col, gold_col, 0.3 + 0.4 * sky);
 		glow = 0.08;
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
-	EMISSION = pow(col, vec3(2.2)) * glow;
+	EMISSION = pow(max(col, vec3(0.0)), vec3(2.2)) * glow;
 }
 """
 
@@ -236,7 +236,7 @@ void fragment() {
 	float a = body * (1.0 - smoothstep(0.0, 0.08, -t + 0.02)) * smoothstep(0.0, 0.12, t + 0.02);
 	a *= 0.75;
 	vec3 col = mix(core_col, edge_col, smoothstep(0.15, 0.85, t / max(h, 0.05)));
-	vec3 lc = pow(col, vec3(2.2)) * 0.95;
+	vec3 lc = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.95;
 	ALBEDO = lc * a;
 	ALPHA = a;
 }
