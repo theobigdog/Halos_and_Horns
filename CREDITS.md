@@ -143,6 +143,11 @@ close.wav"](https://freesound.org/people/monotraum/sounds/208890/) by monotraum,
 falling.wav"](https://freesound.org/people/happy_boozer/sounds/411525/) by happy_boozer and ["Door Creak"](https://freesound.org/people/brunoboselli/sounds/478600/)
 by brunoboselli.
 
+The rocking chair and the wooden doors that open and shut creaked with sounds made in code too. Now they are real recordings from freesound.org, cut and leveled for
+this game, all under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["RockingChair4.aif"](https://freesound.org/people/stevelalonde/sounds/80476/) by
+stevelalonde, and ["wooden door squeak #1"](https://freesound.org/people/marb7e/sounds/620327/), ["wooden door squeak
+#2"](https://freesound.org/people/marb7e/sounds/620326/) and ["wooden door squeak #3"](https://freesound.org/people/marb7e/sounds/620325/) by marb7e.
+
 Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
 game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**
 ([**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/)), half of the angels' swings are

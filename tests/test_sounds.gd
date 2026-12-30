@@ -2,7 +2,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_sounds.gd
 # Every file is there, is in the list and is asked for somewhere (a prop's by some prop's own list); the five that go round do, the others stop; whoever plays one
 # puts it on the bright channel and what is made in code on the muffled one, also when the same player has both, and also in a
-# Tutorial clip; the taunts, the round's sounds and the skills give the sounds they should.
+# Tutorial clip; the taunts, the round's sounds, the skills and the doors give the sounds they should.
 extends SceneTree
 
 const Sfx = preload("res://scripts/sfx.gd")
@@ -19,6 +19,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const Works = preload("res://scripts/choir_works.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const Lists = preload("res://tests/prop_lists.gd")
+const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const DIR := "res://assets/sfx/"
 const LOOPS := ["fire_burn", "fly_loop", "vacuum_suck", "vacuum_caught", "train_rattle"]
 # still made in code
@@ -46,6 +47,7 @@ func _run() -> void:
 	_channels()
 	_flight()
 	await _skills()
+	await _doors()
 	await _clip()
 	BgTasks.finish_all()
 	print("%d failures" % failures)
@@ -74,8 +76,13 @@ func _files() -> void:
 	for f in DirAccess.get_files_at("res://scripts/"):
 		if f.ends_with(".gd"):
 			code += FileAccess.get_file_as_string("res://scripts/" + f)
-	var put_together := {"door_wood_shut": "file(\"door_%s_shut\"", "door_iron_shut": "file(\"door_%s_shut\"", "stomp_1": "file(\"stomp_%d\"",
-			"stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
+	var put_together := {"stomp_1": "file(\"stomp_%d\"", "stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
+	for what: String in DoorLeaf.SLAMS:   # (a door picks its own out of these: _doors)
+		for n: String in DoorLeaf.SLAMS[what]:
+			put_together[n] = "Sfx.file(_mine(SLAMS[kind]"
+	for what: String in DoorLeaf.CREAKS:
+		for n: String in DoorLeaf.CREAKS[what][0] + DoorLeaf.CREAKS[what][1]:
+			put_together[n] = "Sfx.file(_mine(CREAKS[kind]"
 	for t in Taunts.TAKES["angel"]["giggle"]:
 		put_together["angel_giggle_" + t] = "file(\"angel_giggle_%s\""
 	var office: GDScript = load("res://scripts/office_speaker.gd")   # (its lines stand in lists: every one it can say)
@@ -114,7 +121,7 @@ func _props_play() -> void:
 	# (Dec 30: these all had a creak made in code. What is still made: the demon's "hm" in the outhouse, the eyes behind the books,
 	# the propane tank's gas, its knocks and its last click)
 	var kinds := {"lid": 11, "t_open": 1, "fridge": 3, "m_door": 1, "o_peek": 12, "m_wobble": 2, "m_spin": 1, "m_look": 1, "m_roll": 1, "m_whirl": 1, "secret": 2, "sofabed": 1, "recline": 1,
-			"p_fold": 4, "w_tip": 1, "coffee_menu_board": 1, "g_hiss": 1, "h_closet": 1}   # (the last five had a hinge made in code)
+			"p_fold": 4, "w_tip": 1, "coffee_menu_board": 1, "g_hiss": 1, "h_closet": 1, "rock": 1}   # (five of the last six had a hinge made in code, the rocking chair a creak of its own)
 	var many := {}
 	var made := {}
 	for id: String in PropAnims.TABLE:
@@ -265,6 +272,86 @@ func _skills() -> void:
 		fx.free()
 	check(SkillFx.swing_of(-3) == SkillFx.SWINGS[0] and SkillFx.swing_of(99) == SkillFx.SWINGS[-1], "a swing there is no sound for is one of the six all the same")
 	await process_frame
+
+
+# ---------------------------------------------------------------- the doors
+
+class Said extends "res://scripts/door_leaf.gd":   # (a game with no sound plays nothing: this one writes it down)
+	var said := []
+	var steps := 0
+	func _physics_process(delta: float) -> void:
+		super(delta)
+		steps += 1
+	func _play(opening: bool) -> void:
+		said.append([_voice(opening), steps])
+
+
+func _door(kind: String, at: Vector3) -> Said:
+	var d := Said.new()
+	d.kind = kind
+	root.add_child(d)
+	d.global_position = at
+	return d
+
+
+# A door creaks with real recordings, one as it opens and another as it shuts, or with the creak made in code if its kind has none (Dec 30: iron).
+# Which of them is its own goes by where it stands: every screen has to come to the same one with nothing sent, that of somebody who has only just joined too.
+func _doors() -> void:
+	var kinds := DoorLeaf.CREAKS.keys()
+	check(DoorLeaf.SLAMS.has_all(["wood", "iron"]) and DoorLeaf.SLAMS.has_all(kinds) and kinds.all(func(k): return DoorLeaf.CREAKS[k].size() == 2 and DoorLeaf.CREAKS[k][0].size() == DoorLeaf.CREAKS[k][1].size()),
+			"a kind of door has as many creaks for shutting as for opening, and a slam (%s)" % [kinds])
+	var long := []
+	for k: String in kinds:
+		for n: String in DoorLeaf.CREAKS[k][0] + DoorLeaf.CREAKS[k][1]:
+			if absf(Sfx.file(n).get_length() - DoorLeaf.SWING) > 0.03:
+				long.append([n, Sfx.file(n).get_length()])
+	check(long.is_empty(), "...each as long as the door swings, %.1f s (not: %s)" % [DoorLeaf.SWING, long])
+	var ways := {}       # [as it opens, as it shuts] -> how many doors
+	var unlike := []
+	for i in 400:
+		var at := Vector3(-30.0 + 3.0 * (i % 20) + (0.25 if i >= 200 else 0.0), 0.11, -30.0 + 1.5 * (i / 20))
+		var here := _door("wood", at)      # (one that has been worked, here...)
+		var there := _door("wood", at)     # (...and the same one as somebody has it who joined just now, and is told only whether it stands open)
+		var says := []
+		for n in 1 + i % 4:
+			here.set_open(true)
+			says = [here._voice(true)]
+			here.set_open(false)
+			says.append(here._voice(true))
+		there.set_open(true, true)
+		var hears := [there._voice(true)]
+		there.set_open(false)
+		hears.append(there._voice(true))
+		if says != hears:
+			unlike.append(at)
+		ways[says] = ways.get(says, 0) + 1
+		here.free()
+		there.free()
+	var pairs := _pairs("wood")
+	check(unlike.is_empty(), "400 wooden doors each creak the same on every screen, opening and shutting, however often they were used (not: %s)" % [unlike])
+	check(ways.size() == pairs.size() and pairs.all(func(p): return ways.get(p, 0) > 400 / pairs.size() * 0.7), "...and about as many have the one as the other (%s)" % [ways.values()])
+	for kind: String in ["wood", "iron"]:
+		var d := _door(kind, Vector3(4.0, 0.0, 0.0))
+		var began := []
+		for i in 2:
+			await physics_frame
+			began.append(d.steps)
+			d.set_open(i == 0)
+			for k in 70:
+				await physics_frame
+		var real := DoorLeaf.CREAKS.has(kind)
+		var creaks: Array = [d.said[0][0], d.said[1][0]]
+		var steps := roundi(DoorLeaf.SWING * Engine.physics_ticks_per_second)
+		check(d.said.size() == 3 and (creaks in _pairs(kind) if real else creaks[0] is AudioStreamWAV and creaks[1] == creaks[0]) and d.said[2][0] in DoorLeaf.SLAMS[kind].map(Sfx.file)
+				and absi(d.said[0][1] - began[0]) <= 2 and absi(d.said[1][1] - began[1]) <= 2 and absi(d.said[2][1] - d.said[1][1] - steps) <= 2
+				and creaks.all(func(s): return Sfx.bus_for(s) == (Sfx.BRIGHT_BUS if real else Sfx.BUS)),
+				"a door of %s creaks (%s) as it starts to open and as it starts to shut, and slams when it has (after %s steps)" % [kind, "real" if real else "made in code", d.said.map(func(s): return s[1] - began[0])])
+		d.free()
+
+
+func _pairs(kind: String) -> Array:   # [as it opens, as it shuts]: what a door of that kind may have
+	var c: Array = DoorLeaf.CREAKS.get(kind, [[], []])
+	return range(c[0].size()).map(func(i): return [Sfx.file(c[0][i]), Sfx.file(c[1][i])])
 
 
 # ---------------------------------------------------------------- a Tutorial clip

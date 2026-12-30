@@ -99,6 +99,10 @@ for who in host Ben; do
 		check "...and doesn't move $who's own ($what: ${moved:-?} m)" "awk 'BEGIN {exit !(${moved:-9} < 0.06)}'"
 	done
 done
+for what in shuts:closes opens:opens; do   # (which of its creaks is a door's own, each game works out by itself: door_leaf.gd _mine)
+	says=$(for who in host Ben Cal; do grep "^door-seen ${what%:*} " "$OUT/$who.seen" | awk '{printf "%s ", $11} END {print ""}'; done | sort -u)
+	check "each door that ${what%:*} creaks the same on every screen ($says)" "[ $(wc -l <<< "$says") = 1 ] && [ $(grep -oE "door_wood_${what#*:}_[a-z]" <<< "$says" | wc -l) = 3 ]"
+done
 # (the last each game saw of every one of them: in the same place on all three)
 for it in "into disguise barrel" "host real barrel" "host disguise barrel" "host real crate" "host disguise crate" "angel real barrel" "angel disguise barrel" "angel real crate" "angel disguise crate" "lies disguise crate" \
 		"walk real crate" "walk disguise crate" "walk real books" "walk disguise books" "walk disguise Abe" "walk disguise Ben" "pass real crate" "pass Abe crate" "pass Ben crate" "pass decoy crate" \

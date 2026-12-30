@@ -1,6 +1,6 @@
 # Sounds for animated props (Ted's prop list, Nov 26): a lamp's chain click, a lighter's click, chewing,
 # a cork pop, coins, a keg's glug, a squirt, scribbling, a gas burner, the
-# oven's ding, a rocking chair's creak, a fuse's fizz and the big KABOOM. All quiet (Ted: "quiet click",
+# oven's ding, a fuse's fizz and the big KABOOM. All quiet (Ted: "quiet click",
 # "quiet clatter"...), short, synthesized here from fixed-seed noise and tones (no samples), and cached.
 extends RefCounted
 
@@ -26,6 +26,7 @@ const FILES := [
 	# (...and the last five with a hinge squeak made in code: Dec 30)
 	"deck_creaks", "deck_canvas_out", "deck_click", "deck_canvas_in", "wait_chair_squeaks", "wait_chair_falls",
 	"board_creak_a", "board_creak_b", "board_creak_c", "board_stops", "board_settles", "valve_opens", "valve_shuts", "closet_groans",
+	"rocker_a", "rocker_b", "rocker_c", "rocker_d",
 ]
 
 static var _cache := {}
@@ -75,7 +76,6 @@ static func get_sound(sound_name: String) -> AudioStream:
 			"rush": buf = _rush(rng)
 			"thump": buf = _thump(rng)
 			"rustle": buf = _rustle(rng)
-			"rock": buf = _creak(rng, 0.6, 170.0)
 			"fuse": buf = _fuse(rng)
 			"kaboom": buf = _kaboom(rng)
 			"buzz": buf = _buzz()
@@ -158,7 +158,7 @@ static func warm_up() -> void:
 
 static func _make_all() -> void:
 	for s in ["chain", "lighter", "squish", "chew", "gag", "clatter", "pop",
-			"glug", "squirt", "scribble", "rush", "thump", "rustle", "rock", "fuse", "kaboom", "buzz", "whoosh", "smack",
+			"glug", "squirt", "scribble", "rush", "thump", "rustle", "fuse", "kaboom", "buzz", "whoosh", "smack",
 			"mixer", "grate", "splat", "royal", "packets", "screech", "croon", "poke",
 			"gnash_hiss", "gnash_growl", "gnash_snap", "rainbow", "eyes_wake", "eyes_stare"]:
 		get_sound(s)
@@ -309,20 +309,6 @@ static func _pop(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		ph += TAU * (650.0 - 900.0 * t) / RATE
 		b[i] = sin(ph) * exp(-t * 28.0) * minf(t / 0.001, 1.0)
 	_tick(b, 0.0, 1400.0, 1.4, 90.0, rng)
-	return b
-
-
-static func _creak(rng: RandomNumberGenerator, seconds: float, hz: float) -> PackedFloat32Array:
-	var b := _new(seconds)
-	var ph := 0.0
-	var f := hz
-	for i in b.size():
-		var t := float(i) / RATE
-		f = lerpf(f, hz * (0.8 + 0.5 * rng.randf()), 0.002)   # a wobbling, stick-slipping squeak
-		ph += TAU * f / RATE
-		var saw := fposmod(ph / TAU, 1.0) * 2.0 - 1.0
-		var grit := 0.6 + 0.4 * sin(t * 90.0 + sin(t * 23.0) * 3.0)
-		b[i] = saw * grit * sin(minf(t / seconds, 1.0) * PI) * 0.35
 	return b
 
 

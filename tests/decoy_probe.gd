@@ -291,7 +291,8 @@ func _watch(p, t: float) -> void:
 			_say_doors(p, what)
 
 
-# Each door: how far open at last, how long it took to get there (from when the first of them stirred), whether it is solid; and how far we were moved.
+# Each door: how far open at last, how long it took to get there (from when the first of them stirred), whether it is solid, what it creaks with going
+# that way; and how far we were moved.
 func _say_doors(_p, what: String) -> void:
 	var seen: Array = _doors.get(what, [])
 	if seen.is_empty():
@@ -305,5 +306,6 @@ func _say_doors(_p, what: String) -> void:
 			if absf(s[1][i] - seen[-1][1][i]) > 0.001:
 				till[i] = s[0]
 	for i in 3:
-		print("door-seen %s %s at %.3f after %.2f solid %s" % [what, ["nobody", "Ben", "Abe"][i], seen[-1][1][i], till[i] - from, _door(i).get("solid")])
+		print("door-seen %s %s at %.3f after %.2f solid %s says %s" % [what, ["nobody", "Ben", "Abe"][i], seen[-1][1][i], till[i] - from, _door(i).get("solid"),
+				_door(i)._voice(true).resource_path.get_file().get_basename()])
 	print("door-moved %s %.3f" % [what, (seen[-1][2] as Vector3).distance_to(seen[0][2])])
