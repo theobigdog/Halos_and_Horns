@@ -71,7 +71,7 @@ const INDEX := {
 	"Harpist": ["angel", "Harpist", "lyre_halo", "Harpist's halo", "#f6d9c6"],
 	"MoonPriestess": ["angel", "Moon Priestess", "moon_phase_halo", "Moon-phase halo", "#f3ddd6"],
 	"NightGuardian": ["angel", "Night-shift Guardian", "sleepy_halo", "Crooked halo", "#efcbae"],
-	"RoadCaptain": ["angel", "Heaven's Road Captain", "chrome_halo", "Chrome halo", "#e5c5af"],
+	"RoadCaptain": ["angel", "Heaven's Road Captain", "chrome_halo", "Chain halo", "#e5c5af"],
 	"DiscoAngel": ["angel", "Disco Angel", "mirror_ball_halo", "Mirror-ball halo", "#a88067"],
 	"SnowAngel": ["angel", "Snow Angel", "snowflake_halo", "Snowflake halo", "#f8dfd3"],
 	"CadetAngel": ["angel", "The Oddest Cadet", "waveform_halo", "Waveform halo", "#e8bf9f"],

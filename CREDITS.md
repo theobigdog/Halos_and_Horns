@@ -40,7 +40,8 @@ The papers of Box 27, and nothing else, are written with these:
 
 ## Pictures
 
-The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard) were made with an
+The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard),
+and the tattoos on the arms of Heaven's Road Captain, were made with an
 AI image model (SDXL) on our own PC. None of them is a copy of anybody's work. The pictures on the maps' cards are the game itself.
 
 ## Voices
