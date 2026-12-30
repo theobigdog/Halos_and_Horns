@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.24.0", "date": "December 30", "title": "A new map", "look": "hl", "map": "battle",
+		"says": "Battleground polished: half a medieval village, half hell already, and a bridge of bones in between. And the quiet skills have a sound now, like Teleport.",
+		"also": "Also: random skills each round, balls that bounce, and wooden cutouts that talk back."},
 	{"version": "0.23.0", "date": "December 29", "title": "Box 27", "look": "hv", "map": "snowed_in",
 		"says": "A bell is missing, and you are the new clerk: a small mystery on paper waits in the Truce Hall, halfway between heaven and hell. Close the case, and pick any one piece for your Wardrobe.",
 		"also": "Also: colors for stools, benches and signs, and a ducky that laughs."},
