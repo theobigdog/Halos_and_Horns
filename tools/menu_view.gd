@@ -83,7 +83,7 @@ func _go() -> void:
 		await _show(what, names)
 		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["looks", "look_save", "look_about", "lobby_chance", "lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
-		if what == "loading":
+		if what in ["loading", "start"]:
 			_loading.queue_free()
 		elif what == "award":   # (it stays for a while: not over the next page's picture)
 			root.get_meta("award_strip").get_parent().queue_free()
@@ -295,6 +295,19 @@ func _show(what: String, names: Array) -> void:
 					main.menu_pages["maps"]._go_to(what.trim_prefix("maps_"))
 				elif what == "maps_name":
 					main.menus.press("Save as...")
+		"credits", "credits_2", "credits_3", "credits_4":
+			_menu(); main.menus.go("info"); main.menus.go("credits")
+			await _wait(0.5)
+			var s: ScrollContainer = main.menus._page.find_child("Keep_credits", true, false)
+			s.scroll_vertical = roundi((int(what.trim_prefix("credits_")) - 1) * s.size.y * 0.92) if what != "credits" else 0
+		"notices": _menu(); main.menus.go("info"); main.menus.go("credits"); main.menus.go("notices")
+		"flashes", "flashes_plain": _menu(); main._warned = false; main._mock_switch = what == "flashes"; main._warn_of_flashes()
+		"start":
+			_menu()
+			_loading = load("res://scripts/loading_screen.gd").new()
+			_loading.warns = true
+			root.add_child(_loading)
+			_loading.step(0.5, "scripts", 0.62)
 		"welcome": _menu(); main._offer_due = true; main._offer_tutorial()
 		"update":
 			_menu()

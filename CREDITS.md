@@ -43,15 +43,24 @@ The papers of Box 27, and nothing else, are written with these:
 The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard) were made with an
 AI image model (SDXL) on our own PC. None of them is a copy of anybody's work. The pictures on the maps' cards are the game itself.
 
+The same model made the surfaces of the streets and sidewalks, some of the buildings' stone, wood, tiles and cloth, the trees' bark, the grain in
+the stone and wood of Ash Island and the Lava Swamp, and the 26 paintings that hang in the museum and elsewhere. We worked on all of them afterwards.
+
 ## Voices
 
 The Tutorial's two narrators are nobody's real voice: they were made with an AI voice model (Qwen3-TTS VoiceDesign, by
 Alibaba's Qwen team) from a written description, and finished with effects made for this game.
 
+## Everything else, and AI
+
+Halos & Horns is made by a very small team with an AI assistant, Claude, which wrote most of the code and built most of the models, music,
+sound effects, maps and texts from our ideas, notes and playtests. Nothing is made by AI while you play.
+
 ## Sounds
 
 Most sound effects are made for this game, in code or with its own tools (`tools/sound_lab`). A few of them (the angels' laugh and
-giggles, and one of the demons' yelps) were performed by the same AI voice model as the narrators. Some have real recordings inside, nearly
+giggles, one of the demons' yelps, the screams inside the Fear roar, the closet's gasp and the loudspeaker of Take a Number) were
+performed by the same AI voice model as the narrators. Some have real recordings inside, nearly
 all **CC0 1.0** or otherwise in the public domain: the Versilian Community Sample Library and VSCO 2 Community Edition by Versilian
 Studios, "Frankensnare" by Karoryfer Samples, instruments by FreePats, and from Freesound "Bike bell 1" by
 pallen33 (sound 405628, the bicycle's bell), "Honk! (Vintage Bicycle Horn)" by Breviceps (sound 468441, the tricycle's horn), a bagpipe

@@ -144,7 +144,7 @@ func _row(r: Dictionary) -> Control:
 	if r.has("sample"):
 		return _sample(r["sample"])
 	if r.has("help"):
-		return _report() if r["help"] == "report" else _version()
+		return _report() if r["help"] == "report" else _version() if r["help"] == "version" else Kit.setting(r["name"], r["says"], Kit.btn("Credits", m.go.bind("credits")))
 	if r.has("key") or r.has("fixed"):
 		return Kit.setting(r["name"], _says(r), _key(r))
 	match r["kind"]:

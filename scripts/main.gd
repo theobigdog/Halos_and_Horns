@@ -386,7 +386,7 @@ func _ready() -> void:
 	menus = load("res://scripts/menu_frame.gd").new()
 	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
 			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "realm": "res://scripts/menu_realm.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
-			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd", "box27": "res://scripts/menu_box27.gd"})
+			"info": "res://scripts/menu_info.gd", "credits": "res://scripts/menu_credits.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd", "box27": "res://scripts/menu_box27.gd"})
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -1140,6 +1140,32 @@ func online_vote_done(card: int, end: int, counts: Array) -> void:
 func close_tutorial() -> void:
 	if menus.base == "over":   # (a lesson over a round, at the shrine)
 		menus.close()
+
+
+const FlashWarning = preload("res://scripts/flash_warning.gd")
+var _warned := false   # the warning about flashing light has been read (saved)
+
+func _warn_of_flashes() -> void:
+	if _warned or mode != "menu" or not menus.windows.is_empty():
+		return
+	menus.window(FlashWarning.HEAD, _flash_window, 900.0, "seam", _flashes_read)
+
+
+func _flash_window(box: VBoxContainer) -> void:
+	for words in [FlashWarning.WHAT, FlashWarning.CARE]:
+		var l: Label = menus.Kit.label(words, 28.0, menus.Kit.CREAM, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	if _mock_switch:
+		box.add_child(menus.Kit.setting("Softer flashes", "Explosions and neon stay calm, and Blinding Powder turns the screen a soft gray instead of white. You can change it in the settings too.", menus.Kit.switch(false, func(_on): pass)))
+	box.add_child(menus.answers([["Got it", _flashes_read, "go"]]))
+
+var _mock_switch := true
+
+
+func _flashes_read() -> void:
+	_warned = true
+	_save_settings()
 
 
 func _offer_tutorial() -> void:

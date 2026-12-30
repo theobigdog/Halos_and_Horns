@@ -10,7 +10,7 @@
 #   {"head": text}, {"words": text}       a heading, a few words
 #   {"sample": "text" / "chat"}           writing in the size that was picked
 #   {"list": [[heading, [[key, what it does], ...]], ...]}   keys that are only there to be read
-#   {"help": "report" / "version"}        those two of the last page
+#   {"help": "report" / "version" / "credits"}   those three of the last page
 # A new key needs a line in keybinds.gd ACTIONS and a row here; a new setting a row here, its default in `default_of`, and its
 # line in main.gd's setting, set_setting, _load_settings and _save_settings. tests/test_settings.gd fails without.
 extends RefCounted
@@ -109,6 +109,7 @@ const PAGES := {
 	"help": {"name": "Help & version", "says": "When something goes wrong, and what is new.", "rows": [
 		{"help": "report", "name": "Save a report", "says": "One file with your PC, the frame rate and the logs, for when something goes wrong."},
 		{"help": "version"},
+		{"help": "credits", "name": "Credits", "says": "Who made this game, what AI made of it, and whose recordings, letters and engine are in it."},
 	]},
 }
 
