@@ -15,7 +15,7 @@
 extends RefCounted
 
 const LABEL := "Hot exhaust"
-const PARTS := [46, 6, 5, 7, 8]   # sparks, smoke, smoke on the ground, sparks off the halo, embers off the feathers (72)
+const PARTS := [60, 6, 5, 7, 8]   # sparks, smoke, smoke on the ground, sparks off the halo, embers off the feathers (86)
 
 const Pipes = preload("res://scripts/tall/road_captain_pipes.gd")
 const Halo = preload("res://scripts/tall/road_captain_halo.gd")
@@ -70,13 +70,13 @@ const VERTEX := """
 		rc_way = vec3(0.0, 1.0, 1.0);
 		if (part == 0) {
 			// a spark: thrown up and out, over, down; then an ember where it fell
-			int pipe = int(floor(s1 * 46.0)) & 1;
+			int pipe = int(floor(s1 * 60.0)) & 1;
 			float sd = pipe == 0 ? 1.0 : -1.0;
 			vec3 m = vec3(RC_MOUTH.x * sd, RC_MOUTH.yz);
 			const float G = 3.6;
 			float vy = mix(0.75, 1.75, s2);
 			float fly = (vy + sqrt(vy * vy + 2.0 * G * (m.y - 0.02))) / G;
-			P = fly + mix(1.5, 2.4, s3);
+			P = fly + mix(2.3, 3.4, s3);
 			t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			float sec = age * P;
 			float run = smoothstep(1.5, 4.0, aura_speed(sec));
@@ -100,7 +100,7 @@ const VERTEX := """
 			wide = mix(0.011, 0.019, hf(cy, s3 + 0.8)) * mix(1.0, 2.5, lie);
 			way = mix(normalize(way), vec3(0.0, 1.0, 0.0), lie) + vec3(0.0, 1e-4, 0.0);
 			heat = mix(0.90 - 0.34 * q, 0.62 * (1.0 - smoothstep(fly, P, sec)) + 0.06, lie);
-			fade = smoothstep(0.02, mix(0.5, 0.26, run), sec) * (1.0 - smoothstep(fly + 0.45, P, sec)) * mix(1.0, 0.75, run);
+			fade = smoothstep(0.02, mix(0.5, 0.26, run), sec) * (1.0 - smoothstep(fly + 0.9, P, sec)) * mix(1.0, 0.75, run);
 			fade *= mix(1.0 - smoothstep(fly * 0.5, fly * 0.92, sec), 1.0, gr);
 		} else if (part == 1) {
 			// thin smoke going up from the pipes
