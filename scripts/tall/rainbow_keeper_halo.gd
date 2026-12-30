@@ -261,7 +261,7 @@ void fragment() {
 		float spot = 1.0 - smoothstep(0.06, 0.09, length(q - sp));
 		spot = max(spot, 1.0 - smoothstep(0.035, 0.055, length(q - (hind ? vec2(0.22, -0.52) : vec2(0.78, -0.18)))));
 		c = mix(c, vec3(1.0), spot);
-		emit = pow(c, vec3(2.2)) * 0.08;
+		emit = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.08;
 		rough = 0.5;
 		spec = 0.3;
 		rim = 0.3;

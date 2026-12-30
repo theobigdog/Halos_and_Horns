@@ -286,7 +286,7 @@ float gk_stitch(float d, float along, float w, float period) {
 	dash = mix(dash, 0.5, smoothstep(0.25, 0.6, fwidth(u)));
 	return line * dash;
 }
-float gk_crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
+float gk_crease(float d, float w) { return exp(-pow(abs(d / w), 2.0)) - 0.5 * exp(-pow(abs((d - w * 1.6) / w), 2.0)); }
 float gk_weave(vec3 p, float k) {
 	float a = sin((p.x + p.z) * k) * sin(p.y * k);
 	float v = 0.5 + 0.5 * a;

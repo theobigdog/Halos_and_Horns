@@ -1551,7 +1551,7 @@ void fragment() {
 		col *= 1.0 - 0.06 * smoothstep(0.7, 1.0, av);
 		col *= 0.975 + 0.045 * h1(seed * 29.0);
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.8, 0.6, grey);
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.12, 0.12, 0.12) * (1.0 - grey * 0.8);
@@ -1623,7 +1623,7 @@ vec3 blue_wool(vec3 p, float facing, float grain) {
 	vec3 navy = blue_col;
 	vec3 c = navy * (0.9 + 0.2 * fbm(p * 18.0)) * (0.95 + 0.08 * grain);
 	vec3 sheen = mix(navy * 2.6, vec3(0.36, 0.48, 0.8), 0.25);
-	return mix(c, sheen, pow(1.0 - facing, 2.5) * 0.45);
+	return mix(c, sheen, pow(max(1.0 - facing, 0.0), 2.5) * 0.45);
 }
 
 void fragment() {
@@ -1846,7 +1846,7 @@ void fragment() {
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.5, r.y);
 	vec3 env = mix(vec3(0.3, 0.29, 0.28), vec3(0.95, 0.97, 1.0), sky);
-	env += vec3(1.0, 0.98, 0.92) * 0.5 * exp(-pow((r.y - 0.08) / 0.07, 2.0));
+	env += vec3(1.0, 0.98, 0.92) * 0.5 * exp(-pow(abs((r.y - 0.08) / 0.07), 2.0));
 	ALBEDO = L(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;

@@ -490,6 +490,7 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
+		_tell_of_kept_save()
 		if not report.crashed.is_empty():
 			offer_report()
 	if _map_later != "" and token == _map_token:
@@ -1127,6 +1128,15 @@ func _offer_tutorial() -> void:
 		return
 	menus.ask("Welcome to Halos & Horns", "Demons hide by becoming things. Angels find them. Do you want to see how it works? The Tutorial takes two minutes, and it stays in the menu.",
 			[["Show me", _answer_offer.bind(true), "go"], ["Later", _answer_offer.bind(false)]], "seam", _answer_offer.bind(false))
+
+
+# What they had earned couldn't be opened (progress.gd): said once, at the start it happens.
+func _tell_of_kept_save() -> void:
+	if not NetGame.Progress.trouble or mode != "menu" or not menus.windows.is_empty():
+		return
+	NetGame.Progress.trouble = false
+	menus.ask("Your Progress Won't Open", "The game can't read what you had earned, so you start fresh. Nothing is thrown away: the old save is kept beside the new one. If you were given a code, it works again.",
+			[["All right"]])
 
 
 func _answer_offer(yes: bool) -> void:
@@ -1858,7 +1868,7 @@ static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
 				HollowBuildings.Rides.recolor(hb, Color(p["color"]))
 			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
 				HollowBuildings.Disco.recolor(hb, Color(p["color"]))
-			elif p.has("color") and HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 28)
+			elif p.has("color") and PropLib.ChoirColors.label(p["kind"], int(p.get("look", 0))) != "":   # (Dec 28; the signs: Dec 29)
 				HollowBuildings.ChoirPieces.paint(hb, p["kind"], int(p.get("look", 0)), Color(p["color"]))
 			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
 				HollowBuildings.Rides.set_still(hb, true)   # (Ted, Dec 10: a ride that stands still)
@@ -5963,7 +5973,7 @@ func _vacuum_at(center: Vector3) -> void:
 
 
 # Host / practice: every VACUUM_PULSE seconds until it dies, the vortex has hold of every demon in its (shrinking) reach
-# and takes them most of the way to its middle, harder as it goes, so running away doesn't work: far stronger than the props'
+# and drags them to its middle, the nearer the harder: running gets you out near the rim only (Vortex.drag_at). Far stronger than the props'
 # pull, whatever the demon looks like. (A player's own game does the dragging, evenly, as long as they hear that they are caught: player.gd
 # _drag, Dec 28; a practice demon is set down there.) 'seen' keeps track of who it already caught (they get the smaller drain).
 # When "is a demon caught right now" changes, everyone hears about it (just that, never who).
@@ -5972,14 +5982,13 @@ func _vacuum_pulse(center: Vector3, seen: Dictionary, n: int, id: int, was: bool
 		return false
 	var t := n * Skills.VACUUM_PULSE
 	var reach := Vortex.radius_at(t)
-	var pull := Skills.vacuum_pull(Vortex.power_at(t))   # share of the way to the middle, per yank
 	var caught := false
 	var i := 0
 	for d in demon_targets():
 		if d.global_position.distance_to(center) <= reach:
 			caught = true
 			var a := float(n * 3 + i) * 2.4   # (a little scatter so they don't stack exactly; no shared random)
-			var flat_to: Vector3 = d.global_position.lerp(center, pull) + Vector3(cos(a), 0.0, sin(a)) * 0.3
+			var flat_to: Vector3 = center + Vortex.dragged(d.global_position - center, t, Skills.VACUUM_PULSE) + Vector3(cos(a), 0.0, sin(a)) * 0.3
 			# (pulled across the ground and set down on whatever's there: never into a wall or block the
 			# orb happened to hit)
 			var to := _comes_down(Vector3(flat_to.x, maxf(d.global_position.y, center.y) + 2.0, flat_to.z), [d.global_position, center], d)
@@ -7564,7 +7573,7 @@ void fragment() {
 	// cracks running on from the points to the frame
 	float crack = (1.0 - hole) * step(abs(f - 0.5), 0.5) * step(min(f, 1.0 - f) * r, 0.012);
 	vec3 col = mix(vec3(0.82, 0.9, 0.95), vec3(0.035, 0.04, 0.055) * (0.6 + 0.8 * r), hole);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.2, 0.95, hole);
 	ALPHA = max(hole, crack);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

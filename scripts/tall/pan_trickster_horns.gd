@@ -149,7 +149,7 @@ void fragment() {
 	c *= 0.9 + 0.12 * fine;
 	c = mix(c, c * vec3(0.62, 0.55, 0.48), smoothstep(0.2, 0.0, t));
 	c = mix(c, vec3(0.88, 0.82, 0.68), smoothstep(0.82, 1.0, t) * 0.5);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.55, 0.35, crest);
 	SPECULAR = 0.45;
 }

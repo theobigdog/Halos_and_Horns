@@ -1460,7 +1460,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 float freck_mask(vec2 f) {
 	float ax = abs(f.x);
 	float band_y = f.y + 0.016 - 0.12 * (ax - 0.03);
-	float m = exp(-pow(band_y / 0.011, 2.0)) * (1.0 - smoothstep(0.066, 0.082, ax));
+	float m = exp(-pow(abs(band_y / 0.011), 2.0)) * (1.0 - smoothstep(0.066, 0.082, ax));
 	m *= 1.0 - smoothstep(0.004, 0.012, abs(ax - 0.0) - 0.0) * 0.0;
 	m *= 1.0 - 0.95 * smoothstep(EYE.y - 0.011, EYE.y - 0.006, f.y);
 	return 0.34 * m;

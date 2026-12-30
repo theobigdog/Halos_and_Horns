@@ -460,7 +460,7 @@ float reach(float a) {
 	float l = 0.0;
 	for (int i = 0; i < MANY; i++) {
 		float x = abs(mod(a - lobes[i].x + 3.14159265, 6.2831853) - 3.14159265) / lobes[i].y;
-		l = max(l, lobes[i].z * exp(-pow(x, 4.2)) * (1.0 - exp(-1.25 * max(go - lobes[i].w, 0.0))));
+		l = max(l, lobes[i].z * exp(-pow(max(x, 0.0), 4.2)) * (1.0 - exp(-1.25 * max(go - lobes[i].w, 0.0))));
 	}
 	return LIP * smoothstep(-0.25, 0.75, go) + l;
 }
@@ -477,7 +477,7 @@ vec3 lie(float a, float s) {
 	float face = sin(arc);
 	float toe = (1.0 - s) * len;     // (metres back from its toe)
 	// thick and round at the toe, thinner where it has run past, lumpy all over; it sinks away as it breaks up
-	float th = 0.0285 * sqrt(max(1.0 - pow(s, 7.0), 0.0)) * (0.66 + 0.34 * exp(-toe * 13.0)) * smoothstep(0.0, 0.6, go);
+	float th = 0.0285 * sqrt(max(1.0 - pow(max(s, 0.0), 7.0), 0.0)) * (0.66 + 0.34 * exp(-toe * 13.0)) * smoothstep(0.0, 0.6, go);
 	th *= 1.0 + 0.16 * sin(a * 13.0 + toe * 46.0) * sin(toe * 71.0 - a * 5.0) + 0.09 * sin(a * 29.0 - toe * 90.0);
 	th *= mix(0.15, 1.0, smoothstep(0.0, 0.054, d));     // (it comes out of the head without a step)
 	th *= 1.0 - 0.72 * melt;
@@ -547,7 +547,7 @@ vec4 packed(vec3 p, float size, float full, out float own) {
 float room(vec3 rv) {     // (something bright for a wet film to show)
 	float up = smoothstep(-0.1, 0.6, rv.y);
 	float az = atan(rv.x, rv.z);
-	return 0.35 + 0.5 * up + 0.9 * exp(-pow((az + 0.75) / 0.2, 2.0)) * smoothstep(0.0, 0.3, rv.y) + 0.5 * exp(-pow((az - 1.9) / 0.26, 2.0)) * smoothstep(0.0, 0.3, rv.y);
+	return 0.35 + 0.5 * up + 0.9 * exp(-pow(abs((az + 0.75) / 0.2), 2.0)) * smoothstep(0.0, 0.3, rv.y) + 0.5 * exp(-pow(abs((az - 1.9) / 0.26), 2.0)) * smoothstep(0.0, 0.3, rv.y);
 }
 void fragment() {
 	float kind = floor(UV2.y + 0.0005);
@@ -584,8 +584,8 @@ void fragment() {
 		lean -= n * dot(lean, n);
 		n = normalize(n + lean);
 		// a soft shade in the dip round each, the film a touch clearer in its middle, its edge catching the light
-		float dip = exp(-pow((big.w + 0.05) / 0.11, 2.0)) * k1 * 0.75;
-		dip = max(dip, exp(-pow((mid.w + 0.05) / 0.15, 2.0)) * k2 * (1.0 - in1) * 0.62);
+		float dip = exp(-pow(abs((big.w + 0.05) / 0.11), 2.0)) * k1 * 0.75;
+		dip = max(dip, exp(-pow(abs((mid.w + 0.05) / 0.15), 2.0)) * k2 * (1.0 - in1) * 0.62);
 		dip = max(dip, (1.0 - smoothstep(-0.05, 0.30, fine.w)) * k3 * (1.0 - in1) * (1.0 - in2) * 0.34);
 		col = mix(col, vec3(0.80, 0.655, 0.44), dip * 0.62);
 		float clear_ = smoothstep(0.25, 0.9, big.w) * in1 * 0.55 + smoothstep(0.3, 0.9, mid.w) * in2 * 0.34;
@@ -657,10 +657,10 @@ void vertex() { lp = VERTEX; }
 float seen(float f, float w) { return 1.0 - smoothstep(0.25, 0.9, f * w); }
 float room(vec3 rv, float blur) {
 	float up = smoothstep(-0.15 - blur, 0.55 + blur, rv.y);
-	float hor = exp(-pow((rv.y - 0.02) / (0.16 + blur), 2.0));
+	float hor = exp(-pow(abs((rv.y - 0.02) / (0.16 + blur)), 2.0));
 	float az = atan(rv.x, rv.z);
-	float win = exp(-pow((az + 0.75) / (0.16 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
-	win += 0.6 * exp(-pow((az - 1.9) / (0.22 + blur * 0.8), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	float win = exp(-pow(abs((az + 0.75) / (0.16 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
+	win += 0.6 * exp(-pow(abs((az - 1.9) / (0.22 + blur * 0.8)), 2.0)) * smoothstep(-0.1, 0.25, rv.y);
 	return mix(0.60, 1.0, up) - 0.20 * hor + 0.50 * win;
 }
 // the marks of the hammer: xyz the lean its blow left here, w the crease between two

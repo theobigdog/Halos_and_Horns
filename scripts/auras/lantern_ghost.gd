@@ -32,7 +32,7 @@ vec2 lg_wisp(vec2 p, float rnd, float tt, float age) {
 	float n2 = vnoise(vec3(p.x * 3.6 - rnd * 7.0, p.y * 3.0 - tt * 5.4, 2.0 + rnd * 3.0));
 	float y2 = (p.y + 0.95) / 1.9;
 	float sw = sin(tt * 2.2 + y2 * 4.0 + rnd * 9.0) * 0.35 * y2;
-	float w9 = 0.5 * pow(sin(3.14159 * pow(clamp(y2, 0.0, 1.0), 0.5)), 1.2) * (1.0 - 0.3 * age);
+	float w9 = 0.5 * pow(max(sin(3.14159 * pow(clamp(y2, 0.0, 1.0), 0.5)), 0.0), 1.2) * (1.0 - 0.3 * age);
 	float v = 1.0 - abs(p.x * 1.4 + sw + (n1 - 0.5) * 0.5 * y2) / max(w9, 0.02) - (n2 - 0.4) * 0.8 * y2 - age * 0.35;
 	return vec2(v, v * 0.6 + (1.0 - y2) * 0.3 + 0.15 - age * 0.45);
 }
@@ -117,7 +117,7 @@ const FRAGMENT := """
 			// the flame inside: a small teardrop flickering slowly (its height breathing, under 1 Hz)
 			float fh = 0.13 + 0.025 * sin(tm * 2.3 + rnd * 17.0);
 			vec2 fq = vec2(q.x * (1.0 + 0.6 * max(q.y + 0.2, 0.0) / fh), q.y + 0.2);
-			float flame = exp(-(fq.x * fq.x * 70.0 + pow(max(fq.y, -fq.y * 2.2) / fh, 2.0) * 1.2));
+			float flame = exp(-(fq.x * fq.x * 70.0 + pow(abs(max(fq.y, -fq.y * 2.2) / fh), 2.0) * 1.2));
 			float lightin = exp(-dot(q - vec2(0.0, -0.18), q - vec2(0.0, -0.18)) * 6.0);
 			float soot = smoothstep(-0.12, 0.0, glass) * 0.5;                        // (darker into each pane's corners)
 			vec3 paneCol = mix(lin(vec3(0.33, 0.72, 0.55)) * 0.9, lin(vec3(0.72, 1.0, 0.86)) * 1.5, lightin) * (1.0 - soot);

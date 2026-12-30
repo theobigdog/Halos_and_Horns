@@ -106,7 +106,7 @@ const FRAGMENT := """
 			// a soap bubble: a thin film of her rainbow swirling slowly round its rim and across its face, white highlights
 			float rr = sqrt(r2);
 			float body = 1.0 - smoothstep(0.72, 0.8, rr);
-			float rim = exp(-pow((rr - 0.72) * 10.0, 2.0));
+			float rim = exp(-pow(abs((rr - 0.72) * 10.0), 2.0));
 			float an = atan(p.y, p.x) / 6.2832;
 			vec3 rimc = lin(rk_loop(an + p.y * 0.2 + tm * 0.05 + md.z));
 			float sw = vnoise(vec3(p * 2.2 + rnd * 13.0, tm * 0.3 + rnd * 4.0));

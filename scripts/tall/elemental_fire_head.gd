@@ -1291,7 +1291,7 @@ void fragment() {
 	u += (a - 0.5) * 0.7 * v;
 	float vb = v / 0.8;
 	// the outline: a round belly low down licking up to a point
-	float wid = (vb < 0.28 ? pow(sin(1.5708 * vb / 0.28), 0.6) : pow(max(1.0 - vb, 0.0) / 0.72, 0.8)) * (0.86 + 0.28 * (b - 0.5));
+	float wid = (vb < 0.28 ? pow(max(sin(1.5708 * vb / 0.28), 0.0), 0.6) : pow(max(1.0 - vb, 0.0) / 0.72, 0.8)) * (0.86 + 0.28 * (b - 0.5));
 	float body = wid - abs(u);
 	float brk = n2(vec2(u * 2.2 + seed * 3.1, v * 4.0 - t * 3.0));
 	body -= smoothstep(0.4, 1.0, vb) * (brk - 0.38) * 0.55;
@@ -1305,7 +1305,7 @@ void fragment() {
 	if (shape < -0.06) { discard; }
 	// the inner tongue: narrower and shorter, the hottest fire
 	float vi = v / 0.55;
-	float wi = (vi < 0.3 ? pow(sin(1.5708 * vi / 0.3), 0.6) : pow(max(1.0 - vi, 0.0) / 0.7, 0.9)) * 0.5;
+	float wi = (vi < 0.3 ? pow(max(sin(1.5708 * vi / 0.3), 0.0), 0.6) : pow(max(1.0 - vi, 0.0) / 0.7, 0.9)) * 0.5;
 	float inner = wi - abs(u * (1.0 + 0.2 * (a - 0.5)));
 	float hb = clamp(body / max(wid, 0.08), 0.0, 1.0);
 	float h = mix(0.15, 0.55, hb) * (1.0 - 0.6 * vb) + heat * 0.25;

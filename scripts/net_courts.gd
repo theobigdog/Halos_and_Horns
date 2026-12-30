@@ -818,7 +818,7 @@ void fragment() {
 	float spec = 0.3;
 	vec3 col = paint;
 	// where they stand and run: behind the baseline, and at the net
-	float base = exp(-pow((a.y - court.y - 0.25) / 0.9, 2.0)) * exp(-pow(p.x / (court.x * 0.55), 2.0));
+	float base = exp(-pow(abs((a.y - court.y - 0.25) / 0.9), 2.0)) * exp(-pow(abs(p.x / (court.x * 0.55)), 2.0));
 	if (stuff == 0) {            // acrylic with sand in it: matt, a little bleached and scuffed
 		col *= (0.95 + 0.09 * big) * (0.95 + 0.1 * fine);
 		vec2 q = vec2(p.x * 1.3 + p.y * 0.25, p.y * 0.5);

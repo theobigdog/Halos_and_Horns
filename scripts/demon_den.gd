@@ -118,7 +118,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 seen = pow(COLOR.rgb, vec3(1.0 / 2.2));
+	vec3 seen = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	vec2 uv = UV;
 	vec3 col = seen;
 	vec3 emit = vec3(0.0);
@@ -846,7 +846,7 @@ void fragment() {
 		spec = 0.0;
 	}
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
-	EMISSION = pow(emit, vec3(2.2)) * glow;
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * glow;
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = metal;
 	SPECULAR = spec;
@@ -915,7 +915,7 @@ float run_of(vec2 m, float L, float hd, out float thick) {
 	float dd = abs(x) / max(w, 0.0004);
 	float tr = (1.0 - smoothstep(0.75, 1.0, dd)) * step(0.0, m.y) * step(m.y, L);
 	thick = max(sqrt(max(1.0 - dd * dd, 0.0)) * tr * (0.55 + 0.45 * smoothstep(L - rb * 4.0, L, m.y) + 0.3 * clot),
-			inb * 0.6 * sqrt(max(1.0 - pow(dhead / blot, 2.0), 0.0)));
+			inb * 0.6 * sqrt(max(1.0 - pow(abs(dhead / blot), 2.0), 0.0)));
 	return max(tr, inb);
 }
 // ...and its colour, long dried: brown-black where it lay thin, a dark red only where it ran thick, crazed with
@@ -1035,7 +1035,7 @@ void fragment() {
 			}
 		}
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	// (the runs of blood carry a little light of their own, or they are black in a room this dark)
 	EMISSION = pow(emit, vec3(2.2)) * glow + vec3(0.012, 0.0, 0.0003) * self;
 	ALPHA = a;
@@ -1117,8 +1117,8 @@ void fragment() {
 	float a = 0.0;
 	if (kind < 0.5) {
 		// a thread, thicker where it leaves the tooth, a bead at its end
-		float w = 0.16 + 0.5 * pow(1.0 - UV.y, 4.0);
-		float bead = UV.y > 0.78 ? 0.8 * sqrt(max(1.0 - pow((UV.y - 0.89) / 0.11, 2.0), 0.0)) : 0.0;
+		float w = 0.16 + 0.5 * pow(abs(1.0 - UV.y), 4.0);
+		float bead = UV.y > 0.78 ? 0.8 * sqrt(max(1.0 - pow(abs((UV.y - 0.89) / 0.11), 2.0), 0.0)) : 0.0;
 		w = max(w, bead);
 		a = 1.0 - smoothstep(w * 0.6, w, abs(p.x));
 	} else if (kind < 1.5) {
@@ -1128,7 +1128,7 @@ void fragment() {
 		a = max(a, smoothstep(0.7, 0.75, vn(p * 7.0 + 3.0)) * (1.0 - smoothstep(0.6, 0.95, length(p))));
 	}
 	vec3 col = mix(vec3(0.66, 0.72, 0.5), vec3(0.95, 0.98, 0.88), smoothstep(0.35, 0.0, abs(p.x + 0.3)) * 0.7);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALPHA = a * fade * (kind > 1.5 ? 0.45 : 0.62);
 }
 """

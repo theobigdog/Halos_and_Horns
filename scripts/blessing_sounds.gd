@@ -1,6 +1,6 @@
 # The thrown blessings' sounds, one set per kind (blessings.gd KINDS, plus "book" for Holy Scripture and
-# "vacuum" for the Vacuum Orb, whose throw nothing plays). Synthesized here, but for the book's two and the orb
-# landing, which are files (sfx.gd); each made once and cached. Each sound uses its own RandomNumberGenerator with a fixed seed, never the global randf().
+# "vacuum" for the Vacuum Orb, whose throw nothing plays). Synthesized here, but for the book's two, the harp's and
+# the orb landing, which are files (sfx.gd); each made once and cached. Each sound uses its own RandomNumberGenerator with a fixed seed, never the global randf().
 #   throw(kind):  a short whoosh with character as it leaves the angel's hand (~0.25-0.45 s).
 #   impact(kind): where it lands on something that isn't a demon (~0.2-0.55 s).
 # Players throw constantly, so everything is short, soft-edged and mostly below ~3 kHz (the SFX bus
@@ -79,7 +79,7 @@ static func _make_throw(kind: String) -> AudioStream:
 		"rolling_pin":
 			return _pin_throw()
 		"harp_note":
-			return _harp_throw()
+			return _harp("throw")
 		"moon_crescent":
 			return _moon_throw()
 		"coffee_cup":
@@ -140,7 +140,7 @@ static func _make_impact(kind: String) -> AudioStream:
 		"rolling_pin":
 			return _pin_impact()
 		"harp_note":
-			return _harp_impact()
+			return _harp("impact")
 		"moon_crescent":
 			return _moon_impact()
 		"coffee_cup":
@@ -1010,39 +1010,16 @@ static func _pin_impact() -> AudioStreamWAV:
 
 # ---------- Harpist: a lyre-shaped note ----------
 
-# One plucked string: its first few harmonics, the higher ones dying sooner, and the soft catch of a fingertip.
-static func _pluck(b: PackedFloat32Array, rng: RandomNumberGenerator, start: float, hz: float, amp: float, decay: float) -> void:
-	_partial(b, start, hz, amp, decay, 0.003)
-	_partial(b, start, hz * 2.0, amp * 0.45, decay * 1.6, 0.002)
-	_partial(b, start, hz * 3.0, amp * 0.2, decay * 2.4, 0.002)
-	_partial(b, start, hz * 1.003, amp * 0.3, decay * 1.1, 0.004, 1.0, 0.0, 0.0, 0.0, rng.randf() * TAU)
-	_tick(b, rng, start, hz * 2.0, amp * 0.12, 700.0, 0.3)
-
-
-# A quick run up the harp (G, B, D, F, G: a chord that wants to resolve), a breath of air under it.
-static func _harp_throw() -> AudioStreamWAV:
-	var b := _buf(0.5)
-	var rng := _rng(9011)
-	var i := 0
-	for hz in [392.0, 493.9, 587.3, 698.5, 784.0]:
-		_pluck(b, rng, 0.048 * i, hz, 0.42 - 0.03 * i, 9.0)
-		i += 1
-	_noise(b, rng, 0.0, 0.32, 600.0, 1200.0, 0.8, 0.12, 0.05, 1.8)
-	return _to_wav(b, THROW_LOUD)
-
-
-# ...and it does: a warm C chord, rolled softly from the bottom, two strings twanging loose at the start of it.
-static func _harp_impact() -> AudioStreamWAV:
-	var b := _buf(0.95)
-	var rng := _rng(9012)
-	_partial(b, 0.0, 330.0, 0.16, 16.0, 0.002, 0.8, 9.0)                                # the strings letting go
-	_partial(b, 0.015, 440.0, 0.12, 18.0, 0.002, 0.78, 9.0)
-	_noise(b, rng, 0.0, 0.05, 700.0, 500.0, 1.0, 0.25, 0.001, 2.4, 1)
-	var i := 0
-	for hz in [130.8, 261.6, 329.6, 392.0, 523.3, 659.3]:
-		_pluck(b, rng, 0.02 + 0.026 * i, hz, 0.38 if i < 4 else 0.26, 3.6 + 0.3 * i)
-		i += 1
-	return _to_wav(b, IMPACT_LOUD)
+# Real strings, a concert harp's (Ted, Dec 29: they were made in code): a quick run up five of them that wants to resolve, and where it lands one snaps and the
+# rest fall into the chord it was asking for. Three takes of each, taking turns, as nobody plays the same run twice (tools/sound_lab/choir_sounds.py).
+static func _harp(what: String) -> AudioStreamRandomizer:
+	var takes := AudioStreamRandomizer.new()
+	takes.playback_mode = AudioStreamRandomizer.PLAYBACK_SEQUENTIAL
+	takes.random_pitch = 1.0
+	takes.random_volume_offset_db = 0.0
+	for take in "abc":
+		takes.add_stream(-1, Sfx.file("%s_harp_%s" % [what, take]))
+	return takes
 
 
 # ---------- Moon Priestess: a crescent moon ----------

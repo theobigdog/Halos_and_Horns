@@ -169,7 +169,7 @@ void fragment() {
 	float edge = mix(0.6, 1.0, age);
 	float shape = 1.0 - smoothstep(edge * 0.25, edge, r + (nz - 0.5) * mix(0.2, 0.55, age));
 	shape *= 1.0 - smoothstep(0.8, 1.0, r);
-	float dens = mix(0.6, 0.15, pow(age, 0.5));
+	float dens = mix(0.6, 0.15, pow(max(age, 0.0), 0.5));
 	float a = shape * dens * mix(1.0, 0.45 + 0.9 * nz, 0.3 + 0.5 * age);
 	a *= smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.45, 1.0, age)) * dat.w;
 	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);

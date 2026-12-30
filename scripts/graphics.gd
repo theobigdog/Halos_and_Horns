@@ -169,9 +169,9 @@ vec4 soft_sky(vec3 dir, vec3 to_sun) {
 		vec3 anti = normalize(vec3(-to_sun.x, -0.2, -to_sun.z));
 		float ang = degrees(acos(clamp(dot(dir, anti), -1.0, 1.0)));
 		vec3 peak = vec3(42.0, 41.15, 40.35);
-		vec3 bow = vec3(1.0, 0.85, 0.95) * exp(-pow((vec3(ang) - peak) / 0.75, vec3(2.0)));
-		bow += vec3(0.55, 0.25, 0.6) * exp(-pow((vec3(ang) - vec3(39.2, 39.0, 38.8)) / 0.5, vec3(2.0))) * 0.35;   // a faint pink-violet fringe inside
-		vec3 bow2 = vec3(1.0, 0.85, 0.95) * exp(-pow((vec3(ang) - vec3(51.0, 52.0, 52.9)) / 1.0, vec3(2.0))) * 0.32;
+		vec3 bow = vec3(1.0, 0.85, 0.95) * exp(-pow(abs((vec3(ang) - peak) / 0.75), vec3(2.0)));
+		bow += vec3(0.55, 0.25, 0.6) * exp(-pow(abs((vec3(ang) - vec3(39.2, 39.0, 38.8)) / 0.5), vec3(2.0))) * 0.35;   // a faint pink-violet fringe inside
+		vec3 bow2 = vec3(1.0, 0.85, 0.95) * exp(-pow(abs((vec3(ang) - vec3(51.0, 52.0, 52.9)) / 1.0), vec3(2.0))) * 0.32;
 		float base = smoothstep(-0.02, 0.2, y);
 		float inside = (1.0 - smoothstep(36.0, 40.5, ang)) * smoothstep(10.0, 34.0, ang) * 0.035;
 		float dark = smoothstep(42.5, 44.0, ang) * (1.0 - smoothstep(49.5, 51.0, ang)) * 0.07;

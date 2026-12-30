@@ -330,12 +330,12 @@ void fragment() {
 	float f = fbm(at_n * 2.4 + vec3(seed * 3.1, -t * 2.1, seed * 1.7));
 	float f2 = vnoise(at_n * 6.5 + vec3(seed, -t * 4.0, 0.0));
 	float high_up = max(e.y + w.y * clamp(mid, t0, t1), 0.0);
-	float k = pow(1.0 - exp(-thick * 1.7), 1.3) * 0.95 - high_up * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
+	float k = pow(max(1.0 - exp(-thick * 1.7), 0.0), 1.3) * 0.95 - high_up * 0.5 + (f - 0.5) * 1.15 + (f2 - 0.5) * 0.4 + 0.06 - fade * 0.7;
 	ALPHA = clamp(smoothstep(0.02, 0.3, k) * (0.75 + 0.25 * smoothstep(0.3, 0.6, k)), 0.0, 1.0) * smoothstep(0.0, 0.45, deep) * shown;
 	float glow = 1.0 - exp(-hot);
 	vec3 c = mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(power * 0.5, 0.0, 1.0)) * glow * glow * power;
 	if (mb < 1.0) {
-		float blaze = 1.0 - exp(-1.4 * pow(1.0 - mb, 1.3) * flash.x / ball.x * share * 1.6);
+		float blaze = 1.0 - exp(-1.4 * pow(max(1.0 - mb, 0.0), 1.3) * flash.x / ball.x * share * 1.6);
 		c += mix(vec3(1.1, 0.12, 0.05), vec3(1.3, 0.55, 0.12), clamp(flash.y * 0.5, 0.0, 1.0)) * blaze * blaze * flash.y;
 	}
 	ALBEDO = fire_ramp(k) * heat * ALPHA + c * (0.5 + f) * shown;
@@ -390,7 +390,7 @@ void vertex() {
 }
 void fragment() {
 	float y = uvv.y;
-	float prof = pow(1.0 - y, 1.1) * (0.55 + 0.45 * smoothstep(0.0, 0.3, y));
+	float prof = pow(max(1.0 - y, 0.0), 1.1) * (0.55 + 0.45 * smoothstep(0.0, 0.3, y));
 	float f = vnoise(vec3(uvv.x * 4.0, y * 3.0 - TIME * 4.5, sd * 17.0));
 	float f2 = vnoise(vec3(uvv.x * 9.0, y * 7.0 - TIME * 7.0, sd * 5.0));
 	float d = abs(uvv.x - 0.5 + (f - 0.5) * 0.25 * y) * 2.0 / max(prof, 0.001);

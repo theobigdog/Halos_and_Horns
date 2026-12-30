@@ -495,7 +495,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float n = vn(rp * 90.0) * 0.6 + vn(rp * 260.0) * 0.4;
 	float r = 0.7;
 	float met = 0.0;

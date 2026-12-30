@@ -1021,7 +1021,7 @@ void fragment() {
 			c = mix(c, c * vec3(1.02, 0.86, 0.82), smoothstep(1.09, 1.17, abs(rp.x)) * 0.4);
 		} else if (abs(rp.x) < 0.3) {
 			// the V: the breastbone's shade, the collar's shadow over his skin
-			c *= 1.0 - 0.06 * exp(-pow(rp.x / 0.008, 2.0)) * smoothstep(1.86, 1.78, rp.y);
+			c *= 1.0 - 0.06 * exp(-pow(abs(rp.x / 0.008), 2.0)) * smoothstep(1.86, 1.78, rp.y);
 		}
 		if (part > 6.5) {
 			c = mix(c, nail_col, 0.55);
@@ -1036,12 +1036,12 @@ void fragment() {
 		float fo = 0.0;
 		if (a > 0.55 && a < 0.65) {
 			float e = abs(rp.x) - 0.629;
-			fo = exp(-pow(e / 0.1, 2.0)) * sin(e * 105.0 + (rp.y - 1.82) * 62.0 * clamp(e / 0.035, -1.0, 1.0) + wob);
+			fo = exp(-pow(abs(e / 0.1), 2.0)) * sin(e * 105.0 + (rp.y - 1.82) * 62.0 * clamp(e / 0.035, -1.0, 1.0) + wob);
 		} else if (a > 0.9) {
 			fo = smoothstep(1.6, 1.42, rp.y) * sin(rp.y * 92.0 + sqrt(rp.x * rp.x + 0.0009) * 55.0 + wob);
 		} else if (a < 0.55) {
 			float e = rp.y - 0.614;
-			fo = exp(-pow(e / 0.1, 2.0)) * sin(e * 100.0 + (rp.x * sx - 0.12) * 60.0 * clamp(rp.z / 0.04, -1.0, 1.0) + wob);
+			fo = exp(-pow(abs(e / 0.1), 2.0)) * sin(e * 100.0 + (rp.x * sx - 0.12) * 60.0 * clamp(rp.z / 0.04, -1.0, 1.0) + wob);
 		}
 		nv = bump(nv, VERTEX, fo * 0.0013 * near);
 		facing = clamp(dot(nv, VIEW), 0.0, 1.0);
@@ -1065,7 +1065,7 @@ void fragment() {
 		c *= 0.9 + 0.1 * smoothstep(-0.7, 0.5, wn.y);
 		if (a > 0.55 && a < 0.65) {
 			// the armhole's seam, and the shade under the cuff
-			c *= 1.0 - 0.3 * exp(-pow((ax - SEAM_X) / 0.0022, 2.0)) - 0.1 * exp(-pow((ax - SEAM_X) / 0.009, 2.0));
+			c *= 1.0 - 0.3 * exp(-pow(abs((ax - SEAM_X) / 0.0022), 2.0)) - 0.1 * exp(-pow(abs((ax - SEAM_X) / 0.009), 2.0));
 			c *= 1.0 - 0.35 * smoothstep(0.785, 0.82, ax);
 		} else if (a > 0.75 && a < 0.9) {
 			// the hem's stitching

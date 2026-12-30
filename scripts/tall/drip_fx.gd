@@ -323,7 +323,7 @@ void fragment() {
 		// a ring: a thin pale crest spreading out, a wet spot in the middle that fades sooner
 		float a = cd.y;
 		float r = length(q);
-		float ring = exp(-pow((r - 0.82) / 0.07, 2.0));
+		float ring = exp(-pow(abs((r - 0.82) / 0.07), 2.0));
 		float spot = (1.0 - smoothstep(0.1, 0.55, r)) * (1.0 - smoothstep(0.0, 0.5, a));
 		float fade = (1.0 - a) * (1.0 - a);
 		float al = (ring * 0.75 + spot * 0.4) * fade;

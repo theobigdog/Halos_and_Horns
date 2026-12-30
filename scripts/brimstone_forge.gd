@@ -819,7 +819,7 @@ void fragment() {
 		float heat = clamp(seam * breath, 0.0, 1.0);
 		vec3 crust = vec3(0.09, 0.065, 0.055) * (0.75 + 0.5 * id);
 		vec3 glow = mix(vec3(0.62, 0.11, 0.025), vec3(0.95, 0.45, 0.1), heat);
-		ALBEDO = pow(crust, vec3(2.2)) * (1.0 - heat);
+		ALBEDO = pow(max(crust, vec3(0.0)), vec3(2.2)) * (1.0 - heat);
 		EMISSION = pow(glow, vec3(2.2)) * heat * 0.8 + pow(vec3(0.55, 0.09, 0.02), vec3(2.2)) * 0.18;
 		ROUGHNESS = 0.88;
 		SPECULAR = 0.2;

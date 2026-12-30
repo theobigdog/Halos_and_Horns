@@ -136,11 +136,11 @@ func _every_kind() -> void:
 		await pause(0.06)
 	for o: Array in ones:   # (the other one: pressed once, or twice with all the time in the world)
 		PropAnims.press(o[3], kinds[o[0]], 1)
-	await pause(1.8)
+	await pause(2.4)
 	for o: Array in ones:
 		if o[1] == 8:
 			PropAnims.press(o[3], kinds[o[0]], 2)
-	await pause(1.8)
+	await pause(2.4)
 	for k: String in kinds:
 		var bad := []
 		for o: Array in ones:

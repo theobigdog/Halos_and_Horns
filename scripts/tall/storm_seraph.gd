@@ -767,7 +767,7 @@ void fragment() {
 		c = mix(glow_col, hot_col, core * core);
 		a = on * ends * (0.35 + 1.4 * core);
 	}
-	ALBEDO = pow(c, vec3(2.2)) * a;
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * a;
 }
 """
 
@@ -1170,10 +1170,10 @@ void fragment() {
 		col *= 1.0 - 0.07 * smoothstep(0.7, 1.0, av);
 		col *= 0.975 + 0.045 * h3(vec3(seed * 29.0, 1.0, 1.0));
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.35;
-	EMISSION = pow(mix(glow_col, hot_col, 0.25 * glow), vec3(2.2)) * glow * run * 1.6;
+	EMISSION = pow(max(mix(glow_col, hot_col, 0.25 * glow), vec3(0.0)), vec3(2.2)) * glow * run * 1.6;
 	BACKLIGHT = vec3(0.12, 0.13, 0.15) + pow(glow_col, vec3(2.2)) * glow * 0.4;
 }
 """

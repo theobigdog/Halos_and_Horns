@@ -114,8 +114,9 @@ static func in_reach(offset: Vector3) -> bool:
 
 
 # How a demon the host says is caught is dragged at this moment, standing there (on their own screen: player.gd _drag): toward the middle, the nearer the
-# slower and the harder as it goes. As strong as the yanks it took before: as much of the way in that much time (Skills.vacuum_pull, VACUUM_PULSE).
+# harder, and harder as it goes. Weakest at the rim of its reach (Ted, Dec 29): who runs gets out from there, who stands still never does.
 const DEMON_NEAR := 0.6    # m from the middle it leaves them (first guess: where they ended up before)
+const DEMON_SOFT := 0.8    # ...and over this much way before that it lets up, so nobody is shaken to and fro there
 const CAUGHT := "VACUUMED!"   # what they are told
 
 static func drag_at(tree: SceneTree, at: Vector3) -> Vector3:
@@ -125,9 +126,25 @@ static func drag_at(tree: SceneTree, at: Vector3) -> Vector3:
 		if v._age >= _dur() or off.length() > radius_at(v._age):
 			continue
 		var flat := Vector3(off.x, 0.0, off.z)
-		var hard := -log(1.0 - Skills.vacuum_pull(power_at(v._age))) / Skills.VACUUM_PULSE
-		out += flat.normalized() * maxf(flat.length() - DEMON_NEAR, 0.0) * hard
+		out += flat.normalized() * _demon_speed(off, v._age)
 	return out
+
+
+# ...in m/s, that far from the middle (0 out of its reach).
+static func _demon_speed(off: Vector3, t: float) -> float:
+	var out := off.length() / radius_at(t)   # 0 the middle .. 1 the rim
+	if t >= _dur() or out > 1.0:
+		return 0.0
+	return Skills.vacuum_pull(power_at(t)) * lerpf(1.0, Skills.VACUUM_EDGE, pow(out, 1.5)) * clampf((Vector2(off.x, off.z).length() - DEMON_NEAR) / DEMON_SOFT, 0.0, 1.0)
+
+
+# Where that takes somebody who stands still, that far from the middle at time t, in so many seconds (main.gd _vacuum_pulse).
+static func dragged(off: Vector3, t: float, seconds: float) -> Vector3:
+	var steps := ceili(seconds * 60.0)
+	for i in steps:
+		var by := _demon_speed(off, t + seconds * i / steps) * seconds / steps
+		off -= Vector3(off.x, 0.0, off.z).normalized() * by
+	return off
 
 
 # ---------- setup ----------
@@ -532,8 +549,8 @@ void fragment() {
 	float r = length(xz);
 	float a = atan(xz.y, xz.x);
 	float band = 0.18 + 0.12 * heat;
-	float ring = exp(-pow((r - radius) / band, 2.0));
-	ring += 0.35 * exp(-pow((r - radius - 0.35) / 0.08, 2.0)) * (0.5 + 0.5 * sin(a * 24.0 - age * 6.0));
+	float ring = exp(-pow(abs((r - radius) / band), 2.0));
+	ring += 0.35 * exp(-pow(abs((r - radius - 0.35) / 0.08), 2.0)) * (0.5 + 0.5 * sin(a * 24.0 - age * 6.0));
 	// Spiral arms of light sliding inward.
 	float arms = pow(0.5 + 0.5 * sin(a * 4.0 + log(r + 0.2) * 7.0 + travel * 7.0), 6.0);
 	arms *= smoothstep(radius + 0.2, radius * 0.4, r) * smoothstep(0.2, 1.2, r);

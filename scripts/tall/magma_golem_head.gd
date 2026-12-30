@@ -378,9 +378,9 @@ float gulp(float along, float x) {
 	float c = round_of(x);
 	float step_ = c / 0.42;                                             // five gulps up
 	float at = min(floor(step_) + smoothstep(0.25, 0.95, fract(step_)), 5.0) * 0.21 - 0.05;
-	float up = exp(-pow((along - at) / mix(0.1, 0.06, clamp(at, 0.0, 1.0)), 2.0)) * smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.1, 2.5, c));
+	float up = exp(-pow(abs((along - at) / mix(0.1, 0.06, clamp(at, 0.0, 1.0))), 2.0)) * smoothstep(0.0, 0.3, c) * (1.0 - smoothstep(2.1, 2.5, c));
 	float back = max(c - 3.62, 0.0);                                    // swallowed again: a smaller one runs down and is gone
-	float down = 0.6 * exp(-pow((along - (1.0 - back * 1.1)) / 0.08, 2.0)) * step(0.0001, back) * (1.0 - smoothstep(0.3, 0.8, back));
+	float down = 0.6 * exp(-pow(abs((along - (1.0 - back * 1.1)) / 0.08), 2.0)) * step(0.0001, back) * (1.0 - smoothstep(0.3, 0.8, back));
 	return up * mix(1.0, 0.75, along) + down;
 }
 """

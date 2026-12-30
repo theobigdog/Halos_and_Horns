@@ -9,7 +9,7 @@
 #  - where it lands: its strings snap: they open in a soft fan of gold, a few curling away, the lyre tumbling off and
 #    shrinking; two soft rings spread over the surface.
 # Nothing flashes: every glow is steady or fades over a third of a second or more. No per-instance uniforms (projectile.gd
-# _plain_mat). Visual randomness: each throw's own generator. Sounds: blessing_sounds.gd _harp_throw / _harp_impact.
+# _plain_mat). Visual randomness: each throw's own generator. Sounds: blessing_sounds.gd _harp.
 extends RefCounted
 
 const RollingPin = preload("res://scripts/rolling_pin.gd")   # (its _lathe)
@@ -261,7 +261,7 @@ const SHAPES := """
 		// gold sheen between (`par` 0..1: how far it has opened)
 		vec2 q = p - vec2(0.0, -0.84);
 		float rr = length(q);
-		float open = 1.0 - pow(1.0 - par, 3.0);
+		float open = 1.0 - pow(max(1.0 - par, 0.0), 3.0);
 		float an = atan(q.x, q.y) / mix(0.25, 1.0, open);
 		float len = 1.5 * mix(0.3, 1.0, open);
 		float x = clamp(rr / len, 0.0, 1.5);
@@ -269,7 +269,7 @@ const SHAPES := """
 		for (int i = -3; i <= 3; i++) {
 			float k = float(i);
 			float lk = 1.0 - 0.05 * k * k * 0.5;
-			float line = an - k * 0.3 - (k == 0.0 ? 0.12 : sign(k) * 0.2) * pow(x / lk, 3.0);
+			float line = an - k * 0.3 - (k == 0.0 ? 0.12 : sign(k) * 0.2) * pow(max(x / lk, 0.0), 3.0);
 			float d = line * mix(0.25, 1.0, open) * rr;
 			float w = max(0.017 * (1.0 - 0.4 * x), fwidth(rr) * 0.7);
 			s += exp(-d * d / (w * w)) * (1.0 - smoothstep(lk - 0.12, lk, x));

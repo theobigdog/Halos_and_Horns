@@ -307,7 +307,7 @@ float fern(vec2 q, float len, float w) {
 	float t = q.x / len;
 	if (t < 0.0 || t > 1.0) { return 0.0; }
 	float y = abs(q.y);
-	float env = 0.24 * len * pow(1.0 - t, 0.75) * smoothstep(0.02, 0.2, t);
+	float env = 0.24 * len * pow(max(1.0 - t, 0.0), 0.75) * smoothstep(0.02, 0.2, t);
 	float s = (q.x - y * 0.6) / (0.062 * len) + (q.y > 0.0 ? 0.5 : 0.0);
 	float r = clamp(y / max(env, 0.001), 0.0, 1.0);
 	float half1 = 0.36 * sqrt(max(1.0 - r * r, 0.0)) * smoothstep(0.0, 0.12, r + 0.05);
@@ -319,7 +319,7 @@ float fern(vec2 q, float len, float w) {
 float broad(vec2 q, float len, float w) {
 	float t = clamp(q.x / len, 0.0, 1.0);
 	float y = abs(q.y);
-	float env = 0.3 * len * pow(sin(3.14159 * pow(t, 0.72)), 0.85);
+	float env = 0.3 * len * pow(max(sin(3.14159 * pow(t, 0.72)), 0.0), 0.85);
 	float in1 = 1.0 - smoothstep(env - w - 0.002, env + w, y);
 	float v1 = abs(fract((q.x - y * 0.75) / (0.12 * len)) - 0.5) * 0.12 * len;
 	float vein = max(1.0 - smoothstep(0.002, 0.004 + w, v1), 1.0 - smoothstep(0.003, 0.005 + w, y));
@@ -343,7 +343,7 @@ void fragment() {
 	vec2 dr = vec2(cos(an), sin(an));
 	float len = 0.72 + 0.4 * h1;
 	q = vec2(dot(q, dr) + len * 0.46, dot(q, vec2(-dr.y, dr.x)));
-	q.y += 0.12 * len * pow(q.x / len, 2.0) * (h1 > 0.5 ? 1.0 : -1.0);
+	q.y += 0.12 * len * pow(abs(q.x / len), 2.0) * (h1 > 0.5 ? 1.0 : -1.0);
 	float ink = h3(vec3(id, 9.0)) > 0.36 ? fern(q, len, w) : broad(q, len * 0.78, w);
 	ink *= (0.42 + 0.5 * smoothstep(0.3, 0.6, fb(vec3(p * 13.0, 3.0)))) * COLOR.a;
 	col = mix(col, vec3(0.33, 0.185, 0.115) * (0.85 + 0.3 * grain), clamp(ink, 0.0, 1.0));

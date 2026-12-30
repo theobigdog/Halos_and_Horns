@@ -1072,7 +1072,7 @@ static func apron_code(base: String) -> String:
 		w = 0.0;
 	}
 """)
-	return out.replace("	ALBEDO = pow(col, vec3(2.2));\n", "	col *= 1.0 - 0.62 * deep * vec3(0.86, 1.0, 1.0);\n	ALBEDO = pow(col, vec3(2.2));\n").replace("	ROUGHNESS = 0.93;\n	SPECULAR = 0.2;\n", "	ROUGHNESS = kind == 5 ? 0.32 : 0.93;\n	SPECULAR = kind == 5 ? 0.6 : 0.2;\n	METALLIC = kind == 5 ? 0.45 : 0.0;\n")
+	return out.replace("	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));\n", "	col *= 1.0 - 0.62 * deep * vec3(0.86, 1.0, 1.0);\n	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));\n").replace("	ROUGHNESS = 0.93;\n	SPECULAR = 0.2;\n", "	ROUGHNESS = kind == 5 ? 0.32 : 0.93;\n	SPECULAR = kind == 5 ? 0.6 : 0.2;\n	METALLIC = kind == 5 ? 0.45 : 0.0;\n")
 
 
 # (plain: a coarser grid for its cloth, for a building that counts its triangles; the folds are the same)

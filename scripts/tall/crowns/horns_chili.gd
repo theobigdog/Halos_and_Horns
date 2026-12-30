@@ -219,10 +219,10 @@ float skin(float t, float a, float calm) {
 	float neck = smoothstep(0.36, 0.09, t);
 	float h = n3(vec3(cs * 2.8, t * 3.5)) * 0.0010;
 	float pk = n3(vec3(cs * 1.7, t * 30.0 + 2.0 * n3(vec3(cs * 1.5, t * 7.0))));
-	h -= neck * calm * pow(1.0 - abs(pk * 2.0 - 1.0), 2.0) * 0.00062;
+	h -= neck * calm * pow(abs(1.0 - abs(pk * 2.0 - 1.0)), 2.0) * 0.00062;
 	float inner = smoothstep(0.15, -0.75, cos(a)) * smoothstep(0.22, 0.36, t) * smoothstep(0.9, 0.7, t);
 	float cr = n3(vec3(cs * 1.6, t * 21.0 + 3.0 * n3(vec3(cs * 1.3, t * 6.0))));
-	h -= inner * calm * pow(1.0 - abs(cr * 2.0 - 1.0), 2.0) * 0.00045;
+	h -= inner * calm * pow(abs(1.0 - abs(cr * 2.0 - 1.0)), 2.0) * 0.00045;
 	return h;
 }
 void fragment() {

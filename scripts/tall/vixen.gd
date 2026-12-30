@@ -1189,12 +1189,14 @@ vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 float pip(vec2 q, float suit) {
 	if (suit < 0.5) {
 		vec2 s = vec2(abs(q.x), -q.y + 0.12) * 1.25;
-		float hr = pow(s.x * s.x + s.y * s.y - 0.25, 3.0) - s.x * s.x * s.y * s.y * s.y * 0.6;
+		float b = s.x * s.x + s.y * s.y - 0.25;   // (under 0 inside the shape, so never pow())
+		float hr = b * b * b - s.x * s.x * s.y * s.y * s.y * 0.6;
 		float stem = max(abs(q.x) - 0.03 - 0.12 * smoothstep(-0.15, -0.42, q.y), max(q.y + 0.05, -q.y - 0.42));
 		return min(hr * 40.0, stem);
 	} else if (suit < 1.5) {
 		vec2 s = vec2(abs(q.x), q.y + 0.05) * 1.2;
-		return (pow(s.x * s.x + s.y * s.y - 0.25, 3.0) - s.x * s.x * s.y * s.y * s.y * 0.6) * 40.0;
+		float b = s.x * s.x + s.y * s.y - 0.25;
+		return (b * b * b - s.x * s.x * s.y * s.y * s.y * 0.6) * 40.0;
 	} else if (suit < 2.5) {
 		return abs(q.x) / 0.62 + abs(q.y) - 0.42;
 	}

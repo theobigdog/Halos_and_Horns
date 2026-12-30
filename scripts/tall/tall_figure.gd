@@ -190,7 +190,7 @@ static func neckline_code() -> String:
 const float NL_Y0 = %.4f;
 const float NL_W = %.4f;
 const float NL_P = %.4f;
-float neck_line(float ax) { return NL_Y0 < 0.0 ? 9.0 : NL_Y0 + (%.4f - NL_Y0) * pow(min(ax / NL_W, 1.0), NL_P); }
+float neck_line(float ax) { return NL_Y0 < 0.0 ? 9.0 : NL_Y0 + (%.4f - NL_Y0) * pow(max(min(ax / NL_W, 1.0), 0.0), NL_P); }
 float neck_d(vec3 p) {
 	float ax = abs(p.x);
 	float a0 = max(ax - 0.002, 0.0);

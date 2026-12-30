@@ -1586,7 +1586,7 @@ void fragment() {
 		METALLIC = 0.8;
 		ROUGHNESS = 0.32;
 		SPECULAR = 0.6;
-		EMISSION = pow(COLOR.rgb, vec3(2.2)) * 0.1;
+		EMISSION = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * 0.1;
 	} else {
 		ROUGHNESS = 0.7;
 		SPECULAR = 0.3;
@@ -1608,7 +1608,7 @@ void fragment() {
 	if (ink) {
 		vec3 board = vec3(0.955, 0.96, 0.965);
 		vec3 c = mix(board, t.rgb, t.a * 0.96);
-		ALBEDO = pow(c, vec3(2.2));
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 		ROUGHNESS = mix(0.14, 0.35, t.a);
 		SPECULAR = 0.55;
 	} else {
@@ -1902,7 +1902,7 @@ void fragment() {
 			float da = abs(mod(a - a0 + 3.14159, 6.28318) - 3.14159);
 			float along = smoothstep(span, span * 0.25, da);
 			float rr = 0.08 + 0.035 * hh(fi + 9.0, fj);
-			float band = exp(-pow((r - rr) / (0.006 + 0.004 * hh(fi + 3.0, fj)), 2.0));
+			float band = exp(-pow(abs((r - rr) / (0.006 + 0.004 * hh(fi + 3.0, fj))), 2.0));
 			float streak = 0.55 + 0.45 * vn(vec3(a * 24.0, r * 150.0, fj + fi * 3.0));
 			smear = max(smear, band * along * streak * (0.6 + 0.4 * hh(fi + 7.0, fj)));
 		}
@@ -1914,7 +1914,7 @@ void fragment() {
 		vec2 q = p - o;
 		float along = dot(q, dir);
 		float across = dot(q, vec2(-dir.y, dir.x));
-		float s = exp(-pow(across / 0.004, 2.0)) * smoothstep(0.07, 0.0, abs(along)) * (0.5 + 0.5 * vn(vec3(along * 300.0, fi, 2.0)));
+		float s = exp(-pow(abs(across / 0.004), 2.0)) * smoothstep(0.07, 0.0, abs(along)) * (0.5 + 0.5 * vn(vec3(along * 300.0, fi, 2.0)));
 		smear = max(smear, s * 0.8);
 	}
 	c = mix(c, vec3(0.86, 0.69, 0.33), clamp(smear, 0.0, 1.0) * 0.42);
@@ -1930,7 +1930,7 @@ void fragment() {
 			vec2 g = 4.0 * (1.0 - q) * d / (R * R) * 0.0012;
 			shade += dot(g, vec2(0.0, 1.0)) * 0.9 - (1.0 - q) * 0.05;
 		}
-		shade -= exp(-pow((sqrt(q) - 1.0) / 0.12, 2.0)) * 0.05;
+		shade -= exp(-pow(abs((sqrt(q) - 1.0) / 0.12), 2.0)) * 0.05;
 	}
 	c *= clamp(1.0 + shade, 0.6, 1.2);
 	ALBEDO = lin(c);

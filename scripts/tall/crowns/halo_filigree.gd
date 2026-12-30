@@ -373,7 +373,7 @@ void fragment() {
 			float far = clamp(1.6 - fwidth(tw) * 2.4, 0.0, 1.0);
 			float cord = abs(sin(tw * PI));
 			h = cord * 0.0006 * far;
-			gr = mix(0.14, pow(1.0 - cord, 2.0) * 0.55, far);
+			gr = mix(0.14, pow(abs(1.0 - cord), 2.0) * 0.55, far);
 			hi = cord * 0.2 * far;
 		} else if (pt < 1.5) {
 			// the lower rail: a rope of three
@@ -381,7 +381,7 @@ void fragment() {
 			float far = clamp(1.6 - fwidth(tw) * 2.2, 0.0, 1.0);
 			float cord = abs(sin(tw * PI));
 			h = cord * 0.0010 * far;
-			gr = mix(0.2, pow(1.0 - cord, 1.6) * 0.75, far);
+			gr = mix(0.2, pow(max(1.0 - cord, 0.0), 1.6) * 0.75, far);
 		} else if (pt < 2.5) {
 			// the upper rail: a row of beads on its outside and its inside, plain between
 			float bk = UV.x * 260.0;

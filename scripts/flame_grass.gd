@@ -372,7 +372,7 @@ void fragment() {
 		// a tongue: wide at the foot, licked thin by noise that runs up it
 		float t = TIME * 1.35 + COLOR.r * 31.0;
 		float n = n3(vec3(UV.x * 1.7 + COLOR.r * 20.0, UV.y * 2.6 - t, t * 0.3)) * 0.65 + n3(vec3(UV.x * 4.1, UV.y * 6.0 - t * 1.9, 4.0 + COLOR.r * 9.0)) * 0.35;
-		float wide = pow(1.0 - UV.y, 0.8) * sqrt(smoothstep(-0.05, 0.42, UV.y)) * 0.92;       // (a drop, not a cone)
+		float wide = pow(max(1.0 - UV.y, 0.0), 0.8) * sqrt(smoothstep(-0.05, 0.42, UV.y)) * 0.92;       // (a drop, not a cone)
 		float x = abs(UV.x + (n - 0.5) * 0.9 * UV.y);
 		float body_ = smoothstep(wide, wide * 0.2, x + (n - 0.42) * 0.75 * (0.3 + UV.y));
 		float a = body_ * smoothstep(0.02, 0.36, UV.y) * smoothstep(1.0, 0.72, UV.y) * (0.45 + 0.55 * fanned);

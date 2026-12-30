@@ -227,7 +227,7 @@ float grain(float t, float a, float up, float calm) {
 	float ln = n3(vec3(cs * 2.0, t * 105.0 + n3(vec3(cs * 3.0, t * 12.0)) * 5.0));
 	f += ln * 0.0007 * calm * (1.0 - 0.6 * up);
 	float sp = n3(vec3(cs * 7.0, t * 6.5 + 40.0));
-	f -= pow(1.0 - abs(sp * 2.0 - 1.0), 9.0) * 0.0013 * smoothstep(0.45, 0.62, n3(vec3(cs * 2.2, t * 8.0 + 9.0))) * calm;
+	f -= pow(max(1.0 - abs(sp * 2.0 - 1.0), 0.0), 9.0) * 0.0013 * smoothstep(0.45, 0.62, n3(vec3(cs * 2.2, t * 8.0 + 9.0))) * calm;
 	// knobs are lumpy, not turned on a lathe
 	f += up * (n3(vec3(cs * 4.5, t * 60.0)) * 0.0018 + n3(vec3(cs * 9.0, t * 75.0)) * 0.0010 * calm);
 	return f * (0.05 + 0.95 * worn);
@@ -267,7 +267,7 @@ void fragment() {
 		// deep under each knob
 		c *= 1.0 - 0.60 * smoothstep(0.42, 0.0, up) * front * (1.0 - worn) * smoothstep(0.86, 0.78, t);
 		float sp = n3(vec3(cs * 7.0, t * 6.5 + 40.0));
-		c = mix(c, dark * 0.6, pow(1.0 - abs(sp * 2.0 - 1.0), 9.0) * smoothstep(0.45, 0.62, n3(vec3(cs * 2.2, t * 8.0 + 9.0))) * 0.8 * (1.0 - worn));
+		c = mix(c, dark * 0.6, pow(max(1.0 - abs(sp * 2.0 - 1.0), 0.0), 9.0) * smoothstep(0.45, 0.62, n3(vec3(cs * 2.2, t * 8.0 + 9.0))) * 0.8 * (1.0 - worn));
 		// raw where a knob broke: pale, splintery, dull
 		float raw = smoothstep(0.35, 0.95, UV.y + (fib - 0.5) * 0.9 + (n3(rp * 130.0) - 0.5) * 0.9);
 		c = mix(c, mix(brown, mix(tan, pale, 0.35), 0.2 + 0.8 * fib) * (0.7 + 0.5 * n3(vec3(cs * 17.0, t * 22.0))), raw * 0.62);

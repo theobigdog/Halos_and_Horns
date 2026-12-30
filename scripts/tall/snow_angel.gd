@@ -1453,7 +1453,7 @@ void fragment() {
 		vec3 tx = dFdx(tp);
 		vec3 ty = dFdy(tp);
 		vec3 tk = vec3(7.0, 24.0, 7.0);
-		float ta = 0.0035 + 0.006 * exp(-pow((rp.y - 0.6) / 0.09, 2.0)) + 0.007 * smoothstep(0.5, 0.38, rp.y);
+		float ta = 0.0035 + 0.006 * exp(-pow(abs((rp.y - 0.6) / 0.09), 2.0)) + 0.007 * smoothstep(0.5, 0.38, rp.y);
 		float c0 = crumple(tp, tk, ta);
 		nv = sa_bump(nv, VERTEX, crumple(tp + tx, tk, ta) - c0, crumple(tp + ty, tk, ta) - c0);
 		c = trouser_col * (0.965 + 0.045 * tw + 0.05 * (n3(rp * 34.0) - 0.5));
@@ -1474,7 +1474,7 @@ void fragment() {
 			float fw = max(fwidth(rp.y), 1e-5);
 			float rand_ = 1.0 - smoothstep(line - fw, line + fw, rp.y);
 			c = mix(c, mix(boot_shade_col, sole_col, 0.35), rand_ * 0.75);
-			c = mix(c, boot_shade_col * 0.8, exp(-pow((rp.y - line) / 0.0016, 2.0)) * 0.7);
+			c = mix(c, boot_shade_col * 0.8, exp(-pow(abs((rp.y - line) / 0.0016), 2.0)) * 0.7);
 		}
 		c *= 0.985 + 0.03 * n3(rp * 90.0);
 		c = shade(c, boot_shade_col, nv, vw, INV_VIEW_MATRIX, 0.42);
@@ -1482,7 +1482,7 @@ void fragment() {
 		spec = 0.32;
 	} else if (part < 9.5) {
 		c = mix(sole_shade_col, sole_col, smoothstep(0.0, 0.02, rp.y) * 0.6 + 0.4);
-		c = mix(c, sole_shade_col * 0.8, exp(-pow((rp.y - 0.018) / 0.0018, 2.0)) * 0.7);
+		c = mix(c, sole_shade_col * 0.8, exp(-pow(abs((rp.y - 0.018) / 0.0018), 2.0)) * 0.7);
 		c = shade(c, sole_shade_col, nv, vw, INV_VIEW_MATRIX, 0.4);
 		rough = 0.75;
 		spec = 0.25;

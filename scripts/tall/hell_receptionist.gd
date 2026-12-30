@@ -1184,7 +1184,7 @@ void fragment() {
 	c *= 0.9 + 0.12 * rings * (1.0 - t);
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.5);
 	c = mix(c, hi_col * 0.6, fres * 0.25);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.22;
 	SPECULAR = 0.6;
 	RIM = 0.2;
@@ -1256,7 +1256,7 @@ void fragment() {
 	c = mix(c, edge_col, (1.0 - smoothstep(0.0, 0.35, thin)) * 0.7);
 	c = mix(c, edge_col, smoothstep(0.88, 1.0, pv.x) * 0.65);
 	c = mix(c, vein_col, vein * 0.6);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.5 + 0.25 * wr;
 	SPECULAR = 0.4;
 	BACKLIGHT = pow(through_col, vec3(2.2)) * thin * (1.0 - vein * 0.8) * 0.8;
@@ -1279,7 +1279,7 @@ void fragment() {
 		c = mix(bone_dark_col, bone_col, clamp(vc.r / 0.2, 0.0, 1.0));
 		rough = 0.45;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
 }

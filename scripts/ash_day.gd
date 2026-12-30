@@ -85,7 +85,7 @@ float n3(vec3 p) {
 			mix(mix(hv(i + vec3(0, 0, 1)), hv(i + vec3(1, 0, 1)), f.x), mix(hv(i + vec3(0, 1, 1)), hv(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 vec3 lin(vec3 c) {
-	return pow(c, vec3(2.2));
+	return pow(max(c, vec3(0.0)), vec3(2.2));
 }
 // The grain of the stone, laid on from three sides, in tiles of 1 / s metres: how light (about 0), and how much it turns the
 // surface `n` (world).

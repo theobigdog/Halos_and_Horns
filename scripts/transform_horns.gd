@@ -104,7 +104,7 @@ void fragment() {
 	col *= (1.0 - groove * 0.45) * (0.88 + 0.12 * fine) * (0.8 + 0.2 * g2);
 	col = mix(col, vec3(0.20, 0.035, 0.03), smoothstep(0.6, 1.0, u) * 0.8);
 	col = mix(col, vec3(0.16, 0.03, 0.02), max(vein, crack) * 0.85);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.32, 0.16, ridge) + 0.2 * groove;
 	SPECULAR = 0.6;
 	CLEARCOAT = 0.7;

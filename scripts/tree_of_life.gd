@@ -1230,7 +1230,7 @@ void fragment() {
 	float soft = 1.0 - across * across;
 	float bead = 1.0 - smoothstep(0.0, 0.1, abs(fract(TIME * 0.12 + ph) * 1.4 - 0.2 - along));
 	float a = soft * smoothstep(0.0, 0.04, along) * smoothstep(1.0, 0.96, along);
-	ALBEDO = pow(col, vec3(2.2)) * bright * (1.0 + 1.2 * bead) * a;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * bright * (1.0 + 1.2 * bead) * a;
 	ALPHA = a * cover;
 }
 """
@@ -1261,7 +1261,7 @@ void vertex() {
 }
 void fragment() {
 	float d = length(cr);
-	ALBEDO = pow(col, vec3(2.2)) * bright;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * bright;
 	ALPHA = (1.0 - smoothstep(0.2, 1.0, d)) * fade;
 }
 """

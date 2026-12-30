@@ -339,7 +339,7 @@ void fragment() {
 		body = mix(body, clear, smoothstep(0.66, 1.05, up));
 		// (the whole burst is darkest at its heart, small ones and all)
 		float heart = smoothstep(0.02, 0.13, length(rp));
-		float lum = pow(light, 1.35) * mix(0.9, 1.5, up);
+		float lum = pow(max(light, 0.0), 1.35) * mix(0.9, 1.5, up);
 		vec3 c = lin(body) * (0.14 + 1.3 * lum) * mix(0.22, 1.0, heart);
 		c = mix(c, lin(mix(clear, pale, 0.25)), 0.55 * smoothstep(0.95, 1.7, lum) * up * heart);
 		c *= exp(-0.12 * gone * (1.0 - up));

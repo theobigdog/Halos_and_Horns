@@ -187,7 +187,7 @@ void fragment() {
 	float heap = smoothstep(0.0, 0.16, a);
 	vec3 col = mix(vec3(0.66, 0.90, 0.89), vec3(0.97, 0.985, 0.98), heap);
 	col *= 0.94 + 0.06 * vn(p * 23.0) * (1.0 - smoothstep(0.02, 0.06, px)) + 0.03 * smoothstep(0.02, 0.06, px);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

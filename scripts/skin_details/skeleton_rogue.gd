@@ -1391,7 +1391,7 @@ void vertex() { lp = VERTEX; gl = COLOR.r; }
 void fragment() {
 	float n1 = em_n(lp * 38.0);
 	float n2 = em_n(lp * 150.0);
-	vec3 c = pow(col, vec3(2.2));
+	vec3 c = pow(max(col, vec3(0.0)), vec3(2.2));
 	float h = 0.0;
 	float r = rough;
 	if (kind < 0.5) {
