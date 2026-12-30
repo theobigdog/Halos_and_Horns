@@ -1368,159 +1368,30 @@ static func _gauge(b: Dictionary, c: Vector3, n: Vector3, r: float, turn: float)
 	_bx(b["matte"], c + n * 0.025 + bas * Vector3(0, r * 0.32, 0), Vector3(0.006, r * 0.7, 0.012).abs(), Color(0.85, 0.1, 0.08), bas)
 
 
-# ---- pickup: lifted, chunky, a tall cab and an open bed
+# ---- pickup: an extended cab with an open bed (Dec 29, after Sara's picture): its body is pickup_truck.gd's
 static func _pickup(root: Node3D, id: String) -> void:
 	_place(root, _built(id, func() -> Array: return _pickup_meshes()))
 	_put_plate(root, id)
+	for lens in ["Headlamps", "Taillamps"]:   # (its lamps aren't round: lit, the whole lens glows, see Models.car_lights)
+		var mi := root.get_node_or_null(lens)
+		if mi != null:
+			mi.set_meta("whole_lens", true)
+	for part in ["Body", "Tyres"]:   # (solid is a plainer truck: smooth to run along)
+		root.get_node(part).set_meta("no_collide", true)
+	root.set_meta("solid", _pickup_solid())
+
+
+static var _pickup_felt := PackedVector3Array()
+
+
+static func _pickup_solid() -> PackedVector3Array:
+	if _pickup_felt.is_empty():
+		_pickup_felt = load("res://scripts/pickup_truck.gd").solid()
+	return _pickup_felt
 
 
 static func _pickup_meshes() -> Array:
-	var b := _buckets()
-	var paint := _paint(Color(0.3, 0.55, 0.27))
-	var hw := 1.0
-	# (Sara, Nov 29: "looks squashed front to back. The cab should be about twice as long": a crew cab now, four
-	# doors, 2.4 m where it was 1.5, and the truck that much longer)
-	# (Ted, Dec 1: "still weird looking to me, can we just remove the backseat/door completely, one side window (on
-	# each side lol), and just make the bed of the truck a little longer, keeping the cab the size it is right now?")
-	var L := 6.2
-	var zf := L * 0.5
-	var zr := -zf
-	var wr := 0.5
-	var ww := 0.36
-	var arch := wr + 0.1
-	var sill := 0.62
-	var belt := 1.3
-	var H := 2.2
-	var ax_f := zf - 0.92
-	var ax_r := zr + 1.02
-	var z_ws := zf - 1.2
-	var z_cb := z_ws - 2.4   # the back of the cab
-	var sh := 0.13
-	var tub0 := zr + 0.16
-	var tub1 := z_cb - 0.03
-	var arches := [Vector2(ax_r, wr), Vector2(ax_f, wr)]
-	var pts: Array = [[Vector2(zr, sill), 0.08]]
-	pts.append_array(_arch_pts(ax_r, wr, arch, sill))
-	pts.append_array(_arch_pts(ax_f, wr, arch, sill))
-	pts.append_array([[Vector2(zf, sill), 0.08], [Vector2(zf, belt - 0.1), 0.24], [Vector2(z_ws, belt), 0.5], [Vector2(zr, belt), 0.2]])
-	var low := _slab(b["body"], _cut_z(_cut_z(_round(pts), tub0), tub1), hw, sh, paint,
-			{"rf": _rf(arches, arch, sill, sh), "cf": _cf(arches, arch, sill, paint), "open": [tub0, tub1, 0.86, 0.02]})
-	var ch := H - belt
-	var rake_f := 0.42
-	var rake_b := 0.05
-	var kf := rake_f / ch
-	var kb := rake_b / ch
-	var lean := 0.1 / ch
-	var cab_hw := hw - 0.05
-	var cab := _slab(b["body"], _round([[Vector2(z_cb - kb * 0.22, belt - 0.22), 0.0], [Vector2(z_ws + kf * 0.22, belt - 0.22), 0.0], [Vector2(z_ws - rake_f, H), 0.24],
-			[Vector2(z_cb + rake_b, H), 0.2]]), cab_hw, 0.12, paint, {"lean": lean, "yref": belt})
-	var yb := belt + 0.045
-	var yt := H - 0.18
-	var fzb := z_ws - kf * (yb - belt) - 0.2
-	var fzt := z_ws - kf * (yt - belt) - 0.2
-	var rzb := z_cb + 0.17
-	var seam := paint.darkened(0.5)
-	var d_f := ax_f - arch - 0.07
-	var zb := lerpf(d_f, z_cb + 0.06, 0.72)   # the back of the one door
-	for s: float in [-1.0, 1.0]:
-		var fr := _side(cab, s)
-		_window(b, fr, [[Vector2(zb + 0.05, yb), 0.05], [Vector2(fzb, yb), 0.03], [Vector2(fzt, yt), 0.09], [Vector2(zb + 0.05, yt), 0.08]])
-		_mirror(b, Vector3(s * (cab_hw - lean * 0.1), belt + 0.12, fzb + 0.07), s, paint, 1.3)
-		var lf := _side(low, s)
-		for z: float in [d_f, zb]:
-			_stroke(b["marks"], lf, [Vector2(z, sill + 0.08), Vector2(z, belt - sh)], 0.012, 0.002, seam)
-			_shoulder_seam(b["marks"], s, hw, sh, belt, z, 0.012, seam)
-		_stroke(b["marks"], lf, [Vector2(zb, sill + 0.08), Vector2(d_f, sill + 0.08)], 0.012, 0.002, seam)
-		for hz: float in [zb + 0.17]:
-			_sb(b["trim"], Vector3(s * (hw + 0.012), belt - 0.24, hz), Vector3(0.03, 0.045, 0.17), 0.012, CHROME, Basis(), 1)
-		_sb(b["trim"], Vector3(s * (hw + 0.05), sill - 0.03, (ax_f + ax_r) * 0.5), Vector3(0.2, 0.055, ax_f - ax_r - 2.0 * arch - 0.16), 0.02, GREY)   # running board
-		for az: float in [ax_r, ax_f]:
-			_wheel(b["tyres"], Vector3(s * (hw - 0.02 - ww * 0.5), wr, az), wr, ww, s)
-			_arch_lip(b["matte"], az, wr, arch, hw, s, Color(0.17, 0.17, 0.19), sill, 0.13, 0.085)   # dark flares
-			_well(b["matte"], az, wr, arch, hw - WELL_DEPTH, s, sill)
-		_lamp(b, "heads", Vector3(s * 0.72, 0.94, zf - 0.012), Z, 0.12)
-		_sb(b["matte"], Vector3(s * 0.74, sill + 0.07, zf + 0.066), Vector3(0.18, 0.07, 0.02), 0.01, AMBER, Basis(), 1)
-		_lamp(b, "tails", Vector3(s * 0.84, 0.86, zr + 0.012), -Z, 0.07)
-		_sb(b["matte"], Vector3(s * 0.45, sill - 0.08, zf + 0.06), Vector3(0.07, 0.1, 0.12), 0.02, DARK, Basis(), 1)   # tow hooks
-	var ls := sqrt(ch * ch + rake_f * rake_f)
-	var ws := [Vector3(0, belt, z_ws), X, Vector3(0, ch, -rake_f).normalized(), Vector3(0, rake_f, ch).normalized()]
-	var t1 := ls - 0.2
-	_window(b, ws, [[Vector2(-(cab_hw - 0.15), 0.06), 0.05], [Vector2(cab_hw - 0.15, 0.06), 0.05], [Vector2(cab_hw - 0.15 - lean * t1 * ch / ls, t1), 0.08],
-			[Vector2(-(cab_hw - 0.15 - lean * t1 * ch / ls), t1), 0.08]])
-	_stroke(b["matte"], ws, [Vector2(-0.1, 0.09), Vector2(0.45, 0.26)], 0.022, 0.007, DARK)
-	_stroke(b["matte"], ws, [Vector2(-0.66, 0.09), Vector2(-0.1, 0.26)], 0.022, 0.007, DARK)
-	var rw := [Vector3(0, belt, z_cb), X, Vector3(0, ch, rake_b).normalized(), Vector3(0, rake_b, -ch).normalized()]
-	_window(b, rw, [[Vector2(-0.6, 0.08), 0.05], [Vector2(0.6, 0.08), 0.05], [Vector2(0.56, ch - 0.24), 0.07], [Vector2(-0.56, ch - 0.24), 0.07]])
-	var bdir := Vector3(0, -0.1, zf - z_ws).normalized()
-	var bon := [Vector3(0, belt, z_ws), X, bdir, Vector3(0, zf - z_ws, 0.1).normalized()]
-	_stroke(b["marks"], bon, [Vector2(-hw + 0.2, 0.07), Vector2(-hw + 0.2, 0.9), Vector2(hw - 0.2, 0.9), Vector2(hw - 0.2, 0.07)], 0.012, 0.002, seam)
-	_bumper(b, zf, 1.0, hw + 0.02, sill + 0.06, GREY, 0.22)
-	_plate(b, Vector3(0, sill + 0.06, zf + 0.078), 1.0, "HH 4X4")
-	_grille(b, Vector3(0, 0.94, zf - 0.012), 0.92, 0.28, 5)
-	_bumper(b, zr, -1.0, hw + 0.02, sill + 0.06, GREY, 0.22)
-	_plate(b, Vector3(0, sill + 0.06, zr - 0.078), -1.0, "HH 4X4")
-	var back := [Vector3(0, 0, zr), -X, Y, -Z]
-	_stroke(b["marks"], back, [Vector2(-0.7, 0.8), Vector2(0.7, 0.8), Vector2(0.7, 1.12), Vector2(-0.7, 1.12)], 0.012, 0.002, seam, true)
-	_sb(b["trim"], Vector3(0, 1.04, zr - 0.012), Vector3(0.22, 0.05, 0.03), 0.012, CHROME, Basis(), 1)
-	_bx(b["matte"], Vector3(0, sill - 0.07, 0.0), Vector3(hw * 2.0 - 0.56, 0.2, L - 0.8), UNDER)   # chassis
-	for az: float in [ax_r, ax_f]:
-		_tb(b["matte"], [Vector3(-hw + 0.3, wr, az), Vector3(hw - 0.3, wr, az)], 0.07, DARK, 8, false)
-	_bed_liner(b, hw - sh - 0.02, tub0, tub1, 0.86, belt, ax_r, wr, hw - 0.02 - ww)
-	# a roll bar behind the cab
-	var rz := z_cb - 0.3
-	_tb(b["trim"], [Vector3(-0.8, belt - 0.05, rz), Vector3(-0.8, 1.88, rz), Vector3(-0.72, 1.97, rz), Vector3(0.72, 1.97, rz), Vector3(0.8, 1.88, rz), Vector3(0.8, belt - 0.05, rz)],
-			0.04, CHROME, 10)
-	_tb(b["trim"], [Vector3(-0.5, sill - 0.05, zr + 0.4), Vector3(-0.5, sill - 0.05, zr - 0.1)], 0.04, CHROME, 10)
-	return _finish(b)
-
-
-# The pickup's bed lined (Sara, Dec 13: "it is just shiny metal like the body and you can see the tires. There need to
-# at least be tire covers and some sort of bed lining"): a rough black spray-on liner over the floor (ribbed), both
-# sides, the front wall and the tailgate's inside, and a wheel tub over each back wheel. Inside the bed only: xin is
-# the bed's inner wall, z0 / z1 its tailgate and front wall, fy the painted floor, top the rail, (az, wr) the back
-# axle, wx the inside of the back tyres. Every liner panel stands off the paint by 4 mm or more (no flicker).
-const LINER := Color(0.085, 0.085, 0.09)
-
-
-static func _bed_liner(b: Dictionary, xin: float, z0: float, z1: float, fy: float, top: float, az: float, wr: float, wx: float) -> void:
-	var st: SurfaceTool = b["matte"]
-	var y0 := fy + 0.004             # (the liner's underside, just off the painted floor)
-	var yf := y0 + 0.012             # the lined floor
-	var yt := top - 0.07             # the walls are lined up to just under the rail
-	var xi := xin - 0.016            # the side liners' inner faces
-	var zm := (z0 + z1) * 0.5
-	_bx(st, Vector3(0, (y0 + yf) * 0.5, zm), Vector3(xi * 2.0, yf - y0, z1 - z0 - 0.032), LINER)
-	for s: float in [-1.0, 1.0]:
-		_bx(st, Vector3(s * (xin - 0.01), (y0 + yt) * 0.5, zm), Vector3(0.012, yt - y0, z1 - z0 - 0.008), LINER)
-	for zz: float in [z0 + 0.01, z1 - 0.01]:
-		_bx(st, Vector3(0, (y0 + yt) * 0.5, zz), Vector3(xi * 2.0, yt - y0, 0.012), LINER)
-	# ribs down the floor, between the tubs
-	var rib := LINER.lightened(0.05)
-	for i in 7:
-		_bx(st, Vector3((i - 3) * 0.12, yf + 0.004, zm), Vector3(0.04, 0.012, z1 - z0 - 0.09), rib)
-	# the tailgate's inside: two pressed ribs and the latch handle's dish
-	for yy: float in [fy + 0.17, fy + 0.3]:
-		_bx(st, Vector3(0, yy, z0 + 0.019), Vector3(xi * 1.5, 0.028, 0.008), rib)
-	_bx(st, Vector3(0, yt - 0.06, z0 + 0.018), Vector3(0.24, 0.06, 0.006), DARK)
-	# wheel tubs: a half-round hump over each back wheel, from the side liner in past the tyre
-	var R := wr + 0.16
-	var yb := yf - 0.002
-	var a0 := asin(clampf((yb - wr) / R, -1.0, 1.0))
-	var n := 14
-	for s: float in [-1.0, 1.0]:
-		var x_out := s * (xin - 0.01)
-		var x_in := s * (wx - 0.07)
-		var arc := []
-		for k in n + 1:
-			var a := lerpf(a0, PI - a0, float(k) / n)
-			arc.append([Vector2(az + R * cos(a), wr + R * sin(a)), Vector3(0, sin(a), cos(a))])
-		for k in n:
-			var p: Vector2 = arc[k][0]
-			var q: Vector2 = arc[k + 1][0]
-			var np_: Vector3 = arc[k][1]
-			var nq: Vector3 = arc[k + 1][1]
-			_q(st, Vector3(x_in, p.y, p.x), Vector3(x_out, p.y, p.x), Vector3(x_out, q.y, q.x), Vector3(x_in, q.y, q.x), np_, np_, nq, nq, LINER)
-			_t(st, Vector3(x_in, yb, az), Vector3(x_in, p.y, p.x), Vector3(x_in, q.y, q.x), Vector3(-s, 0, 0), Vector3(-s, 0, 0), Vector3(-s, 0, 0), LINER)
+	return load("res://scripts/pickup_truck.gd").meshes(_paint(Color(0.3, 0.55, 0.27)), PLATES["city/car_pickup"])
 
 
 # ---- ambulance: a van nose and cab, a tall box behind; the red stripe runs under the glass line

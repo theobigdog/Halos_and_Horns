@@ -118,7 +118,7 @@ def main():
             out.append(extra)
         # vehicles built in code (vehicles.gd; Sara, Nov 27): pickup, motorcycle, bus, ambulance, fire truck
         if e["id"] == "city/car_sedan":
-            for vid, vlabel, vsize in [("city/car_pickup", "Pickup truck", [2.4, 2.1, 4.9]), ("city/car_motorcycle", "Motorcycle", [0.7, 1.1, 2.1]),
+            for vid, vlabel, vsize in [("city/car_pickup", "Pickup truck", [2.25, 2.05, 6.47]), ("city/car_motorcycle", "Motorcycle", [0.7, 1.1, 2.1]),
                     ("city/car_bus", "Bus", [2.6, 3.0, 8.7]), ("city/car_ambulance", "Ambulance", [2.4, 2.6, 5.3]),
                     ("city/car_firetruck", "Fire truck", [2.6, 2.8, 7.3])]:
                 extra = dict(e)
