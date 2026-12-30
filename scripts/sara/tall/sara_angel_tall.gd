@@ -1136,17 +1136,12 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 const WING_ROOT := Vector3(0.05, 1.62, -0.107)     # (just inside her back: F's back is at z -0.097 there)
 
 # How they move: slowly and softly, so no more of the picture than need be blinks more than twice a second, and at least
-# 19 cm clear of her halo. "limits" are calm_wings.gd's (its header says what each does), "skin" the wing shader's own
-# flutter. SOFT drifts; LIVELY keeps a small quick fairy flitter, and beats a little faster.
-const SOFT := {
-	"limits": {"lift": 0.4, "behind": 0.3, "hz": 0.8, "swing": 0.25, "burst": 1.1, "drop": 0.18, "push": 1.7, "open": 2.5,
-		"follow": 5.0, "ride": 1.0, "rush": 1.0, "stretch": 4.8},
-	"skin": {"sway_rate": 1.8, "flit": 0.05, "flit_rate": 6.0, "flit_len": 2.4}}
-const LIVELY := {
+# 19 cm clear of her halo, but with a small quick fairy flitter left. "limits" are calm_wings.gd's (its header says what
+# each does), "skin" the wing shader's own flutter.
+const FLUTTER := {
 	"limits": {"lift": 0.4, "behind": 0.3, "hz": 1.3, "swing": 0.4, "burst": 0.8, "drop": 0.18, "push": 1.7, "open": 2.5,
 		"follow": 8.0, "ride": 1.0, "rush": 1.0, "stretch": 4.8},
 	"skin": {"sway_rate": 1.8, "flit": 0.035, "flit_rate": 22.0, "flit_len": 0.95}}
-const FLUTTER := SOFT
 
 
 # A "Wings" node with "L" and "R" (the rig turns those: fold, spread, beat). Each: the two membranes (one mesh, the
@@ -1279,9 +1274,9 @@ const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, depth_draw_never, diffuse_burley, specular_schlick_ggx;
 uniform float sway_rate = 1.8;       // the constant small flutter: how quick (radians a second)
-uniform float flit = 0.05;           // the flitter every 7 s: how wide (radians at the root), how quick, how long (seconds)
-uniform float flit_rate = 6.0;
-uniform float flit_len = 2.4;
+uniform float flit = 0.035;          // the flitter every 7 s: how wide (radians at the root), how quick, how long (seconds)
+uniform float flit_rate = 22.0;
+uniform float flit_len = 0.95;
 instance uniform float rush = 0.0;   // 0 still .. 1 beating or running (calm_wings.gd): fine bright lines sweeping past would flicker, so they soften
 varying float lobe;
 varying float side;
