@@ -79,7 +79,7 @@ func _files() -> void:
 	var put_together := {"stomp_1": "file(\"stomp_%d\"", "stomp_2": "file(\"stomp_%d\"", "stomp_3": "file(\"stomp_%d\""}
 	for what: String in DoorLeaf.SLAMS:   # (a door picks its own out of these: _doors)
 		for n: String in DoorLeaf.SLAMS[what]:
-			put_together[n] = "Sfx.file(_mine(SLAMS[kind]"
+			put_together[n] = "if moves else SLAMS[kind]))"
 	for what: String in DoorLeaf.CREAKS:
 		for n: String in DoorLeaf.CREAKS[what][0] + DoorLeaf.CREAKS[what][1]:
 			put_together[n] = "Sfx.file(_mine(CREAKS[kind]"
@@ -294,11 +294,11 @@ func _door(kind: String, at: Vector3) -> Said:
 	return d
 
 
-# A door creaks with real recordings, one as it opens and another as it shuts, or with the creak made in code if its kind has none (Dec 30: iron).
+# A door creaks with real recordings, one as it opens and another as it shuts (Dec 30).
 # Which of them is its own goes by where it stands: every screen has to come to the same one with nothing sent, that of somebody who has only just joined too.
 func _doors() -> void:
 	var kinds := DoorLeaf.CREAKS.keys()
-	check(DoorLeaf.SLAMS.has_all(["wood", "iron"]) and DoorLeaf.SLAMS.has_all(kinds) and kinds.all(func(k): return DoorLeaf.CREAKS[k].size() == 2 and DoorLeaf.CREAKS[k][0].size() == DoorLeaf.CREAKS[k][1].size()),
+	check(DoorLeaf.CREAKS.has_all(["wood", "iron"]) and DoorLeaf.SLAMS.keys() == kinds and kinds.all(func(k): return DoorLeaf.CREAKS[k].size() == 2 and DoorLeaf.CREAKS[k][0].size() == DoorLeaf.CREAKS[k][1].size()),
 			"a kind of door has as many creaks for shutting as for opening, and a slam (%s)" % [kinds])
 	var long := []
 	for k: String in kinds:
@@ -306,31 +306,32 @@ func _doors() -> void:
 			if absf(Sfx.file(n).get_length() - DoorLeaf.SWING) > 0.03:
 				long.append([n, Sfx.file(n).get_length()])
 	check(long.is_empty(), "...each as long as the door swings, %.1f s (not: %s)" % [DoorLeaf.SWING, long])
-	var ways := {}       # [as it opens, as it shuts] -> how many doors
-	var unlike := []
-	for i in 400:
-		var at := Vector3(-30.0 + 3.0 * (i % 20) + (0.25 if i >= 200 else 0.0), 0.11, -30.0 + 1.5 * (i / 20))
-		var here := _door("wood", at)      # (one that has been worked, here...)
-		var there := _door("wood", at)     # (...and the same one as somebody has it who joined just now, and is told only whether it stands open)
-		var says := []
-		for n in 1 + i % 4:
-			here.set_open(true)
-			says = [here._voice(true)]
-			here.set_open(false)
-			says.append(here._voice(true))
-		there.set_open(true, true)
-		var hears := [there._voice(true)]
-		there.set_open(false)
-		hears.append(there._voice(true))
-		if says != hears:
-			unlike.append(at)
-		ways[says] = ways.get(says, 0) + 1
-		here.free()
-		there.free()
-	var pairs := _pairs("wood")
-	check(unlike.is_empty(), "400 wooden doors each creak the same on every screen, opening and shutting, however often they were used (not: %s)" % [unlike])
-	check(ways.size() == pairs.size() and pairs.all(func(p): return ways.get(p, 0) > 400 / pairs.size() * 0.7), "...and about as many have the one as the other (%s)" % [ways.values()])
-	for kind: String in ["wood", "iron"]:
+	for kind: String in kinds:
+		var ways := {}       # [as it opens, as it shuts] -> how many doors
+		var unlike := []
+		for i in 400:
+			var at := Vector3(-30.0 + 3.0 * (i % 20) + (0.25 if i >= 200 else 0.0), 0.11, -30.0 + 1.5 * (i / 20))
+			var here := _door(kind, at)      # (one that has been worked, here...)
+			var there := _door(kind, at)     # (...and the same one as somebody has it who joined just now, and is told only whether it stands open)
+			var says := []
+			for n in 1 + i % 4:
+				here.set_open(true)
+				says = [here._voice(true)]
+				here.set_open(false)
+				says.append(here._voice(true))
+			there.set_open(true, true)
+			var hears := [there._voice(true)]
+			there.set_open(false)
+			hears.append(there._voice(true))
+			if says != hears or here._voice(false) != there._voice(false):
+				unlike.append(at)
+			ways[says] = ways.get(says, 0) + 1
+			here.free()
+			there.free()
+		var c: Array = DoorLeaf.CREAKS[kind]
+		var pairs := range(c[0].size()).map(func(i): return [Sfx.file(c[0][i]), Sfx.file(c[1][i])])
+		check(unlike.is_empty(), "400 doors of %s each sound the same on every screen, opening and shutting, however often they were used (not: %s)" % [kind, unlike])
+		check(ways.size() == pairs.size() and pairs.all(func(p): return ways.get(p, 0) > 400 / pairs.size() * 0.7), "...and about as many have the one as the other (%s)" % [ways.values()])
 		var d := _door(kind, Vector3(4.0, 0.0, 0.0))
 		var began := []
 		for i in 2:
@@ -339,19 +340,13 @@ func _doors() -> void:
 			d.set_open(i == 0)
 			for k in 70:
 				await physics_frame
-		var real := DoorLeaf.CREAKS.has(kind)
 		var creaks: Array = [d.said[0][0], d.said[1][0]]
 		var steps := roundi(DoorLeaf.SWING * Engine.physics_ticks_per_second)
-		check(d.said.size() == 3 and (creaks in _pairs(kind) if real else creaks[0] is AudioStreamWAV and creaks[1] == creaks[0]) and d.said[2][0] in DoorLeaf.SLAMS[kind].map(Sfx.file)
+		check(d.said.size() == 3 and creaks in pairs and d.said[2][0] in DoorLeaf.SLAMS[kind].map(Sfx.file)
 				and absi(d.said[0][1] - began[0]) <= 2 and absi(d.said[1][1] - began[1]) <= 2 and absi(d.said[2][1] - d.said[1][1] - steps) <= 2
-				and creaks.all(func(s): return Sfx.bus_for(s) == (Sfx.BRIGHT_BUS if real else Sfx.BUS)),
-				"a door of %s creaks (%s) as it starts to open and as it starts to shut, and slams when it has (after %s steps)" % [kind, "real" if real else "made in code", d.said.map(func(s): return s[1] - began[0])])
+				and d.said.all(func(s): return Sfx.bus_for(s[0]) == Sfx.BRIGHT_BUS),
+				"a door of %s creaks as it starts to open and as it starts to shut, and slams when it has (after %s steps)" % [kind, d.said.map(func(s): return s[1] - began[0])])
 		d.free()
-
-
-func _pairs(kind: String) -> Array:   # [as it opens, as it shuts]: what a door of that kind may have
-	var c: Array = DoorLeaf.CREAKS.get(kind, [[], []])
-	return range(c[0].size()).map(func(i): return [Sfx.file(c[0][i]), Sfx.file(c[1][i])])
 
 
 # ---------------------------------------------------------------- a Tutorial clip

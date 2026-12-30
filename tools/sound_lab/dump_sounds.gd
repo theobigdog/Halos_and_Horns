@@ -48,8 +48,6 @@ func _init() -> void:
 			names.append(nm)
 	for nm in names:
 		_put("prop", nm, P.get_sound(nm), "pool_sounds.gd" if nm.begins_with("p_") else "prop_anim_sounds.gd")
-	var D := load("res://scripts/door_leaf.gd")
-	_put("world", "door_iron_open", D._make_creak(), "door_leaf.gd")   # (a wooden door has files)
 	var T2 := load("res://scripts/power_triggers.gd")
 	for nm in T2.SOUNDS:
 		if not nm in ["pull_o", "button_bell"]:   # (these two are files)

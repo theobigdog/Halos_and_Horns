@@ -143,10 +143,13 @@ close.wav"](https://freesound.org/people/monotraum/sounds/208890/) by monotraum,
 falling.wav"](https://freesound.org/people/happy_boozer/sounds/411525/) by happy_boozer and ["Door Creak"](https://freesound.org/people/brunoboselli/sounds/478600/)
 by brunoboselli.
 
-The rocking chair and the wooden doors that open and shut creaked with sounds made in code too. Now they are real recordings from freesound.org, cut and leveled for
-this game, all under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["RockingChair4.aif"](https://freesound.org/people/stevelalonde/sounds/80476/) by
+The rocking chair and the doors that open and shut had sounds made in code too. Now they are real recordings from freesound.org, cut and leveled for this game.
+Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["RockingChair4.aif"](https://freesound.org/people/stevelalonde/sounds/80476/) by
 stevelalonde, and ["wooden door squeak #1"](https://freesound.org/people/marb7e/sounds/620327/), ["wooden door squeak
 #2"](https://freesound.org/people/marb7e/sounds/620326/) and ["wooden door squeak #3"](https://freesound.org/people/marb7e/sounds/620325/) by marb7e.
+Under [**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/): the iron doors' slam, ["Ewood_stove.mp3"](https://freesound.org/people/roscoetoon/sounds/26923/) by roscoetoon.
+Both **CC0 1.0** (public domain): ["Foley_Gate_Metal_Squeak_Stereo.wav"](https://freesound.org/people/Nox_Sound/sounds/566398/) by Nox_Sound and ["short creaks creek creaky door open
+close.wav"](https://freesound.org/people/HowardV/sounds/393800/) by HowardV.
 
 Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
 game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**

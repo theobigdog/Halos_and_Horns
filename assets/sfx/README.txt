@@ -24,8 +24,8 @@ curtain_run is a recording of curtains, cut into folds and laid out anew over a 
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but five, the bagpipe drones,
 the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), and 22 of the props'
-at the end (CC BY 4.0 or 3.0) and the wooden doors' creaks (CC BY 4.0); credits below:
-bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, the doors' slams, kick,
+at the end (CC BY 4.0 or 3.0) and the doors' wooden creaks (CC BY 4.0) and iron slam (CC BY 3.0); credits below:
+bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ");
              knock_organ_a to _c ("Pipe Organ", the same pipes the little organ plays in the band).
@@ -189,8 +189,14 @@ squeaky door freesound.org 620327, "wooden door squeak #1" by marb7e, CC BY 4.0 
              https://freesound.org/people/marb7e/sounds/620326/
              freesound.org 620325, "wooden door squeak #3" by marb7e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: door_wood_opens_b.
              https://freesound.org/people/marb7e/sounds/620325/
-(what some seventy of the props say on E, the creaks of the wooden doors and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the
-site's own previews)
+wooden slam  freesound.org 393800, "short creaks creek creaky door open close.wav" by HowardV: door_wood_shut.
+             https://freesound.org/people/HowardV/sounds/393800/
+metal gate   freesound.org 566398, "Foley_Gate_Metal_Squeak_Stereo.wav" by Nox_Sound: door_iron_opens_a and _b, door_iron_closes_a and _b.
+             https://freesound.org/people/Nox_Sound/sounds/566398/
+stove door   freesound.org 26923, "Ewood_stove.mp3" by roscoetoon, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), cut, its tips rounded off:
+             door_iron_shut. https://freesound.org/people/roscoetoon/sounds/26923/
+(what some seventy of the props say on E, all that the doors say and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's
+own previews)
 matches      freesound.org 256803, "Striking a Match 5" by HunteR4708: teleport_out. https://freesound.org/people/HunteR4708/sounds/256803/
              freesound.org 172146, "Strike a Match" by Kacko282: teleport_out. https://freesound.org/people/Kacko282/sounds/172146/
 gas stove    freesound.org 256510, "Gas Start" by HunteR4708: teleport_out, fire_burst. https://freesound.org/people/HunteR4708/sounds/256510/

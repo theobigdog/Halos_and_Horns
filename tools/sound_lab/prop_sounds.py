@@ -1,11 +1,11 @@
-"""The props' real sounds: coins, squeaky toys, balls, the snack machine, the striker, china, hinges, the ceiling train's whistle and the creak of the
-wooden doors, cut from CC0 and CC BY recordings on freesound.org (Dec 29 and 30; who made them: assets/sfx/README.txt and CREDITS.md).
+"""The props' real sounds: coins, squeaky toys, balls, the snack machine, the striker, china, hinges, the ceiling train's whistle and what the doors
+say, cut from CC0 and CC BY recordings on freesound.org (Dec 29 and 30; who made them: assets/sfx/README.txt and CREDITS.md).
 Files only: nothing here plays anything.
     python prop_sounds.py <folder(s) with the recordings, <sound id>.ogg, split by ;> <folder for the files> [names, to make only those]
 How loud each one is, is in the file (LEVEL), not in the props' lists: a 3D player takes the highs off whatever it plays softly (at 2 m: 8 dB off
 everything over 6 kHz at volume_db -9, 29 dB at -20), so all of them are played at about -9, as they were when they were picked by ear.
 Where a file can't be that loud, the engine's own dulling is done here (DULL), and the game plays it at -5; what still sticks out is held down.
-A door (door_leaf.gd) plays all it says at 0 dB, so its creaks are softer files.
+A door (door_leaf.gd) plays all it says at 0 dB, so its creaks are softer files. Its slams are far louder than a file can be: their tips are rounded off (ROUND).
 Copy the .ogg files into assets/sfx."""
 import os, sys, subprocess
 import numpy as np, soundfile as sf, imageio_ffmpeg
@@ -97,6 +97,11 @@ FILES = dict(
     # the wooden doors' hinges, three takes of one squeaky door: no longer than the door swings, 0.9 s (picked Dec 30)
     door_wood_opens_a=(620327, .255, 1.15, dict(hp=110, fin=.004, fout=.1)), door_wood_closes_a=(620326, 2.22, 3.1, dict(hp=140, fin=.01, fout=.12)),
     door_wood_opens_b=(620325, .115, .995, dict(hp=140, fin=.01, fout=.08)), door_wood_closes_b=(620326, 4.21, 5.09, dict(hp=140, fin=.04, fout=.1)),
+    # ...the iron ones', four squeaks of one metal gate; shutting they run right up to the slam
+    door_iron_opens_a=(566398, .04, .92, dict(hp=170, fin=.01, fout=.1)), door_iron_closes_a=(566398, 2.5, 3.4, dict(hp=170, fin=.01, fout=.015)),
+    door_iron_opens_b=(566398, 10.58, 11.46, dict(hp=170, fin=.01, fout=.1)), door_iron_closes_b=(566398, 14.3, 15.2, dict(hp=170, fin=.01, fout=.015)),
+    # ...and their slams, the first hit at the very start: a wooden door; a cast-iron stove's, the clang and then its handle
+    door_wood_shut=(393800, 7.034, 7.62, dict(hp=40, fin=.001, fout=.2)), door_iron_shut=(26923, 9.319, 11.15, dict(hp=70, fin=.001, fout=.35)),
 )
 # dB over the piece as cut() leaves it (all equally loud); True: dulled
 LEVEL = dict(
@@ -125,7 +130,11 @@ LEVEL = dict(
     board_settles=(-9.5, False), valve_opens=(-3.6, False), valve_shuts=(-7.6, False), closet_groans=(-.6, False),
     rocker_a=(4, True), rocker_b=(6, False), rocker_c=(-1, True), rocker_d=(-1, False),
     door_wood_opens_a=(-.3, False), door_wood_closes_a=(-1.8, False), door_wood_opens_b=(-.2, False), door_wood_closes_b=(-2.4, False),
+    door_iron_opens_a=(-6.5, False), door_iron_closes_a=(-7.3, False), door_iron_opens_b=(-8.6, False), door_iron_closes_b=(-8.9, False),
+    door_wood_shut=(12.6, False), door_iron_shut=(12.1, False),
 )
+# too loud for a file, and heard with their tips rounded off when they were picked
+ROUND = ('door_wood_shut', 'door_iron_shut')
 # what a 3D player at -9 dB does to its sound 2 m away: [Hz, dB] (measured with through_bus.gd)
 DULL = [[0, 0], [2000, .3], [3000, .5], [4000, -.9], [5000, -3.6], [6000, -6.0], [7000, -7.2], [8000, -7.7], [22050, -7.4]]
 
@@ -174,6 +183,11 @@ def dulled(x):
     return np.fft.irfft(f * lab.db(np.interp(hz, *zip(*DULL))), len(x) + 8192)[4096:-4096]
 
 
+def rounded(x, knee=.80, room=.11):
+    a = np.abs(x)
+    return np.where(a > knee, np.sign(x) * (knee + room * np.tanh((a - knee) / room)), x) if a.max() > .89 else x
+
+
 def make(src, level=LEVEL, only=()):
     out = {}
     for n, (i, a, b, how) in FILES.items():
@@ -182,6 +196,7 @@ def make(src, level=LEVEL, only=()):
         x = cut(recording(src, i)[int(a * SR):int(b * SR)].copy(), **how)
         db, dull = level.get(n, (0, False))
         x = (dulled(x) if dull else x) * lab.db(db)
+        x = rounded(x) if n in ROUND else x
         over = lab.to_db(np.abs(x).max() / TOP)
         if over > 0:
             print('  %s: spikes %.1f dB lower' % (n, over))
