@@ -15,6 +15,8 @@ const Taunts = preload("res://scripts/taunts.gd")
 const Aura = preload("res://scripts/aura.gd")
 const Rides = preload("res://scripts/rides.gd")
 const KnockHeard = preload("res://scripts/knock_heard.gd")
+const Bounce = preload("res://scripts/bounce.gd")
+const BallSeen = preload("res://scripts/ball_seen.gd")
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const ShoveSeen = preload("res://scripts/shove_seen.gd")
 
@@ -284,6 +286,7 @@ func _rebuild() -> void:
 	if _heard != null:
 		_heard.end()
 		_heard = null
+	ball = BallSeen.new(self, form) if Bounce.bounces(form) else null
 	_forget_going()
 	if role == "":
 		return
@@ -433,7 +436,9 @@ func _body_rides() -> void:
 func _shown(delta: float) -> Array:
 	var rt := _picture(delta) - _off_shown - INTERP_DELAY
 	_drawn_at = rt
-	var sm := _between(_snaps, rt)
+	if ball != null:
+		ball.hears(_snaps)
+	var sm := _on_its_arc(_between(_snaps, rt), rt)
 	var i := _snaps.size() - 1
 	while i > 0 and rt < float(_snaps[i - 1][0]):
 		i -= 1
@@ -462,7 +467,22 @@ func _shown(delta: float) -> Array:
 
 # Where this player was INTERP_DELAY seconds ago (by their clock), between the two updates around then.
 func _smoothed(moment := -1.0) -> Array:
-	return _between(_snaps, (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY)
+	var rt := (moment if moment >= 0.0 else _here()) - _off_shown - INTERP_DELAY
+	return _on_its_arc(_between(_snaps, rt), rt)
+
+
+# Looking like a ball they bounce, and between two words of them it goes as a ball does: ball_seen.gd.
+var ball: RefCounted = null
+
+func _on_its_arc(sm: Array, rt: float) -> Array:
+	if ball == null or rt <= float(_snaps[0][0]):
+		return sm
+	var i := _snaps.size() - 1
+	while i > 0 and rt < float(_snaps[i][0]):
+		i -= 1
+	var on := rt - float(_snaps[i][0])
+	var y: float = ball.high(_snaps[i], on) if i < _snaps.size() - 1 else ball.ahead(minf(on, EXTRAPOLATE))
+	return sm if is_nan(y) else [Vector3(sm[0].x, y, sm[0].z), sm[1], sm[2]]
 
 
 func _between(snaps: Array, rt: float) -> Array:

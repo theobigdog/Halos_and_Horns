@@ -4,8 +4,8 @@
 # E: pose(id, acts, t) puts every Act_ node where it is t seconds in, and at the start and the end exactly as built.
 #
 # The balls are bigger than real ones on purpose: the size rule (prop_library.gd SMALL, tools/prop_targets.gd) wants 0.15 m2 to
-# aim at, which a real 24 cm basketball is nowhere near. The beach ball is "bouncy" (PropLib.TYPES key, read by knock.gd): very
-# light, it pops up and bounces on when shoved, and a shove sends it off a little to one side, the same on every screen.
+# aim at, which a real 24 cm basketball is nowhere near. All of them are "bouncy" (PropLib.TYPES key: which of bounce.gd's kinds): they bounce as
+# the real ones do. The beach ball, very light, pops up when shoved and goes off a little to one side, the same on every screen.
 extends RefCounted
 
 const FK = preload("res://scripts/fine_kit.gd")
@@ -40,8 +40,9 @@ const SPECS := {
 const Gear = preload("res://scripts/net_gear.gd")
 const SMALL := Gear.SMALL   # (scenery, prop_library.gd SMALL)
 const ROUND := ["sport_basketball", "sport_beachball", "sport_volleyball", "sport_volleyball_color", "sport_tennis_ball", "sport_pickleball"]
-# How much of a fall's speed a light ball keeps (knock.gd: "bouncy"), its weight and its health. All first guesses.
-const BOUNCY := {"sport_beachball": [0.72, 0.3, 40], "sport_volleyball": [0.6, 0.45, 50], "sport_volleyball_color": [0.6, 0.45, 50], "sport_shuttlecock": [0.35, 0.35, 45]}
+# How each bounces (bounce.gd KINDS), and of a light one its weight and its health. All first guesses.
+const BOUNCY := {"sport_basketball": ["basketball"], "sport_tennis_ball": ["tennis"], "sport_pickleball": ["pickleball"],
+	"sport_beachball": ["beach", 0.3, 40], "sport_volleyball": ["volleyball", 0.45, 50], "sport_volleyball_color": ["volleyball", 0.45, 50], "sport_shuttlecock": ["shuttlecock", 0.35, 45]}
 
 const OF_COURTS := ["sport_tennis_ball", "sport_pickleball", "sport_shuttlecock", "sport_ball_basket", "sport_ball_machine", "sport_racket_bag", "sport_court_bench"] + Gear.SMALL   # (whose shapes are net_gear.gd's)
 
@@ -77,8 +78,9 @@ static func types() -> Dictionary:
 			d["shape"] = "box"
 		if BOUNCY.has(id):
 			d["bouncy"] = BOUNCY[id][0]
-			d["mass"] = BOUNCY[id][1]   # (the beach ball's is the lightest there is: shoves move it furthest)
-			d["hp"] = BOUNCY[id][2]
+			if BOUNCY[id].size() > 1:
+				d["mass"] = BOUNCY[id][1]   # (the beach ball's is the lightest there is: shoves move it furthest)
+				d["hp"] = BOUNCY[id][2]
 		out[id] = d
 	return out
 

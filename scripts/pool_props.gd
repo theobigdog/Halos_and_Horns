@@ -38,7 +38,7 @@ const FLAT := {"shut": Vector3(0.64, 0.1, 1.34)}
 const LOW := {"shut": Vector3(0.737, 0.521, 1.918)}
 # (blown up, they weigh next to nothing)
 const AIR := {"mass": 0.5}
-const BALL := {"shape": "cylinder", "radius": 0.29, "height": 0.58, "round": true, "bouncy": 0.72, "mass": 0.3, "hp": 40}   # (as sports_props.gd's)
+const BALL := {"shape": "cylinder", "radius": 0.29, "height": 0.58, "round": true, "bouncy": "beach", "mass": 0.3, "hp": 40}   # (as sports_props.gd's)
 const HOOP := {"shape": "cylinder", "radius": 0.49, "height": 0.23, "mass": 0.5}
 
 # id: [label, size (measured: built_size()), E kind, its palette sections, its family, whatever more its type says]

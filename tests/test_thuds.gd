@@ -102,7 +102,7 @@ func _run() -> void:
 		if only.is_empty() or "decoys" in only[0].trim_prefix("--only=").split(","):
 			await _alike(c[1], c[2], c[3], c[4], c[5], c[6])
 	sent_out = false
-	for part: Array in [["under", _from_under], ["others", _others_in_the_way], ["on", _goes_on_himself], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
+	for part: Array in [["balls", _balls], ["ballsoff", _balls_off_things], ["ballsrun", _balls_on_the_run], ["under", _from_under], ["others", _others_in_the_way], ["on", _goes_on_himself], ["belt", _on_a_belt], ["gate", _at_a_gate], ["himself", _by_themselves], ["unseen", _unseen], ["words", _words]]:
 		if only.is_empty() or part[0] in only[0].trim_prefix("--only=").split(","):
 			await (part[1] as Callable).call()
 	print("%d passed, %d failed" % [passes, failures])
@@ -528,7 +528,7 @@ func _others_in_the_way() -> void:
 			await frames(3)
 			await ready_up(c[1], Vector3(LEDGE - c[2], 1, 0))
 			shove(c[6])
-			await create_timer(3.6).timeout
+			await create_timer(4.2).timeout   # (the last thud comes at 3.5 s, later on a busy PC)
 			patient = c[7]
 			var done := _compare(c[0], go)
 			patient = 0.0
@@ -665,6 +665,140 @@ func _by_themselves() -> void:
 		if longest <= BUSY or go == GOES - 1:
 			check(far > 2.0 and went("another screen", INF).y < -0.9 and n == 0, "somebody disguised who walks off a ledge, jumps about and runs into a wall by himself makes no thud and no dust (%.1f m on, %d)" % [far, n])
 			return
+
+
+# Balls come down by themselves as well (Dec 29: bounce.gd): after a jump, or off a ledge. Then everybody sees them on the floor at every touch, never
+# in it, and hears each touch, as loud as the real one's and as often. A real ball, and a bot's, are let go where the player's own jump ends.
+func _balls() -> void:
+	for c: Array in [["sport_basketball", "sport_basketball"], ["sport_tennis_ball", "sport_tennis_ball"], ["sport_volleyball", "sport_volleyball"], ["sport_beachball", "sport_beachball"], ["sport_pickleball", "sport_pickleball"]]:
+		await _ball("%s, a jump" % c[0], c[0], Vector3(-4, 0, 0), func() -> void:
+			player.test_input = {"jump": true}
+			await frames(2)
+			player.test_input = {}
+			while player.velocity.y > 0.0:
+				await physics_frame)
+
+
+# (and off a ledge, into a wall further on)
+func _balls_off_things() -> void:
+	for c: String in ["sport_basketball", "sport_beachball"]:
+		await _ball("%s, off a ledge" % c, c, Vector3(LEDGE - 1.2, 1, 0), _over_the_ledge)
+	sent_out = true
+	for c: String in ["sport_basketball", "sport_beachball"]:
+		await _ball("a decoy: %s, comes down" % c, c, Vector3(-4, 0, 0), _over_the_ledge)
+	sent_out = false
+
+
+# (with a key held all the while, there and back)
+func _balls_on_the_run() -> void:
+	await _ball("sport_basketball, a jump on the run", "sport_basketball", Vector3(-8, 0, 0), func() -> void:
+		player.test_input = {"dir": Vector2(1, 0), "jump": true}
+		await frames(2)
+		player.test_input = {"dir": Vector2(1, 0)}
+		for i in 130:
+			await physics_frame
+			if player.global_position.x > 0.0:
+				player.test_input = {"dir": Vector2(-1, 0)}, false)
+
+
+func _over_the_ledge() -> void:
+	if sent_out:
+		me.global_position.y = 1.4   # (one that is sent off it stays where it lands: test_ball_bounce)
+	else:
+		player.test_input = {"dir": Vector2(1, 0)}
+	for i in 200:
+		await physics_frame
+		if not me.is_on_floor():
+			break
+	player.test_input = {}
+	for i in 40:
+		if me._shove != null:
+			break
+		await physics_frame
+
+
+# How low each thud finds it: the lowest it is drawn within a moment of it (m over the floor), with how hard the ground was hit.
+func _foot(name: String, type: String, t: float) -> float:
+	var low := INF
+	for w: Array in ways[name]:
+		if absf(w[0] - t) < 0.03 + longest:
+			low = minf(low, w[1].y - PropLib.height(type) * 0.5)
+	return low
+
+
+func _ball(what: String, type: String, at: Vector3, lets_go: Callable, beside_a_real_one := true) -> void:
+	for go in GOES:
+		await ready_up(type, at)
+		words = {}
+		if not process_frame.is_connected(_hear_words):
+			process_frame.connect(_hear_words)
+		await lets_go.call()
+		if beside_a_real_one:   # (from here on they all go the same way, each in its lane)
+			var v: Vector3 = me._shove.speed() if me._shove != null else me.velocity
+			for name: String in ["a real prop", "a practice bot"]:
+				var n: Node3D = things[name]
+				n.global_position = me.global_position + Vector3(0, 0, LANES[name] - MINE)
+				var k := Knock.on(main, n, -1, name != "a real prop")
+				k.hit(Vector3.ZERO)
+				k.vel = v
+		await create_timer(5.2).timeout
+		var busy := longest > (0.035 if go < 3 else BUSY) and go < GOES - 1   # (so many thuds: on a busy PC one is easily missed)
+		if busy:
+			print("\n%s: once more (longest picture %.0f ms)" % [what, longest * 1000.0])
+		else:
+			_compare_balls(what, type, beside_a_real_one)
+		await put_away()
+		if not busy:
+			return
+
+
+var words := {}         # name -> [[when it was true, how high their foot was], ...] (as each screen was told)
+
+func _hear_words() -> void:
+	for name: String in ["the host's screen", "another screen", "another on a bad line"]:
+		if not is_instance_valid(things.get(name)):
+			continue
+		for s: Array in things[name]._snaps:
+			var got: Array = words.get_or_add(name, [])
+			if got.is_empty() or s[0] > got[-1][0]:
+				got.append([s[0], s[1].x, s[1].y, s[1].z, s[4]])
+
+
+func _compare_balls(what: String, type: String, beside_a_real_one: bool) -> void:
+	if "--words" in OS.get_cmdline_user_args():
+		print("WORDS ", JSON.stringify([what, type, heard["their own screen"].map(func(h: Array) -> Array: return [h[0], h[1]]), words]))
+	var r := "a real prop" if beside_a_real_one else "their own screen"
+	print("\n%s (longest picture %.0f ms)" % [what, longest * 1000.0])
+	var first := {}
+	var lows := {}
+	for name: String in things:
+		var all: Array = heard[name]
+		first[name] = all[0][0] if not all.is_empty() else 0.0
+		lows[name] = [ways[name].map(func(w: Array) -> float: return w[1].y - PropLib.height(type) * 0.5).min(), all.map(func(h: Array) -> float: return _foot(name, type, h[0]))]
+		print("  %-22s %s | lowest %.0f mm, at each thud %s mm" % [name, ", ".join(all.map(func(h: Array) -> String: return "%.2f s %.1f dB" % [h[0] - first[name], h[1]])), lows[name][0] * 1000.0, lows[name][1].map(func(y: float) -> int: return roundi(y * 1000.0))])
+	for name: String in things:   # (when they set off here and there: by all of it, not only by the first thud, which may come late on a bad line)
+		if heard[name].size() == heard[r].size() and name != r and not heard[r].is_empty():
+			var by := range(heard[r].size()).map(func(i: int) -> float: return heard[name][i][0] - heard[r][i][0] + first[r])
+			by.sort()
+			first[name] = by[by.size() / 2]
+	check(heard[r].size() >= 3, "%s: heard as it touches the floor, again and again (%d thuds)" % [what, heard[r].size()])
+	for name: String in things:
+		if name == r or not beside_a_real_one and name in ["a real prop", "a practice bot"]:
+			continue
+		var why := []
+		if heard[name].size() != heard[r].size():
+			why.append("%d thuds, %d there" % [heard[name].size(), heard[r].size()])
+		for i in mini(heard[name].size(), heard[r].size()):
+			var a: Array = heard[r][i]
+			var b: Array = heard[name][i]
+			if absf((b[0] - first[name]) - (a[0] - first[r])) > slack(name) + longest:
+				why.append("the %d. %.2f s late" % [i + 1, (b[0] - first[name]) - (a[0] - first[r])])
+			if absf(a[1] - b[1]) > 1.0:
+				why.append("the %d. %.1f dB louder" % [i + 1, b[1] - a[1]])
+			if b[3] > 0.2:
+				why.append("the %d. from %.2f m off" % [i + 1, b[3]])
+		check(why.is_empty(), "...%s: the same thuds%s" % [name, "" if why.is_empty() else " (%s)" % "; ".join(why)])
+		check(lows[name][0] > -0.01 and lows[name][1].all(func(y: float) -> bool: return y < (0.07 if name != "another on a bad line" else 0.15) + maxf(longest - 1.0 / 60.0, 0.0) * 3.0), "...and it is seen on the floor at every one of them, and never in it (%.0f mm at the lowest, %.0f at most as it touches)" % [lows[name][0] * 1000.0, (lows[name][1].max() if not lows[name][1].is_empty() else 0.0) * 1000.0])
 
 
 # Somebody invisible is not heard by the angels either, and they get no word of it.

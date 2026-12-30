@@ -258,8 +258,9 @@ func _shoved() -> void:
 	for i in ways[0].size():
 		for w in 2:
 			off[w] = maxf(off[w], (ways[0][i] as Vector3).distance_to(ways[w + 1][i]))
-	check((ways[0][-1] as Vector3).y < 0.3 and off[0] < 0.02, "shoved over the ring, a practice bot falls as the real ball does (%.3f m apart at most)" % off[0])
-	check((ways[2][-1] as Vector3).y < 0.3 and off[1] < 0.25, "...and so does a player (%.3f m)" % off[1])
+	var low := ways.map(func(way: Array) -> float: return way.map(func(p: Vector3) -> float: return p.y).min())   # (down on the floor, from where it bounces: bounce.gd)
+	check(low[0] < 0.3 and off[0] < 0.02, "shoved over the ring, a practice bot falls as the real ball does (%.3f m apart at most)" % off[0])
+	check(low[2] < 0.3 and off[1] < 0.25, "...and so does a player (%.3f m)" % off[1])
 	player.unpossess()
 
 

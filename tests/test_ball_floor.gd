@@ -11,6 +11,7 @@ const DEEP := 0.015          # m a ball may sink in, and as much more as its val
 const ALIKE := 0.02
 const HIGH := 3.5
 const NetGame = preload("res://scripts/net_game.gd")
+const Bounce = preload("res://scripts/bounce.gd")
 
 signal seen
 var quiet := 0       # so many of them don't come
@@ -166,6 +167,6 @@ func _one(t: String, how: String) -> void:
 		check(false, "%s, %s: %s" % [t, how, lost])
 	if not table:
 		check(deep.max() <= DEEP + valve, "%s, %s: it stays out of the floor (at most %.0f mm in it)" % [t, how, deep.max() * 1000.0])
-		if not "dropped" in how and how != "E, then rolls" and (how != "shoved" or not PropLib.TYPES[t].has("bouncy")):   # (a light one pops up more or less, each in its own way: knock.gd wild())
+		if not "dropped" in how and how != "E, then rolls" and (how != "shoved" or Bounce.of(t)["spread"] == 0.0):   # (a light one pops up more or less, each in its own way: knock.gd wild())
 			check(absf(high[0] - high[1]) < ALIKE and absf(high[0] - high[2]) < ALIKE + 0.02, "...and a disguise goes as high as a real one (%.2f, %.2f and %.2f m)" % [high[0], high[1], high[2]])
 	await clear([r, b, player, puppet])
