@@ -9,7 +9,7 @@ battleground 40 7
 boat 29 17
 body_pack 11 24
 body_rest 6 24
-boot 46 18
+boot 46 45
 box27 270 36
 breath 23 4
 bright_days 99 15
@@ -23,7 +23,7 @@ camera 18 7
 carried 20 100
 cheaters 265 14
 choice_voucher 86 22
-choir_colors 887 48
+choir_colors 926 48
 clocks 115 6
 coffin 42 9
 comeback.sh 29 274
@@ -31,7 +31,7 @@ comeback.sh:relay 29 276
 copy_paste 16 25
 corners 104 32
 creative_menus 178 45
-creative_saves 190 145
+creative_saves 190 221
 crouch_look 387 56
 cutouts 71 10
 darkhouse 21 9
@@ -150,7 +150,7 @@ ping_true 9 54
 place_front 513 45
 pool 119 8
 portals 34 92
-power 100 40
+power 100 47
 practice_start 45 118
 prop_fit 47 24
 prop_tell 882 91
@@ -193,7 +193,7 @@ shrine_pillars 58 120
 shrine_solid 32 30
 skill_sounds 103 28
 skills 280 168
-snow_and_rain 441 16
+snow_and_rain 441 54
 soft_props 124 26
 sounds 48 34
 sports 18 16
@@ -230,7 +230,7 @@ twin_props_net.sh:relay 167 274
 umbrellas 80 27
 underfoot 22 19
 unlocks 129 13
-village_street 97 9
+village_street 97 15
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46

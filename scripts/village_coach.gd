@@ -43,6 +43,12 @@ const BEAD := [[-0.011, -0.004, 0.0], [-0.0045, 0.0145, 1.0], [0.0045, 0.0145, 1
 const THIN := [[-0.007, -0.003, 0.05], [-0.002, 0.009, 1.0], [0.003, 0.008, 0.9], [0.007, -0.003, 0.05]]
 
 
+# What a color from Creative changes, as a row of choir_colors.gd (which does it): the red of its woodwork, wheels, seat and curtains, and the
+# blue panels, a deeper shade of the same. Gilt, lace, iron, leather straps, walnut and glass stay.
+static func color_row() -> Array:
+	return ["Paint color", RED, {"x_lacquer": [RED, RED.lightened(0.05), SLATE, SLATE.lightened(0.1), NIGHT], "x_damask": [Color(CLOTH, 1.0)], "x_leather": [Color(CLOTH, 1.0)]}]
+
+
 # (null: fine_kit.gd's)
 static func material(_bucket: String) -> Material:
 	return null

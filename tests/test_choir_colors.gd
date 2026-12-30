@@ -2,7 +2,8 @@
 # with one only the paint or the cloth changes: no shape, no gilding, no wood, no material. What a map says is checked, and a color survives a
 # file, a copy and a change of size. A demon who looks like a colored chair looks like that chair: a practice bot, a player, and that player as
 # everybody else is shown him, on every graphics setting. What is written on a sign can be read on every color.
-# The medieval street's signs are models (village_signs.gd): the same rules, through Models.tint, in every look and in rows.
+# The medieval street's signs and its coach are models (village_signs.gd, village_coach.gd): the same rules, through Models.tint, in every look and
+# in rows. The enamel ceiling lamp (ceiling_lamps.gd): its shade, dimmed or not.
 #   godot --headless --fixed-fps 60 -s res://tests/test_choir_colors.gd
 extends "res://tests/test_shoves.gd"
 
@@ -26,6 +27,8 @@ func _run() -> void:
 	_sizes()
 	_signs()
 	_models()
+	_coach()
+	_shade()
 	_maps()
 	await _creative()
 	await start({"size": 40, "pieces": []})
@@ -244,8 +247,8 @@ func _signs() -> void:
 # The nine signs of the medieval street. Their boards (of the notice board: its paper) take the color; emblem, iron, post, rope, grass and stone
 # are the very same meshes or the very same colors, and whatever a look lays over them is what lies on a plain one.
 func _models() -> void:
-	var ids: Array = Street.BUILDERS.keys().filter(Colors.has_model)
-	check(ids.size() == 9 and Colors.label("village/wagon_hay") == "", "nine of the street's models are colored here, its wagons as every other model")
+	var ids: Array = Street.BUILDERS.keys().filter(func(id: String) -> bool: return Colors.has_model(id) and id != Colors.COACH)
+	check(ids.size() == 9 and Colors.has_model(Colors.COACH) and Colors.label("village/wagon_hay") == "", "nine of the street's models and its coach are colored here, its other wagons as every other model")
 	for id: String in ids:
 		var words: String = Colors.label(id)
 		var own := Colors.own(id)
@@ -331,6 +334,85 @@ func _models() -> void:
 	hay.free()
 
 
+func reddish(c: Color) -> bool:
+	return c.r > c.g * 3.0 and c.r > c.b * 3.0
+
+
+func bluish(c: Color) -> bool:
+	return c.b > c.r * 1.35 and c.b > c.g * 1.15
+
+
+# The noble coach: its red (woodwork, wheels, seat, curtains) and its blue panels change, all of both, and the panels stay the deeper shade.
+# Gilt, lace, iron, straps, walnut, lanterns and glass are the very same meshes or colors.
+func _coach() -> void:
+	var id: String = Colors.COACH
+	var a: Node3D = Models.make_structure(id)
+	check(Colors.label(id) == "Paint color" and Colors.own(id).is_equal_approx(load("res://scripts/village_coach.gd").RED), "the coach has a Paint color, and its picker starts from its red")
+	for hex: String in BOARDS:
+		var to := Color(hex)
+		var b: Node3D = Models.make_structure(id)
+		Models.tint(b, to)
+		var again: Node3D = Models.make_structure(id)
+		Models.tint(again, to)
+		var d := between(a, b)
+		var parts := {}
+		for i in meshes(a).size():
+			if meshes(a)[i].mesh != meshes(b)[i].mesh:
+				parts[String(meshes(a)[i].name).trim_prefix("m_")] = true
+		var left: Array = d[1].keys().filter(func(c: Color) -> bool: return reddish(c) or (bluish(c) and c.b > 0.15))
+		var wrong: Array = d[0].keys().filter(func(c: Color) -> bool: return not reddish(c) and not bluish(c) or gold(c))
+		var hue := true
+		var deeper := true
+		for c: Color in d[0]:
+			var e: Color = d[0][c]
+			var k := Colors._top(c) / Colors._top(Colors.own(id))   # (as bright next to the new color as it was next to the red; the cloth is brighter than the paint, up to full)
+			hue = hue and absf(e.r - minf(to.r * k, 1.0)) < 0.006 and absf(e.g - minf(to.g * k, 1.0)) < 0.006 and absf(e.b - minf(to.b * k, 1.0)) < 0.006
+			deeper = deeper and (not bluish(c) or k < 0.75)
+		check(d[2] and left.is_empty() and wrong.is_empty() and parts.keys().all(func(k: String) -> bool: return k in ["x_lacquer", "x_damask", "x_leather"]) and parts.size() == 3, "the coach on %s: all its red and blue change, nothing else (left %s, wrong %s, %s)" % [hex, left.slice(0, 3), wrong.slice(0, 3), parts.keys()])
+		check(hue and deeper and meshes(b).map(func(m): return m.mesh) == meshes(again).map(func(m): return m.mesh), "...every part a shade of it, the panels a deeper one, and two such coaches share their meshes")
+		b.free()
+		again.free()
+	var looks_ok := true
+	for q: bool in [true, false]:
+		Models.set_grime(q)
+		for look in 8:
+			var x: Node3D = Models.make_structure(id, Vector3.ONE, look)
+			var y: Node3D = Models.make_structure(id, Vector3.ONE, look)
+			Models.tint(y, Color("#2f8f3a"), look)
+			var d := between(x, y)
+			looks_ok = looks_ok and d[2] and not d[0].is_empty()
+			x.free()
+			y.free()
+	Models.set_grime(true)
+	check(looks_ok, "...in all eight looks what lies over it is what lies on a plain one")
+	a.free()
+
+
+# The enamel lamp: its shade, not the dark rim, the white inside, cord or bulb. It can be dimmed as well. The other two ceiling lamps have no color.
+func _shade() -> void:
+	var kind := "ceiling_enamel"
+	var a: Node3D = HB.make(kind, 0)
+	check(HB.color_label(kind) == "Shade color" and Colors.own(kind).is_equal_approx(load("res://scripts/ceiling_lamps.gd").TEAL), "the enamel lamp has a Shade color, and its picker starts from its teal")
+	check(["chandelier_wheel", "ceiling_globes", "holy_chandelier"].all(func(k: String) -> bool: return HB.color_label(k) == ""), "...the other lamps have none")
+	for hex: String in BOARDS:
+		var b: Node3D = HB.make(kind, 0)
+		Pieces.paint(b, kind, 0, Color(hex))
+		var d := between(a, b)
+		var parts := []
+		for i in meshes(a).size():
+			if meshes(a)[i].mesh != meshes(b)[i].mesh:
+				parts.append(String(meshes(a)[i].name))
+		check(d[2] and parts == ["Enamel"] and d[0].values().all(func(c: Color) -> bool: return Colors._is(c, Color(hex))) and d[1].size() == 1, "the enamel lamp on %s: its shade is that color, its rim stays dark (%s)" % [hex, parts])
+		b.free()
+	var dim: Node3D = HB.make(kind, 0)
+	Pieces.paint(dim, kind, 0, RED)
+	var lit := meshes(dim).map(func(m): return m.mesh)
+	load("res://scripts/light_dim.gd").apply_piece(dim, {"type": "building", "kind": kind, "bright": 5})
+	check(meshes(dim).map(func(m): return m.mesh) == lit and is_equal_approx(dim.find_child("Lamp", true, false).base, a.find_child("Lamp", true, false).base * 0.5), "...and a red one at half its brightness is still red")
+	dim.free()
+	a.free()
+
+
 func _maps() -> void:
 	var bad := ["", "red", "#12", "#gggggg", "#ffffff; drop", "res://main.tscn", 5, 1.5, null, true, [1, 2], {"r": 1}, "#" + "f".repeat(5000)]
 	for c in bad:
@@ -354,6 +436,13 @@ func _maps() -> void:
 		signs["pieces"].append({"type": "model", "model": "village/sign_notice", "pos": [signs["pieces"].size() * 3, 0, 0], "color": c, "look": 6, "repeat": 4})
 	var told: Array = MapData.from_text(MapData.to_text(MapData.clean(signs)))["pieces"].filter(func(q): return q["type"] == "model")
 	check(told.map(func(q): return q.get("color", "")) == ["#a01020", "#ffffff", "#000000", "", "", ""] and told[0]["look"] == 6 and told[0]["repeat"] == 4, "a medieval sign keeps its color, white too, and what is no color is none")
+	var new := {"pieces": []}
+	for c in ["#2F8F3A", "#ffffff", "red", 7]:
+		new["pieces"].append({"type": "model", "model": Colors.COACH, "pos": [new["pieces"].size() * 6, 0, 0], "color": c})
+		new["pieces"].append({"type": "building", "kind": "ceiling_enamel", "pos": [new["pieces"].size() * 6, 2, 0], "color": c, "bright": 5})
+	new["pieces"].append({"type": "building", "kind": "ceiling_globes", "pos": [60, 2, 0], "color": "#2f8f3a"})
+	var kept: Array = MapData.from_text(MapData.to_text(MapData.clean(new)))["pieces"].filter(func(q): return q["type"] in ["model", "building"])
+	check(kept.map(func(q): return q.get("color", "")) == ["#2f8f3a", "#2f8f3a", "#ffffff", "#ffffff", "", "", "", "", ""] and kept[1]["bright"] == 5, "a coach and an enamel lamp keep their colors, a lamp its brightness too; the glass globes have none")
 	var before: Dictionary = MapData.load_file("res://maps/choir_practice.json")
 	check(before["pieces"].all(func(q): return not q.has("color") or q["type"] in ["block", "light"]), "the map Choir Practice has no colored piece")
 
@@ -432,6 +521,19 @@ func _creative() -> void:
 	ed.placing = ""
 	ed.select(notice)
 	check(ed._color_label.text == "Paper color", "the notice board: its paper")
+	for e: Array in [["model:village/wagon_coach", "Paint color", Colors.COACH, Vector3(-14, 0, 18)], ["building:ceiling_enamel", "Shade color", "ceiling_enamel", Vector3(-6, 2, 18)]]:
+		var i: int = ed.place(e[0], e[3])
+		ed.placing = ""
+		ed.select(i)
+		var plain := meshes(ed.nodes[i]).map(func(m): return m.mesh)
+		check(ed._rows["color"].visible and ed._color_label.text == e[1] and ed._color_own.visible and ed._color_own.disabled and ed._color_pick.color.is_equal_approx(Colors.own(e[2])), "%s has a Color row: %s" % [e[2], e[1]])
+		ed._color_pick.color_changed.emit(RED)
+		var n: Node3D = main._piece_node(ed.piece(i), {})
+		var shown := meshes(n).map(func(m): return m.mesh)
+		check(ed.piece(i).get("color", "") == hex and shown == meshes(ed.nodes[i]).map(func(m): return m.mesh) and shown != plain, "...it takes one, and a round shows it as Creative does")
+		n.free()
+		ed._color_own.pressed.emit()
+		check(not ed.piece(i).has("color") and meshes(ed.nodes[i]).map(func(m): return m.mesh) == plain, "...and the x gives back its own")
 	ed.select(hay)
 	check(ed._rows["color"].visible and ed._color_label.text == "Color" and not ed._color_own.visible and ed._color_pick.color == Color.WHITE, "a hay wagon has the plain Color of every model")
 	_turned(ed, hex)
