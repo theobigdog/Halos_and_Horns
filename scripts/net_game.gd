@@ -3421,6 +3421,9 @@ func _through_wall(rec: Dictionary, pos: Vector3, form: String, gap: float, t: f
 		var b := pos + Vector3.UP * mid
 		var low := LOW_WALL - mid if heights[2] <= LOW_WALL else 0.0
 		looked = [t, _way_round(a, b, far, up, low)]
+		var under := _down_between(a.y, b.y, highest_launch(rec), gap)
+		if looked[1] != 1 and under > WAY_UP and _way_round(a, b, far, up, low, under) == 1:
+			looked[1] = 1   # (only one that is really there: it never makes a clear no an unclear one)
 		# (a little further, or over the top, by steps or things they may have climbed: that can't be told from here)
 		if looked[1] < 0 and gap > WALL_BLIND and _way_round(a, b, far * FURTHER, up + minf(far * 0.5 * CLIMBS, 6.0), low) > 0:
 			looked[1] = 0
@@ -3440,15 +3443,30 @@ func _heights_of(role: String, form: String, pose: Transform3D) -> Array:
 	return [tall * 0.5, tall * 0.2, maxf(tall * 0.85, LOW_WALL)]
 
 
+# How far under the lower of the two they may have been in between: as far as a fall from a and one jump up to b fit into that time. (Dec 30: jumping about in a
+# hut as their line went, down, out by the door and up in the air again when it came back: the door was lower than anybody looked.)
+func _down_between(a: float, b: float, launch: float, gap: float) -> float:
+	var g := _gravity()
+	var falls := g * float(main.player.tuning["fall_multiplier"])
+	var under := WAY_UP
+	for i in 60:
+		var at := minf(a, b) - under - 0.5
+		var left := launch * launch - 2.0 * g * (b - at)   # (of their jump, up at b)
+		if left < 0.0 or sqrt(2.0 * (a - at) / falls) + (launch - sqrt(left)) / g > gap:
+			break
+		under += 0.5
+	return under
+
+
 # Is there a way from a to b through the open that is no longer than `far`? 1: yes, -1: none (every one ends sooner), 0: looked at so many
 # that it can't tell. It goes from spot to spot, first where it gets nearer to b: in big steps, then in ones that find a door. Up over something
-# as far as they jump (`up`), or as b is higher. (`low`: something flat may lie a little in the foot of what it leans on: looked at from so much higher too)
+# as far as they jump (`up`), or as b is higher. (`low`: something flat may lie a little in the foot of what it leans on: looked at from so much higher too. `under`: and down, _down_between)
 const WAY_LOOKS := [[1.5, 110], [0.6, 260]]   # [m between two spots, how many of them]
 const WAY_UP := 1.0                             # m
 const FURTHER := 1.1                            # (from spot to spot it is a zigzag)
 const CLIMBS := 0.5                             # m up for each m they run, by steps (half of the way, that is: they come down again)
 
-func _way_round(a: Vector3, b: Vector3, far: float, up: float, low := 0.0) -> int:
+func _way_round(a: Vector3, b: Vector3, far: float, up: float, low := 0.0, under := WAY_UP) -> int:
 	var all_seen := false
 	for look: Array in WAY_LOOKS:
 		var step: float = look[0]
@@ -3468,7 +3486,7 @@ func _way_round(a: Vector3, b: Vector3, far: float, up: float, low := 0.0) -> in
 				var there := a + Vector3(to.x * step, to.y * WAY_UP, to.z * step)
 				var gone: float = seen[at] + here.distance_to(there) * (0.0 if d.y != 0 else 1.0)
 				var whole := gone + Vector2(there.x - b.x, there.z - b.z).length()
-				if whole > far or there.y > maxf(a.y, b.y) + up or there.y < minf(a.y, b.y) - WAY_UP or not _open_way(here, there):
+				if whole > far or there.y > maxf(a.y, b.y) + up or there.y < minf(a.y, b.y) - under or not _open_way(here, there):
 					continue
 				seen[to] = gone
 				var e := [whole - gone * 0.5, to]

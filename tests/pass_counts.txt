@@ -21,7 +21,7 @@ by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
 carried 20 100
-cheaters 265 14
+cheaters 268 14
 choice_voucher 86 22
 choir_colors 823 48
 clocks 115 6
