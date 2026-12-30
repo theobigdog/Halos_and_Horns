@@ -124,7 +124,7 @@ void fragment() {
 	fine = mix(0.5, fine, far);
 	float reach = 0.42 + 0.27 * broad + 0.31 * ray;
 	float up = clamp(v, 0.0, 1.0);
-	float body = pow(clamp(1.0 - pow(up / reach, 1.5), 0.0, 1.0), 1.5);
+	float body = pow(clamp(1.0 - pow(max(up / reach, 0.0), 1.5), 0.0, 1.0), 1.5);
 	float comb = mix(1.0, 0.22 + 1.15 * ray * ray + 0.85 * fine * fine, smoothstep(-0.12, 0.22, up));
 	float foot = exp(-up * 15.0) * (1.0 - 0.6 * pt);
 	// thin light looks brightest where you look along it: that is what draws the folds; the hollows of them lie dimmer

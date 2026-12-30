@@ -257,7 +257,7 @@ void fragment() {
 		float et = 0.0022 * max(1.0 - t, 0.08);
 		float h = skin_h(w, arm);
 		vec2 g = vec2(skin_h(w + vec2(ea, 0.0), arm) - h, skin_h(w + vec2(0.0, et), arm) - h) / vec2(ea, et);
-		NORMAL = carve(VERTEX, NORMAL, w, g * 0.00095 * (0.18 + 0.82 * pow(1.0 - t, 0.78)) * near);
+		NORMAL = carve(VERTEX, NORMAL, w, g * 0.00095 * (0.18 + 0.82 * pow(max(1.0 - t, 0.0), 0.78)) * near);
 		c = mix(c, bloom, 0.34 * warts(w, arm) * near);
 		c *= 1.0 - 0.16 * (1.0 - folds(w, arm)) * near * (1.0 - 0.6 * back(w.x));
 		// shade beside the suckers

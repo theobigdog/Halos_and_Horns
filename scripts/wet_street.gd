@@ -226,7 +226,7 @@ void fragment() {
 	r.y = max(r.y, 0.02);
 	float rough = mix(mix(0.46, 0.26, damp), 0.09, pool);
 	float down = max(dot(v, vec3(0.0, 1.0, 0.0)), 0.0);
-	float shine = mix(0.2, 1.0, pow(1.0 - down, 3.2)) * mix(0.75, 1.0, max(pool, damp * 0.6));
+	float shine = mix(0.2, 1.0, pow(max(1.0 - down, 0.0), 3.2)) * mix(0.75, 1.0, max(pool, damp * 0.6));
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < glows; i++) {
 		vec3 m = glow_mid[i].xyz - at;

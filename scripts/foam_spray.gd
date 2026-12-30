@@ -173,7 +173,7 @@ void fragment() {
 	// colours as seen: white, a little cool in the hollows and greyer between the bubbles; fresh foam a touch wetter
 	vec3 col = mix(vec3(0.8, 0.84, 0.88), vec3(0.95, 0.96, 0.96), smoothstep(0.0, 0.75, nz));
 	col *= 1.0 - 0.07 * smoothstep(0.55, 0.9, n3);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.62, 0.42, vfresh);
 	SPECULAR = 0.35;
 }

@@ -18,7 +18,7 @@ const BUSES := [BUS, BRIGHT_BUS, VOICE_BUS]
 const CLIP_BUSES := ["Clips", "Clips bright"]
 
 # The finished files: assets/sfx/<name>.ogg (its README has how they were made, and the credits). Everything in that folder is
-# in here and played somewhere (tests/test_sounds.gd). Four go round and round: fire_burn, fly_loop, vacuum_suck, vacuum_caught.
+# in here and played somewhere (tests/test_sounds.gd). Five go round and round: fire_burn, fly_loop, vacuum_suck, vacuum_caught, train_rattle.
 const FILES := [
 	"hit", "caught", "boom", "possess", "powerup", "fear_2", "hurt_a", "distress_a", "distress_b",
 	"angel_trumpet_a", "angel_laugh_b", "angel_whistle_a", "angel_sing_song_a", "angel_signature_a",
@@ -26,10 +26,12 @@ const FILES := [
 	"demon_laugh_a", "demon_whistle_a", "demon_wolf_whistle_a", "demon_over_here_a", "demon_signature_a",
 	"counter_bell", "hoop_buzzer", "hoop_rocket", "hoop_pop",
 	"dash", "kick", "word_a", "throw_book", "impact_book", "impact_vacuum",
+	"throw_harp_a", "throw_harp_b", "throw_harp_c", "impact_harp_a", "impact_harp_b", "impact_harp_c",
 	"vacuum_open", "vacuum_suck", "vacuum_caught", "vacuum_close", "neutralize_cast", "neutralize_quench",
 	"stomp_1", "stomp_2", "stomp_3", "fire_ignite", "fire_burn", "fly_loop", "fly_burst",
 	"chapel_bell", "shrine_chime", "door_wood_shut", "door_iron_shut", "switch_pull_o", "window_breaks", "prop_ding", "alarm_bell", "great_press", "bicycle_bell", "bulb_horn",
 	"toy_lid_creak", "toy_lid_shut", "toy_lid_tap", "toy_train_roll", "camera_snap", "camera_motor",
+	"train_rattle", "gate_open", "gate_back", "gate_shut", "ducky_laugh_b", "ducky_laugh_c",
 	"closet_gasp", "closet_hangers",
 	"mini_shine", "mini_combo", "mini_ouch",
 	"ticket_buzz", "office_now_serving_six", "office_wait_important", "office_remain_seated", "office_form_one", "office_no_exit",

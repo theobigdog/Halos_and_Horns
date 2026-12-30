@@ -844,7 +844,7 @@ void fragment() {
 	float glit = step(0.72, hv(floor(vec2(u * len * 320.0, v * 14.0)) + seed * 91.0));
 	gold = max(gold * (0.55 + 0.45 * glit), (kind > 1.5 && kind < 2.5 ? 1.0 : 0.0) * step(0.993, hv(floor(vec2(u * len * 200.0, v * 10.0)) + seed * 17.0)));
 	col = mix(col, gold_col * (0.85 + 0.4 * glit), gold * 0.9);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.85, 0.3, gold);
 	METALLIC = gold * 0.55;
 	SPECULAR = 0.3;
@@ -970,32 +970,32 @@ vec3 face(vec3 base, vec3 p, inout float rough, inout float spec) {
 	float ax = abs(f.x);
 	vec3 c = base;
 	// warm shading on the lids, soft blush on the cheeks
-	float lid = exp(-pow((ax - EYE.x) / 0.025, 2.0) - pow((f.y - EYE.y - 0.012) / 0.009, 2.0));
+	float lid = exp(-pow(abs((ax - EYE.x) / 0.025), 2.0) - pow(abs((f.y - EYE.y - 0.012) / 0.009), 2.0));
 	c = mix(c, c * vec3(0.88, 0.76, 0.74), lid * 0.5);
 	// (high on the cheekbones, out from under the eyes: lower down it read as puffy pads on the new face)
-	float cheek = exp(-pow((ax - 0.07) / 0.023, 2.0) - pow((f.y + 0.014) / 0.014, 2.0));
+	float cheek = exp(-pow(abs((ax - 0.07) / 0.023), 2.0) - pow(abs((f.y + 0.014) / 0.014), 2.0));
 	c = mix(c, blush_col, cheek * 0.34);
 	// contour: the sides of the face and under the cheekbones a shade deeper, the nose's sides too
 	c *= 1.0 - 0.05 * smoothstep(0.07, 0.11, ax) * smoothstep(0.03, -0.08, f.y);
-	c *= 1.0 - 0.06 * exp(-pow((ax - 0.0125) / 0.004, 2.0) - pow((f.y + 0.01) / 0.02, 2.0));
+	c *= 1.0 - 0.06 * exp(-pow(abs((ax - 0.0125) / 0.004), 2.0) - pow(abs((f.y + 0.01) / 0.02), 2.0));
 	// nostrils, faint
 	c = mix(c, c * 0.7, inside(length((vec2(ax, f.y) - vec2(0.0063, -0.0376)) / vec2(0.0024, 0.0012)) - 1.0) * 0.28);
 	// lips: a cupid's bow over a fuller lower lip, smiling
 	float lx = f.x / 0.024;
 	float mouth = -0.0695 + 0.003 * lx * lx;
-	float upper_top = -0.0695 + 0.0065 * pow(max(1.0 - abs(lx), 0.0), 0.55) - 0.0014 * exp(-pow(f.x / 0.0045, 2.0)) + 0.0007 * exp(-pow((ax - 0.006) / 0.0032, 2.0));
+	float upper_top = -0.0695 + 0.0065 * pow(max(1.0 - abs(lx), 0.0), 0.55) - 0.0014 * exp(-pow(abs(f.x / 0.0045), 2.0)) + 0.0007 * exp(-pow(abs((ax - 0.006) / 0.0032), 2.0));
 	float upper = step(abs(lx), 1.0) * inside(f.y - upper_top) * inside(mouth - f.y);
-	float lower_bot = -0.0695 - 0.0098 * sqrt(max(1.0 - pow(f.x / 0.021, 2.0), 0.0));
+	float lower_bot = -0.0695 - 0.0098 * sqrt(max(1.0 - pow(abs(f.x / 0.021), 2.0), 0.0));
 	float lower = inside(lower_bot - f.y) * inside(f.y - mouth) * step(ax, 0.021);
 	c = mix(c, lips_col * 0.88, upper);
 	c = mix(c, lips_col, lower);
-	c = mix(c, lips_col * 1.25 + 0.05, lower * exp(-pow(f.x / 0.008, 2.0) - pow((f.y + 0.0755) / 0.0018, 2.0)) * 0.6);
+	c = mix(c, lips_col * 1.25 + 0.05, lower * exp(-pow(abs(f.x / 0.008), 2.0) - pow(abs((f.y + 0.0755) / 0.0018), 2.0)) * 0.6);
 	c = mix(c, lips_col * 0.45, band(f.y - mouth, 0.0006) * (1.0 - smoothstep(0.98, 1.12, abs(lx))));
-	c = mix(c, c * 0.8, exp(-pow((ax - 0.0255) / 0.0025, 2.0) - pow((f.y + 0.067) / 0.003, 2.0)) * 0.6);   // the smile's corners
+	c = mix(c, c * 0.8, exp(-pow(abs((ax - 0.0255) / 0.0025), 2.0) - pow(abs((f.y + 0.067) / 0.003), 2.0)) * 0.6);   // the smile's corners
 	if (max(upper, lower) > 0.5) { rough = 0.32; spec = 0.6; }
 	// brows: defined, arched, fuller at the inner end
 	float bx = (ax - EYE.x - 0.002) / 0.029;
-	float by = f.y - EYE.y - 0.027 - 0.007 * (1.0 - pow(bx - 0.25, 2.0));
+	float by = f.y - EYE.y - 0.027 - 0.007 * (1.0 - pow(abs(bx - 0.25), 2.0));
 	float bw = mix(0.0021, 0.0008, smoothstep(-0.9, 1.0, bx));
 	float brow = band(by, bw) * (1.0 - smoothstep(0.85, 1.05, abs(bx)));
 	brow *= 0.85 + 0.15 * n3(vec3(f * 2500.0, 1.0));
@@ -1077,7 +1077,7 @@ void fragment() {
 		float lift = smoothstep(1.45, 2.28, rp.y);
 		c = mix(hair_dark_col, hair_col, 0.5 + 0.5 * lift) * tone * (0.93 + 0.08 * fine);
 		float a = atan(d.x, d.z);
-		float shine = exp(-pow((rp.y - 2.23 + 0.02 * sin(a * 3.0)) / 0.03, 2.0)) * 0.45 + exp(-pow((rp.y - 1.82 - 0.04 * sin(a * 7.0 + rp.x * 30.0)) / 0.05, 2.0)) * 0.2;
+		float shine = exp(-pow(abs((rp.y - 2.23 + 0.02 * sin(a * 3.0)) / 0.03), 2.0)) * 0.45 + exp(-pow(abs((rp.y - 1.82 - 0.04 * sin(a * 7.0 + rp.x * 30.0)) / 0.05), 2.0)) * 0.2;
 		c = mix(c, hair_light_col, shine * (0.6 + 0.4 * fine));
 		if (vcol.a > 0.85) { c *= mix(0.8, 1.0, UV2.x); }   // (the draping sheet's waves: the troughs a shade deeper)
 		if (!FRONT_FACING) { c *= 0.8; }
@@ -1195,11 +1195,11 @@ void fragment() {
 		spec = 0.55;
 		if (!FRONT_FACING) { c *= 0.7; }
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = metal;
-	EMISSION = pow(emit, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 	BACKLIGHT = pow(back, vec3(2.2));
 	RIM = 0.15;
 	RIM_TINT = 0.5;

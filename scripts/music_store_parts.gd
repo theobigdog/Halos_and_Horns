@@ -499,7 +499,7 @@ void fragment() {
 	vec3 nn = normalize(NORMAL);
 	vec3 vv = normalize(VIEW);
 	float facing = abs(dot(nn, vv));
-	float fres = pow(1.0 - facing, 3.0);
+	float fres = pow(max(1.0 - facing, 0.0), 3.0);
 	vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-vv, FRONT_FACING ? nn : -nn), 0.0)).xyz;
 	float sky = smoothstep(-0.2, 0.6, rw.y);
 	vec3 col = mix(vec3(0.55, 0.66, 0.68), vec3(0.75, 0.85, 0.95), sky);

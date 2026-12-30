@@ -1622,7 +1622,7 @@ vec3 face(vec3 c, vec3 p, inout float rough, inout float spec, inout vec3 emit) 
 			// teeth: a row along each lip, pointed (more as he gapes), the canines long
 			float fr = 1.0 - abs(fract(x / 0.0105 + 0.5) - 0.5) * 2.0;   // 0 a tooth's middle .. 1 the gap (x = k * 0.0105)
 			float point = 0.25 + 0.45 * gape;
-			float canine = exp(-pow((ax - 0.031) / 0.006, 2.0)) * (0.004 + 0.007 * gape);
+			float canine = exp(-pow(abs((ax - 0.031) / 0.006), 2.0)) * (0.004 + 0.007 * gape);
 			float up_len = (0.012 + canine) * (1.0 - point * fr);
 			float lo_len = (0.0095 + 0.6 * canine) * (1.0 - point * fr);
 			float up = step(top - up_len, ya);

@@ -266,7 +266,7 @@ void fragment() {
 		dark = mix(shade_col, white_shade_col, vc.r);
 		// a soft pale rim all round its end, the quill's groove, fine barbs
 		c = mix(c, white_col, smoothstep(0.62, 1.0, max(av * smoothstep(0.2, 0.6, u), smoothstep(0.8, 1.0, u))) * 0.35);
-		c = mix(c, dark, exp(-pow(UV.x / 0.09, 2.0)) * 0.28 * (1.0 - smoothstep(0.7, 0.95, u)));
+		c = mix(c, dark, exp(-pow(abs(UV.x / 0.09), 2.0)) * 0.28 * (1.0 - smoothstep(0.7, 0.95, u)));
 		float ph = (u * 34.0 - av * 3.2) * 3.0;
 		float barb = mix(0.5 + 0.5 * sin(ph + vc.g * 40.0), 0.5, smoothstep(0.3, 1.2, fwidth(ph)));
 		c *= 0.955 + 0.065 * barb;

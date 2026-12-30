@@ -1057,7 +1057,7 @@ void fragment() {
 		spec = 0.25;
 		emit = velvet_col * 0.16;
 	}
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
@@ -1388,7 +1388,7 @@ void fragment() {
 	float glit = 0.0;
 	vec3 gl = mix(gold_col, gold_hi_col, 0.25 + 0.35 * smoothstep(0.9, 1.0, u));
 	col = mix(col, gl, gold);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = mix(0.82, 0.3, gold);
 	METALLIC = gold * 0.5;
 	SPECULAR = 0.3;
@@ -1474,7 +1474,7 @@ vec3 cloth(vec3 p, vec3 n, vec3 view, mat4 ivm) {
 }
 
 // soft creases: a shadowed fold with a lit ridge beside it, d the distance across it
-float crease(float d, float w) { return exp(-pow(d / w, 2.0)) - 0.5 * exp(-pow((d - w * 1.6) / w, 2.0)); }
+float crease(float d, float w) { return exp(-pow(abs(d / w), 2.0)) - 0.5 * exp(-pow(abs((d - w * 1.6) / w), 2.0)); }
 
 // the pass's face (q.x across 0..1, q.y down 0..1; the card is 1.5 times as tall as it is wide): a velvet band over
 // the top with the clip's slot, a gold halo with little wings, VIP in red under it
@@ -1568,7 +1568,7 @@ void fragment() {
 					float kk = float(k);
 					f += crease(ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk, 0.0035) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.13 * f * fr * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.13 * f * fr * exp(-pow(abs(ex / 0.05), 2.0));
 				c *= 1.0 - 0.1 * band(rp.y - 1.78 + 0.0 * rp.x, 0.0012) * step(rp.z, 0.0) * smoothstep(0.35, 0.45, abs(rp.x));
 			} else if (a > 0.45) {
 				// a pocket flap: gold-piped lower edge, stitched round
@@ -1696,12 +1696,12 @@ void fragment() {
 			// the shades' lens: smoked glass, darker at the top, the sky and the horizon in it, a gold flash at its edge
 			vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, nv), 0.0)).xyz;
 			float sky = smoothstep(-0.05, 0.6, rv.y);
-			float hor = exp(-pow(rv.y / 0.07, 2.0));
+			float hor = exp(-pow(abs(rv.y / 0.07), 2.0));
 			float grad = smoothstep(2.088, 2.115, rp.y);
 			c = mix(lens_tint_col * 1.25, lens_col, 0.35 + 0.65 * grad);
 			// two diagonal glints across each lens, the cartoon cool-guy shine
 			float dg = (abs(rp.x) - 0.036) + (rp.y - 2.1) * 1.3;
-			float glint = exp(-pow(dg / 0.0032, 2.0)) + 0.6 * exp(-pow((dg - 0.0105) / 0.0016, 2.0));
+			float glint = exp(-pow(abs(dg / 0.0032), 2.0)) + 0.6 * exp(-pow(abs((dg - 0.0105) / 0.0016), 2.0));
 			c += vec3(0.85, 0.88, 0.95) * glint * 0.42;
 			c += vec3(0.42, 0.5, 0.62) * sky * (0.22 + 0.5 * fres);
 			c += vec3(0.9, 0.85, 0.75) * hor * 0.18;

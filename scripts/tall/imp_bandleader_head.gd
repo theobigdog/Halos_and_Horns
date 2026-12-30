@@ -1224,7 +1224,7 @@ void fragment() {
 			bool outer_face = UV.x < 0.5;
 			float u = outer_face ? UV.x * 2.0 : (1.0 - UV.x) * 2.0;
 			if (!outer_face) {
-				c = lining_col * (0.8 + 0.25 * n3(rp * 40.0)) * (0.85 + 0.3 * pow(1.0 - abs(dot(nv, VIEW)), 2.0));
+				c = lining_col * (0.8 + 0.25 * n3(rp * 40.0)) * (0.85 + 0.3 * pow(abs(1.0 - abs(dot(nv, VIEW))), 2.0));
 				rough = 0.35;
 				spec = 0.55;
 			}

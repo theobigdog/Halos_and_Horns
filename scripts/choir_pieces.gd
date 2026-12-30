@@ -150,7 +150,7 @@ static func fit(root: Fitted) -> void:
 
 # A piece just made, in another color. (One that is made again at its size stays so.)
 static func paint(root: Node3D, kind: String, look: int, color: Color) -> void:
-	if root is Fitted:
+	if root is Fitted or (kind == "lf_sign" and "color" in root):   # (lost_pieces.gd's are made again too)
 		root.color = color.to_html(false)
 	Colors.paint(root, kind, look, color)
 

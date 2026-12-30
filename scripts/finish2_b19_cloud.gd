@@ -66,7 +66,7 @@ void fragment() {
 	vec3 mid = vec3(0.76, 0.81, 0.93);
 	vec3 sun = vec3(0.985, 0.97, 0.95);
 	vec3 col = lit < 0.5 ? mix(shade, mid, lit * 2.0) : mix(mid, sun, lit * 2.0 - 1.0);
-	vec3 lin = pow(col, vec3(2.2));
+	vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
 	ALBEDO = lin * 0.62;
 	BACKLIGHT = lin * 0.12;
 	EMISSION = lin * (0.02 + 0.04 * lit * lit * smoothstep(0.15, 0.9, n.y));

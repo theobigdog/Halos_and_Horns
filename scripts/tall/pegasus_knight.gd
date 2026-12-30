@@ -1590,7 +1590,7 @@ void fragment() {
 	METALLIC = 0.4;
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.7;
-	EMISSION = pow(emit, vec3(2.2));
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2));
 }
 """
 

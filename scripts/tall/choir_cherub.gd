@@ -950,7 +950,7 @@ void vertex() {
 void fragment() {
 	float ndv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	vec3 c = mix(gold_col * 0.92, gold_light_col, pow(1.0 - ndv, 2.2) * 0.6);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.9;
 	ROUGHNESS = 0.24;
 	SPECULAR = 0.6;
@@ -1315,7 +1315,7 @@ void fragment() {
 		col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.4, u)) * (kind > 1.5 ? 0.8 : 1.0);
 		col *= 0.975 + 0.04 * h.y;
 	}
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.16, 0.15, 0.14);
@@ -1559,7 +1559,7 @@ void fragment() {
 		float r = abs(UV.y);
 		float fold = sin(a);
 		// (a fine crease where each loop turns into the next, the loops themselves round: light on their crowns)
-		float deep = pow(1.0 - abs(fold), 4.0) * smoothstep(0.05, 0.7, r);
+		float deep = pow(abs(1.0 - abs(fold)), 4.0) * smoothstep(0.05, 0.7, r);
 		c = robe_col * mix(0.92, 1.03, sqrt(abs(fold)));
 		c = mix(c, robe_shade_col, 0.4 * deep + 0.1 * (1.0 - r));
 		if (UV.y < 0.0) { c = mix(c, robe_shade_col, 0.25); }

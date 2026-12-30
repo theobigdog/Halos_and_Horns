@@ -1328,7 +1328,7 @@ func _pull_step(delta: float) -> void:
 # Caught in a Vacuum Orb (Dec 28). The host says that we are, over and over while it lasts, and the orb on our own screen drags us: all in one go, along
 # the floor, on top of what we do ourselves. (Before, each word of the host's flung us 24 m/s to a spot worked out from where it had last heard of us and
 # stopped us dead, six times an orb: everybody saw a caught demon skip about, and one who ran, on a slow line, jumped back and forth between the two.)
-const DRAG_STEER := 0.5      # of our own speed is left to run against it with (first guess: you get no further than at 130 ms before, and only the rim lets you go)
+const DRAG_STEER := 0.5      # of our own speed is left to run against it with (first guess: enough to get out near the rim, not near the middle)
 const DRAG_LATE := 0.3       # s the host's next word may be late before the orb lets go (first guess)
 var _drag_left := 0.0
 
@@ -3726,7 +3726,7 @@ func try_animate() -> bool:
 		velocity.y = PropAnims.ROCKET_SPEED
 		flying = false
 	_anim_cd = PropAnims.cooldown(possessed_type)
-	anim_presses += 1
+	anim_presses = load("res://scripts/power_links.gd").next_press(possessed_type, anim_presses)
 	fuse_lit = PropAnims.is_explosive(possessed_type)
 	if visual_root.get_child_count() > 0:
 		PropAnims.press(visual_root.get_child(visual_root.get_child_count() - 1), possessed_type, anim_presses)

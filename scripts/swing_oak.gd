@@ -82,7 +82,7 @@ void fragment() {
 	float mzh;
 	vec4 mzf = moss_fuzz(mq, mo, max(fwidth(mq.x), fwidth(mq.y)), moss * 0.62, moss * 1.08, mzh);
 	col = mix(col, mzf.rgb, mzf.a);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 	NORMAL_MAP = normalize(vec3((h - hx) * 6.0, (h - hy) * 6.0, 1.0)) * 0.5 + 0.5;

@@ -455,7 +455,7 @@ void fragment() {
 		float d1 = mod(ang - 1.5708, 6.2832);
 		float d2 = mod(ang + 1.5708, 6.2832);
 		float fan = smoothstep(0.12, 0.3, r) * (1.0 - smoothstep(0.86, 0.97, r)) * exp(-d1 * 2.2) * 0.3;
-		float arc = exp(-pow((r - 0.9) * 14.0, 2.0)) * exp(-d1 * 1.5) * 0.65;
+		float arc = exp(-pow(abs((r - 0.9) * 14.0), 2.0)) * exp(-d1 * 1.5) * 0.65;
 		float fan2 = smoothstep(0.1, 0.2, r) * (1.0 - smoothstep(0.46, 0.56, r)) * exp(-d2 * 2.6) * 0.22;
 		a = fan + arc + fan2;
 		hot = arc;

@@ -28,6 +28,7 @@ const TARGET := {
 
 const FIRE_DEPTH := 0.35
 const FARTHEST := 0.6    # metres: a plainer version farther than this off the true surface would first show beyond any map's edge
+const HALVES := Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT      # (what the pieces here carry beside their colors)
 const STUCK := 1.15      # got this many times what it asked for: it gave up, and the result isn't to be trusted
 
 
@@ -83,7 +84,7 @@ func _bake(name: String) -> void:
 			lods = {} if name.begins_with("swamp_tree_") else _plainer(part)      # (the trees never had any: their bark doesn't thin)
 			said += " (%d plainer)" % lods.size()
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part, [], lods, Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part, [], lods, HALVES)
 		var path: String = OUT + name + str(["_high", "_low", "_far"][k]) + ".res"
 		ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
 		said += " %s %d (%d KB)" % [["High", "Low", "far"][k], idx.size() / 3, FileAccess.get_file_as_bytes(path).size() / 1024]
@@ -124,9 +125,9 @@ func _bake(name: String) -> void:
 # pixel, so the number has to be true. Until Dec 28 it was a guess from the size of a triangle, 4 to 16 times too small, and the backbone
 # changed shape a few steps away. The engine's own thinning (as every imported model gets) minds which way the surface faces and says
 # how far off it is; measured, the farthest spot is about where it says.
-func _plainer(a: Array) -> Dictionary:
+static func _plainer(a: Array, flags := HALVES) -> Dictionary:
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", flags)
 	im.generate_lods(60.0, 60.0, [])
 	var lods := {}
 	for k in im.get_surface_lod_count(0):
@@ -145,7 +146,7 @@ func _again(name: String) -> void:
 		var a := old.surface_get_arrays(0)
 		var lods := _plainer(a)
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, HALVES)
 		var b := m.surface_get_arrays(0)      # (its normals are packed anew: they turn by up to 0.01 degrees)
 		if [Mesh.ARRAY_VERTEX, Mesh.ARRAY_COLOR, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_INDEX].any(func(k: int) -> bool: return b[k] != a[k]) or m.surface_get_format(0) != old.surface_get_format(0):
 			push_error("%s%s didn't come out as it went in: not saved" % [name, q])

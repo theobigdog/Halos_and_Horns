@@ -237,7 +237,7 @@ func _impact_sound(pos: Vector3) -> void:
 	parent.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
-	p.get_tree().create_timer(stream.get_length() + 0.5).timeout.connect(p.queue_free)   # (in case "finished" never comes)
+	p.get_tree().create_timer(maxf(stream.get_length(), 1.5) + 0.5).timeout.connect(p.queue_free)   # (in case "finished" never comes; several takes in one can't say how long they are)
 	p.play()
 
 
@@ -2337,7 +2337,7 @@ void fragment() {
 		float rays = max(0.0, 1.0 - abs(p.x) * 14.0 - abs(p.y) * 1.05) + max(0.0, 1.0 - abs(p.y) * 14.0 - abs(p.x) * 1.05);
 		vec2 d = vec2(p.x + p.y, p.x - p.y) * 0.7071;
 		rays += 0.5 * (max(0.0, 1.0 - abs(d.x) * 16.0 - abs(d.y) * 1.9) + max(0.0, 1.0 - abs(d.y) * 16.0 - abs(d.x) * 1.9));
-		float corona = exp(-pow((r - 0.5) * 9.0, 2.0)) * 0.32;
+		float corona = exp(-pow(abs((r - 0.5) * 9.0), 2.0)) * 0.32;
 		a = clamp(rays + pow(max(0.0, 1.0 - r * 3.2), 2.0) + corona, 0.0, 1.0);
 	} else if (shape == 12) {
 		// a ring of the rainbow (red outside, violet inside), a faint glow within
@@ -2377,7 +2377,7 @@ void fragment() {
 		// the Veiled Warden's halo (and his pulse): a soft ring of blue light, wisps winding round in it
 		float ang = atan(p.y, p.x);
 		k16 = 0.5 + 0.5 * sin(ang * 3.0 + r * 9.0 - TIME * 3.0) * sin(-ang * 2.0 + r * 5.0 + TIME * 1.7 + 2.0);
-		float ring = exp(-pow((r - 0.52) * 5.5, 2.0));
+		float ring = exp(-pow(abs((r - 0.52) * 5.5), 2.0));
 		a = ring * (0.5 + 0.65 * smoothstep(0.35, 0.95, k16)) + 0.22 * pow(max(0.0, 1.0 - r), 2.0);
 		a *= 1.0 - smoothstep(0.82, 1.0, r);
 		k16 *= ring;
@@ -2435,7 +2435,7 @@ void fragment() {
 	} else if (shape == 16) {
 		c = mix(c, vec3(0.68, 0.82, 1.0), smoothstep(0.3, 0.9, k16) * 0.6);
 	} else if (shape == 17) {
-		float sheen = exp(-pow((p.x + p.y) * 2.2 - 0.5, 2.0) * 3.0) * (1.0 - k16);
+		float sheen = exp(-pow(abs((p.x + p.y) * 2.2 - 0.5), 2.0) * 3.0) * (1.0 - k16);
 		c = mix(c * 0.62, c * 1.15 + 0.08, clamp(k16, 0.0, 1.0)) + vec3(0.18) * sheen;
 	} else if (shape == 19) {
 		c = mix(mix(vec3(1.0, 0.98, 0.9), c, smoothstep(0.2, 0.6, r)), vec3(1.0, 0.42, 0.06), k16);
@@ -2564,7 +2564,7 @@ void fragment() {
 		float lines = 0.0;
 		for (int i = 0; i < 5; i++) {
 			float y = -0.68 + float(i) * 0.34;
-			lines += exp(-pow((v - y) * 16.0, 2.0));
+			lines += exp(-pow(abs((v - y) * 16.0), 2.0));
 		}
 		a = a * 0.15 + lines * 0.95;
 	} else if (style == 4) {
@@ -2638,7 +2638,7 @@ void fragment() {
 		vec3 sc = vec3(0.0);
 		for (int i = 0; i < 4; i++) {
 			float y = (-0.6 + float(i) * 0.4) * mix(0.45, 1.0, smoothstep(0.0, 0.5, t)) + sin(t * 14.0 + float(i) * 1.7 - TIME * 7.0) * 0.1 * t;
-			float k = exp(-pow((x - y) * 6.5, 2.0));
+			float k = exp(-pow(abs((x - y) * 6.5), 2.0));
 			vec3 pc = i == 0 ? vec3(0.86, 0.72, 1.0) : (i == 1 ? vec3(1.0, 0.72, 0.9) : (i == 2 ? vec3(0.62, 0.96, 0.94) : vec3(1.0, 0.88, 0.55)));
 			strands += k;
 			sc += pc * k;
@@ -2691,7 +2691,7 @@ void fragment() {
 		float rnd = h1(cell.x * 5.7 + cell.y * 19.1);
 		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 9.7), h1(rnd * 4.3)) - 0.5) * 0.4;
 		float br = 0.16 + 0.12 * rnd;
-		float bub = step(0.82, rnd) * (exp(-pow((length(f) - br) * 20.0, 2.0)) + 0.25 * step(length(f), br));
+		float bub = step(0.82, rnd) * (exp(-pow(abs((length(f) - br) * 20.0), 2.0)) + 0.25 * step(length(f), br));
 		a = body * 0.5 * (1.0 - 0.3 * t) + bub * 0.85 * (1.0 - t);
 		c = mix(c, vec3(1.0), bub * 0.45);
 	} else if (style == 15) {
@@ -2710,7 +2710,7 @@ void fragment() {
 		// Seen too small to draw, the runes fade to a soft line.
 		float haze = exp(-v * v * 2.2);
 		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.8, t));
-		float gold = exp(-pow((abs(v) - 0.72) * 13.0, 2.0)) * (1.0 - smoothstep(0.3, 0.9, t));
+		float gold = exp(-pow(abs((abs(v) - 0.72) * 13.0), 2.0)) * (1.0 - smoothstep(0.3, 0.9, t));
 		float g = t * 16.0;
 		float k = floor(g);
 		vec2 q = vec2((fract(g) - 0.5) * 2.5, v * 2.0);
@@ -2730,13 +2730,13 @@ void fragment() {
 		float x = v + sin(t * 8.0 - TIME * 5.0) * 0.16 * t;
 		float band = 1.0 - smoothstep(0.72, 1.0, abs(x));
 		vec3 rb = mix(keeper(x * 0.5 + 0.5), vec3(1.0), 0.38);
-		c = pow(mix(vec3(1.0), rb, smoothstep(0.0, 0.12, t)), vec3(2.2));
+		c = pow(max(mix(vec3(1.0), rb, smoothstep(0.0, 0.12, t)), vec3(0.0)), vec3(2.2));
 		vec2 g = vec2(t * 30.0, v * 2.0 + 2.0);
 		vec2 cell = floor(g);
 		float rnd = h1(cell.x * 5.7 + cell.y * 19.1);
 		vec2 f = fract(g) - 0.5 - (vec2(h1(rnd * 9.7), h1(rnd * 4.3)) - 0.5) * 0.4;
 		float br = 0.16 + 0.12 * rnd;
-		float bub = step(0.8, rnd) * (exp(-pow((length(f) - br) * 20.0, 2.0)) + 0.2 * step(length(f), br));
+		float bub = step(0.8, rnd) * (exp(-pow(abs((length(f) - br) * 20.0), 2.0)) + 0.2 * step(length(f), br));
 		a = band * 0.55 * (1.0 - 0.3 * t) + bub * 0.8 * (1.0 - t);
 		c = mix(c, vec3(1.0), bub * 0.5);
 	} else if (style == 18) {
@@ -2754,7 +2754,7 @@ void fragment() {
 		float th = rnd * 31.0 + TIME * 6.0;
 		vec2 fr = vec2(cos(th) * f.x + sin(th) * f.y, -sin(th) * f.x + cos(th) * f.y);
 		float spr = step(0.86, rnd) * (1.0 - smoothstep(0.02, 0.06, length(vec2(max(abs(fr.x) - 0.12, 0.0), fr.y)) - 0.05));
-		vec3 sc = pow(keeper(fract(rnd * 7.3)), vec3(2.2));
+		vec3 sc = pow(max(keeper(fract(rnd * 7.3)), vec3(0.0)), vec3(2.2));
 		a = (wide * (0.3 + 0.25 * lump) + core * 0.25) * (1.0 - 0.25 * t) + spr * 0.9 * (1.0 - t);
 		c = mix(c, sc, spr);
 	} else if (style == 19) {
@@ -2782,7 +2782,7 @@ void fragment() {
 		// Moon Priestess (moon_crescent.gd): a soft night-blue band, a fine silver thread along its middle, stardust lying in
 		// it (each speck steady: they stream back with the band and thin out, none of them blinks)
 		float haze = exp(-v * v * 3.0);
-		float thread = exp(-pow((v - sin(t * 7.0 - TIME * 1.2) * 0.22 * t) * 9.0, 2.0));
+		float thread = exp(-pow(abs((v - sin(t * 7.0 - TIME * 1.2) * 0.22 * t) * 9.0), 2.0));
 		c = mix(col.rgb, col2.rgb, smoothstep(0.0, 0.7, t));
 		float dust = 0.0;
 		for (int i = 0; i < 2; i++) {
@@ -2870,7 +2870,7 @@ void fragment() {
 			ink = max(ink, on);
 			lit = max(lit, on + exp(-d * d * 3500.0) * 0.4 * step(from, q.x) * step(q.x, l.w));
 		}
-		float run = exp(-pow((fract(q.x * 0.55 - TIME * 0.75) - 0.5) * 5.0, 2.0));
+		float run = exp(-pow(abs((fract(q.x * 0.55 - TIME * 0.75) - 0.5) * 5.0), 2.0));
 		c = mix(mix(col.rgb, col2.rgb, smoothstep(0.0, 0.8, t)), vec3(0.95, 0.13, 0.07), ink * (0.2 + 0.6 * run) * (1.0 - 0.6 * t));
 		a = exp(-v * v * 3.4) * 0.16 + lit * (0.72 + 0.28 * run) * smoothstep(0.02, 0.07, t);
 	} else if (style == 26) {
@@ -2921,7 +2921,7 @@ void fragment() {
 	}
 	float start = smoothstep(0.0, 0.05, t);
 	ALBEDO = c * boost;
-	ALPHA = clamp(a * pow(1.0 - t, 1.3) * start * fade, 0.0, 1.0);
+	ALPHA = clamp(a * pow(max(1.0 - t, 0.0), 1.3) * start * fade, 0.0, 1.0);
 }
 """
 
@@ -2987,7 +2987,7 @@ void fragment() {
 const HORN_SHADER := """
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void fragment() {
 	float ang = UV.x * 6.2832;
 	float s = UV.y;
@@ -3024,7 +3024,7 @@ void fragment() {
 	float fx = (k - 0.5) * 2.0 + 0.06 * sin(TIME * 11.0);
 	float fy = h + 0.15;
 	float flame = exp(-(fx * fx * 7.0 + max(fy, 0.0) * max(fy, 0.0) * 3.2 + min(fy, 0.0) * min(fy, 0.0) * 22.0)) * fl;
-	float glow = exp(-pow(fy * 1.2, 2.0)) * fl;
+	float glow = exp(-pow(abs(fy * 1.2), 2.0)) * fl;
 	vec3 glass = pow(vec3(1.0, 0.78, 0.42), vec3(2.2));
 	vec3 hot = pow(vec3(1.0, 0.95, 0.78), vec3(2.2));
 	vec3 c = glass * (0.55 + 0.9 * glow) + hot * flame * 2.2;
@@ -3089,7 +3089,7 @@ void vertex() {
 	rim = UV2.x;
 }
 
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 vec3 jewel(float i) {
 	float k = mod(i, 4.0);
 	return k < 0.5 ? lin(vec3(0.85, 0.17, 0.28)) : (k < 1.5 ? lin(vec3(0.17, 0.4, 0.88)) : (k < 2.5 ? lin(vec3(0.1, 0.68, 0.39)) : lin(vec3(0.94, 0.55, 0.17))));
@@ -3335,7 +3335,7 @@ void fragment() {
 	vec3 pc = liq.rgb;
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fres = pow(1.0 - facing, 3.0);
-	float streak = exp(-pow((NORMAL.x + 0.45) * 7.0, 2.0)) * smoothstep(-0.6, 0.2, NORMAL.y);
+	float streak = exp(-pow(abs((NORMAL.x + 0.45) * 7.0), 2.0)) * smoothstep(-0.6, 0.2, NORMAL.y);
 	vec3 glass = L(vec3(0.86, 0.92, 0.97));
 	vec3 c;
 	vec3 em;
@@ -3345,7 +3345,7 @@ void fragment() {
 		vec3 rw = rel / sc;
 		float lv = -0.004 + 0.007 * sin(TIME * 9.0 + rw.x * 70.0) + 0.005 * sin(TIME * 13.0 + rw.z * 90.0);
 		float inl = 1.0 - smoothstep(lv - 0.0025, lv + 0.0025, rw.y);
-		float men = exp(-pow((rw.y - lv) / 0.004, 2.0));
+		float men = exp(-pow(abs((rw.y - lv) / 0.004), 2.0));
 		float bub = 0.0;
 		float ang = atan(lp.z, lp.x);
 		float rr = length(lp.xz);
@@ -3355,7 +3355,7 @@ void fragment() {
 			float yb = -0.08 + fract(TIME * (0.5 + 0.13 * fk) + fk * 0.37) * 0.1;
 			float da = abs(mod(ang - th + 3.14159, 6.28318) - 3.14159) * rr;
 			float d = length(vec2(da, lp.y - yb)) - (0.0035 + 0.0015 * fract(fk * 0.618));
-			bub = max(bub, exp(-pow(d / 0.0012, 2.0)) + 0.35 * step(d, 0.0));
+			bub = max(bub, exp(-pow(abs(d / 0.0012), 2.0)) + 0.35 * step(d, 0.0));
 		}
 		vec3 lc = pc * (0.5 + 0.5 * facing);
 		lc = mix(lc, mix(pc, vec3(1.0), 0.6), clamp(bub, 0.0, 1.0));

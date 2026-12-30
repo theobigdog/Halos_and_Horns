@@ -274,7 +274,7 @@ void fragment() {
 		float near = clamp(1.7 - px * 60.0, 0.0, 1.0);
 		float ve = veins(UV, id, px);
 		// thick and dark along the bones and near the wrist, thin and bright between
-		float thick = clamp(0.95 - 0.85 * pow(mid, 0.55) + 0.5 * smoothstep(0.35, 0.05, u) + 0.35 * (cloud - 0.5), 0.0, 1.0);
+		float thick = clamp(0.95 - 0.85 * pow(max(mid, 0.0), 0.55) + 0.5 * smoothstep(0.35, 0.05, u) + 0.35 * (cloud - 0.5), 0.0, 1.0);
 		c = mix(skin_, deep, thick * 0.85);
 		c = mix(c, thin, 0.5 * (1.0 - thick) * smoothstep(0.2, 0.8, u) * (0.55 + 0.7 * cloud));
 		vec3 lit_ = mix(mix(skin_, thin, 0.55), deep, thick);

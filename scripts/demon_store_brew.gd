@@ -356,7 +356,7 @@ void fragment() {
 		float crease = 0.0;
 		for (int j = 0; j < 2; j++) {
 			float jt = j == 0 ? 0.45 : 0.77;
-			crease += exp(-pow((UV.y - jt) / 0.035, 2.0)) * (0.55 + 0.45 * sin((UV.y - jt) * 280.0));
+			crease += exp(-pow(abs((UV.y - jt) / 0.035), 2.0)) * (0.55 + 0.45 * sin((UV.y - jt) * 280.0));
 		}
 		crease *= finger * (0.4 + 0.6 * back);
 		float mott = vn3(q * 70.0) * 0.6 + vn3(q * 190.0) * 0.4;

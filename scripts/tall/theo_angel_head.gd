@@ -63,7 +63,7 @@ const GRAY := """	if (part > 0.5 && part < 2.5) {
 		if (part > 1.5) {
 			// (single strands of a lock, from its root to its tip: more of them in some locks than in others)
 			float sx = UV.x * 46.0 + 0.12 * sin(UV.y * 5.0 + vcol.r * 9.0);
-			float few = 0.1 + 0.42 * pow(h3(vec3(vcol.r * 53.0, 8.0, 2.0)), 1.8) + 0.3 * side_g;
+			float few = 0.1 + 0.42 * pow(max(h3(vec3(vcol.r * 53.0, 8.0, 2.0)), 0.0), 1.8) + 0.3 * side_g;
 			float one = step(1.0 - few, h3(vec3(floor(sx), vcol.r * 37.0, 6.0))) * smoothstep(0.0, 0.25, 0.5 - abs(fract(sx) - 0.5));
 			gy = max(gy, mix(one, few, smoothstep(0.35, 1.0, fwidth(sx))));
 		}

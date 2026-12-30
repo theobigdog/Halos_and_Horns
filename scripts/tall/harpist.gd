@@ -748,7 +748,7 @@ void fragment() {
 		// teal silk: deep in the folds, a soft satin light along them
 		float f = vcol.r;
 		c = mix(teal_shade_col, teal_col, 0.25 + 0.75 * smoothstep(0.0, 0.8, f));
-		c = mix(c, teal_light_col, pow(f, 3.0) * 0.16 + 0.22 * pow(graze, 3.0));
+		c = mix(c, teal_light_col, pow(max(f, 0.0), 3.0) * 0.16 + 0.22 * pow(graze, 3.0));
 		c *= 0.97 + 0.05 * n3(rp * vec3(300.0, 90.0, 300.0));
 		rough = 0.46;
 		spec = 0.42;

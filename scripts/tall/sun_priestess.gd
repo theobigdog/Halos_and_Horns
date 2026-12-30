@@ -925,7 +925,7 @@ void fragment() {
 	col = mix(col, core_col, core * (0.65 + 0.35 * flow));
 	float a = body * ends * (0.55 + 0.3 * core + 0.15 * flow) * shimmer;
 	float glow = 1.25 + 0.6 * core * flow;
-	vec3 c = pow(col, vec3(2.2)) * glow;
+	vec3 c = pow(max(col, vec3(0.0)), vec3(2.2)) * glow;
 	ALBEDO = c * a;
 	ALPHA = a * 0.8;
 }
@@ -1146,7 +1146,7 @@ void fragment() {
 		c = mix(gold, gold_hi_col, 0.2 * t + 0.25 * ridge);
 		c = mix(c, gold_dark_col, 0.25 * (1.0 - t) * (1.0 - ridge) * 0.5);
 		float run = fract(TIME * 0.22 + who.y * 7.0);
-		float pulse = exp(-pow((t - run * 1.4 + 0.2) * 7.0, 2.0));
+		float pulse = exp(-pow(abs((t - run * 1.4 + 0.2) * 7.0), 2.0));
 		emit += gold_hi_col * (0.1 * t + 0.45 * pulse);
 	} else {
 		// a dark steel point: blued steel, a thin gold edge
@@ -1570,7 +1570,7 @@ void fragment() {
 	SPECULAR = 0.45;
 	METALLIC = 0.22;
 	float sun = 0.85 + 0.15 * vn(TIME * 0.8 - pos * 5.0 + seed * 3.0);
-	EMISSION = pow(col, vec3(2.2)) * 0.07 + pow(hot_col, vec3(2.2)) * glow * 0.18 * sun;
+	EMISSION = pow(max(col, vec3(0.0)), vec3(2.2)) * 0.07 + pow(hot_col, vec3(2.2)) * glow * 0.18 * sun;
 	BACKLIGHT = pow(clamp(col, 0.0, 1.0), vec3(2.2)) * 0.35;
 }
 """
@@ -1628,7 +1628,7 @@ float n3(vec3 p) {
 float band(float d, float w) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
 float inside(float d) { float fw = max(fwidth(d), 1e-5); return 1.0 - smoothstep(-fw, fw, d); }
 $HALTER
-float ridge(float d, float w) { return exp(-pow(d / w, 2.0)); }
+float ridge(float d, float w) { return exp(-pow(abs(d / w), 2.0)); }
 
 // Relief from a height field h (model units) on the surface: the normal tipped by h's slope across the screen.
 vec3 bump(vec3 n, vec3 pos, float h, float k) {

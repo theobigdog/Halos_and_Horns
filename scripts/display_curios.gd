@@ -151,7 +151,7 @@ void fragment() {
 		float fire = smoothstep(0.62, 0.95, tr.x) * tr.y + smoothstep(0.7, 0.98, tr.z) * 0.7 * tr.x;
 		float m = mirror(rf);
 		float edge = pow(1.0 - nv, 3.0);
-		glow = pow(c, vec3(2.2)) * (0.1 + 0.55 * tr.y * tr.z + 1.1 * fire) * 0.75 + vec3(0.05) * fire * m;
+		glow = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.1 + 0.55 * tr.y * tr.z + 1.1 * fire) * 0.75 + vec3(0.05) * fire * m;
 		c = c * (0.3 + 0.5 * tr.z) + vec3(0.16, 0.15, 0.15) * m * (0.25 + edge);
 		rough = 0.05; spec = 0.75;
 	} else if (sub == 4 || sub == 5) {
@@ -180,7 +180,7 @@ void fragment() {
 		float lum = dot(c, vec3(0.3, 0.59, 0.11));
 		float lit = exp(-y * 24.0) * (0.45 + 0.55 * smoothstep(0.02, 0.5, lum));
 		c *= 0.93 + 0.12 * n1.x;
-		glow = pow(mix(c, vec3(1.0, 0.62, 0.3), 0.35), vec3(2.2)) * lit * 1.25;
+		glow = pow(max(mix(c, vec3(1.0, 0.62, 0.3), 0.35), vec3(0.0)), vec3(2.2)) * lit * 1.25;
 		rough = 0.36 + 0.12 * n2.x; spec = 0.42; sss = 0.35;
 	} else if (sub == 8) {
 		// dried muscle, its fibers winding round, veins over it

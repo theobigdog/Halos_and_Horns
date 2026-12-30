@@ -1,7 +1,8 @@
 # Thins out what tools/acre_sculpt.py sculpted and saves what the game loads (scripts/acre_shapes.gd):
 #   godot --headless -s res://tools/acre_bake.gd [-- --only=urn_drape,letters]
+#   ... -- --plainer   makes only the statues' plainer versions again, from the saved meshes themselves (the sculpts aren't needed)
 # From tools/previews/acre_raw/NAME.bin + .json, into assets/graveyard/:
-#   NAME.res       a mesh: places, normals, colors (alpha: how open it is). The two statues have two plainer versions the engine
+#   NAME.res       a mesh: places, normals, colors (alpha: how open it is). The two statues have plainer versions the engine
 #                  swaps to as they get smaller on screen; the rest are laid into a stone's own mesh (acre_shapes.gd carved)
 #   letters.res    the words cut in the stones, one picture (how deep the cut is)
 extends SceneTree
@@ -19,6 +20,8 @@ const TARGET := {
 	"mourning_angel": [24000, true, 0.996],
 	"resting_demon": [24000, true, 0.996],
 }
+const SwampBake = preload("res://tools/swamp_bake.gd")
+const LATER := 2.0       # a statue's plainer versions wait until it is this many times farther off than they need: the light on its folds shows a change sooner than its outline
 const STUCK := 1.15      # got this many times what it asked for: it gave up, and the result isn't to be trusted
 
 
@@ -27,6 +30,12 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
+	if "--plainer" in OS.get_cmdline_user_args():
+		for name: String in TARGET:
+			if TARGET[name][1] and (only.is_empty() or name in only):
+				_again(name)
+		quit()
+		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for name: String in TARGET:
 		if (only.is_empty() or name in only) and FileAccess.file_exists(RAW + name + ".json"):
@@ -60,18 +69,41 @@ func _bake(name: String) -> void:
 	var tris: int = (part[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if tris - both > want * STUCK:
 		push_error("%s: asked for %d triangles, got %d" % [name, want, tris])
-	var lods := {}
-	if TARGET[name][1]:
-		var edge := sqrt(_area(part) / tris)       # (how far off the true surface a plainer one is, near enough)
-		for l: Array in [[0.16, want / 3], [0.48, want / 9]]:
-			var plainer := _thin(part, l[1])
-			if plainer.size() / 3 <= l[1] * STUCK:
-				lods[edge * l[0]] = plainer
+	var lods: Dictionary = _plainer(part) if TARGET[name][1] else {}
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part, [], lods)
 	m.set_meta("hulls", j["hulls"])
 	ResourceSaver.save(m, OUT + name + ".res", ResourceSaver.FLAG_COMPRESS)
 	print("%s: %d folded (%d at first), %d drawn from both sides; %d triangles down to %d (%d plainer), %s, %d KB" % [name, _folded(part), folded, both, int(j["tris"]), tris, lods.size(), m.get_aabb(), FileAccess.get_file_as_bytes(OUT + name + ".res").size() / 1024])
+
+
+# The plainer versions the engine swaps to: its own, with a true distance each (swamp_bake.gd has the why).
+func _plainer(a: Array) -> Dictionary:
+	var lods := {}
+	var got: Dictionary = SwampBake._plainer(a, 0)
+	for e: float in got:
+		lods[e * LATER] = got[e]
+	return lods
+
+
+# --plainer: a saved statue with its plainer versions made again. Every corner and triangle seen up close stays as it is.
+func _again(name: String) -> void:
+	var path := OUT + name + ".res"
+	var old: ArrayMesh = load(path)
+	var a := old.surface_get_arrays(0)
+	var lods: Dictionary = _plainer(a)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+	m.set_meta("hulls", old.get_meta("hulls"))
+	var b := m.surface_get_arrays(0)      # (its normals are packed anew: they turn by up to 0.01 degrees)
+	if [Mesh.ARRAY_VERTEX, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX].any(func(k: int) -> bool: return b[k] != a[k]) or m.surface_get_format(0) != old.surface_get_format(0) or m.get_aabb() != old.get_aabb():
+		push_error("%s didn't come out as it went in: not saved" % name)
+		return
+	ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
+	var said := "%s: %d triangles, then" % [name, (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3]
+	for e: float in lods:
+		said += " %d (%.1f mm off)" % [(lods[e] as PackedInt32Array).size() / 3, e / LATER * 1000.0]
+	print(said + ", %d KB" % (FileAccess.get_file_as_bytes(path).size() / 1024))
 
 
 # The thinning folds the odd sliver over, and its back shows: each is closed up by drawing one of its corners onto another,
@@ -182,15 +214,6 @@ func _folded(a: Array) -> int:
 	for i in range(0, x.size(), 3):
 		many += int(_back(v, n, x[i], x[i + 1], x[i + 2]))
 	return many
-
-
-func _area(a: Array) -> float:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var x: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var s := 0.0
-	for i in range(0, x.size(), 3):
-		s += (v[x[i + 1]] - v[x[i]]).cross(v[x[i + 2]] - v[x[i]]).length() * 0.5
-	return s
 
 
 func _thin(a: Array, tris: int) -> PackedInt32Array:

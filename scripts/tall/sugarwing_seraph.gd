@@ -977,8 +977,8 @@ void fragment() {
 		float sd = fract(x) - 0.5;                 // across a pleat, its fold (the line) at 0
 		float w = fwidth(x);
 		float near = 1.0 - smoothstep(0.3, 0.75, w);    // (under ~2 px a pleat: an even, slightly darker grey instead)
-		float shadow = exp(-pow(sd / 0.11, 2.0));
-		float lip = exp(-pow((sd - 0.16) / 0.07, 2.0));
+		float shadow = exp(-pow(abs(sd / 0.11), 2.0));
+		float lip = exp(-pow(abs((sd - 0.16) / 0.07), 2.0));
 		float ramp = fract(x + 0.5);
 		float k = 1.0 - pl * near * (0.34 * shadow + 0.07 * (1.0 - ramp)) - pl * (1.0 - near) * 0.09;
 		c = c * k + vec3(0.05) * pl * near * lip;
@@ -1384,7 +1384,7 @@ void fragment() {
 			// shoulder, the sleeve set in round the armhole; each a pressed line with a row of stitches beside it.
 			// (Dec 15) down the front the princess seams are piped in gold, shoulder to hem
 			if (ax < 0.3) {
-				float px = 0.105 + 0.022 * exp(-pow((rp.y - 1.645) / 0.07, 2.0)) - 0.012 * smoothstep(1.5, 1.4, rp.y) * smoothstep(1.2, 1.35, rp.y);
+				float px = 0.105 + 0.022 * exp(-pow(abs((rp.y - 1.645) / 0.07), 2.0)) - 0.012 * smoothstep(1.5, 1.4, rp.y) * smoothstep(1.2, 1.35, rp.y);
 				float ps = ax - px;
 				float below = 1.0 - smoothstep(1.855, 1.862, rp.y);
 				float ang = atan(rp.x, rp.z);
@@ -1406,7 +1406,7 @@ void fragment() {
 				c = mix(c, jacket_shade_col, gk_stitch(arm - 0.003, rp.y + rp.z, 0.0005, 0.005) * 0.5);
 				// (a soft crease in the crook of the elbow)
 				float ex = ax - 0.629;
-				c *= 1.0 - 0.1 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.1 * gk_crease(ex - (rp.y - 1.82) * 0.3, 0.006) * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 			}
 			// the hem's turn: a pressed line a finger's width up, the inside a shade deeper
 			if (shell) {

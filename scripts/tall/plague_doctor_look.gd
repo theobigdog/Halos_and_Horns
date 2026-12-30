@@ -160,14 +160,14 @@ vec3 leather(vec3 base, vec3 p, float facing, vec3 wn, float wear) {
 	float scuff = smoothstep(0.6, 0.85, n3(p * 14.0) * 0.7 + n3(p * 47.0) * 0.3) * wear;
 	c = mix(c, base * 2.0 + vec3(0.03), scuff * 0.45);
 	c *= 0.85 + 0.15 * smoothstep(-0.7, 0.7, wn.y);
-	c += C_COAT_HI * 0.16 * pow(1.0 - facing, 2.5);
+	c += C_COAT_HI * 0.16 * pow(max(1.0 - facing, 0.0), 2.5);
 	return c;
 }
 
 // red satin (the lining): a sheen along its folds
 vec3 satin(vec3 p, float facing) {
 	float fold = n3(vec3(p.x * 9.0, p.y * 2.5, p.z * 9.0));
-	return mix(C_LINING_DARK, C_LINING, 0.45 + 0.4 * fold + 0.35 * pow(1.0 - facing, 1.5));
+	return mix(C_LINING_DARK, C_LINING, 0.45 + 0.4 * fold + 0.35 * pow(max(1.0 - facing, 0.0), 1.5));
 }
 
 // the waistcoat: deep red wool, a faint damask lattice
@@ -179,12 +179,12 @@ vec3 vest(vec3 p, float facing) {
 	float dot_ = 1.0 - smoothstep(0.0, 0.18, length(fract(q) - 0.5));
 	dot_ *= 1.0 - smoothstep(0.2, 0.8, fwidth(q.x));
 	vec3 c = mix(C_VEST_DARK, C_VEST, 0.72 + 0.2 * lat + 0.12 * dot_);
-	return mix(c * 0.7, c, 0.5 + 0.5 * pow(facing, 0.6));
+	return mix(c * 0.7, c, 0.5 + 0.5 * pow(max(facing, 0.0), 0.6));
 }
 
 // a crow's black feather: blue-violet sheen where the light glances off it
 vec3 crowf(vec3 base, float facing) {
-	return base + C_SHEEN * 0.35 * pow(1.0 - facing, 2.0);
+	return base + C_SHEEN * 0.35 * pow(abs(1.0 - facing), 2.0);
 }
 
 float hole_d(vec3 p, vec3 c) {
@@ -286,9 +286,9 @@ void fragment() {
 				float f = 0.0;
 				for (int k = -1; k <= 1; k++) {
 					float kk = float(k);
-					f += exp(-pow((ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk) / 0.004, 2.0)) * (1.0 - 0.3 * abs(kk));
+					f += exp(-pow(abs((ex - kk * 0.022 - (rp.y - 1.82) * 0.35 * kk) / 0.004), 2.0)) * (1.0 - 0.3 * abs(kk));
 				}
-				c *= 1.0 - 0.25 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(ex / 0.05, 2.0));
+				c *= 1.0 - 0.25 * f * smoothstep(-0.02, 0.03, rp.z) * exp(-pow(abs(ex / 0.05), 2.0));
 				c *= 1.0 - 0.35 * band(rp.z + 0.035, 0.0007) * step(rp.y, 1.82);
 			} else if (a > 0.45) {
 				// the collar's outside: stitched along its top

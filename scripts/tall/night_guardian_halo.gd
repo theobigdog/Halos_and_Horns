@@ -170,18 +170,18 @@ void fragment() {
 	if (pt < 0.5) {
 		// frosted warm glass, lit from inside, dimmed
 		vec3 c = mix(gold_col, light_col, 0.35 + 0.65 * facing);
-		ALBEDO = pow(c, vec3(2.2)) * 0.45;
-		EMISSION = pow(c, vec3(2.2)) * 0.5 * breath;
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.45;
+		EMISSION = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.5 * breath;
 		ROUGHNESS = 0.6;
 		SPECULAR = 0.2;
 	} else {
 		vec3 c = mix(dark_col, gold_col, 0.35 + 0.65 * sky);
 		if (pt > 1.5) { c = mix(gold_col, light_col, 0.25 + 0.4 * facing); }
-		ALBEDO = pow(c, vec3(2.2));
+		ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2));
 		METALLIC = pt > 1.5 ? 0.3 : 0.5;
 		ROUGHNESS = 0.38;
 		SPECULAR = 0.4;
-		EMISSION = pow(c, vec3(2.2)) * 0.12;
+		EMISSION = pow(max(c, vec3(0.0)), vec3(2.2)) * 0.12;
 	}
 }
 """

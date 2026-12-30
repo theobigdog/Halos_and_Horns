@@ -345,7 +345,7 @@ void fragment() {
 		float mott = (patch_ - 0.5) * 0.5 + (grain - 0.5) * 0.22;
 		float reach = mix(0.0085, 0.0165, h);
 		float hot = clamp(1.0 + e / reach, 0.0, 1.0);
-		hot = hot * hot * (3.0 - 2.0 * hot) * mix(0.50, 0.74, h) + smoothstep(-0.001, 0.009, e) * 0.30 + pow(UV.x, 7.0) * 0.12 * h;
+		hot = hot * hot * (3.0 - 2.0 * hot) * mix(0.50, 0.74, h) + smoothstep(-0.001, 0.009, e) * 0.30 + pow(max(UV.x, 0.0), 7.0) * 0.12 * h;
 		hot = clamp(hot + mott * 0.36 * smoothstep(0.0, 0.25, hot), 0.0, 1.1) * smoothstep(0.012, 0.035, s) * smoothstep(0.0, 0.1, UV.x + 0.02);
 		// the colors steel takes beside it: straw, purple, blue
 		float tint = -e / reach - 0.86 + mott * 0.5;
@@ -409,7 +409,7 @@ void fragment() {
 			float v = abs(fract(UV.x * 2.0) - 0.5) * 2.0 / 0.62;           // 0 along the middle of its front and its back, past 1 on its edges
 			float n = t * 11.0 - v * 0.9;
 			float f = fract(n);
-			float leaf = sqrt(max(1.0 - pow(2.0 * f - 1.0, 2.0), 0.0)) * smoothstep(1.05, 0.8, v) * smoothstep(0.0, 0.13, v);
+			float leaf = sqrt(max(1.0 - pow(abs(2.0 * f - 1.0), 2.0), 0.0)) * smoothstep(1.05, 0.8, v) * smoothstep(0.0, 0.13, v);
 			float on = step(t, 0.78) * step(0.16, t);
 			float disc = length(vec2(t * 3.1, v * 0.9));
 			float ed = et * 3.1;

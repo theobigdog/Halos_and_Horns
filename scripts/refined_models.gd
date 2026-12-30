@@ -948,7 +948,7 @@ void fragment() {
 		vec3 chr = vec3(0.06, 0.055, 0.05) * (0.8 + 0.4 * wg_h(floor(cg) + 2.0)) * (1.0 - 0.6 * seam);
 		col = mix(col, chr, chp * 0.9 * cond);
 	}
-	ALBEDO = pow(col, vec3(2.2));   // (the colours above are as seen)
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));   // (the colours above are as seen)
 	ROUGHNESS = mix(0.7, 0.35, pr);
 	SPECULAR = mix(0.25, 0.45, pr);
 	vec3 dpdx = dFdx(VERTEX);

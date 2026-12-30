@@ -613,7 +613,7 @@ void vertex() {
 	wp = VERTEX;
 }
 void fragment() {
-	vec3 col = pow(COLOR.rgb, vec3(2.2));
+	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float hot = COLOR.a;
 	float cell = h31(floor(wp * 18.0));
 	float breathe = 0.82 + 0.1 * sin(TIME * 1.6 + cell * 6.283) + 0.08 * sin(TIME * 0.55 + wp.z * 9.0);

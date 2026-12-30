@@ -532,7 +532,7 @@ void fragment() {
 	float flow = 0.6 * a + 0.4 * b;
 	// the ragged burning trailing edge: tongues of flame along it, flickering
 	float k = across * 6.0 + panel * 2.3 + 0.6 * n2(vec2(across * 3.0 + panel, t * 0.7));
-	float tongue = pow(1.0 - abs(fract(k) - 0.5) * 2.0, 2.2);
+	float tongue = pow(max(1.0 - abs(fract(k) - 0.5) * 2.0, 0.0), 2.2);
 	float edge = 0.83 + 0.06 * n2(vec2(across * 9.0 + panel * 4.0, t * 1.6)) + 0.14 * tongue * (0.7 + 0.3 * sin(t * 5.0 + k * 3.0));
 	float d = edge - pv.x;
 	if (d < 0.0) { discard; }

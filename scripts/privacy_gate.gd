@@ -453,7 +453,7 @@ void fragment() {
 	col = mix(col, vec3(0.50, 0.485, 0.46), rub * 0.85);
 	vec3 rv = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
 	col *= 0.8 + 0.55 * smoothstep(-0.2, 0.8, rv.y);
-	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	METALLIC = 0.35 * (1.0 - rust);
 	ROUGHNESS = mix(0.46 + 0.2 * n, 0.85, rust) - 0.12 * rub;
 	SPECULAR = 0.55;

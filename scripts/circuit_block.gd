@@ -562,7 +562,7 @@ float n3(vec3 x) {
 }
 float swell(float s) {
 	float w = fract(s * 0.5 - TIME / PERIOD);
-	return exp(-pow((w - 0.5) * 4.4, 2.0));
+	return exp(-pow(abs((w - 0.5) * 4.4), 2.0));
 }
 vec3 bump(vec3 n, vec3 pos, float h) {
 	vec3 dx = dFdx(pos);
@@ -780,7 +780,7 @@ const SHAPES := """
 		float near = min(best, max(studs, 0.0));
 		float halo = exp(-near * near * 900.0) * 0.3 + exp(-r * r * 9.0) * 0.16;
 		float on = (1.0 - smoothstep(reach - 0.09, reach, r)) * smoothstep(gone, gone + 0.25, r + 0.02);
-		float front = exp(-pow((r - reach + 0.06) * 9.0, 2.0)) * (1.0 - smoothstep(0.3, 0.42, par));
+		float front = exp(-pow(abs((r - reach + 0.06) * 9.0), 2.0)) * (1.0 - smoothstep(0.3, 0.42, par));
 		a = (ink * 0.95 + halo * (1.0 - ink)) * on * (1.0 - smoothstep(0.93, 1.0, r));
 		c = mix(c * 0.85, vec3(1.0, 0.3, 0.18), ink * (0.25 + 0.6 * front));
 	}

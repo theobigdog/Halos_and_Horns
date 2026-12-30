@@ -1082,7 +1082,7 @@ void fragment() {
 			float pads = 0.0;
 			for (int r = 0; r < 3; r++) {
 				float yc = 1.335 + 0.098 * float(r);
-				pads += exp(-pow((ax - 0.036) / 0.026, 2.0) - pow((rp.y - yc) / 0.04, 2.0));
+				pads += exp(-pow(abs((ax - 0.036) / 0.026), 2.0) - pow(abs((rp.y - yc) / 0.04), 2.0));
 			}
 			pads *= front;
 			h += 0.0016 * pads;
@@ -1093,13 +1093,13 @@ void fragment() {
 			c *= 1.0 - 0.12 * pec - 0.1 * sternum;
 			h -= 0.0008 * (pec + sternum);
 			// the storm's heart: a violet glow under his breastbone
-			float core = exp(-pow(ax / 0.05, 2.0) - pow((rp.y - 1.64) / 0.07, 2.0)) * front;
+			float core = exp(-pow(ax / 0.05, 2.0) - pow(abs((rp.y - 1.64) / 0.07), 2.0)) * front;
 			emit += lin(bolt_col) * core * 0.35 * (0.8 + 0.2 * flick);
 		}
 		// lightning crawling over his skin: most on his chest, back, shoulders and forearms, some everywhere
-		float amount = head ? 0.12 : (0.34 + 0.6 * exp(-pow(abs(rp.x) / 0.09, 2.0) - pow((rp.y - 1.64) / 0.14, 2.0))
-				+ 0.3 * exp(-pow(abs(rp.x) / 0.12, 2.0) - pow((rp.y - 1.6) / 0.2, 2.0)) * step(rn.z, -0.2)
-				+ 0.45 * arm * exp(-pow((abs(rp.x) - 0.78) / 0.14, 2.0)) + 0.3 * exp(-pow((abs(rp.x) - 0.3) / 0.08, 2.0)) * step(1.7, rp.y)
+		float amount = head ? 0.12 : (0.34 + 0.6 * exp(-pow(abs(rp.x) / 0.09, 2.0) - pow(abs((rp.y - 1.64) / 0.14), 2.0))
+				+ 0.3 * exp(-pow(abs(rp.x) / 0.12, 2.0) - pow(abs((rp.y - 1.6) / 0.2), 2.0)) * step(rn.z, -0.2)
+				+ 0.45 * arm * exp(-pow(abs((abs(rp.x) - 0.78) / 0.14), 2.0)) + 0.3 * exp(-pow(abs((abs(rp.x) - 0.3) / 0.08), 2.0)) * step(1.7, rp.y)
 				- 0.25 * smoothstep(1.0, 0.5, rp.y));
 		vec2 lb = lightning(rp, 0.07, clamp(amount, 0.0, 1.0));
 
@@ -1128,7 +1128,7 @@ void fragment() {
 			for (int k = 0; k < 2; k++) {
 				float sx = k == 0 ? 1.0 : -1.0;
 				vec2 q = vec2(rp.x * sx - NOSE_P.x, rp.y - NOSE_P.y);
-				float slot = exp(-pow((q.x - q.y * 0.7) / 0.0028, 2.0) - pow(q.y / 0.0042, 2.0)) * step(NOSE_P.z - 0.012, rp.z);
+				float slot = exp(-pow(abs((q.x - q.y * 0.7) / 0.0028), 2.0) - pow(abs(q.y / 0.0042), 2.0)) * step(NOSE_P.z - 0.012, rp.z);
 				c = mix(c, vec3(0.02, 0.0, 0.03), slot);
 			}
 			// soot round each eye under the brow, a faint glow spilling from it

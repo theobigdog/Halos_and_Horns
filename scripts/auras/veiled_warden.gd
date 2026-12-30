@@ -61,7 +61,7 @@ const VERTEX := """
 			float th = 1.5708 + hf(cy, s3 + 0.2) * 3.1416;           // (from his left side: away from his body)
 			float el = (hf(cy, s3 + 0.4) - 0.45) * 1.5;
 			vec3 dir = vec3(cos(el) * cos(th), sin(el), cos(el) * sin(th));
-			float k = pow(1.0 - age, 1.4);
+			float k = pow(max(1.0 - age, 0.0), 1.4);
 			float sw = (1.0 - k) * 2.0 * (rnd > 0.5 ? 1.0 : -1.0);
 			vec3 d2 = vec3(dir.x * cos(sw) - dir.z * sin(sw), dir.y, dir.x * sin(sw) + dir.z * cos(sw));
 			pc = VW_ORB + d2 * (0.45 + 0.4 * hf(cy, s3 + 0.6)) * k;
@@ -140,7 +140,7 @@ const FRAGMENT := """
 			// two narrow eyes in his blue, in a soft patch of dark
 			float op = md.z;
 			vec2 q = vec2(abs(p.x) - 0.42, p.y + (abs(p.x) - 0.42) * 0.25);
-			float h = op * 0.5 * max(1.0 - pow(q.x / 0.3, 2.0), 0.0);
+			float h = op * 0.5 * max(1.0 - pow(abs(q.x / 0.3), 2.0), 0.0);
 			float eye = smoothstep(0.0, 0.1, h - abs(q.y));
 			float halo = exp(-(q.x * q.x * 10.0 + q.y * q.y * 14.0)) * 0.35 * op;
 			float ea = eye + halo;
@@ -157,7 +157,7 @@ const FRAGMENT := """
 		} else {
 			// a thin ring of blue light
 			float rr = sqrt(r2);
-			a = exp(-pow((rr - 0.72) * 9.0, 2.0)) * 0.55;
+			a = exp(-pow(abs((rr - 0.72) * 9.0), 2.0)) * 0.55;
 			col = lin(vec3(0.25, 0.53, 1.0)) * 1.5;
 			glow = 0.95;
 		}

@@ -305,7 +305,7 @@ void fragment() {
 	ALBEDO = pow(clamp(col, 0.0, 1.0), vec3(2.2));
 	ROUGHNESS = clamp(r, 0.06, 1.0);
 	METALLIC = m;
-	EMISSION = pow(emit, vec3(2.2)) * 2.4;
+	EMISSION = pow(max(emit, vec3(0.0)), vec3(2.2)) * 2.4;
 }
 """
 
@@ -615,7 +615,7 @@ void fragment() {
 	float rays = exp(-abs(c.x) * 24.0) * (1.0 - smoothstep(0.15, 0.95, abs(c.y))) + exp(-abs(c.y) * 24.0) * (1.0 - smoothstep(0.15, 0.95, abs(c.x)));
 	float sh = clamp(core + rays * 0.85, 0.0, 1.0) * (1.0 - smoothstep(0.8, 1.0, d));
 	vec3 col = mix(vec3(1.0, 0.8, 0.36), vec3(1.0, 0.98, 0.9), clamp(core * 1.4 + warm * 0.3, 0.0, 1.0));
-	ALBEDO = pow(col, vec3(2.2)) * 2.2;
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2)) * 2.2;
 	ALPHA = sh * fade;
 }
 """
