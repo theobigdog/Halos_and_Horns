@@ -2,6 +2,7 @@ armoury 37 22
 ash_day 176 114
 auras 449 25
 awning 52 50
+ball_bounce 356 420
 ball_floor 28 85
 band 82 36
 basics 28 159
@@ -78,7 +79,7 @@ honest_things 244 210
 honest_ways 195 230
 hoop_cheer 29 10
 hoop_play 63 57
-host_checks 146 36
+host_checks 187 60
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24
@@ -210,7 +211,7 @@ teleport_room 61 45
 tent 18 9
 throw_legs 120 29
 throw_start 41 36
-thuds 223 152
+thuds 329 330
 tipping 335 118
 title_motion 24 31
 touch_seen 40 45
