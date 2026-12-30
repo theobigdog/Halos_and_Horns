@@ -16,6 +16,10 @@ var fails := 0
 var passes := 0
 
 
+# The game's maps that carry their maker's name, as he wants it (the rest are "by the game").
+const BY := {"battleground_polished.json": "theobigdog"}
+
+
 func check(ok: bool, what: String) -> void:
 	if ok:
 		passes += 1
@@ -70,7 +74,10 @@ func _files() -> void:
 		check(m["pieces"].size() == raw["pieces"].size() and m.get("outline", []).size() == raw.get("outline", []).size(),
 				"...all %d pieces of it, and its outline if it has one" % raw["pieces"].size())
 		check(MapData.clean(m) == m, "...the same however often it is checked")
-		check(m["author"] == "Halos & Horns" and str(m.get("saved_by", "")) == "", "...by the game, no player's name in it")
+		if BY.has(file):
+			check(m["author"] == BY[file] and str(m.get("saved_by", "")) in ["", BY[file]], "...by %s, and nobody else's name in it" % BY[file])
+		else:
+			check(m["author"] == "Halos & Horns" and str(m.get("saved_by", "")) == "", "...by the game, no player's name in it")
 		check(MapData.too_big(m["size"]) == "", "...and not too big (%d m across)" % roundi(m["size"] * 2.0))
 		var starts: Array = m["pieces"].map(func(p): return p["type"])
 		check(starts.has("angel_spawn") and starts.has("demon_spawn"), "...with a start for each side")
@@ -523,7 +530,8 @@ func _walled_in(prop: Node3D) -> bool:
 				var on: CollisionObject3D = hit["collider"]
 				var solid := on.shape_owner_get_shape(on.shape_find_owner(hit["shape"]), 0)
 				# (not the land and other skins with no inside: a thin prop on a slope crosses those)
-				if not on.is_in_group("prop") and not (solid is ConcavePolygonShape3D or solid is HeightMapShape3D):
+				# (nor what lay on it: taken over before it, that is a fading shell by now and no longer in the group)
+				if not on.is_in_group("prop") and not on.has_meta("prop_index") and not (solid is ConcavePolygonShape3D or solid is HeightMapShape3D):
 					return true
 	return false
 

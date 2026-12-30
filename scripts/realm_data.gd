@@ -31,6 +31,8 @@ const CARDS := {
 			"Heaven's lost property: a barn full of what nobody came back for, and one mountain of single socks. Climb it, or slide down it.", "Mount Sock", "Lost at Sea"],
 	"restless": ["the bottom bowl", "64 m across", "Night", "Fog", "old",
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
+	"battle": ["the rocky arm, which both sides want", "64 m across", "Dusk", "Clear", "old",
+			"Half of it is a village with a castle and a tavern, the other half is hell already. Hold the bridge of bones, or hide under it.", "The bone bridge", "The wrong side of town"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
 			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
 	"no_refunds": ["the wing, where the ground is good and flat", "65 m across", "Dusk", "Embers", "new",

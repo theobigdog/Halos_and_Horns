@@ -16,7 +16,7 @@ bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 7 55
-builtin_maps 1000 232
+builtin_maps 1054 232
 by_the_clock 13 8
 cache_guard 18 3
 camera 18 7
@@ -105,7 +105,7 @@ low_ceiling 43 32
 map_cost 36 51
 map_deal 14 10
 map_edge 240 39
-map_faces 25 210
+map_faces 26 210
 map_later 29 111
 map_moods 284 9
 map_same 56 1070
@@ -162,7 +162,7 @@ pulled 118 380
 push_gate 106 22
 quick_presses 60 40
 quit 23 47
-realm_map 319 60
+realm_map 325 60
 relay_drop 21 78
 report 139 20
 resized 47 21
