@@ -6,7 +6,7 @@ extends RefCounted
 const PropLib = preload("res://scripts/prop_library.gd")
 const Animator = preload("res://scripts/prop_animator.gd")
 
-const HIDE := 207.0
+const HIDE := 243.0
 const FROM := 4.0
 const EACH := 6.0
 const POURS := 3.0   # (that much later comes the last one's turn: the button for the one before set the real tankard off too, and it pours for 5.4 s)
@@ -15,6 +15,7 @@ const TYPES := ["sport_bicycle", "sport_tricycle", "clock_school_mounted", "cloc
 		"clock_grandfather", "clock_mantel", "clock_castle", "clock_angel", "clock_coffin", "cutlery_fork@0.25",
 		"toy_chest_blue", "toy_train", "toy_chest_pink", "pool_ducky_devil",
 		"yard_chair_red", "laundry_sock_jar", "laundry_change", "pool_ball_sunset",
+		"dungeon/chest", "restaurant/fridge_A", "med_dummy", "tool_box", "house_closet", "waiting_chair",
 		"cutout_demon_medieval", "cutout_angel_modern", "med_tankard@0.3"]
 const JOINS_IN := 0.5   # s: he presses that much after the button as the devil ducky and the wooden cutouts, which say what the real one just did, as whoever joins in would
 const SMALL := {"chest": Vector3(-6, 0, 10), "train": Vector3(-2, 0, 10)}   # giants of the map's own, made small

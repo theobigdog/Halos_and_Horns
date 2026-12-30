@@ -121,7 +121,7 @@ func _heard() -> void:
 	for id: String in PropAnims.TABLE:
 		if Lists.of(id).any(func(s: Array) -> bool: return s[1] in Sounds.FILES):
 			one.get_or_add(Lists.kit_of(id).resource_path + PropAnims.kind(id), id)
-	var ids: Array = one.values() + ["dungeon/table_small_decorated_B"]   # (its coins spill: prop_animator.gd)
+	var ids: Array = one.values() + ["dungeon/table_small_decorated_B", "dungeon/chest"]   # (its coins spill: prop_animator.gd; the chests creak as the toy chest does)
 	var v := []
 	var said := []
 	for t: String in ids:

@@ -29,7 +29,7 @@ const SOUNDS := {
 	"coffee_pourover": [[0.1, "y_clank", -22.0], [1.0, "p_slosh", -15.0], [1.9, "glug", -15.0], [3.75, "y_clank", -19.0]],
 	"coffee_pastry_dome": [[0.0, "glass_lid_up", -9.0], [0.72, "p_boing", -17.0], [2.1, "glass_lid_down", -9.0]],
 	"coffee_tip_jar": [[0.0, "coin_flick", -9.0], [0.58, "coins_in_glass", -5.0]],
-	"coffee_menu_board": [[0.0, "y_creak", -13.0], [0.93, "t_tap", -12.0]],
+	"coffee_menu_board": [[0.019, "board_creak_a", -9.0], [0.275, "board_creak_b", -9.0], [0.5, "board_creak_c", -9.0], [0.806, "board_stops", -9.0], [0.938, "board_settles", -9.0]],
 	"coffee_syrups": [[0.1, "k_bar_0", -11.0], [0.16, "squirt", -20.0], [0.5, "k_bar_1", -11.0], [0.56, "squirt", -20.0], [0.9, "k_bar_2", -11.0], [0.96, "squirt", -20.0], [1.3, "k_bar_3", -11.0], [1.36, "squirt", -20.0]],
 	"coffee_cup_tower": [[0.0, "cups_rattle", -9.0], [1.62, "cup_down", -9.0]],
 	"coffee_beans": [[0.0, "rustle", -11.0], [0.12, "whoosh", -17.0], [0.72, "d_rattle", -13.0]],

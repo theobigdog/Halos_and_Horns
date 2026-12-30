@@ -253,7 +253,7 @@ static func _set_to(acts: Dictionary, door: float, flinch: float, drawn: float, 
 static func sounds(opening: bool) -> Array:
 	if opening:
 		return [[0.0, "n_creak", -13.0], [GASP, "h_gasp", -5.0], [SNAP + 0.03, "h_hangers", -9.0]]
-	return [[0.02, "y_creak", -16.0], [0.40, "n_shut", -9.0], [0.56, "h_hangers", -20.0]]
+	return [[0.01, "closet_groans", -9.0], [0.40, "n_shut", -9.0], [0.56, "h_hangers", -20.0]]
 
 
 # t seconds after E, from where it was (from: now()); exactly there at the end.

@@ -254,7 +254,7 @@ static func sounds(kind: String, n := 1) -> Array:
 # The same for a toggle, `opening` or not.
 static func toggle_sounds(kind: String, opening: bool) -> Array:
 	match kind:
-		"p_fold": return [[0.0, "y_creak", -18.0], [0.35, "y_rustle", -15.0], [0.9, "y_latch", -11.0]] if opening else [[0.0, "y_latch", -14.0], [0.78, "p_flop", -7.0]]
+		"p_fold": return [[0.253, "deck_creaks", -5.0], [0.28, "deck_canvas_out", -5.0]] if opening else [[0.0, "deck_click", -9.0], [0.236, "deck_canvas_in", -5.0]]
 		"p_lounge": return [[0.02, "t_ratchet", -14.0], [0.94, "y_latch", -14.0]] if opening else [[0.0, "y_latch", -15.0], [0.9, "p_flop", -15.0]]
 	return []
 

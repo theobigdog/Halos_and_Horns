@@ -191,7 +191,7 @@ static func sounds(kind: String) -> Array:
 		"t_puff": return [[0.1, "t_puff", -11.0], [0.85, "t_puff", -11.0]]
 		"t_clang": return [[0.45, "t_clang", -7.0], [0.95, "t_clang", -10.0], [1.3, "t_clang", -12.0]]
 		"t_grind": return [[0.1, "t_grind", -13.0]]
-		"t_open": return [[0.05, "creak", -14.0], [2.1, "latch", -10.0]]
+		"t_open": return [[0.1, "toolbox_opens", -9.0], [1.68, "toolbox_swings", -9.0], [2.1, "toolbox_shut", -5.0]]
 		"t_rattle": return [[0.05, "t_rattle", -10.0]]
 		"t_tape": return [[0.1, "t_tape", -13.0], [2.05, "t_snap", -10.0]]
 		"t_wrench": return [[0.1, "t_ratchet", -13.0], [1.0, "t_ratchet", -13.0]]
