@@ -238,7 +238,7 @@ func _wall() -> void:
 # Every kind that is wide, by a wall, fidgeting as they do, only without the waits.
 func _fidgets() -> void:
 	var walls := []
-	for k in 7:
+	for k in 6:   # (well inside: they wander, and past the last row the ground ends)
 		walls.append(_block(Vector3(0, 2, -36 + k * 12), Vector3(76, 4, WALL * 2.0)))
 	await _round(walls, 80)
 	p.global_position = Vector3(39, 0.1, 33)
@@ -247,9 +247,9 @@ func _fidgets() -> void:
 	var sunk := []
 	var into := []
 	var turned := 0.0
-	for first in range(0, kinds.size(), 35):
+	for first in range(0, kinds.size(), 30):
 		var them := []
-		for i in mini(35, kinds.size() - first):
+		for i in mini(30, kinds.size() - first):
 			p.minion = null
 			p.rotation.y = randf() * TAU
 			main._spawn_my_minion(Vector3(-32.0 + i % 5 * 16.0, 0.2, -36.0 + i / 5 * 12.0 + WALL + 0.29), PropLib.type_names().find(kinds[first + i]))
