@@ -182,6 +182,14 @@ func _run() -> void:
 	await frames(4)
 	check(main.mode == "menu" and main.map_data["name"] == "Later A" and not main.map_pending(), "...and leaving it brings the last map back (was building \"%s\")" % editing)
 
+	# What somebody waits for goes before all that nobody does (a new player's PC has hundreds of those queued after the first map).
+	var jobs: GDScript = load("res://scripts/bg_tasks.gd")
+	for i in jobs.pool_size() * 4:
+		jobs.add(func(): OS.delay_msec(100), "nobody waits")
+	var got = await main.OffMain.run(func(): return 7, "somebody waits", true)
+	check(got == 7 and jobs.pending() > jobs.pool_size(), "work somebody waits for goes before the rest (%d others still to do)" % jobs.pending())
+	await until(func(): return jobs.pending() == 0, 60000)
+
 	# While a worker is making a piece, the main thread keeps off the scripts it uses.
 	var ahead: GDScript = main.PropsAhead
 	var off: GDScript = main.OffMain
