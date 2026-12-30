@@ -9,10 +9,12 @@ const PieceCache = preload("res://scripts/piece_cache.gd")
 
 # In the order they come out of the mill, stroke by stroke. The first six stand on it as a round starts: 0 in front, then 11, 10, 9, 8, 7.
 const KINDS := ["ibex", "serpent", "croissant", "spine", "chili", "scorpion", "batwing", "kudu", "tentacle", "beetle", "hands", "ruby"]
-const LIGHT := 950           # triangles for each horn of a pair, about
-const MAKE := 1              # one more whenever _thinned changes
+const LIGHT := 640           # triangles for each horn of a pair, about
+const LONG := 0.035          # m, on a head of the usual size: a piece of a horn as long as this is not left out
+const MAKE := 5              # one more whenever _thinned changes
 
-static var _have := {}       # kind -> [[name, mesh, material, where, casts a shadow, extra_cull_margin], ...]
+static var _have := {}       # kind -> [[name, mesh, material, where, casts a shadow, extra_cull_margin, a scrap of the mesh: one triangle,
+                             # what glows over it while it is hot], ...]
 static var _guard := Mutex.new()
 
 
@@ -34,15 +36,41 @@ static func _made(kind: String) -> Array:
 	var n := PieceCache.node("mill horns %s %d %d" % [kind, MAKE, LIGHT], PieceCache.source_hash(path), func() -> Node3D: return _thinned(load(path).crown(head())))
 	lock.unlock()
 	var out := []
+	var films := {}
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var at := mi.transform
 		var up := mi.get_parent()
 		while up != null and up != n:
 			at = (up as Node3D).transform * at
 			up = up.get_parent()
-		out.append([str(mi.name), mi.mesh, mi.material_override, n.transform * at, mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, mi.extra_cull_margin])
+		out.append([str(mi.name), mi.mesh, mi.material_override, n.transform * at, mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, mi.extra_cull_margin, _scrap(mi.mesh), _film(mi.material_override, films) if str(mi.name).begins_with("Horn") else null])
 	n.free()
 	return out
+
+
+# The heat over horns of this material: horn_mill_shaders.gd's, and where the horns move, moving with them.
+static func _film(own: Material, had: Dictionary) -> ShaderMaterial:
+	var SH: GDScript = load("res://scripts/horn_mill_shaders.gd")
+	var code: String = (own as ShaderMaterial).shader.code if own is ShaderMaterial else ""
+	var at := code.find("void vertex()")
+	if at < 0 or not "TIME" in code.substr(at, code.find("void fragment()") - at):
+		return SH.material("hm_heat")
+	if not had.has(code):
+		had[code] = load("res://scripts/shader_ahead.gd").of(SH.film(code))
+	var m := ShaderMaterial.new()
+	m.shader = had[code]
+	m.render_priority = 1      # (after what is see-through itself: a bat's wing)
+	for u: Dictionary in (own as ShaderMaterial).shader.get_shader_uniform_list():
+		var v = (own as ShaderMaterial).get_shader_parameter(u.name)
+		if v != null:
+			m.set_shader_parameter(u.name, v)
+	return m
+
+
+# One triangle of a mesh, laid out as the whole is: enough for the engine to get its shader ready.
+static func _scrap(whole: Mesh) -> ArrayMesh:
+	var arr := whole.surface_get_arrays(0)
+	return _some(whole, arr, (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).slice(0, 3) if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array([0, 1, 2]))
 
 
 # The plain round head they are fitted to: horn_mill.gd draws the same one in iron.
@@ -72,8 +100,71 @@ static func _light(full: ArrayMesh, want: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.create_from(full, 0)
 	var few := st.generate_lod(0.05, want * 3)
-	if few.is_empty():
-		return full
+	if few.size() > want * 4:    # (cut stones share no corners, so nothing can be merged: the biggest of them, then; and a croissant can do without its flakes)
+		few = _biggest(_pieces(arr, few), want)
+	else:                        # (what is long but thin went altogether: a scorpion's sting. Back it comes, as plain as can be)
+		var left := {}
+		for i in few:
+			left[i] = true
+		var gone := _pieces(arr, arr[Mesh.ARRAY_INDEX]).filter(func(e: Array) -> bool: return e[2] > LONG and not Array(e[1]).any(func(i: int) -> bool: return left.has(i)))
+		gone.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+		for e: Array in gone:
+			var piece: PackedInt32Array = e[1]
+			if piece.size() > 60 * 3:
+				var one := arr.duplicate()
+				one[Mesh.ARRAY_INDEX] = piece
+				st.clear()
+				st.create_from_arrays(one)
+				piece = st.generate_lod(0.05, 60 * 3)
+			if few.size() + piece.size() <= want * 3.6:
+				few.append_array(piece)
+	return full if few.is_empty() else _some(full, arr, few)
+
+
+# Of a mesh's separate pieces the biggest, and as many more, the biggest first, as `want` triangles allow.
+static func _biggest(pieces: Array, want: int) -> PackedInt32Array:
+	pieces.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var out := PackedInt32Array()
+	for e: Array in pieces:
+		if out.is_empty() or out.size() + e[1].size() <= want * 3:
+			out.append_array(e[1])
+	return out
+
+
+# The separate pieces these triangles of a mesh make: [[area, triangles, how long], ...]
+static func _pieces(arr: Array, index: PackedInt32Array) -> Array:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var at := {}                 # a place -> its number
+	var id := PackedInt32Array()
+	var up := PackedInt32Array()  # which place a place hangs on: those of one piece end at the same one
+	for p in v:
+		var key := p.snapped(Vector3.ONE * 0.00002)
+		if not at.has(key):
+			at[key] = up.size()
+			up.append(up.size())
+		id.append(at[key])
+	var top := func(i: int) -> int:
+		while up[i] != i:
+			up[i] = up[up[i]]
+			i = up[i]
+		return i
+	for t in range(0, index.size(), 3):
+		for e in 2:
+			up[top.call(id[index[t + e]])] = top.call(id[index[t + e + 1]])
+	var out := {}
+	for t in range(0, index.size(), 3):
+		var r: int = top.call(id[index[t]])
+		if not out.has(r):
+			out[r] = [0.0, PackedInt32Array(), AABB(v[index[t]], Vector3.ZERO)]
+		out[r][0] += (v[index[t + 1]] - v[index[t]]).cross(v[index[t + 2]] - v[index[t]]).length()
+		for e in 3:
+			out[r][1].append(index[t + e])
+			out[r][2] = (out[r][2] as AABB).expand(v[index[t + e]])
+	return out.values().map(func(e: Array) -> Array: return [e[0], e[1], (e[2] as AABB).size.length()])
+
+
+# Only these triangles of a mesh (arr: its arrays), and of its corners only theirs.
+static func _some(full: Mesh, arr: Array, few: PackedInt32Array) -> ArrayMesh:
 	var to := {}
 	var from := PackedInt32Array()
 	var index := PackedInt32Array()
@@ -97,11 +188,11 @@ static func _light(full: ArrayMesh, want: int) -> ArrayMesh:
 		out[a] = row
 	out[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new()
-	var custom := full.surface_get_format(0)
+	var custom: int = full.surface_get_format(0)
 	var keep := 0
 	for c in 4:      # (how the CUSTOM arrays are packed: the rest of the format follows from what is there)
 		keep |= custom & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + c * Mesh.ARRAY_FORMAT_CUSTOM_BITS))
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, keep)
 	mesh.surface_set_material(0, full.surface_get_material(0))
-	mesh.custom_aabb = full.custom_aabb
+	mesh.custom_aabb = full.custom_aabb if full is ArrayMesh else AABB()
 	return mesh

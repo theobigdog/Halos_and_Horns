@@ -50,10 +50,10 @@ const GLOWS := """
 		rough = 0.45;
 		metal = 0.0;
 		if (part == 6) {          // fire behind the teeth: UV.y 0 at its foot, 1 at its top
-			float f = clamp(lick * 1.5 - 0.22 - UV.y * mix(0.62, 0.2, heat) + 0.32 * heat, 0.0, 1.0);
-			vec3 c = mix(vec3(0.42, 0.05, 0.02), vec3(1.0, 0.33, 0.04), smoothstep(0.05, 0.4, f));
+			float f = clamp(lick * 1.3 + 0.08 - UV.y * mix(0.5, 0.15, heat) + 0.3 * heat, 0.0, 1.0);
+			vec3 c = mix(vec3(0.6, 0.1, 0.02), vec3(1.0, 0.36, 0.05), smoothstep(0.05, 0.36, f));
 			c = mix(c, vec3(1.15, 0.72, 0.22), smoothstep(0.42, 0.85, f));
-			glow = c * (0.72 + 0.5 * heat);
+			glow = c * (0.95 + 0.5 * heat);
 			col = vec3(0.05);
 		} else if (part == 7) {   // an enameled dial with a lamp behind it, darker toward its rim
 			float r = clamp(length(UV), 0.0, 1.0);
@@ -111,37 +111,76 @@ void fragment() {
 	float r = length(at);
 	float curl = fb(vec3(at * 1.7 + own * 31.0, age * 1.6 + own * 9.0));
 	float body = smoothstep(1.0, 0.25, r + (curl - 0.5) * 1.1) * smoothstep(1.0, 0.7, r);     // (gone before the edge of its square)
-	float ember = smoke * smoothstep(0.3, 0.0, age);
-	ALBEDO = mix(vec3(0.9, 0.91, 0.93), vec3(0.115, 0.1, 0.105), smoke) * (0.8 + 0.2 * curl);
+	float ember = smoke * smoothstep(0.16, 0.0, age);
+	ALBEDO = mix(vec3(0.9, 0.91, 0.93), vec3(0.062, 0.055, 0.06), smoke) * (0.8 + 0.2 * curl);
 	EMISSION = mix(vec3(0.1, 0.1, 0.105), vec3(0.9, 0.2, 0.02) * ember * (0.4 + curl), smoke);
-	ALPHA = body * mix(0.75, 0.86, smoke) * smoothstep(0.0, 0.06, age) * pow(max(1.0 - age, 0.0), 1.3) * step(0.0001, age) * step(age, 0.9999);
+	ALPHA = body * mix(0.75, 0.94, smoke) * smoothstep(0.0, 0.06, age) * pow(max(1.0 - age, 0.0), mix(1.7, 0.9, smoke)) * step(0.0001, age) * step(age, 0.9999);
 	ROUGHNESS = 1.0;
 }
 """
 
-# A film over a pair of horns, white-hot (1) to cold (0): the thin and the outer parts lose their glow first, in patches.
-const HEAT := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
-uniform float hot = 0.0;
-varying vec3 lp;
-NOISE
-void vertex() {
-	float k = length(MODEL_MATRIX[0].xyz);
-	lp = VERTEX * k;
-	VERTEX += NORMAL * 0.0025 / max(k, 0.0001);
+# A film over a pair of horns, white-hot (1) to cold (0): the thin and the outer parts lose their glow first, in patches. Horns that move do it
+# in their own shader's vertex(), so theirs is that same shader up to there (film()), with this instead of its surface.
+const HEAT_FUNCS := """
+uniform float hm_hot = 0.0;
+varying vec3 hm_at;
+float hm_hash(ivec3 p) {
+	uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u + uint(p.z) * 2147483647u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	return float((h ^ (h >> 16u)) & 65535u) / 65535.0;
 }
+float hm_noise(vec3 p) {
+	ivec3 i = ivec3(floor(p));
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 k = vec4(0.0);
+	for (int z = 0; z < 2; z++) {
+		vec2 row = vec2(mix(hm_hash(i + ivec3(0, 0, z)), hm_hash(i + ivec3(1, 0, z)), f.x), mix(hm_hash(i + ivec3(0, 1, z)), hm_hash(i + ivec3(1, 1, z)), f.x));
+		k[z] = mix(row.x, row.y, f.y);
+	}
+	return mix(k[0], k[1], f.z);
+}
+"""
+
+const HEAT_VERTEX := """
+	hm_at = VERTEX * length(MODEL_MATRIX[0].xyz);
+"""
+
+const HEAT_OUT := """
+	vec3 hm_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;      // (toward the eye: a wing is as thin as paper)
+	VERTEX += normalize(hm_eye) * 0.003 / max(length(MODEL_MATRIX[0].xyz), 0.0001);
+"""
+
+const HEAT_FRAGMENT := """
 void fragment() {
-	float patch_ = n3(lp * 17.0) * 0.65 + n3(lp * 46.0) * 0.35;
-	float h = clamp(hot * 1.3 - 0.3 * patch_ * (1.0 - hot * 0.5), 0.0, 1.0);
+	float patch_ = hm_noise(hm_at * 17.0) * 0.65 + hm_noise(hm_at * 46.0) * 0.35;
+	float h = clamp(hm_hot * 1.3 - 0.3 * patch_ * (1.0 - hm_hot * 0.5), 0.0, 1.0);
 	vec3 c = mix(vec3(0.42, 0.02, 0.0), vec3(1.0, 0.25, 0.02), smoothstep(0.05, 0.4, h));
 	c = mix(c, vec3(1.0, 0.68, 0.22), smoothstep(0.4, 0.72, h));
 	c = mix(c, vec3(1.0, 0.95, 0.82), smoothstep(0.72, 1.0, h));
-	float face = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
-	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.8 + 1.1 * h) * (0.72 + 0.28 * face);
+	float face = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
+	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.8 + 1.1 * h) * (0.6 + 0.4 * face);
 	ALPHA = smoothstep(0.02, 0.42, h) * 0.97;
 }
 """
+
+
+# The film for horns whose own shader is `code` ("": for any that stand still).
+static func film(code := "") -> String:
+	var two := "cull_disabled" in code
+	var head := "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, shadows_disabled%s;\n" % (", cull_disabled" if two else "")
+	if code == "":
+		return head + HEAT_FUNCS + "void vertex() {" + HEAT_VERTEX + HEAT_OUT + "}\n" + HEAT_FRAGMENT
+	var own := code.substr(code.find(";", code.find("render_mode")) + 1)      # (after its render modes; up to its surface)
+	own = own.substr(0, own.find("void fragment()"))
+	var from := own.find("{", own.find("void vertex()"))
+	var to := from + 1
+	var deep := 1
+	while deep > 0:
+		deep += 1 if own[to] == "{" else (-1 if own[to] == "}" else 0)
+		to += 1
+	return head + HEAT_FUNCS + own.substr(0, from + 1) + HEAT_VERTEX + own.substr(from + 1, to - from - 2) + HEAT_OUT + own.substr(to - 1) + HEAT_FRAGMENT
+
 
 static var _mats := {}
 
@@ -166,7 +205,7 @@ static func _code(b: String) -> String:
 		"hm_steam":
 			return STEAM.replace("LIFTS", "%.3f" % (float(mill.RISE[0]) - float(mill.FALL[1])))
 		"hm_heat":
-			return HEAT
+			return film()
 	var at := []
 	var axis := []
 	var far := []

@@ -115,6 +115,8 @@ static func what_switches(p: Dictionary) -> String:
 				return "says something" if kind == "tn_speaker" else "goes up by one"
 			if kind == "hw_press":
 				return "one stroke, every time"
+			if kind == "hw_mill":
+				return "one stroke, the next pair of horns"
 			if kind == "choir_curtain":
 				return "shuts / opens"
 			if kind == "choir_keys":
@@ -166,7 +168,7 @@ static func starts(p: Dictionary) -> Array:
 						return [str(HollowBuildings.Firepit.FIRE_NAMES[i]).to_lower(), "fire", HollowBuildings.Firepit.FIRES[i]])
 			if HollowBuildings.is_of(kind, "HotTub"):   # (its lights have a row of their own)
 				return [["jets running", "tub_jets", ""], ["jets off", "tub_jets", "off"]]
-			if kind in ["mu_bell", "nr_striker", "hw_press", "choir_keys"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button; the press stands still; the organ sounds when it is played)
+			if kind in ["mu_bell", "nr_striker", "hw_press", "hw_mill", "choir_keys"] or kind in COUNTED:   # (silent, always: it rings when it is switched on, for a few seconds; the bell game waits for its button; the press and the mill stand still; the organ sounds when it is played)
 				return []
 			if kind == "choir_curtain":
 				return [["open", START, ""], ["shut", START, "off"]]
@@ -313,6 +315,8 @@ static func round_start(main: Node) -> void:
 		for t: Dictionary in L["targets"]:
 			if not t.has("prop") and str(t["p"].get("kind", "")) in COUNTED:
 				_counted(t, 0, false)
+		for mill in _mills(id):
+			mill.reset()
 		L["count"] = 0
 		for t: Dictionary in L["targets"]:
 			_begin(t)
@@ -400,6 +404,21 @@ static func states() -> Array:
 		if int(links[id]["count"]) != 0 or not thrown.is_empty():
 			var belts := _on_paths(id)
 			out.append([id, links[id]["count"], thrown, belts[0].time_mark() if not belts.is_empty() else []])
+			var mills := _mills(id)
+			if not mills.is_empty():
+				out[-1].append(mills[0].mark())
+	return out
+
+
+# The Horn Mills a link works (horn_mill.gd). Which horns they are at follows from the pulls they took, not from the link's count: one that
+# comes while they are at work does nothing. So a joiner is told both.
+static func _mills(id: int) -> Array:
+	var out := []
+	for t: Dictionary in links[id]["targets"]:
+		if not t.has("prop") and str(t["p"].get("kind", "")) == "hw_mill":
+			for nd in t["nodes"]:
+				if is_instance_valid(nd) and nd.has_node("Works"):
+					out.append(nd.get_node("Works"))
 	return out
 
 
@@ -407,13 +426,16 @@ static func states() -> Array:
 # where the host's stand, without a sound. (An entry of two, [link, count], is the v0.13 form: no lever positions.)
 static func apply_states(list: Array) -> void:
 	for e in list:
-		if not (e is Array and e.size() in [2, 3, 4] and typeof(e[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(e[1]) in [TYPE_INT, TYPE_FLOAT]):
+		if not (e is Array and e.size() in [2, 3, 4, 5] and typeof(e[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(e[1]) in [TYPE_INT, TYPE_FLOAT]):
 			continue
 		var link := int(e[0])
 		_apply(link, clampi(int(e[1]), 0, 1000000), Vector3.INF, false)
 		if e.size() > 3 and e[3] is Array and links.has(link):
 			for r in _on_paths(link):   # (stopped and started again it runs as at the start, and yet stands elsewhere)
 				r.set_time_mark(e[3])
+		if e.size() > 4 and e[4] is Array and links.has(link):
+			for mill in _mills(link):
+				mill.set_mark(e[4])
 		if e.size() < 3 or not e[2] is Array or not links.has(link):
 			continue
 		var thrown: Array = (e[2] as Array).slice(0, 256).filter(func(v): return v is Vector3 and v.is_finite())
@@ -439,6 +461,11 @@ static func _apply(link: int, count: int, at: Vector3, doors: bool, moment := -1
 				for nd in t["nodes"]:
 					if is_instance_valid(nd):
 						nd.get_node("Works").strike(count)
+		elif str(t["p"].get("kind", "")) == "hw_mill":   # (as the bell game, but it says itself whether it is free: by the host's clock. Joiners: states())
+			if count != c0 and at != Vector3.INF:
+				for nd in t["nodes"]:
+					if is_instance_valid(nd):
+						nd.get_node("Works").press(moment)
 		elif str(t["p"].get("kind", "")) in COUNTED:
 			_counted(t, count, at != Vector3.INF)
 		elif (count - c0) % 2 != 0:

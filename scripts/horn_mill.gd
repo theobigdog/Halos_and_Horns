@@ -66,10 +66,9 @@ var begun := -1000.0                       # the host's clock at the last one
 var since := LONG                          # seconds into the stroke
 var _turning: ShaderMaterial               # this mill's own copies: another one stands still meanwhile
 var _steam: ShaderMaterial
-var _hot: ShaderMaterial
 var _cloud: MeshInstance3D
 var _voice: AudioStreamPlayer3D
-var _holders: Array[Node3D] = []           # seven: six stands and, out of sight, the pair that comes next, or its materials would first be seen as the bell lifts
+var _holders: Array[Node3D] = []           # seven: six stands and, out of sight, a scrap of the pair that comes next, or its materials would first be seen as the bell lifts
 var _glowing: Node3D
 
 
@@ -151,7 +150,6 @@ func _own() -> void:
 	if _cloud != null:
 		_steam = SH.material("hm_steam").duplicate()
 		_cloud.material_override = _steam
-	_hot = SH.material("hm_heat").duplicate()
 
 
 func _process(_delta: float) -> void:
@@ -174,9 +172,7 @@ func _show(t: float) -> void:
 		ram.position = BELL_AT - Vector3(0.0, STROKE * down(t), 0.0)
 	_dress(table, strokes, t >= SWAP)
 	var hot := heat(t)
-	if _hot != null:
-		_glow(_holder(strokes) if hot > 0.0 else null)
-		_hot.set_shader_parameter("hot", hot)
+	_glow(_holder(strokes) if hot > 0.0 and _turning != null else null, hot)
 	if _turning != null:
 		_turning.set_shader_parameter("press", pressure(t))
 		_turning.set_shader_parameter("heat", pressure(t))
@@ -266,10 +262,12 @@ func _dress(table: Node3D, n: int, swapped: bool) -> void:
 		var h := _holder(k)
 		if h == null:
 			h = free.pop_back()
-			_fill(h, k)
+			_fill(h, k, want[k] < 0)
 		var i: int = want[k]
 		if h.get_meta(&"stand", -2) == i:
 			continue
+		if i >= 0 and h.get_meta(&"scrap", false):
+			_fill(h, k)
 		h.set_meta(&"stand", i)
 		h.visible = i >= 0
 		if i >= 0:
@@ -277,34 +275,45 @@ func _dress(table: Node3D, n: int, swapped: bool) -> void:
 			h.transform = Transform3D(b.scaled(Vector3.ONE * HEAD), b * Vector3(0.0, CROWN, STAND))
 
 
-func _fill(h: Node3D, k: int) -> void:
+func _fill(h: Node3D, k: int, scrap := false) -> void:
 	for c in h.get_children():
 		h.remove_child(c)
-		c.queue_free()
+		if c.is_inside_tree():
+			c.queue_free()
+		else:
+			c.free()
 	h.set_meta(&"pair", k)
+	h.set_meta(&"scrap", scrap)
 	h.set_meta(&"stand", -2)
 	for e: Array in Horns.parts(Horns.KINDS[k]):
 		var mi := MeshInstance3D.new()
 		mi.name = e[0]
-		mi.mesh = e[1]
+		mi.mesh = e[6] if scrap else e[1]
 		mi.material_override = e[2]
 		mi.transform = e[3]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[0].begins_with("Horn") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.extra_cull_margin = e[5]
 		mi.set_meta("no_collide", true)
 		mi.set_meta("no_grime", true)
+		mi.set_meta(&"film", e[7])
+		if scrap:
+			mi.material_overlay = e[7]      # (cold, so there is nothing to see: its shader has to be ready too)
 		h.add_child(mi)
 
 
-func _glow(h: Node3D) -> void:
-	if h == _glowing:
-		return
-	for e: Array in [[_glowing, null], [h, _hot]]:
-		if e[0] != null and is_instance_valid(e[0]):
-			for mi in e[0].get_children():
-				if mi is MeshInstance3D and str(mi.name).begins_with("Horn"):
-					mi.material_overlay = e[1]
-	_glowing = h
+# Only this pair is hot, and this much. (A film of its own for each of its horns: another mill's may be hot at another time.)
+func _glow(h: Node3D, hot := 0.0) -> void:
+	if h != _glowing:
+		if _glowing != null:
+			for mi: MeshInstance3D in _glowing.get_children():
+				mi.material_overlay = null
+		_glowing = h
+	if h != null:
+		for mi: MeshInstance3D in h.get_children():
+			if mi.get_meta(&"film", null) != null:
+				if mi.material_overlay == null:
+					mi.material_overlay = mi.get_meta(&"film").duplicate()
+				(mi.material_overlay as ShaderMaterial).set_shader_parameter("hm_hot", hot)
 
 
 # ---------------------------------------------------------------- its surfaces
@@ -387,7 +396,7 @@ static func _twelve(st: SurfaceTool, prof: Array, col: Color, seed := 0.3) -> vo
 
 
 # A pair of small horns on a face, cast in one with a boss: the mill's mark. c: the middle of its foot; h: how tall.
-static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps := 6, n := 5) -> void:
+static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps := 4, n := 5) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var pts := []
 		var rad := []
@@ -396,7 +405,7 @@ static func _mark(st: SurfaceTool, xf: Transform3D, h: float, col: Color, steps 
 			pts.append(xf * Vector3(sx * h * (0.14 + 0.5 * sin(t * 2.35)), h * (0.1 + 0.9 * pow(t, 1.35)) - h * 0.1 * sin(t * PI), h * 0.05))
 			rad.append(maxf(h * 0.125 * pow(1.0 - t, 0.72), h * 0.012))
 		FK.sweep(st, pts, rad, col, n, 0.3, xf.basis.z)
-	HP._dome(st, xf * Vector3(0, h * 0.13, 0), xf.basis.z, h * 0.17, col, 10, 0.7)
+	HP._dome(st, xf * Vector3(0, h * 0.13, 0), xf.basis.z, h * 0.17, col, 8, 0.7)
 
 
 # On the boiler's skin: a, how far round from the front (radians), y above its middle, `off` clear of it.
@@ -416,7 +425,7 @@ static func _lump(d: Vector3) -> float:
 static func _eye(sx: float) -> Transform3D:
 	var z := Vector3(sx * 0.36, 0.1, 1.0).normalized()
 	var x := Vector3.UP.cross(z).normalized()
-	return Transform3D(Basis(x, z.cross(x), z), BOILER + Vector3(sx * 0.6, 0.3, 1.22))
+	return Transform3D(Basis(x, z.cross(x), z), BOILER + Vector3(sx * 0.6, 0.3, 1.4))
 
 
 static func _gauge() -> Transform3D:
@@ -458,16 +467,16 @@ static func _base(k: Dictionary) -> void:
 			HP._word(k, "MIND YOUR HORNS", xf, Vector3(0, CRAWL.y + 0.05, 0.042), 0.042, LETTER, 0.56)
 		else:
 			HP._panel(k, xf, Vector2(0, 0.5), Vector2(1.2, 0.56), DEEP, 0.034, BRASS)
-			_mark(m, xf * Transform3D(Basis(), Vector3(0, 0.36, 0.004)), 0.27, BRASS)
+			_mark(m, xf * Transform3D(Basis(), Vector3(0, 0.36, 0.004)), 0.27, BRASS, 4, 4)
 			for sg: float in [-1.0, 1.0]:
 				for y: float in [0.33, 0.67]:
-					HP._dome(m, xf * Vector3(sg * 0.5, y, 0.005), xf.basis.z, 0.02, BRASS, 8)
+					HP._dome(m, xf * Vector3(sg * 0.5, y, 0.005), xf.basis.z, 0.02, BRASS, 6)
 		# a round iron pillar at each corner
 		var at := _corner(s, FOOT - 0.012)
-		HP._bar(m, at + Vector3(0, 0.0, 0), at + Vector3(0, 0.88, 0), 0.05, IRON, 10)
+		HP._bar(m, at + Vector3(0, 0.0, 0), at + Vector3(0, 0.88, 0), 0.05, IRON, 8)
 		for y: float in [0.13, 0.8]:
-			_lathe(m, at + Vector3(0, y, 0), [[0.052, 0.0, BRASS], [0.066, 0.012], [0.066, 0.04], [0.052, 0.052]], 10)
-	_twelve(m, [[FOOT - 0.01, 0.868, 0.5], [FOOT + 0.026, 0.876, 0.8], [FOOT + 0.034, 0.889, 0.9], [FOOT + 0.026, 0.902, 0.8], [FOOT - 0.01, 0.91, 0.5]], BRASS)
+			_lathe(m, at + Vector3(0, y, 0), [[0.047, 0.0, BRASS], [0.07, 0.026], [0.047, 0.052]], 8)
+	_twelve(m, [[FOOT - 0.01, 0.868, 0.5], [FOOT + 0.03, 0.88, 0.85], [FOOT + 0.03, 0.898, 0.85], [FOOT - 0.01, 0.91, 0.5]], BRASS)
 	_twelve(p, [[FOOT - 0.012, 0.905, 0.5], [FOOT - 0.012, 0.92, 0.4], [FOOT - 0.045, TOP, 0.3, true], [FOOT - 0.1, TOP, 1.0, true], [2.28, TOP, 1.0]], BLACK)
 
 
@@ -502,22 +511,22 @@ static func _rails(k: Dictionary) -> void:
 	for s in SIDES:
 		var xf := _side(s, RAIL_AT)
 		HP._bar(m, xf * Vector3(-half, RAIL, 0), xf * Vector3(half, RAIL, 0), 0.028, BRASS, 8)
-		HP._bar(m, xf * Vector3(-half, TOP + 0.12, 0), xf * Vector3(half, TOP + 0.12, 0), 0.016, IRON, 6)
+		HP._bar(m, xf * Vector3(-half, TOP + 0.12, 0), xf * Vector3(half, TOP + 0.12, 0), 0.016, IRON, 5)
 		for i in 8:
 			var x := -half + half * 2.0 * (i + 1) / 9.0
-			HP._bar(m, xf * Vector3(x, TOP - 0.01, 0), xf * Vector3(x, RAIL - 0.02, 0), 0.0115, IRON, 5)
+			HP._bar(m, xf * Vector3(x, TOP - 0.01, 0), xf * Vector3(x, RAIL - 0.02, 0), 0.0125, IRON, 4)
 		var at := _corner(s, RAIL_AT)
 		var post := Transform3D(Basis(Vector3.UP, TAU * (s + 0.5) / SIDES), at)
 		HP._bl(p, post, Vector3(-0.032, TOP - 0.01, -0.032), Vector3(0.032, RAIL + 0.075, 0.032), COAL, "yY")
 		HP._bl(m, post, Vector3(-0.047, TOP - 0.01, -0.047), Vector3(0.047, TOP + 0.045, 0.047), BRASS, "Y")
 		HP._bl(m, post, Vector3(-0.043, RAIL + 0.07, -0.043), Vector3(0.043, RAIL + 0.1, 0.043), BRASS, "")
-		_mark(m, post * Transform3D(Basis(), Vector3(0, RAIL + 0.095, 0)), 0.15, BRASS, 5, 5)
+		_mark(m, post * Transform3D(Basis(), Vector3(0, RAIL + 0.095, 0)), 0.15, BRASS, 3, 4)
 	# what it says to whoever comes near
-	for e: Array in [[0, "OLD HORNS IN, NEW HORNS OUT", 1.24], [6, "KEEP TAILS CLEAR", 0.9], [3, "KEEP TAILS CLEAR", 0.9], [9, "KEEP TAILS CLEAR", 0.9]]:
+	for e: Array in [[0, "OLD HORNS IN, NEW HORNS OUT", 1.24], [8, "KEEP TAILS CLEAR", 0.9], [3, "KEEP TAILS CLEAR", 0.9]]:
 		var xf := _side(e[0], RAIL_AT)
 		var w: float = e[2] * 0.5
 		HP._bx(p, xf, Vector3(-w, 1.33, 0.012), Vector3(w, 1.53, 0.034), COAL, 0.006)
-		F.mitred(m, w * 2.0, 0.2, [[0.0, 0.0, 0.5], [0.004, 0.012, 0.7], [0.014, 0.012, 0.7], [0.018, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 1.43, 0.034)))
+		F.mitred(m, w * 2.0, 0.2, [[0.0, 0.0, 0.5], [0.006, 0.012, 0.7], [0.018, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 1.43, 0.034)))
 		HP._word(k, e[1], xf, Vector3(0, 1.43, 0.0345), 0.078, LETTER, w * 2.0 - 0.12)
 
 
@@ -527,20 +536,20 @@ static func _tower(k: Dictionary) -> void:
 	var m := FK.s(k, "hp_metal")
 	var neck := BOILER.y - 1.24
 	_lathe(p, Vector3.ZERO, [[0.84, TABLE + 0.012, BLACK], [0.98, TABLE + 0.012], [0.98, TABLE + 0.06, null, true], [0.95, TABLE + 0.09, null, true], [0.83, TABLE + 0.2], [0.76, TABLE + 0.34], [TOWER, TABLE + 0.5, RED, true],
-			[TOWER, neck - 0.32], [0.76, neck - 0.22, BLACK, true], [0.88, neck - 0.08], [1.05, neck + 0.02], [1.09, neck + 0.04, null, true], [1.09, neck + 0.17, null, true], [1.05, neck + 0.2, null, true], [0.7, neck + 0.2]], 48)
-	_lathe(m, Vector3.ZERO, [[0.978, TABLE + 0.012, BRASS], [1.0, TABLE + 0.02], [1.0, TABLE + 0.05], [0.978, TABLE + 0.062]], 48)
-	_lathe(m, Vector3.ZERO, [[1.085, neck + 0.075, BRASS], [1.115, neck + 0.09], [1.115, neck + 0.12], [1.085, neck + 0.135]], 48)
+			[TOWER, neck - 0.32], [0.76, neck - 0.22, BLACK, true], [0.88, neck - 0.08], [1.05, neck + 0.02], [1.09, neck + 0.04, null, true], [1.09, neck + 0.17, null, true], [1.05, neck + 0.2, null, true], [0.7, neck + 0.2]], 36)
+	_lathe(m, Vector3.ZERO, [[0.978, TABLE + 0.012, BRASS], [1.004, TABLE + 0.034], [0.978, TABLE + 0.062]], 36)
+	_lathe(m, Vector3.ZERO, [[1.085, neck + 0.072, BRASS], [1.118, neck + 0.105], [1.085, neck + 0.138]], 36)
 	for y: float in [TABLE + 0.52, 2.55, 3.35, neck - 0.36]:
-		_lathe(m, Vector3(0, y, 0), [[TOWER - 0.005, -0.05, BRASS], [TOWER + 0.032, -0.042], [TOWER + 0.032, 0.042, null, true], [TOWER - 0.005, 0.05, null, true]], 48)
-		for i in 20:
-			var a := TAU * (i + 0.5) / 20.0
+		_lathe(m, Vector3(0, y, 0), [[TOWER - 0.005, -0.05, BRASS], [TOWER + 0.032, -0.042], [TOWER + 0.032, 0.042, null, true], [TOWER - 0.005, 0.05, null, true]], 36)
+		for i in 14:
+			var a := TAU * (i + 0.5) / 14.0
 			var out := Vector3(cos(a), 0, sin(a))
-			HP._dome(m, out * (TOWER + 0.031) + Vector3(0, y, 0), out, 0.021, STEEL, 7)
+			HP._dome(m, out * (TOWER + 0.031) + Vector3(0, y, 0), out, 0.021, STEEL, 6)
 	# how the day goes, on both sides
 	for sx: float in [-1.0, 1.0]:
 		var xf := HP._on(Vector3(sx, 0, 0), TOWER + 0.03)
 		HP._bx(p, xf, Vector3(-0.31, 2.72, -0.1), Vector3(0.31, 3.2, 0.03), COAL, 0.01)
-		F.mitred(m, 0.62, 0.48, [[0.0, 0.0, 0.5], [0.005, 0.014, 0.7], [0.02, 0.014, 0.7], [0.026, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 2.96, 0.03)))
+		F.mitred(m, 0.62, 0.48, [[0.0, 0.0, 0.5], [0.009, 0.015, 0.7], [0.026, 0.0, 0.5]], BRASS, xf * Transform3D(Basis(), Vector3(0, 2.96, 0.03)))
 		for e: Array in [["PAIRS TODAY", "2048", 3.13], ["MATCHING", "2031", 2.93]]:
 			HP._word(k, e[0], xf, Vector3(0, e[2], 0.0305), 0.042, LETTER, 0.5)
 			for j in 4:   # (its figures on drums, in a window each)
@@ -553,28 +562,37 @@ static func _tower(k: Dictionary) -> void:
 static func _boiler(k: Dictionary) -> void:
 	var p := FK.s(k, "hp_paint")
 	var m := FK.s(k, "hp_metal")
-	FK.into(p, Transform3D(Basis(), BOILER), func(t: SurfaceTool) -> void: FK.egg(t, EGG, RED, 26, 48, 0.3, _lump))
+	FK.into(p, Transform3D(Basis(), BOILER), func(t: SurfaceTool) -> void: FK.egg(t, EGG, RED, 18, 36, 0.3, _lump))
 	for z: float in [0.3, -0.62]:
 		var r := sqrt(1.0 - z * z)
 		var pts := []
-		for i in 45:
-			var a := TAU * i / 44.0 - PI * 0.5
+		for i in 37:
+			var a := TAU * i / 36.0 - PI * 0.5
 			pts.append(_at_skin(Vector3(cos(a) * r, sin(a) * r, z), 0.006))
 		HP._strap(m, pts, Vector3(0, 0, 1), 0.12, 0.034, BRASS, false)
-		for i in 32:
-			var a := TAU * (i + 0.5) / 32.0
+		for i in 22:
+			var a := TAU * (i + 0.5) / 22.0
 			var d := Vector3(cos(a) * r, sin(a) * r, z)
-			HP._dome(m, _at_skin(d, 0.022), (d / EGG).normalized(), 0.024, STEEL, 7)
-	# the cradle: two black ribs from the tower's head up its flanks
+			HP._dome(m, _at_skin(d, 0.022), (d / EGG).normalized(), 0.025, STEEL, 6)
+	# the cradle: two black irons from the tower's head up its flanks, bolted to it
 	for sx: float in [-1.0, 1.0]:
 		var pts := []
-		for i in 7:
-			var a := lerpf(-1.42, -0.42, i / 6.0)
-			pts.append(_at_skin(Vector3(cos(a) * sx, sin(a), -0.12).normalized(), 0.02))
-		FK.sweep(p, pts, [Vector2(0.2, 0.09), Vector2(0.19, 0.09), Vector2(0.17, 0.085), Vector2(0.15, 0.08), Vector2(0.13, 0.07), Vector2(0.11, 0.055), Vector2(0.08, 0.035)], BLACK, 8, 0.3, Vector3.BACK)
+		for i in 9:
+			var a := lerpf(-1.45, -0.3, i / 8.0)
+			pts.append(_at_skin(Vector3(cos(a) * sx, sin(a), -0.2).normalized(), 0.018))
+		HP._strap(p, pts, Vector3(0, 0, 1), 0.3, 0.075, BLACK, false)
+		for i: int in [4, 6, 8]:
+			for z: float in [-0.095, 0.095]:
+				var at: Vector3 = (pts[i] as Vector3).lerp(pts[i - 1], 0.35)
+				var out := (at - BOILER) / EGG / EGG
+				HP._dome(m, at + out.normalized() * 0.036 + Vector3(0, 0, z), out.normalized(), 0.032, BRASS, 7)
+	# the socket under its chin: black, a brass ring round its mouth, and the bell's neck comes out of it
+	var chin := Vector3(0, BELL_AT.y + 1.43, STAND)
+	_lathe(p, chin, [[0.2, 0.05, COAL], [0.36, -0.01], [0.42, -0.01, BLACK, true], [0.42, 0.2], [0.36, 0.29], [0.2, 0.32], [0.0, 0.32]], 24)
+	HP._ring(m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), chin + Vector3(0, 0.02, 0)), 0.435, Vector2(0.05, 0.045), BRASS, 24, 6)
 	# on top of it, a safety valve
 	var top := _at_skin(Vector3(0, 1, -0.16).normalized(), -0.02)
-	_lathe(m, top, [[0.17, 0.0, IRON], [0.17, 0.05], [0.13, 0.06, BRASS, true], [0.1, 0.1], [0.1, 0.2], [0.14, 0.23], [0.14, 0.27], [0.06, 0.3], [0.05, 0.38], [0.085, 0.41], [0.07, 0.46], [0.0, 0.48]], 18)
+	_lathe(m, top, [[0.17, 0.0, IRON], [0.17, 0.05], [0.12, 0.07, BRASS, true], [0.1, 0.2], [0.145, 0.24], [0.06, 0.3], [0.05, 0.37], [0.09, 0.42], [0.0, 0.48]], 14)
 
 
 # Its eyes: a gauge each, lit from behind; the needles go up with the pressure, and heavy brows come down.
@@ -584,11 +602,11 @@ static func _eyes(k: Dictionary) -> void:
 		var sx := -1.0 + 2.0 * j
 		var xf := _eye(sx)
 		var z := xf.basis.z
-		_lathe(m, xf.origin, [[0.45, -0.42, IRON], [0.45, 0.02], [0.43, 0.09, BRASS, true], [0.4, 0.125], [0.36, 0.125], [0.33, 0.05]], 36, z)
-		for i in 10:
-			var a := TAU * (i + 0.5) / 10.0
+		_lathe(m, xf.origin, [[0.45, -0.6, IRON], [0.45, 0.02], [0.45, 0.075, BRASS, true], [0.42, 0.125], [0.365, 0.125], [0.33, 0.05]], 28, z)
+		for i in 9:
+			var a := TAU * (i + 0.5) / 9.0
 			var out := xf.basis * Vector3(cos(a), sin(a), 0)
-			HP._dome(m, xf.origin + out * 0.449 + z * -0.02, out, 0.02, STEEL, 7)
+			HP._dome(m, xf.origin + out * 0.449 + z * -0.02, out, 0.02, STEEL, 6)
 		_dial(k, xf, 0.335, 0.06, SH.EYE_L + j, SH.IRIS)
 		_brow(FK.s(k, "hm_turn"), xf, sx, (SH.BROW_L + j) * 10.0 + 0.3)
 
@@ -599,9 +617,9 @@ static func _dial(k: Dictionary, xf: Transform3D, r: float, y: float, needle: in
 	var ink := FK.s(k, "hp_paint")
 	var up := xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
 	if face > 0:
-		FK.into(t, up, func(st: SurfaceTool) -> void: FK.disc(st, r, y, Color(1.0, 0.62, 0.18, 0.5), 32, true, face * 10.0 + 0.4))
+		FK.into(t, up, func(st: SurfaceTool) -> void: FK.disc(st, r, y, Color(1.0, 0.62, 0.18, 0.5), 28, true, face * 10.0 + 0.4))
 	else:
-		FK.into(FK.s(k, "hp_dial"), up, func(st: SurfaceTool) -> void: FK.disc(st, r, y, Color(0.95, 0.9, 0.78, 1.0), 28))
+		FK.into(FK.s(k, "hp_dial"), up, func(st: SurfaceTool) -> void: FK.disc(st, r, y, Color(0.95, 0.9, 0.78, 1.0), 24))
 	for j in 11:
 		var a: float = NEEDLE[0] + NEEDLE[1] * j / 10.0
 		var to := Vector3(sin(a), cos(a), 0.0)
@@ -619,12 +637,12 @@ static func _dial(k: Dictionary, xf: Transform3D, r: float, y: float, needle: in
 	for sg: float in [-1.0, 1.0]:   # (a ridge down its middle)
 		for end: float in [0.84, -0.3]:
 			FK.tri(t, [xf * (d * r * end + Vector3(0, 0, y + 0.012)), col, Vector2.ZERO], [xf * (s * sg + Vector3(0, 0, y + 0.012)), col, Vector2.ZERO], [xf * Vector3(0, 0, y + 0.026), col, Vector2.ZERO], xf.basis.z)
-	HP._dome(t, xf * Vector3(0, 0, y + 0.004), xf.basis.z, r * (0.24 if face > 0 else 0.1), Color(0.1, 0.09, 0.095, 0.7), 16, 0.5, sd)
+	HP._dome(t, xf * Vector3(0, 0, y + 0.004), xf.basis.z, r * (0.24 if face > 0 else 0.1), Color(0.1, 0.09, 0.095, 0.7), 14, 0.5, sd)
 
 
 static func _brow(st: SurfaceTool, xf: Transform3D, sx: float, sd: float) -> void:
 	FK.sweep(st, [xf * Vector3(sx * 0.56, 0.42, -0.02), xf * Vector3(sx * 0.42, 0.45, 0.09), xf * Vector3(sx * 0.18, 0.4, 0.17), xf * Vector3(sx * -0.12, 0.27, 0.19), xf * Vector3(sx * -0.36, 0.11, 0.15), xf * Vector3(sx * -0.5, 0.0, 0.09)],
-			[Vector2(0.035, 0.05), Vector2(0.075, 0.09), Vector2(0.1, 0.115), Vector2(0.105, 0.115), Vector2(0.09, 0.1), Vector2(0.045, 0.06)], IRON, 10, sd, Vector3.UP)
+			[Vector2(0.035, 0.05), Vector2(0.075, 0.09), Vector2(0.1, 0.115), Vector2(0.105, 0.115), Vector2(0.09, 0.1), Vector2(0.045, 0.06)], IRON, 9, sd, Vector3.UP)
 
 
 # A furnace for a grin: fire between two brass lips, and teeth of bone that close across it.
@@ -634,8 +652,8 @@ static func _grin(k: Dictionary) -> void:
 	var p := FK.s(k, "hp_paint")
 	var wide := 0.8
 	var mid := func(u: float) -> float: return -0.5 + 0.42 * u * u                 # (its middle line, u -1 to 1 across)
-	var tall := func(u: float) -> float: return 0.2 * pow(maxf(1.0 - pow(absf(u), 3.2), 0.0), 0.6) + 0.012
-	var n := 28
+	var tall := func(u: float) -> float: return 0.215 * pow(maxf(1.0 - pow(absf(u), 3.2), 0.0), 0.6) + 0.012
+	var n := 20
 	FK.sheet(fire, 3, n, func(i: int, j: int) -> Array:
 		var u := -1.0 + 2.0 * j / n
 		var v := i / 3.0
@@ -647,19 +665,19 @@ static func _grin(k: Dictionary) -> void:
 			var u := -1.0 + 2.0 * j / n
 			pts.append(_skin(u * wide, mid.call(u) + tall.call(u) * sg, 0.045))
 			rad.append(lerpf(0.05, 0.034, u * u))
-		FK.sweep(m, pts, rad, BRASS, 8, 0.2, Vector3.UP)
-	for j in 21:   # upper ones and lower ones by turns
-		var u := -0.87 + 1.74 * j / 20.0
+		FK.sweep(m, pts, rad, BRASS, 6, 0.2, Vector3.UP)
+	for j in 19:   # upper ones and lower ones by turns, and the fire in the zigzag between them
+		var u := -0.88 + 1.76 * j / 18.0
 		var sg := 1.0 if j % 2 == 0 else -1.0
 		var h: float = tall.call(u)
-		var w := 0.098 * (1.0 - 0.3 * u * u)
+		var w := 0.088 * (1.0 - 0.3 * u * u)
 		var y: float = mid.call(u)
 		var a := u * wide
 		var base := _skin(a, y + h * sg * 0.96, 0.045)
 		var bend := _skin(a, y + h * sg * 0.1, 0.075)
-		var tip := _skin(a, y - h * sg * 0.62, 0.062)
+		var tip := _skin(a, y - h * sg * 0.5, 0.062)
 		var side := (_skin(a + 0.05, y, 0.0) - _skin(a - 0.05, y, 0.0)).normalized()
-		FK.sweep(p, [base, base.lerp(bend, 0.5), bend, tip], [Vector2(w, 0.05), Vector2(w * 0.94, 0.05), Vector2(w * 0.66, 0.04), Vector2(0.008, 0.007)], [_by(BONE, 0.78), BONE, BONE, _by(BONE, 1.06)], 7, 0.05 * j, side)
+		FK.sweep(p, [base, base.lerp(bend, 0.5), bend, tip], [Vector2(w, 0.045), Vector2(w * 0.86, 0.045), Vector2(w * 0.5, 0.036), Vector2(0.008, 0.007)], [_by(BONE, 0.78), BONE, BONE, _by(BONE, 1.06)], 6, 0.05 * j, side)
 
 
 # The two horns it smokes through: ringed at the root as a real one, banded with brass, hollow at the tip.
@@ -669,20 +687,20 @@ static func _chimneys(k: Dictionary) -> void:
 		var pts := []
 		var rad := []
 		var col := []
-		for i in 43:
-			var t := i / 32.0 * 0.62 if i <= 32 else lerpf(0.62, 1.0, (i - 32) / 10.0)
+		for i in 35:
+			var t := i / 27.0 * 0.62 if i <= 27 else lerpf(0.62, 1.0, (i - 27) / 7.0)
 			pts.append(_chimney(sx, t))
-			var ring := 0.5 + 0.5 * cos(i * PI * 0.5)      # (a ridge every four steps)
+			var ring := 0.5 + 0.5 * cos(i * TAU / 3.0)      # (a ridge every three steps)
 			rad.append(_fat(t) * (1.0 + 0.055 * (ring - 0.5) * (1.0 - smoothstep(0.4, 0.64, t))))
 			col.append(_by(Color(0.12, 0.09, 0.085, 0.42).lerp(Color(0.52, 0.37, 0.24, 0.5), smoothstep(0.12, 0.95, t)), 1.0 if t > 0.6 else lerpf(0.72, 1.1, ring)))
-		FK.sweep(m, pts, rad, col, 18, 0.3, Vector3.BACK, false)
-		for e: Array in [[0.035, 0.05, 0.07, 28], [0.66, 0.026, 0.055, 22]]:
+		FK.sweep(m, pts, rad, col, 14, 0.3, Vector3.BACK, false)
+		for e: Array in [[0.035, 0.05, 0.07, 22], [0.66, 0.026, 0.055, 16]]:
 			var way := (_chimney(sx, e[0] + 0.02) - _chimney(sx, e[0] - 0.02)).normalized()
-			HP._ring(m, _face(way, _chimney(sx, e[0])), _fat(e[0]) + 0.004, Vector2(e[1], e[2]), BRASS, e[3], 8)
+			HP._ring(m, _face(way, _chimney(sx, e[0])), _fat(e[0]) + 0.004, Vector2(e[1], e[2]), BRASS, e[3], 5)
 		var tip := _chimney(sx, 1.0)
 		var up := (tip - _chimney(sx, 0.97)).normalized()
-		_lathe(m, tip, [[_fat(1.0) - 0.004, -0.12, BRASS], [0.2, -0.075], [0.235, -0.03], [0.24, 0.03], [0.21, 0.065], [0.17, 0.06], [0.145, 0.0], [0.135, -0.12, COAL, true], [0.13, -0.2]], 26, up)
-		FK.into(FK.s(k, "hm_turn"), Transform3D(F._aim(up), tip), func(t: SurfaceTool) -> void: FK.disc(t, 0.136, -0.13, Color(1.0, 0.4, 0.1, 0.5), 20, true, SH.THROAT * 10.0 + 0.3))
+		_lathe(m, tip, [[_fat(1.0) - 0.004, -0.12, BRASS], [0.22, -0.055], [0.24, 0.015], [0.205, 0.065], [0.155, 0.045], [0.135, -0.1, COAL, true], [0.13, -0.2]], 20, up)
+		FK.into(FK.s(k, "hm_turn"), Transform3D(F._aim(up), tip), func(t: SurfaceTool) -> void: FK.disc(t, 0.136, -0.13, Color(1.0, 0.4, 0.1, 0.5), 16, true, SH.THROAT * 10.0 + 0.3))
 
 
 static func _chimney(sx: float, t: float) -> Vector3:
@@ -713,9 +731,9 @@ static func _name(k: Dictionary) -> void:
 		for e: Array in [[1.0, Vector3(sx, 0, 0)]]:
 			var at := xf * Vector3(sx * 1.0, 0, 0)
 			var out := xf.basis.x * sx
-			_lathe(m, at, [[0.105, -0.01, BRASS], [0.105, 0.03], [0.08, 0.045]], 18, out)
+			_lathe(m, at, [[0.105, -0.01, BRASS], [0.105, 0.03], [0.08, 0.045]], 16, out)
 			FK.into(FK.s(k, "hm_turn"), Transform3D(F._aim(out), at), func(t: SurfaceTool) -> void:
-				FK.turn(t, [[0.078, 0.04, _al(Color(0.75, 0.13, 0.07), 0.7)], [0.074, 0.09], [0.045, 0.125], [0.0, 0.135]], 16, SH.LAMP * 10.0 + 0.3))
+				FK.turn(t, [[0.078, 0.04, _al(Color(0.75, 0.13, 0.07), 0.7)], [0.074, 0.09], [0.045, 0.125], [0.0, 0.135]], 14, SH.LAMP * 10.0 + 0.3))
 
 
 static func _name_at() -> Transform3D:
@@ -728,8 +746,8 @@ static func _back(k: Dictionary) -> void:
 	var m := FK.s(k, "hp_metal")
 	var z := BOILER.z - EGG.z
 	var xf := HP._on(Vector3.FORWARD, 0.0, Vector3(0, BOILER.y - 0.05, z - 0.02))
-	_lathe(m, xf.origin, [[0.6, -0.3, IRON], [0.6, 0.03], [0.56, 0.06, null, true], [0.48, 0.06], [0.46, 0.03]], 36, Vector3.FORWARD)
-	_lathe(p, xf.origin, [[0.45, 0.0, BLACK], [0.45, 0.08], [0.42, 0.105, null, true], [0.0, 0.125, null, true]], 36, Vector3.FORWARD)
+	_lathe(m, xf.origin, [[0.6, -0.3, IRON], [0.6, 0.03], [0.56, 0.06, null, true], [0.48, 0.06], [0.46, 0.03]], 30, Vector3.FORWARD)
+	_lathe(p, xf.origin, [[0.45, 0.0, BLACK], [0.45, 0.08], [0.42, 0.105, null, true], [0.0, 0.125, null, true]], 30, Vector3.FORWARD)
 	for i in 12:
 		var a := TAU * (i + 0.5) / 12.0
 		HP._dome(m, xf * Vector3(cos(a) * 0.52, sin(a) * 0.52, 0.06), xf.basis.z, 0.024, BRASS, 8)
@@ -749,18 +767,31 @@ static func _back(k: Dictionary) -> void:
 	HP._dome(m, xf * Vector3(0.2, -0.27, 0.15), -xf.basis.x, 0.04, BRASS, 10, 0.9)
 	# the gauge, and two pipes from the base to the boiler, one with a wheel to turn
 	var g := _gauge()
-	_lathe(m, g.origin, [[0.25, -0.12, IRON], [0.25, 0.02], [0.24, 0.05, BRASS, true], [0.21, 0.06], [0.19, 0.03]], 28, Vector3.FORWARD)
+	_lathe(m, g.origin, [[0.25, -0.12, IRON], [0.25, 0.02], [0.24, 0.05, BRASS, true], [0.21, 0.06], [0.19, 0.03]], 24, Vector3.FORWARD)
 	_dial(k, g, 0.195, 0.034, SH.GAUGE)
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * 0.4
-		FK.sweep(m, [Vector3(x, 1.75, -0.6), Vector3(x, 1.76, -0.76), Vector3(x, 1.86, -0.83), Vector3(x, 2.2, -0.84), Vector3(x, 3.9, -0.84), Vector3(x, 4.2, -0.9), Vector3(x, 4.45, -1.12), Vector3(x, 4.75, -1.17), Vector3(x, 5.0, -1.05), Vector3(x, 5.1, -0.75), Vector3(x, 5.1, -0.4)],
-				[0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055, 0.055], _al(BRASS, 0.75), 10, 0.3, Vector3.RIGHT, false)
+		var pts := _bent([Vector3(x, 1.76, -0.6), Vector3(x, 1.76, -0.84), Vector3(x, 3.92, -0.84), Vector3(x, 4.3, -1.22), Vector3(x, 5.1, -1.22), Vector3(x, 5.1, -0.4)], 0.2)
+		FK.sweep(m, pts, pts.map(func(_p: Vector3) -> float: return 0.055), _al(BRASS, 0.75), 8, 0.3, Vector3.RIGHT, false)
 		for y: float in [2.02, 3.62]:
-			_lathe(m, Vector3(x, y, -0.84), [[0.057, 0.0, IRON], [0.085, 0.006], [0.085, 0.05], [0.057, 0.056]], 12)
+			_lathe(m, Vector3(x, y, -0.84), [[0.05, 0.0, IRON], [0.085, 0.006], [0.085, 0.05], [0.05, 0.056]], 10)
+		_lathe(m, Vector3(x, 5.1, -0.55), [[0.1, -0.02, IRON], [0.1, 0.065], [0.05, 0.075]], 10, Vector3.FORWARD)
 		HP._handwheel(k, HP._on(Vector3.FORWARD, 0.0, Vector3(x, 2.35 if sx < 0.0 else 2.6, -0.895)), 0.13, Color(0.62, 0.1, 0.07, 0.3))
 
 
 # Where its breath comes from: a ring of steam round the bell's rim, a column of smoke out of each chimney.
+# A pipe's way from corner to corner, each corner bent round as a plumber would, `r` from it.
+static func _bent(at: Array, r: float) -> Array:
+	var out := [at[0]]
+	for i in range(1, at.size() - 1):
+		var a: Vector3 = at[i]
+		var from := a + ((at[i - 1] as Vector3) - a).limit_length(r)
+		var to := a + ((at[i + 1] as Vector3) - a).limit_length(r)
+		for j in 4:
+			out.append(from.lerp(a, j / 3.0).lerp(a.lerp(to, j / 3.0), j / 3.0))
+	return out + [at[at.size() - 1]]
+
+
 static func _puffs(k: Dictionary) -> void:
 	var st := FK.s(k, "hm_steam")
 	var from := []
@@ -792,7 +823,7 @@ static func table(k: Dictionary) -> void:
 	for i in TEETH:
 		_tooth(m, Transform3D(Basis(Vector3.UP, TAU * i / TEETH), Vector3.ZERO), 0.2)
 	for r: float in [2.4, 1.24]:
-		_lathe(m, Vector3.ZERO, [[r + 0.022, TABLE - 0.002, BRASS], [r + 0.017, TABLE + 0.012], [r - 0.017, TABLE + 0.012], [r - 0.022, TABLE - 0.002]], 72)
+		_lathe(m, Vector3.ZERO, [[r + 0.022, TABLE - 0.002, BRASS], [r + 0.013, TABLE + 0.012], [r - 0.013, TABLE + 0.012], [r - 0.022, TABLE - 0.002]], 60 if r > 2.0 else 40)
 	for i in STANDS:
 		var a := TAU * i / STANDS
 		var b := Basis(Vector3.UP, a)
@@ -801,14 +832,14 @@ static func table(k: Dictionary) -> void:
 		var seam := Transform3D(Basis(Vector3.UP, a + PI / STANDS), Vector3.ZERO)
 		HP._bl(m, seam, Vector3(-0.03, TABLE - 0.01, 1.26), Vector3(0.03, TABLE + 0.0095, 2.378), BRASS, "YzZ")
 		for z: float in [1.42, 1.82, 2.22]:
-			HP._dome(m, seam * Vector3(0, TABLE + 0.009, z), Vector3.UP, 0.021, STEEL, 8)
-		HP._letters(FK.s(k, "hp_dial"), str(i + 1), Transform3D(b * Basis(Vector3.RIGHT, -PI * 0.5), b * Vector3(0.34, TABLE, 2.2)), Vector3.ZERO, 0.11, LETTER)
-		_lathe(m, at, [[0.36, TABLE, HEADS], [0.36, TABLE + 0.05], [0.31, TABLE + 0.09], [0.2, TABLE + 0.19], [0.18, TABLE + 0.27], [0.23, PLATE - 0.09], [0.32, PLATE - 0.05], [0.33, PLATE - 0.01, null, true], [0.3, PLATE + 0.01, null, true],
-				[0.2, PLATE + 0.012, null, true], [0.135, PLATE + 0.06], [0.115, PLATE + 0.14], [0.12, CROWN + 0.16]], 24)
-		_lathe(m, at, [[0.325, PLATE - 0.052, BRASS], [0.35, PLATE - 0.038], [0.35, PLATE - 0.02], [0.325, PLATE - 0.008]], 24)
-		_lathe(m, at, [[0.355, TABLE + 0.016, BRASS], [0.38, TABLE + 0.022], [0.38, TABLE + 0.036], [0.355, TABLE + 0.044]], 24)
+			HP._dome(m, seam * Vector3(0, TABLE + 0.009, z), Vector3.UP, 0.021, STEEL, 6)
+		HP._letters(FK.s(k, "hp_dial"), str(i + 1), Transform3D(b * Basis(Vector3.RIGHT, -PI * 0.5), b * Vector3(0.58, TABLE, 2.06)), Vector3.ZERO, 0.2, LETTER)
+		_lathe(m, at, [[0.36, TABLE, HEADS], [0.36, TABLE + 0.05], [0.28, TABLE + 0.1], [0.185, TABLE + 0.22], [0.21, PLATE - 0.1], [0.33, PLATE - 0.045], [0.33, PLATE - 0.01, null, true],
+				[0.2, PLATE + 0.01, null, true], [0.125, PLATE + 0.07], [0.12, CROWN + 0.16]], 18)
+		_lathe(m, at, [[0.322, PLATE - 0.05, BRASS], [0.353, PLATE - 0.028], [0.322, PLATE - 0.006]], 18)
+		_lathe(m, at, [[0.352, TABLE + 0.014, BRASS], [0.383, TABLE + 0.03], [0.352, TABLE + 0.046]], 18)
 		FK.into(m, Transform3D(b.scaled(Vector3.ONE * HEAD), at + Vector3(0, CROWN + 0.16 * HEAD, 0)), func(t: SurfaceTool) -> void:
-			FK.egg(t, Vector3(0.105, 0.135, 0.12), HEADS, 12, 20, 0.3, func(d: Vector3) -> float: return -0.16 * maxf(-d.y, 0.0) * (1.0 - absf(d.z)) + 0.05 * maxf(d.z, 0.0) * maxf(-d.y, 0.0)))
+			FK.egg(t, Vector3(0.105, 0.135, 0.12), HEADS, 8, 15, 0.3, func(d: Vector3) -> float: return -0.16 * maxf(-d.y, 0.0) * (1.0 - absf(d.z)) + 0.05 * maxf(d.z, 0.0) * maxf(-d.y, 0.0)))
 
 
 # One tooth of the table: broader at its root, its outer edges broken.
@@ -842,15 +873,15 @@ static func ram(k: Dictionary) -> void:
 	var m := FK.s(k, "hp_metal")
 	var inner := _by(_al(STEEL, 0.2), 0.42)
 	_lathe(m, Vector3.ZERO, [[0.2, 1.1, inner], [0.44, 0.98], [0.53, 0.8], [0.545, 0.03], [0.565, 0.0, _al(STEEL, 0.6), true], [0.62, 0.0, null, true], [0.635, 0.02, null, true], [0.635, 0.12, null, true], [BELL, 0.145, null, true], [BELL, 0.74, null, true],
-			[0.5, 0.98, null, true], [0.34, 1.1, null, true], [0.24, 1.13, null, true], [0.24, 1.2, null, true], [0.17, 1.22, null, true], [0.17, 2.62]], 48)
-	FK.into(FK.s(k, "hm_turn"), Transform3D(), func(t: SurfaceTool) -> void: FK.disc(t, 0.21, 1.095, Color(1.0, 0.45, 0.12, 0.5), 24, false, SH.INSIDE * 10.0 + 0.3))
+			[0.5, 0.98, null, true], [0.34, 1.1, null, true], [0.24, 1.13, null, true], [0.24, 1.2, null, true], [0.17, 1.22, null, true], [0.17, 2.62]], 32)
+	FK.into(FK.s(k, "hm_turn"), Transform3D(), func(t: SurfaceTool) -> void: FK.disc(t, 0.21, 1.095, Color(1.0, 0.45, 0.12, 0.5), 16, false, SH.INSIDE * 10.0 + 0.3))
 	for e: Array in [[0.2, 0.05], [0.7, 0.045]]:
-		_lathe(m, Vector3(0, e[0], 0), [[BELL - 0.004, -0.03, BRASS], [BELL + 0.018, -0.024], [BELL + 0.018, 0.024], [BELL - 0.004, 0.03]], 48)
-		for i in 20:
-			var a := TAU * (i + 0.5) / 20.0
+		_lathe(m, Vector3(0, e[0], 0), [[BELL - 0.006, -0.03, BRASS], [BELL + 0.018, -0.024], [BELL + 0.018, 0.024], [BELL - 0.006, 0.03]], 32)
+		for i in 16:
+			var a := TAU * (i + 0.5) / 16.0
 			var out := Vector3(sin(a), 0, cos(a))
-			HP._dome(m, out * (BELL + 0.017) + Vector3(0, e[0], 0), out, 0.015, STEEL, 7)
-	_lathe(m, Vector3(0, 1.13, 0), [[0.238, 0.0, BRASS], [0.265, 0.015], [0.265, 0.05], [0.238, 0.065]], 28)
+			HP._dome(m, out * (BELL + 0.017) + Vector3(0, e[0], 0), out, 0.016, STEEL, 6)
+	_lathe(m, Vector3(0, 1.13, 0), [[0.236, 0.0, BRASS], [0.268, 0.032], [0.236, 0.065]], 24)
 	# what it says to whoever is under it
 	var xf := Transform3D(Basis(), Vector3(0, 0.45, BELL))
 	HP._bx(p, xf, Vector3(-0.27, -0.085, -0.075), Vector3(0.27, 0.085, 0.02), COAL, 0.008)
@@ -886,8 +917,8 @@ static func solids() -> Array:
 			var a := TAU * i / 14.0
 			egg.append(BOILER + Vector3(sin(a) * e[1], e[0], cos(a) * e[1]) * EGG)
 	out.append(HP._hull(egg))
-	var name := _name_at()
-	out.append(HP._hull([name * Vector3(-1.0, -0.2, -0.035), name * Vector3(1.0, -0.2, -0.035), name * Vector3(1.0, 0.2, -0.035), name * Vector3(-1.0, 0.2, -0.035)], name.basis.z * 0.07))
+	var sign_ := _name_at()
+	out.append(HP._hull([sign_ * Vector3(-1.0, -0.2, -0.035), sign_ * Vector3(1.0, -0.2, -0.035), sign_ * Vector3(1.0, 0.2, -0.035), sign_ * Vector3(-1.0, 0.2, -0.035)], sign_.basis.z * 0.07))
 	for sx: float in [-1.0, 1.0]:
 		var at := [0.0, 0.16, 0.34, 0.55, 0.78, 1.015]
 		for i in at.size() - 1:
