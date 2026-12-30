@@ -1,5 +1,5 @@
 # The sea of The Last Resort (Dec 29; water_deep.gd "shore"): one wades in it up to the ankles as far as the map's wall, so nobody can step
-# up onto it; it is one sheet, clear by the beach, that nobody sees into further out; its key is kept only when it makes sense, and other water has none
+# up onto it; it is one sheet, clear by the beach, that nobody sees into further out (that part is solid to the card); its key is kept only when it makes sense, and other water has none
 # of it; a real prop, a practice demon, a disguise and a decoy lie in it alike, and nothing small is drowned in it; whoever wades stirs it.
 #   godot --headless --fixed-fps 60 -s res://tests/test_beach_water.gd
 extends SceneTree
@@ -76,20 +76,30 @@ func _keys() -> void:
 	check(got[7].size() == 32 and got[7][1] > got[7][0], "the open sea never begins before the clear water ends")
 
 
-# One sheet, whole, seen from above, clear up to somewhere and shut beyond the wall.
+# One sheet, whole, seen from above, clear up to somewhere and shut beyond the wall: a near part one sees into and the open sea round it,
+# solid to the card, the two with the same corners where they meet.
 func _sheet() -> void:
-	var m: ArrayMesh = sea.get_node("Water").mesh
-	var a := m.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var area := 0.0
 	var down := 0
-	for i in range(0, ix.size(), 3):
-		var c := (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]).y * -0.5
-		area += c
-		down += 1 if c < -1e-4 else 0
-	check(m.get_surface_count() == 1 and absf(area / 16000000.0 - 1.0) < 1e-4 and down == 0, "it is one sheet without a hole or a fold (%.0f m2, %d triangles)" % [area, ix.size() / 3])
-	check(sea.get_node("Water").material_override == Deep.shore_material() and Deep.shore_material().next_pass == null, "...drawn in one pass")
+	var n := 0
+	var met := [{}, {}]
+	for k in 2:
+		var part: MeshInstance3D = sea.get_node(["Water", "OpenSea"][k])
+		var a := part.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		n += ix.size() / 3
+		for i in range(0, ix.size(), 3):
+			var c := (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]).y * -0.5
+			area += c
+			down += 1 if c < -1e-4 else 0
+			for l in 3:
+				if a[Mesh.ARRAY_COLOR][ix[i + l]].g == 0.0:
+					met[k][v[ix[i + l]]] = true
+		check(part.mesh.get_surface_count() == 1 and part.material_override == Deep.shore_material(k == 1) and part.material_override.next_pass == null, "%s is drawn in one pass" % part.name)
+	check(absf(area / 16000000.0 - 1.0) < 1e-4 and down == 0, "the two are one sheet without a hole or a fold (%.0f m2, %d triangles)" % [area, n])
+	check(met[0].size() == sea.shore.size() / 2 and met[0].keys().all(func(q): return met[1].has(q)), "...and meet in the same %d corners" % met[0].size())
+	check(not "ALPHA" in load("res://scripts/water_shaders.gd").sea(true).split("#ifndef OPEN")[0] and Deep.shore_material(true).shader != Deep.shore_material().shader, "...the open sea with a shader of its own")
 	check(absf(sea.global_position.y + sea.top() - SEA) < 0.001, "...at the height it always had (%.3f)" % (sea.global_position.y + sea.top()))
 	var least := INF
 	for i in range(2, 84):   # (4 to 168 degrees: where there is a beach)

@@ -9,7 +9,7 @@
 #   "bare"   true: no bed of its own: whatever lies under it is its floor (a pool of the builder's own tiles)
 #   "shore"  a sea with an island in its middle (Dec 29: The Last Resort): two numbers for each bearing, evenly round, first
 #            toward +x, then toward +z: how many metres from its middle it is clear, and from where on it is the open sea, that
-#            nobody sees into. It is drawn in one cheap pass (water_shaders.gd SHORE); everything else is as in any water.
+#            nobody sees into. It is drawn in one cheap pass (water_shaders.gd sea); everything else is as in any water.
 #
 # How it is drawn (water_shaders.gd). ONE material per setting (two passes), no per-instance values. What one piece alone needs is
 # in its mesh: how far the water reaches each way (UV, UV2) and which body of water it belongs to (COLOR). It works out how far a
@@ -107,6 +107,13 @@ func _build(sz: Vector2, flow: int, how_deep: float, wades: bool, no_bed: bool, 
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.mesh = _water_mesh()
 	add_child(_mesh)
+	if not shore.is_empty():
+		var open := MeshInstance3D.new()
+		open.name = "OpenSea"
+		open.mesh = _shore_mesh(true)
+		open.material_override = shore_material(true)
+		open.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(open)
 	if has_bed():
 		bed = MeshInstance3D.new()
 		bed.name = "Bed"
@@ -290,8 +297,9 @@ func _water_mesh() -> ArrayMesh:
 	return s.done(Vector2(ends[3], ends[0]), Vector2(ends[1], ends[2]), Color(body_no / 255.0, 0.0, 0.0))
 
 
-# The sea round an island, seen from above only: rings round its middle, how clear it is in COLOR.g.
-func _shore_mesh() -> ArrayMesh:
+# The sea round an island, seen from above only: rings round its middle, how clear it is in COLOR.g. `open`: the rest of it, from where
+# nobody sees into it any more (the two share the corners of that line, so nothing shows between them).
+func _shore_mesh(open := false) -> ArrayMesh:
 	var n := shore.size() / 2
 	var h := size * 0.5
 	var v := PackedVector3Array([Vector3(0.0, top(), 0.0)])
@@ -307,12 +315,13 @@ func _shore_mesh() -> ArrayMesh:
 	for i in n:
 		var a := 1 + i * 3
 		var b := 1 + (i + 1) % n * 3
-		ix.append_array([0, a, b])
-		for k in 2:
+		if not open:
+			ix.append_array([0, a, b])
+		for k: int in [1] if open else [0]:
 			ix.append_array([a + k, a + k + 1, b + k + 1, a + k, b + k + 1, b + k])
 		var p := v[a + 2]
 		var q := v[b + 2]
-		if absf(p.x - q.x) > 1e-3 and absf(p.z - q.z) > 1e-3:   # (round a corner of the sheet)
+		if open and absf(p.x - q.x) > 1e-3 and absf(p.z - q.z) > 1e-3:   # (round a corner of the sheet)
 			v.append(Vector3(signf(p.x + q.x) * h.x, top(), signf(p.z + q.z) * h.y))
 			c.append(Color(body_no / 255.0, 0.0, 0.0))
 			ix.append_array([a + 2, v.size() - 1, b + 2])
@@ -556,13 +565,15 @@ static func material(flow: int, how_deep: float, wades: bool, bedded: bool) -> S
 	return _mats[key]
 
 
-static func shore_material() -> ShaderMaterial:
-	if not _mats.has("shore"):
+static func shore_material(open := false) -> ShaderMaterial:
+	var key := "open sea" if open else "shore"
+	if not _mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").SHORE)
-		m.set_shader_parameter("rings", 0)
-		_mats["shore"] = m
-	return _mats["shore"]
+		m.shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/water_shaders.gd").sea(open))
+		if not open:
+			m.set_shader_parameter("rings", 0)
+		_mats[key] = m
+	return _mats[key]
 
 
 static func bed_material(calm: bool) -> ShaderMaterial:
@@ -579,4 +590,4 @@ static func bed_material(calm: bool) -> ShaderMaterial:
 
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
-	return [material(-1, 1.0, true, true), bed_material(true), shore_material()]
+	return [material(-1, 1.0, true, true), bed_material(true), shore_material(), shore_material(true)]

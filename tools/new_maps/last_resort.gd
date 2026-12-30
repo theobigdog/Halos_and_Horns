@@ -204,8 +204,9 @@ func _initialize() -> void:
 func sea() -> void:
 	# one sheet of water, out to the horizon: from the lighthouse the scenery's own darker sea shows nowhere, and its islands and boats stand
 	# in ours. One wades in it, up to the ankles, as far as the wall (Dec 29: it was a sheet one walked on); it is clear by the beach and
-	# lets nobody see into it further out (water_deep.gd "shore"), so the block under it is only there for what falls in
-	k.other({"type": "block", "pos": [0, BED - 0.19, 0], "size": [400, 0.12, 400], "color": "#5cf7ee"})
+	# lets nobody see into it further out (water_deep.gd "shore"), so the block
+	# under it, its bed, shows only there. (A plain block: laid with the beach's own sand the sea cost a weak PC 6 to 14 % more)
+	k.other({"type": "block", "pos": [0, BED - 0.06, 0], "size": [400, 0.12, 400], "color": BED_LOOK})
 	k.other({"type": "water", "pos": [0, SEA + 0.03 - DEEP, 0], "size": [4000, 0.06, 4000], "depth": DEEP, "wade": true, "bare": true, "shore": clear_line()})
 
 
@@ -228,11 +229,12 @@ func clear_line() -> Array:
 const LAPS := [[-3.2, SAND], [-2.65, 0.662], [-2.1, 0.642], [-1.6, 0.621], [-1.1, 0.6], [-0.65, 0.581], [-0.2, 0.563], [0.25, 0.546], [0.7, 0.53], [1.15, 0.514], [1.6, 0.5], [2.1, 0.486]]
 const DRY := Color("#ffffff")
 const WET := Color("#dfceb0")
-# ...and on under the water, a few centimetres each, down to the bed, which runs on past the wall for as far as one sees into the water.
+# ...and on under the water, a few centimetres each, down to the bed (sea()).
 # Bluer and bluer, as sand is under water.
 const UNDER := [[2.55, 0.435], [3.0, 0.40], [3.45, 0.365]]
 const BED := 0.33               # 13 cm under the water: up to the ankles, and a pillow still shows
 const UNDER_BLUE := Color("#5cf7ee")
+const BED_LOOK := "#89dab5"     # (as that sand would look there, matched by pictures)
 const DEEP := 0.2               # what the water is given for a depth: its top is 3 cm less over where it stands (water_deep.gd DOWN)
 const CLEARS := 4.0             # how far past the wall one still sees into it
 
@@ -245,15 +247,9 @@ func beach() -> void:
 	for i in UNDER.size():
 		var from: float = (UNDER[i - 1][0] if i > 0 else LAPS[-1][0]) - 2.2
 		paint("sand", UNDER[i][1] - 0.2, 0.2, south_half, func(x, z): return out(x, z) < float(UNDER[i][0]) + wash(x, z, i + LAPS.size()) and out(snappedf(x, 2.0), snappedf(z, 2.0)) > from, {"smooth": 1.5, "color": "#" + WET.lerp(UNDER_BLUE, [0.14, 0.32, 0.5][i]).to_html(false)})
-	paint("sand", BED - 0.12, 0.12, Rect2(-46, -22, 92, 68), func(x, z): return out(x, z) > float(UNDER[-1][0]) - 2.5 and Vector2(x, z).length() < _wall(x, z) + CLEARS + 1.5 and south(x, z) > -3.0, {"smooth": 1.0, "color": "#" + WET.lerp(UNDER_BLUE, 0.66).to_html(false)}, 1.0)
 	surf()
 	# the party's paving and the bar's forecourt
 	paint("crazy", SAND - 0.05, 0.13, Rect2(4, -4, 26, 18), func(x, z): return party_floor(x, z), {"color": "#fff2df", "edge": 0.2, "smooth": 1.0, "wear": 1}, 0.25)
-
-
-# How far out the wall stands on the way to a spot.
-func _wall(x: float, z: float) -> float:
-	return float(line[int(roundf(fposmod(atan2(z, x), TAU) / TAU * 180.0)) % 180]) * HALF
 
 
 # How the laps swing to and fro along the shore: nearly together, each a little its own way.

@@ -211,19 +211,22 @@ void fragment() {
 
 # A sea with a beach (water_deep.gd "shore"; Dec 29): out at sea it is the thin sheet to the eye (water_sheet.gd, over the turquoise
 # bed it had there: both in one, so nothing under it shows), and toward the shore it clears until the sand lies open under it.
-# How clear comes with the mesh (COLOR.g), so it costs a weak PC what the sheet did: ONE pass, no look at the depth buffer.
+# How clear comes with the mesh (COLOR.g), so it costs a weak PC what the sheet did: ONE pass, no look at the depth buffer. The open sea,
+# where nobody gets, is a mesh of its own (`sea(true)`): solid to the card, so nothing that lies hidden under it is drawn at all.
 # COLOR.r: which body of water it is, as in SURFACE, whose ripples these are too.
-const SHORE := """
-shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back;
+static func sea(open: bool) -> String:
+	return "shader_type spatial;\n" + ("render_mode cull_back;\n#define OPEN\n" if open else "render_mode blend_mix, depth_draw_never, cull_back;\n") + _SEA
 
+const _SEA := """
+#ifndef OPEN
 uniform int rings = 0;       // (as in SURFACE)
 uniform vec4 ring[32];
 uniform vec4 ring2[32];
 uniform vec4 ringed = vec4(0.0);
-varying vec3 wp;
 varying float clear;
 varying flat float body;
+#endif
+varying vec3 wp;
 uniform vec3 bed_color = vec3(0.320, 0.805, 0.790);   // (as seen: #5cf7ee as it looked under the sheet, matched by pictures)
 """ + _NOISE + """
 float waves(vec2 p) {        // (water_sheet.gd's, without its flow)
@@ -236,8 +239,10 @@ float waves(vec2 p) {        // (water_sheet.gd's, without its flow)
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifndef OPEN
 	clear = COLOR.g;
 	body = COLOR.r * 255.0;
+#endif
 }
 void fragment() {
 	float far = length(VERTEX);
@@ -245,6 +250,7 @@ void fragment() {
 	float e = 0.04 + far * 0.002;
 	float h = waves(wp.xz);
 	vec2 g = vec2(waves(wp.xz + vec2(e, 0.0)) - h, waves(wp.xz + vec2(0.0, e)) - h) / e * 0.2 * calm;
+#ifndef OPEN
 	float wet = 0.0;
 	float froth = 0.0;
 	vec2 out_of = max(ringed.xy - wp.xz, wp.xz - ringed.zw);
@@ -274,6 +280,7 @@ void fragment() {
 			froth = smoothstep(0.30, 0.72, clamp(froth, 0.0, 1.0) * (0.15 + 1.35 * lace)) * (0.35 + 0.65 * fine);
 		}
 	}
+#endif
 	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
@@ -284,6 +291,9 @@ void fragment() {
 	col = mix(col, vec3(0.50, 0.70, 0.80), edge * 0.55) + vec3(0.05, 0.08, 0.08) * crest;
 	float a = mix(0.74, 0.93, edge);
 	col = mix(pow(bed_color, vec3(2.2)), pow(max(col, vec3(0.0)), vec3(2.2)), a);   // ...and what showed through it
+	SPECULAR = 0.6 * a;
+	ROUGHNESS = 0.07;
+#ifndef OPEN
 	// by the shore: hardly more than a tint and the sky lying on it
 	float c = smoothstep(0.0, 1.0, clear);
 	vec3 shoal = mix(vec3(0.10, 0.62, 0.66), vec3(0.50, 0.76, 0.84), edge * 0.6) + vec3(0.08, 0.10, 0.10) * crest;
@@ -295,9 +305,10 @@ void fragment() {
 	col *= 1.0 - clamp(-wet * 0.55, 0.0, 0.45);
 	col = mix(col, vec3(0.75, 0.87, 0.89), froth * 0.7);
 	a = clamp(max(a + abs(wet) * 0.35, froth * 0.7), 0.0, 1.0);
-	ALBEDO = col;
 	ROUGHNESS = mix(0.07, 0.5, froth);
 	ALPHA = a;
+#endif
+	ALBEDO = col;
 }
 """
 
