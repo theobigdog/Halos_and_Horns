@@ -224,7 +224,7 @@ tropics 93 5
 tutorial 62 40
 twin_props 147 20
 twin_props_net.sh 124 176
-twin_props_net.sh:relay 117 183
+twin_props_net.sh:relay 124 183
 umbrellas 80 27
 underfoot 22 19
 unlocks 125 13
