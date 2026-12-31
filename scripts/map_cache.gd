@@ -408,15 +408,20 @@ static func _keep(k: String, was: Dictionary, ms: float) -> void:
 					w["no"][_name(n, v, x)] = true
 	if entries.is_empty() and w["no"].is_empty() or w.has("lost"):
 		return
+	if _store(_path(k), [entries, w["res"], w["no"], ms]):
+		misses += 1
+
+
+# Whole or not at all. (finished_pieces.gd's files are the same: a list of four, packed, with its checksum.)
+static func _store(p: String, data: Array) -> bool:
 	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
-		return
-	var body := var_to_bytes([entries, w["res"], w["no"], ms])
+		return false
+	var body := var_to_bytes(data)
 	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
-	var p := _path(k)
 	var tmp := p + ".part%d" % OS.get_process_id()
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		return
+		return false
 	f.store_64(body.size())
 	f.store_64(packed.size())
 	f.store_buffer(packed)
@@ -424,9 +429,9 @@ static func _keep(k: String, was: Dictionary, ms: float) -> void:
 	var ok := f.get_error() == OK
 	f.close()
 	if ok and DirAccess.rename_absolute(tmp, p) == OK:
-		misses += 1
-	else:
-		DirAccess.remove_absolute(tmp)
+		return true
+	DirAccess.remove_absolute(tmp)
+	return false
 
 
 static func _sum(b: PackedByteArray) -> PackedByteArray:

@@ -1672,6 +1672,7 @@ func _swarm(on: bool) -> void:
 func _step_bees() -> void:
 	var c: Vector3 = holder.get_meta("hive_centre", Vector3(0, 0.5, 0))
 	var mm: MultiMesh = (_p["bees"] as MultiMeshInstance3D).multimesh
+	var to = mm if is_inside_tree() else load("res://scripts/multi_fill.gd").of(mm)   # (just made: in one go, so that they can be kept)
 	var orbits: Array = _p["orbits"]
 	for i in BEES:
 		var o: Array = orbits[i]
@@ -1681,7 +1682,9 @@ func _step_bees() -> void:
 		p += Vector3(sin(_clock * 23.0 + i), cos(_clock * 19.0 + i * 1.3), sin(_clock * 21.0 + i * 0.7)) * 0.012   # jitter
 		var fwd := Vector3(-sin(a), 0.0, cos(a)) * signf(o[1])
 		var bas := Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5)
-		mm.set_instance_transform(i, Transform3D(bas, p))
+		to.set_instance_transform(i, Transform3D(bas, p))
+	if to != mm:
+		to.done()
 
 
 # A rocket lifting off (the player's own game does the flying, and the host the bang: prop_anims.gd): a jet

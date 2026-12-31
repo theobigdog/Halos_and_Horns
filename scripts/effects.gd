@@ -1229,15 +1229,16 @@ const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prisma
 
 static func _mat(key: String) -> ShaderMaterial:
 	if not _cache.has(key):
-		var sh: Shader = load("res://scripts/shader_ahead.gd").of((SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE))
+		var code: String = (SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE)
 		if key == "flash":    # a flash shines over everything, it isn't cut off by the ground
-			sh.code = sh.code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
+			code = code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
 		elif key == "sara_hearts":
-			sh.code = sh.code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
+			code = code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
 		elif key in ["magma_fire", "abyss_fire", "prismatic_fire"]:
-			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % {"magma_fire": 1, "abyss_fire": 2, "prismatic_fire": 3}[key])
+			code = code.replace("const int LOOK = 0;", "const int LOOK = %d;" % {"magma_fire": 1, "abyss_fire": 2, "prismatic_fire": 3}[key])
 		elif NEW_FLAME_LOOK.has(key):
-			sh.code = sh.code.replace("const int LOOK = 0;", "const int LOOK = %d;" % NEW_FLAME_LOOK[key])
+			code = code.replace("const int LOOK = 0;", "const int LOOK = %d;" % NEW_FLAME_LOOK[key])
+		var sh: Shader = load("res://scripts/shader_ahead.gd").of(code)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.render_priority = SHADERS[key][1]

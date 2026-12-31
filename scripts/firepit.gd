@@ -177,7 +177,7 @@ class Pit extends Node3D:
 			flames.scale = Vector3(lerpf(0.55, 1.0, v), maxf(v, 0.05), lerpf(0.55, 1.0, v))
 		_shown = v
 		if v > 0.0:
-			var t := Time.get_unix_time_from_system()
+			var t := Time.get_unix_time_from_system() if is_inside_tree() else 0.0
 			light.light_energy = ENERGY * v * (0.93 + 0.05 * sin(t * 1.9) + 0.02 * sin(t * 3.1 + 1.0))
 
 

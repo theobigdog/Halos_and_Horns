@@ -59,11 +59,11 @@ static var _mats := {}   # "full", "low", "full rough", "low rough" (map_cache.g
 
 static func material(key: String) -> ShaderMaterial:
 	if not _mats.has(key):
-		var sh: Shader = load("res://scripts/shader_ahead.gd").of(Glsl.SHADER.replace("//DEFINES", ("#define LOW\n" if key.begins_with("low") else "") + ("#define ROUGH\n" if key.ends_with("rough") else "")))
+		var code: String = Glsl.SHADER.replace("//DEFINES", ("#define LOW\n" if key.begins_with("low") else "") + ("#define ROUGH\n" if key.ends_with("rough") else ""))
 		if key.ends_with("rough"):
-			sh.code = Rough.insides(sh.code)
+			code = Rough.insides(code)
 		_mats[key] = ShaderMaterial.new()
-		_mats[key].shader = sh
+		_mats[key].shader = load("res://scripts/shader_ahead.gd").of(code)
 	return _mats[key]
 
 

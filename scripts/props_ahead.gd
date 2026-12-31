@@ -51,6 +51,7 @@ static func make(kinds: Array, ms: int) -> Array:
 
 static func _one(k: String) -> Node3D:
 	var look := PropLib.make_visual(k)
+	load("res://scripts/finished_pieces.gd").keep_look(k, PropLib.made_visual)
 	PropLib.make_shape(k)
 	PropLib.height(k)
 	Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)

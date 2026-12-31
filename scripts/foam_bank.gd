@@ -223,10 +223,10 @@ static func material(key: String) -> ShaderMaterial:
 	var low := w[2] == "0"
 	var sk := w[1] + ("_low" if low else "")
 	if not _shaders.has(sk):
-		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SOLID if w[1] == "solid" else FILM)
+		var code: String = SOLID if w[1] == "solid" else FILM
 		if low:
-			sh.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define LOW")
-		_shaders[sk] = sh
+			code = code.replace("shader_type spatial;", "shader_type spatial;\n#define LOW")
+		_shaders[sk] = load("res://scripts/shader_ahead.gd").of(code)
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[sk]
 	var t: Color = d["tint"] * Color(w[3])

@@ -5,8 +5,9 @@
 #
 #   sh = load("res://scripts/shader_ahead.gd").of(CODE)     instead of     sh = Shader.new()  and  sh.code = CODE
 #
-# Each one is handed out once, so whoever asks has a shader that nobody else holds, as if just made. A text that isn't there (another
-# map, an update, a first start) is made on the spot, as before.
+# Whoever asks for the same text gets the same shader (Dec 30: it was read through once for everybody who asked). So never change the
+# `code` of one that comes from here: ask for the text as it is to be. A text that isn't there (another map, an update, a first start) is
+# made on the spot, as before.
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
@@ -15,6 +16,7 @@ const MOST := 600              # texts kept, at the most
 
 static var _left := []         # texts whose shader is still to be made, the last one first
 static var _made := {}         # text -> its shader, not asked for yet
+static var _given := {}        # text -> its shader, asked for (kept for good, as kept_shaders.gd keeps all that were drawn)
 static var _asked := {}        # texts asked for in this run, till `note`
 static var _noting := false
 static var _at := false        # a task is at it
@@ -25,14 +27,17 @@ static var _lock := Mutex.new()   # for all of these
 
 static func of(code: String) -> Shader:
 	_lock.lock()
-	var sh: Shader = _made.get(code)
-	_made.erase(code)
+	var sh: Shader = _given.get(code)
+	if sh == null:
+		sh = _made.get(code)
+		_made.erase(code)
+		if sh == null:
+			sh = Shader.new()
+			sh.code = code
+		_given[code] = sh
 	if _noting and _asked.size() < MOST:
 		_asked[code] = true
 	_lock.unlock()
-	if sh == null:
-		sh = Shader.new()
-		sh.code = code
 	return sh
 
 
@@ -67,7 +72,7 @@ static func _make() -> void:
 			_lock.unlock()
 			return
 		var t: String = _left.pop_back()
-		var had := _asked.has(t) or _made.has(t)   # (somebody was quicker)
+		var had := _given.has(t) or _made.has(t)   # (somebody was quicker)
 		_lock.unlock()
 		if had:
 			continue
@@ -78,7 +83,7 @@ static func _make() -> void:
 		sh.get_rid()   # (this is when the engine reads it)
 		var now := Time.get_ticks_msec()
 		_lock.lock()
-		if _noting and not _asked.has(t):
+		if _noting and not _given.has(t):
 			_made[t] = sh
 		_lock.unlock()
 		# (The engine holds its lock on the graphics card for most of that, and drawing needs it too: without a rest the loading screen

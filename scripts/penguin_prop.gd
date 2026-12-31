@@ -468,6 +468,8 @@ static func _bump(x: float, w: float) -> float:
 
 # Pose every part (parts: name -> Node3D) for press n, t seconds in.
 static func pose(parts: Dictionary, t: float, n: int) -> void:
+	if _meshes.is_empty():   # (he came off the disk: finished_pieces.gd)
+		_build_all()
 	var total := length(n)
 	var hop := 0.0
 	var sq := 0.0

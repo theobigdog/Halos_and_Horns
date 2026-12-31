@@ -900,6 +900,10 @@ func _add_motes(color: Color, at: Vector3, drift: float) -> void:
 	for i in 14:
 		var base := at + Vector3(rng.randf_range(-1.2, 1.2), 0.0, rng.randf_range(-0.6, 0.6))
 		_motes.append([mm, i, base, rng.randf_range(0.3, 0.7), rng.randf(), drift])
+	var rest := []
+	rest.resize(14)
+	rest.fill(Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at))
+	load("res://scripts/multi_fill.gd").fill(mm, rest)   # (till they first move: `_move_motes`)
 
 
 func _move_motes() -> void:

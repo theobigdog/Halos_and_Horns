@@ -764,9 +764,11 @@ static func _sparkle(at: Vector3, radius: float, height: float) -> MultiMeshInst
 		mm.instance_count = 30
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 20261129   # (its own numbers, never the game's)
+		var to = load("res://scripts/multi_fill.gd").of(mm)
 		for i in mm.instance_count:
-			mm.set_instance_transform(i, Transform3D.IDENTITY)
-			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+			to.set_instance_transform(i, Transform3D.IDENTITY)
+			to.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+		to.done()
 		_mats["sparkle_mm"] = mm
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Sparkle"

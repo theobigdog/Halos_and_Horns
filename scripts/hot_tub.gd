@@ -212,7 +212,7 @@ class Tub extends Node3D:
 			for m: ShaderMaterial in [water, shell, bubbles]:
 				m.set_shader_parameter("glow", glow)
 		if glow > 0.0 and (color == "" or glow != _told.x):
-			var c := color_now(color, Time.get_unix_time_from_system())
+			var c := color_now(color, Time.get_unix_time_from_system() if is_inside_tree() else 0.0)
 			light.light_color = c.lerp(Color.WHITE, 0.12)
 			for m: ShaderMaterial in [water, shell, bubbles]:
 				m.set_shader_parameter("glow_col", c)
@@ -234,7 +234,7 @@ class Plan:
 	var poly := PackedVector2Array()
 	var rounded := true
 
-	func _init(half: Vector2, corner: float, sides := 28) -> void:
+	func _init(half := Vector2.ONE, corner := 0.0, sides := 28) -> void:
 		h = half
 		r = minf(corner, minf(h.x, h.y) * 0.95)
 		long = sides

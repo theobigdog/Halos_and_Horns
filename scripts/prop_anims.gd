@@ -371,6 +371,12 @@ static func dress(visual: Node3D, type_name: String) -> void:
 		BandMusic.want(Band.instrument(type_name))   # (its music is loaded in the background, ready for when it plays)
 
 
+# One put back off the disk as it stood after `dress` (finished_pieces.gd): what isn't on the prop itself.
+static func back(_visual: Node3D, type_name: String) -> void:
+	if kind(type_name) == "band":
+		BandMusic.want(Band.instrument(type_name))
+
+
 # The n-th press of E on this visual (n = 1, 2, 3...).
 static func press(visual: Node3D, type_name: String, n: int) -> void:
 	if not is_instance_valid(visual) or not can_animate(type_name):

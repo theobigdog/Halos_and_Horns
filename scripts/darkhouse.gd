@@ -1294,7 +1294,7 @@ func set_kind(kind: String) -> void:
 	for n in get_children():
 		if n is MeshInstance3D and String(n.name).begins_with("DarkHeart") and String(n.name).ends_with("DkHeart"):
 			(n as MeshInstance3D).material_override = material("dk_heart_" + beam_kind, _look)
-	rotation.y = angle_at(now())
+	rotation.y = angle_at(now()) if is_inside_tree() else 0.0   # (just made: `_process` turns it as soon as it stands somewhere)
 
 
 func _process(delta: float) -> void:

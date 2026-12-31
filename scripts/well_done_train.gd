@@ -54,7 +54,7 @@ class Line extends RefCounted:
 	var long := 1.0
 	var _runs := []               # [length, where it starts, its way, turn (+-1 / r or 0)]
 
-	func _init(w: float, d: float, inset := INSET, bend := BEND) -> void:
+	func _init(w := 4.0, d := 3.0, inset := INSET, bend := BEND) -> void:
 		r = bend
 		half = Vector2(maxf(w * 0.5 - inset, bend + 0.05), maxf(d * 0.5 - inset, bend + 0.05))
 		var at := Vector2(-(half.x - r), half.y)     # the front straight, going +x

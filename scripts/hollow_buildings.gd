@@ -1816,6 +1816,9 @@ static func _other_size(kind: String) -> Variant:
 
 
 static func size(kind: String) -> Vector3:
+	var told = load("res://scripts/finished_pieces.gd").size_of(kind)   # (one of them came off the disk: its script needn't be read for this)
+	if told != null:
+		return told
 	if use_owners and Owners.OF.get(kind, "") != "":
 		return DanceFloor.size() if kind == "dance_floor" else _part(Owners.OF[kind]).size(kind)
 	if not (use_owners and Owners.OF.get(kind) == ""):

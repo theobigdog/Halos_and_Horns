@@ -75,7 +75,13 @@ static func again(t: float) -> float:
 static func wake(holder: Node3D) -> Dictionary:
 	var still := holder.find_child("SkelBone", true, false) as MeshInstance3D
 	var teeth := holder.find_child("SkelTooth", true, false) as MeshInstance3D
-	if still == null or teeth == null or GP.sleeper.is_empty():
+	if still == null or teeth == null:
+		return {}
+	if GP.sleeper.is_empty():   # (the coffin came off the disk: finished_pieces.gd)
+		var once := Node3D.new()
+		GP._coffin(once, ID)
+		once.free()
+	if GP.sleeper.is_empty():
 		return {}
 	_make()
 	var acts := {"Body": still, "Teeth": teeth}

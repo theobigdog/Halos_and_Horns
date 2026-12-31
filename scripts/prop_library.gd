@@ -860,11 +860,20 @@ static func _box(size: Vector3) -> BoxMesh:
 	return b
 
 
+# (Off the disk if it was made there before: finished_pieces.gd. A real prop and a disguise come from here alike.)
 static func make_visual(type_name: String) -> Node3D:
+	var kept: Node3D = load("res://scripts/finished_pieces.gd").look(type_name)
+	if kept == null:
+		return made_visual(type_name)
+	PropAnims.back(kept, type_name)
+	return kept
+
+
+static func made_visual(type_name: String) -> Node3D:
 	if type_name.ends_with("!"):
-		return make_visual(type_name.left(-1))   # (fixed in place: looks the same)
+		return made_visual(type_name.left(-1))   # (fixed in place: looks the same)
 	if "^" in type_name:
-		var cv := make_visual(type_name.get_slice("^", 0))
+		var cv := made_visual(type_name.get_slice("^", 0))
 		if base_type(type_name) == "wheelie_bin":   # (Dec 25)
 			TownProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))
 		elif FlowerColors.is_prop(type_name):   # (Dec 27)
@@ -875,13 +884,13 @@ static func make_visual(type_name: String) -> Node3D:
 			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv
 	if "#" in type_name:
-		var sv := make_visual(type_name.get_slice("#", 0))
+		var sv := made_visual(type_name.get_slice("#", 0))
 		PropAnims.set_state(sv, type_name, state_of(type_name))
 		return sv
 	if "@" in type_name and base_type(type_name) == HouseholdProps.STACK:   # (Dec 27)
 		return HouseholdProps.make(HouseholdProps.STACK, scale_of(type_name))
 	if "@" in type_name:
-		var v := make_visual(base_type(type_name))
+		var v := made_visual(base_type(type_name))
 		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
 		return v
 	var made := _make_plain(type_name)

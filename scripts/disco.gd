@@ -161,7 +161,7 @@ static func make(kind: String, look := 0, color := Color.WHITE) -> Node3D:
 		foot_cs.shape = foot
 		foot_cs.position = Vector3(0.0, 0.15, 0.0)
 		body.add_child(foot_cs)
-	root._pose(now())
+	root._pose(0.0)   # (it turns by the clock as soon as it stands somewhere: `_process`)
 	return root
 
 

@@ -13,6 +13,7 @@ const Lanterns = preload("res://scripts/lanterns.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
 const K = preload("res://scripts/demon_den.gd")
 const Shade = preload("res://scripts/acre_shaders.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 const STONE := FG.STONE
 # where each piece's words are in assets/graveyard/letters.res: [u0, v0, u1, v1] (tools/acre_sculpt.py CELLS)
@@ -922,11 +923,12 @@ static func leaf_fall(root: Node3D, look: int, size: Vector3) -> void:
 		m.use_custom_data = true
 		m.mesh = b.mesh()
 		m.instance_count = FALLING
+		var to = MultiFill.of(m)
 		for i in FALLING:
 			# (spread evenly by a golden turn, kept clear of the box's sides by as far as one can drift)
 			var u := fposmod(0.5 + i * 0.7548777, 1.0)
 			var v := fposmod(0.5 + i * 0.5698403, 1.0)
-			m.set_instance_transform(i, Transform3D(Basis(), Vector3((u - 0.5) * (size.x - 2.4), size.y, (v - 0.5) * (size.z - 2.4))))
+			to.set_instance_transform(i, Transform3D(Basis(), Vector3((u - 0.5) * (size.x - 2.4), size.y, (v - 0.5) * (size.z - 2.4))))
 			var c := Color()
 			var pick := r.randf() * 100.0
 			for l: Array in FALL_COLORS[look]:
@@ -934,8 +936,9 @@ static func leaf_fall(root: Node3D, look: int, size: Vector3) -> void:
 					c = l[1]
 					break
 				pick -= float(l[0])
-			m.set_instance_color(i, c * r.randf_range(0.85, 1.15))
-			m.set_instance_custom_data(i, Color(r.randf(), fposmod(i * 0.618034, 1.0), r.randf(), r.randf()))
+			to.set_instance_color(i, c * r.randf_range(0.85, 1.15))
+			to.set_instance_custom_data(i, Color(r.randf(), fposmod(i * 0.618034, 1.0), r.randf(), r.randf()))
+		to.done()
 		m.custom_aabb = AABB(Vector3(-size.x * 0.5, 0, -size.z * 0.5), size)
 		return m)
 	cards(root, "Falling", mm, Shade.fall())
@@ -964,14 +967,16 @@ static func dry_grass(root: Node3D, look: int, size: Vector3) -> void:
 		m.use_custom_data = true
 		m.mesh = _tuft(look, size.y)
 		m.instance_count = TUFTS
+		var to = MultiFill.of(m)
 		var golden := 2.39996
 		for i in TUFTS:
 			var a := i * golden + r.randf_range(-0.35, 0.35)
 			# an uneven outline, thicker toward the middle
 			var edge := 0.8 + 0.13 * sin(a * 2.0 + 0.8 + look) + 0.09 * sin(a * 3.0 + 2.0)
 			var d := pow((i + 0.5) / TUFTS, 0.6) * edge
-			m.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(a) * d * size.x * 0.44, 0, sin(a) * d * size.z * 0.44)))
-			m.set_instance_custom_data(i, Color(r.randf(), clampf(r.randf_range(0.25, 1.1) - 0.6 * maxf(d - 0.6, 0.0), 0.0, 1.0), r.randf(), r.randf()))
+			to.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(a) * d * size.x * 0.44, 0, sin(a) * d * size.z * 0.44)))
+			to.set_instance_custom_data(i, Color(r.randf(), clampf(r.randf_range(0.25, 1.1) - 0.6 * maxf(d - 0.6, 0.0), 0.0, 1.0), r.randf(), r.randf()))
+		to.done()
 		m.custom_aabb = AABB(Vector3(-size.x * 0.5, 0, -size.z * 0.5), size)
 		return m)
 	cards(root, "Grass", mm, Shade.grass(look))

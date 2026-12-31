@@ -52,6 +52,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
+const Finished = preload("res://scripts/finished_pieces.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
@@ -1862,7 +1863,7 @@ func _add_puddles(half: float) -> void:
 # neither the tree nor this node, so a worker may do it (_warm_pieces).
 # (map_cache.gd puts back what the scripts made of it in an earlier run, or keeps what they make now.)
 static func _piece_node(p: Dictionary, terrain: Dictionary) -> Node3D:
-	return MapCache.piece(p, _make_piece.bind(p, terrain), terrain)
+	return Finished.piece(p, terrain, _make_piece)   # (as it stood when it was last made: finished_pieces.gd)
 
 
 static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:

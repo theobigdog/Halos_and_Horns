@@ -122,6 +122,8 @@ static func pose(_id: String, acts: Dictionary, _t: float) -> void:
 
 
 static func toggle(_id: String, acts: Dictionary, u: float) -> void:
+	if _made.is_empty():   # (it came off the disk: finished_pieces.gd)
+		_make_all()
 	var body: Node3D = acts["Body"]
 	var rising: bool = u > float(body.get_meta("sand_u", 1.0))
 	body.set_meta("sand_u", u)

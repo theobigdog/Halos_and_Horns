@@ -398,13 +398,20 @@ func _move(delta: float) -> void:
 
 
 func _put() -> void:
+	if is_inside_tree():
+		for k in _notes.size():
+			_put_key(k)
+		return
+	var fill := [load("res://scripts/multi_fill.gd").of(_white.multimesh), load("res://scripts/multi_fill.gd").of(_black.multimesh)]   # (just made: in one go, so that they can be kept)
 	for k in _notes.size():
-		_put_key(k)
+		_put_key(k, fill)
+	for f in fill:
+		f.done()
 
 
-func _put_key(k: int) -> void:
+func _put_key(k: int, fill := []) -> void:
 	var black := k >= WHITES
-	var mm := (_black if black else _white).multimesh
+	var mm = (_black if black else _white).multimesh if fill.is_empty() else fill[int(black)]
 	var i := k - WHITES if black else k
 	var x := middle(k).x
 	var y := TOP + PROUD - 0.0375 if black else TOP - 0.025
