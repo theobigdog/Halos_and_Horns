@@ -332,7 +332,27 @@ static func _sources(d: String, into: PackedStringArray) -> void:
 
 
 static func _path(k: String) -> String:
-	return dir + (version() + k).sha1_text() + ".piece"
+	return dir + (_brought_name(k) if baking else (version() + k).sha1_text() + ".piece")
+
+
+# The pieces that come with the game (tools/make_piece_files.gd): those of every built-in map and every prop, made from the very sources of the
+# release, so a new player (or anybody after an update) needn't make them. Their names say nothing of the build: the build that brings them is
+# the one that made them. What isn't among them (a map of somebody's own, other graphics settings) is made here and kept, as ever.
+const BROUGHT := "res://assets/pieces/"
+static var brought := BROUGHT   # (a test has its own)
+static var baking := false      # (the release tool: what is made is written under those names)
+
+static func _brought_name(k: String) -> String:
+	return ("%d %s" % [FORMAT, k]).sha1_text() + ".piece"
+
+
+# Where a piece's file is: this PC's own first, then the one that came with the game. Neither there: where this PC's own would be.
+static func find(k: String) -> String:
+	var own := _path(k)
+	if baking or FileAccess.file_exists(own):
+		return own
+	var came := brought + _brought_name(k)
+	return came if FileAccess.file_exists(came) else own
 
 
 static func _script(n: String) -> GDScript:
@@ -745,14 +765,15 @@ static func _material(e: Dictionary):
 
 # Gives back the names of what can't be kept of this piece.
 static func _read(k: String) -> Dictionary:
-	var p := _path(k)
+	var p := find(k)
 	var data = _take(p)
 	if data == null:
 		if not FileAccess.file_exists(p):
 			return {}
 		data = _load(p)
 		if data == null:
-			DirAccess.remove_absolute(p)   # (damaged: made again)
+			if p.begins_with(dir):
+				DirAccess.remove_absolute(p)   # (damaged: made again)
 			return {}
 	if PieceCopies.helped:
 		misses += 1   # (made by a copy just now: as new to this PC as what is made here, its shaders too. main.gd asks for that)
@@ -825,7 +846,7 @@ static func read_ahead() -> void:
 	if not was is Dictionary or not was.get("files") is Array or str(was.get("version")) != version():
 		return
 	_ahead_lock.lock()
-	_todo = (was["files"] as Array).map(func(n): return dir + str(n).get_file())
+	_todo = (was["files"] as Array).map(func(n): return str(n) if str(n).begins_with(brought) else dir + str(n).get_file())
 	_ahead_lock.unlock()
 	_more_readers()
 
@@ -899,7 +920,7 @@ static func note() -> void:
 	_ahead_lock.lock()
 	var files := _used.keys()
 	_ahead_lock.unlock()
-	files = files.filter(func(p): return FileAccess.file_exists(p)).map(func(p): return str(p).get_file())
+	files = files.filter(func(p): return FileAccess.file_exists(p)).map(func(p): return str(p) if str(p).begins_with(brought) else str(p).get_file())
 	var text := JSON.stringify({"version": version(), "files": files, "build": PieceCopies.build(), "map": PieceCopies.map, "took": _took})
 	if not FileAccess.file_exists(dir + NOTE) or FileAccess.get_file_as_string(dir + NOTE) != text:
 		var f := FileAccess.open(dir + NOTE, FileAccess.WRITE)

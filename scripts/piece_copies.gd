@@ -114,7 +114,7 @@ static func _there(m: Dictionary) -> Array:
 			var k: String = MapCache.key(p, m.get("terrain", {}))
 			if not seen.has(k):
 				seen[k] = true
-				files += int(FileAccess.file_exists(MapCache._path(k)))
+				files += int(FileAccess.file_exists(MapCache.find(k)))
 	Models.festive = was
 	return [files, seen.size()]
 
@@ -224,7 +224,7 @@ static func taken(p: Dictionary, land := {}) -> bool:
 	if not _pids.is_empty():
 		var MapCache = load("res://scripts/map_cache.gd")
 		var k: String = MapCache.key(p, land)
-		var file: String = MapCache._path(k)
+		var file: String = MapCache.find(k)
 		if not _mine.has(k) and not FileAccess.file_exists(file):
 			at_it = not _claim(file.get_file())
 			if not at_it:
@@ -286,7 +286,7 @@ static func _make_all(told: Dictionary) -> void:
 			if MultiFill.lost:
 				break   # (it went wrong without a window: nothing it makes from here on is kept)
 			Models.festive = e[2]
-			var file: String = MapCache._path(e[1])
+			var file: String = MapCache.find(e[1])
 			if FileAccess.file_exists(file) or not _claim(file.get_file()):
 				continue
 			made += 1

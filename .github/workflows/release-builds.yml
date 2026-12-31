@@ -12,6 +12,7 @@
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
 # - So do the shaders (tools/make_shader_pack.gd), made here as well.
+# - And so do the built-in maps' pieces (tools/make_piece_files.gd).
 # - They run on Godot with a few patches of ours (engine/README.md): the job
 #   "engine" builds its export templates, once for every change to them.
 # - The two "Steam" builds are the game for Steam: rooms on Steam, and no
@@ -215,6 +216,15 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 3000 xvfb-run -a "$GODOT" --headless -s res://tools/make_shader_pack.gd
           test -s assets/shaders/shaders.pack
 
+      # And so do the slow parts of the built-in maps' pieces: a new player's
+      # computer made them for half a minute to a minute a map. A game with a
+      # window is played through every map, on the software card from above.
+      - name: Make the maps' pieces
+        run: |
+          mkdir -p "$RUNNER_TEMP/pieces"
+          XDG_DATA_HOME="$RUNNER_TEMP/pieces" timeout 5400 xvfb-run -a "$GODOT" --headless -s res://tools/make_piece_files.gd
+          test -n "$(find assets/pieces -name '*.piece' -print -quit)"
+
       - name: Export the ${{ matrix.preset }} build
         run: |
           mkdir -p builds
@@ -222,6 +232,7 @@ jobs:
           test -s "builds/${{ matrix.file }}"
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
           grep -aq "assets/shaders/shaders.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made shaders are not in the game file"; exit 1; }
+          grep -aq "assets/pieces/" "builds/${{ matrix.file }}" || { echo "::error::The ready made map pieces are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
       # The game for Steam says that it leaves updates to Steam, and no other
