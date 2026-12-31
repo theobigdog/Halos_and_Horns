@@ -23,7 +23,7 @@ by_the_clock 13 8
 cache_guard 36 3
 camera 18 7
 carried 20 100
-cheaters 268 14
+cheaters 269 14
 choice_voucher 86 22
 choir_colors 926 48
 clocks 115 6
@@ -60,6 +60,7 @@ fall_net.sh 6 46
 fall_net.sh:relay 6 50
 fall_smooth 10 16
 finished_ids 48 42
+finished_pieces 35 20
 fire_lay 39 4
 flat_faces 21 73
 flat_tv 40 9
@@ -72,7 +73,7 @@ griefer 44 4
 ground_parts 11 6
 ground_pull 22 44
 ground_shapes 54 16
-guest_map 63 81
+guest_map 64 62
 haven 351 16
 heads 8 170
 home_facing 77 22

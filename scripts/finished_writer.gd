@@ -40,6 +40,7 @@ const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"]
 		"demon_school_chase.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor_lit.gd": [["_mats"], ["clock"]],
 		"cloud_houses_night.gd": [["_mats"], ["night"]], "finish2_b12_mats.gd": [["_mats"], ["night"]],
 		"kitchen_light.gd": [["_mats"], ["kit_on", "detail", "kit_to_sun", "kit_sun", "kit_to_fill", "kit_fill", "kit_sky"]],
+		"ground_block.gd": [["_tuft_mat"], ["cloths", "cloth_at", "cloth_way"]], "flora_meadow.gd": [["_cache"], ["cloths", "cloth_at", "cloth_way"]],   # (blanket_props_cloth.gd _tell)
 		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}
 # What isn't a node or a resource, but may be told about among notes and variables: its class, its variables.
 const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub_running.gd/Plan", "resort_hotel_pool_basin.gd/Plan", "well_done_train_running.gd/Line"]
@@ -237,12 +238,12 @@ static func _signals_of(n: Node) -> Array:
 	return _signals[cls]
 
 
-# The names of a shader's uniforms, read out of its text (asked from a worker, the engine answers through the main thread).
+# The names of a shader's uniforms, read out of its text (asked from a worker, the engine answers through the main thread). Several may stand on one line.
 static func _uniforms_of(code: String, instance := false) -> PackedStringArray:
 	var to := _instance if instance else _uniforms
 	if not to.has(code):
 		if _re == null:
-			_re = RegEx.create_from_string("(?m)^[^\\n/]*?\\b(global\\s+|instance\\s+)?uniform\\s+(?:(?:lowp|mediump|highp)\\s+)?\\w+\\s*(?:\\[[^\\]]*\\]\\s*)?(\\w+)")
+			_re = RegEx.create_from_string("\\b(global\\s+|instance\\s+)?uniform\\s+(?:(?:lowp|mediump|highp)\\s+)?\\w+\\s*(?:\\[[^\\]]*\\]\\s*)?(\\w+)")
 		var plain := PackedStringArray()
 		var each := PackedStringArray()
 		for m in _re.search_all(code):

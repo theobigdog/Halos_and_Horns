@@ -147,6 +147,9 @@ static func look(path: String, missing: int) -> void:
 	if not _may():
 		return
 	var few := nearly(path, load("res://scripts/graphics.gd").quality)
+	var made := Ahead.dir + mark(path, load("res://scripts/graphics.gd").quality)
+	if missing > 0 and FileAccess.file_exists(made):
+		DirAccess.remove_absolute(made)   # (they were all there once, and something took some away)
 	if missing < FEW:
 		if missing > 0 and not FileAccess.file_exists(few):
 			var f := FileAccess.open(few, FileAccess.WRITE)
@@ -479,6 +482,7 @@ static func _settings(told: Dictionary) -> int:
 	Models.set_grime(q >= 1)
 	Models.smooth_on = q >= 1
 	Models.entry("")
+	load("res://scripts/sfx.gd").setup_bus()   # (a fountain's splash plays on one of them, and where there is none the engine says "Master")
 	if told.has("cache"):
 		load("res://scripts/map_cache.gd").dir = str(told["cache"])
 	return q

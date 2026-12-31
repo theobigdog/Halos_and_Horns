@@ -13,6 +13,7 @@ const Models = preload("res://scripts/models.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const OffMain = preload("res://scripts/off_main.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 const TICK_MS := 60          # a kind at most this often...
 const REST := 4              # ...and four times as long as the last one took
 
@@ -64,6 +65,21 @@ static func _rest(k: String) -> void:
 	PropLib.make_shape(k)
 	PropLib.height(k)
 	Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)
+
+
+# One off the disk needs none of the scripts that build it, but what moves it asks for them: the first E on a chest stood still for 0.6 s while they were
+# read (Dec 31). So a worker reads them once the map is there, for all that stand on it and all that a round may bring.
+static func read_movers(placed: Array) -> void:
+	var kinds := {}
+	for p in placed:
+		kinds[PropLib.base_type(str(p[0]))] = true
+	for k in PropLib.scatter_names():
+		kinds[PropLib.base_type(str(k))] = true
+	var them := kinds.keys().filter(func(k): return PropLib.PropAnims.can_animate(k))
+	BgTasks.add(func():
+		var refined: GDScript = load("res://scripts/refined_models.gd")
+		for k: String in them:
+			refined.has(k), "what moves the props")
 
 
 static func tick(placed: Array) -> void:

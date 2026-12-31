@@ -166,9 +166,12 @@ static func let_go() -> void:
 		var gone := []
 		_names.lock()
 		for n in live.keys():
-			if (live[n] as RefCounted).get_reference_count() == 1:
-				gone.append(live[n])
-				live.erase(n)
+			var o: RefCounted = live[n]
+			live.erase(n)   # (taken out first: looked at in there it counts twice, and nothing ever went. Dec 31)
+			if o.get_reference_count() > 1:
+				live[n] = o
+			else:
+				gone.append(o)
 		_names.unlock()
 		if gone.is_empty():
 			return
@@ -362,7 +365,8 @@ static func _make_ready(data: Array) -> void:
 			whole = whole and got[w] != null
 		if whole and not r[1]:
 			got[i] = shared(r, got, live, true)
-			res[i] = got[i]   # (what it was made from goes: a big map's is 260 MB)
+			if got[i] != null:   # (else it is damaged, and whoever puts the piece together has to see that)
+				res[i] = got[i]   # (what it was made from goes: a big map's is 260 MB)
 		elif r[0] == MESH and (r[1] or not _has(r[2])):
 			var e = r[4] if r[4] != null else _part(r[5])
 			if e != null and (e[7] < 0 or got[r[3][e[7]]] != null):

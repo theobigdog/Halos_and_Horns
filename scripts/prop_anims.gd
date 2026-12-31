@@ -308,6 +308,7 @@ static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 	var a := _animator(visual, type_name)
 	a.quiet = true
 	a.press(n)
+	a.arrive()
 	a.quiet = false
 
 
@@ -318,6 +319,7 @@ static func put_back(visual: Node3D, type_name: String, n: int) -> void:
 	var a := _animator(visual, type_name)
 	a.quiet = true
 	a.press(maxi(n, 0))
+	a.arrive()
 	a.quiet = false
 
 

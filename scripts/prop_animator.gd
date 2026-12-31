@@ -566,9 +566,23 @@ func _pivot_for(parts: Array, at: Vector3) -> Node3D:
 func _tween(key: String) -> Tween:
 	if _tw.has(key) and _tw[key].is_valid():
 		_tw[key].kill()
-	var t := create_tween()
+	var t := create_tween() if not quiet else (Engine.get_main_loop() as SceneTree).create_tween()   # (bound to nothing till `arrive`: one that is needn't be in the world for that)
 	_tw[key] = t
 	return t
+
+
+# Put in a state (prop_anims.gd set_state): what was on its way there is there. Nothing moves by itself as it comes into the world, a disguise as little as
+# the real thing beside it, and one kept on the disk is kept as it ends up (finished_pieces.gd: a tween can't be).
+func arrive() -> void:
+	for key: String in _tw.keys():
+		var t: Tween = _tw[key]
+		if not t.is_valid():
+			continue
+		if t.get_loops_left() < 0:
+			t.bind_node(self)   # (one that goes round and round)
+		else:
+			t.custom_step(60.0)
+			t.kill()
 
 
 static var ear: Callable   # (tests/twin_probe.gd: told of every sound, on games that have none)
@@ -1084,7 +1098,7 @@ func _spill(spill: bool) -> void:
 			_p["loose"].append(c)
 			var a := k * 0.9 + _rng.randf()
 			var land := Vector3(centre.x + cos(a) * reach * _rng.randf_range(0.5, 1.0), floor_y + 0.008, centre.z + sin(a) * reach * _rng.randf_range(0.5, 1.0))
-			var t := create_tween()
+			var t := _tween("coin%d" % k)
 			t.tween_property(c, "position", land, 0.4 + 0.05 * k).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			t.parallel().tween_property(c, "rotation", Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2)), 0.4)
 	_sound("coins_spill", -5.0)

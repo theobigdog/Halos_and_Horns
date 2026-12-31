@@ -28,7 +28,10 @@ var _motes := []               # [multimesh, index, base, speed, phase, drift]
 
 func _ready() -> void:
 	build()
+	_sign.text = "SHRINE\n%s: swap skills" % preload("res://scripts/keybinds.gd").key_name("shrine")   # (this player's key: not a part of the piece, finished_pieces.gd)
 
+
+var _sign: Label3D
 
 # Everything in it. May be called before it is in the tree, on a worker (main._piece_node).
 var _made := false
@@ -89,7 +92,8 @@ func build() -> void:
 
 	# A label over it so people can find it and know what it's for.
 	var sign := Label3D.new()
-	sign.text = "SHRINE\n%s: swap skills" % preload("res://scripts/keybinds.gd").key_name("shrine")
+	_sign = sign
+	sign.text = "SHRINE"   # (and which key: _ready)
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.font_size = 48
 	sign.outline_size = 10

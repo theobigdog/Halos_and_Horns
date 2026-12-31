@@ -10,7 +10,9 @@
 #   each thing else that is said about it (a color, a size, a style...): that very kind made with it. Where the value is a choice (a style's
 #     number), each of them has its own
 #   each two of those together: that kind made with both
-# So whoever changes how a color is laid on changes the ids of the pieces that have one, and no other's.
+# So whoever changes how a color is laid on changes the ids of the pieces that have one, and no other's. (And whatever is changed in the script of a building
+# that has one of its own changes all of its ids: a sample is not every size. For the rest: a change that shows in no sample, at another size of a model say, needs
+# another FORMAT in finished_pieces.gd.)
 #
 # 0: it has none. Something nobody has tried is said of it, or the kind isn't in the list, or there is no list (a run from source): then the file goes by the
 # build, as they all did. Nothing can be wrong that way without anybody noticing, only made again.

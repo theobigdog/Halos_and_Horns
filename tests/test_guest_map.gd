@@ -238,7 +238,7 @@ func _round() -> void:
 	# leaving and coming back in the middle of it
 	net.test_round = true   # (a round that doesn't end because one of the two has gone)
 	g._show_menu("")
-	check(g.mode == "menu" and g._map_later == "waiting" and g.round_root == null, "gone from a round: the menu, and his own map is on its way")
+	check(g.mode == "menu" and g._map_later in ["waiting", "on its way"] and g.round_root == null, "gone from a round: the menu, and his own map is on its way")
 	await _gone()
 	g._map_hurry = true   # (else it waits till the mouse is left alone)
 	await wait_for(func(): return not g.map_pending())
@@ -247,6 +247,10 @@ func _round() -> void:
 	check(g.map_path == mine and g.map_data["name"] == "The guest's own" and _clean(), "...the host's, which he only played on, is gone")
 	net._gone.clear()
 	_join(false)
+	var half := await _hold(true)
+	check(half and net.in_round_now() and g.state == g.State.LOBBY and g._map_screen != null and net.peers.values().filter(func(r): return r["in_round"]).size() == 1,
+			"joined in the middle of a round: his map comes first, behind the loading screen, and the round goes on without him")
+	_go_on()
 	await wait_for(func(): return g.state != g.State.LOBBY)
 	check(g.in_online_round() and _same() and g.props.size() == main.props.size(), "joined in the middle of a round: all of the map is there as it begins for him")
 	check(await wait_for(func(): return net._loaders() == 0, 20.0) and _clean(), "...and the host is told")

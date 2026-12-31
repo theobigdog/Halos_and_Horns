@@ -186,7 +186,10 @@ const ROWS := [
 	"[updater] failed: {t}",
 	"[game] version {t}",
 	"[report] {x}",
-	"boot: map \"{m}\" ready behind the menu ({t})",
+	"boot: map \"{m}\" ready behind the menu: {t}",
+	"boot: map \"{m}\" ready behind the menu ({t})",   # (up to v0.24.0: a report holds the logs of earlier runs as well)
+	"boot: getting the graphics card ready: {n} of the {n} looks of {x} are new here",   # (a map's file is called after the map)
+	"boot: {x} is ready after {n} s ({t})",
 	"{x} was {w}: its copy {x} is used",
 	"Saved looks: couldn't write the backup {x}",
 	"[aura] {w} {x} shows {w}",
