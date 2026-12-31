@@ -1398,6 +1398,12 @@ static func styles(id: String) -> Array:
 	return Refined.styles(id)
 
 
+# How many, for the check of a map (map_data.gd `clean`): from the table of whatever has some or would have to ask its script (building_owners.gd).
+static func count_styles(id: String) -> int:
+	var n = load("res://scripts/building_owners.gd").STYLES.get(id)
+	return n if n != null else styles(id).size()
+
+
 # Before building a map piece: which style it has (and whether a rug keeps its fringe). Call it again with {}
 # after, so the next thing built comes as it comes.
 static var piece := {}   # the map piece being built (set_style): a flickering street light's speed (RL 27 note 7)

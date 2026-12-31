@@ -15,6 +15,7 @@ extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const ShaderPack = preload("res://scripts/shader_pack.gd")
 const FILE := "user://map_cache/shaders.ahead"
 const MOST := 600              # texts kept, at the most
 
@@ -36,6 +37,8 @@ static var _lock := Mutex.new()   # for all of these
 
 
 static func of(code: String) -> Shader:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		ShaderPack.be_out()   # (at a first start: its file may still be on its way out of the pack)
 	_lock.lock()
 	var sh: Shader = _given.get(code)
 	if sh == null:
@@ -198,6 +201,7 @@ static func _make() -> void:
 			sh.code = t
 			_made[t] = sh   # (whoever asks for it from here on gets this one, and waits for it rather than have it read twice)
 		_lock.unlock()
+		ShaderPack.be_out()
 		var frame := Engine.get_process_frames()
 		var began := Time.get_ticks_msec()
 		sh.get_rid()   # (this is when the engine reads it)

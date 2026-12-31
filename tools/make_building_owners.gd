@@ -49,5 +49,17 @@ static func made() -> String:
 		of.append("\t\"%s\": \"%s\"," % [kind, owner(hb, kind)])
 		if hb.scalable(kind):
 			scalable.append("\t\"%s\": true," % kind)
+	# How many looks (hollow_buildings.gd count_looks) and styles (models.gd count_styles) there are, for whoever reads a map
+	var looks := PackedStringArray()
+	for kind: String in hb.KINDS:
+		var n: int = hb.count_looks(kind)
+		if n >= 0:
+			looks.append("\t\"%s\": %d," % [kind, n])
+	var models: GDScript = load("res://scripts/models.gd")
+	var styles := PackedStringArray()
+	for id: String in models.ids():
+		var n: int = models.styles(id).size()
+		if n > 0 or id.begins_with("city/") and models.Refined.has(id):
+			styles.append("\t\"%s\": %d," % [id, n])
 	hb.use_owners = true
-	return "# Written by tools/make_building_owners.gd: which building script makes each kind (\"\": hollow_buildings.gd itself), and which kinds Creative may resize.\nextends RefCounted\n\nconst OF := {\n%s\n}\n\nconst SCALABLE := {\n%s\n}\n" % ["\n".join(of), "\n".join(scalable)]
+	return "# Written by tools/make_building_owners.gd: which building script makes each kind (\"\": hollow_buildings.gd itself), and which kinds Creative may resize.\nextends RefCounted\n\nconst OF := {\n%s\n}\n\nconst SCALABLE := {\n%s\n}\n\n# (how many looks and styles there are, for whoever reads a map: map_data.gd)\nconst LOOKS := {\n%s\n}\n\nconst STYLES := {\n%s\n}\n" % ["\n".join(of), "\n".join(scalable), "\n".join(looks), "\n".join(styles)]

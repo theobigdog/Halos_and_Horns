@@ -1716,6 +1716,37 @@ static func _part(part: String) -> GDScript:
 	return (load("res://scripts/hollow_buildings.gd") as GDScript).get(part)
 
 
+# How many looks a kind has, for the check of a map (map_data.gd `clean`): from the table, so that a map can be read without the scripts that build its pieces (Dec 31: 98 of them,
+# 2.5 s of everybody's first start with a new version). A plant with no colors of its own: 0. A kind nobody asks about here: -1.
+const COUNTS_LOOKS := ["DayPieces", "WellDonePieces", "MuseumPieces", "FunfairPieces", "OfficePieces", "HaloWorksPieces", "ChoirPieces", "LostPieces", "Blankets"]
+
+static func count_looks(kind: String) -> int:
+	if use_owners and Owners.LOOKS.has(kind):
+		return Owners.LOOKS[kind]
+	if kind in PLANTS:
+		return look_names(kind).size() if Plants.FloraGarden.FlowerColors.has(kind) else 0
+	if is_of(kind, "Outhouse"):
+		return Outhouse.LOOKS.size()
+	for part: String in COUNTS_LOOKS:
+		if is_of(kind, part):
+			return _part(part).looks(kind).size()
+	return -1
+
+
+# Two more things that check has to know, here for the same reason: what a map's "fire" may say (firepit.gd FIRES), and what its "sign" may hold (house_shop.gd
+# clean_sign). tests/test_building_owners.gd holds them against those.
+const PIT_FIRES := ["", "out", "dusk"]
+const SHOP_SIGN_MAX := 24
+
+static func clean_shop_sign(s: String) -> String:
+	var out := ""
+	for ch in s.substr(0, 200):      # (no more of it is looked at)
+		var c := ch.unicode_at(0)
+		if c >= 32 and c != 127 and not ch in ["\\", "{", "}", "|"]:
+			out += ch
+	return out.strip_edges().substr(0, SHOP_SIGN_MAX)
+
+
 # (as _other; null: built here)
 static func _other_size(kind: String) -> Variant:
 	if kind in PowerTriggers.KINDS:   # (powerables)

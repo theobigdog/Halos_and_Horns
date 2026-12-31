@@ -46,12 +46,16 @@ static var _lock := Mutex.new()
 static var written := 0    # files written in this run
 static var had := 0        # ...and those that were there already
 static var spent := 0      # msec of work
+static var _sizes := {}    # those: name -> how big it was
 static var _index := []    # a block each: [where it is in the file, its size there, its size unpacked, [[file's name, size], ...]]
-static var _next := 0
+static var _next := 0      # the first one nobody has taken yet...
+static var _out := 0       # ...and how many are on disk
 static var _engines := []  # (for `check`: what was there before anything of ours)
 
 
-# boot.gd, before the game's scripts are read. The first block (the menu and the map behind it) is waited for, the rest come in the background.
+# boot.gd, before the game's scripts are read. The first block (the menu and the map behind it) is waited for, the rest come in the background, at once (Dec 31):
+# they used to wait for a moment with nothing going on, and whoever went for a map the moment the menu was up had 196 of them made on the spot, all
+# lying there packed. It takes 1.7 s on four threads here, and the game's scripts take longer than that to read.
 static func start(tree: SceneTree) -> void:
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "vulkan":
 		return
@@ -65,10 +69,12 @@ static func start(tree: SceneTree) -> void:
 		if CHECK in OS.get_cmdline_user_args():
 			_engines = on_disk()
 		var t := Time.get_ticks_msec()
+		_next = 1
 		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along")])
 		print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
-		_next = 1
-	if _next < _index.size() or _at < _todo.size():
+		for i in clampi(OS.get_processor_count() / 4, 1, 4):
+			BgTasks.thread(_rest)   # (not in the engine's pool: that has few places for work of ours)
+	if _at < _todo.size() or not _index.is_empty():
 		_later(tree)
 
 
@@ -133,7 +139,7 @@ static func _done(tree: SceneTree, jobs: Array) -> void:
 		await tree.process_frame
 
 
-# (once the menu is up: writing them all is seconds of work for a slow PC, which has its hands full till then)
+# (what the loading screen didn't wait for, once the menu is up: seconds of work for a slow PC, which has its hands full till then)
 static func _later(tree: SceneTree) -> void:
 	var main: Node = null
 	while main == null or not main.booted or main.loading != null:
@@ -141,15 +147,44 @@ static func _later(tree: SceneTree) -> void:
 		main = tree.get_first_node_in_group("main_game")
 		if BgTasks.stopping:
 			return
-	BgTasks.add(_rest, "shaders brought along")
+	BgTasks.add(_look_over, "shader files")
 
 
-static func _rest() -> void:
-	while _next < _index.size() and not BgTasks.stopping:
-		_block(_next)
-		_next += 1
+# (In a run that wrote some of the pack's.) Whatever the engine was just making itself when its file came along, it wrote over that, without the second
+# entry point. And those the loading screen didn't wait for.
+static func _look_over() -> void:
+	be_out()
+	for n: String in _sizes:
+		if light and FileAccess.get_size(to + n) != _sizes[n]:
+			_light.erase(n)
+			_todo.append(n)
+	_sizes = {}
 	if _at < _todo.size():
 		_light_rest()
+
+
+# One block after another, whichever nobody has taken yet.
+static func _rest() -> void:
+	while not BgTasks.stopping:
+		_lock.lock()
+		var n := _next
+		_next += 1
+		_lock.unlock()
+		if n >= _index.size():
+			return
+		_block(n)
+
+
+# (On a worker.) Lends a hand, and comes back once all of the pack is on disk: a shader asked for before its file is there would be made on the spot.
+const MOST_MS := 20000     # msec, at most
+
+static func be_out() -> void:
+	if _out >= _index.size():
+		return
+	_rest()
+	var t := Time.get_ticks_msec()
+	while _out < _index.size() and not BgTasks.stopping and Time.get_ticks_msec() - t < MOST_MS:
+		OS.delay_msec(2)
 
 
 static func read_index(path: String) -> Array:
@@ -185,18 +220,30 @@ static func _block(n: int) -> void:
 	for e in b[3]:
 		if not FileAccess.file_exists(to + e[0]):
 			missing[e[0]] = true
-	had += b[3].size() - missing.size()
+	var new := 0
 	if not missing.is_empty():
 		for f in files_of(file, b, func(k): return missing.has(k)):
 			if BgTasks.stopping:
 				break
-			if put(to + f[0], packed(f[1], light)):
-				written += 1
+			var p := packed(f[1], light)
+			if put(to + f[0], p):
+				new += 1
+				_lock.lock()
+				_sizes[f[0]] = p.size()
+				_lock.unlock()
 				if light:
 					_has_it(f[0])
 		if light:
 			save_list()
+	_lock.lock()
+	had += b[3].size() - missing.size()
+	written += new
 	spent += Time.get_ticks_msec() - t
+	_out += 1
+	var all := _out == _index.size() and written > 0
+	_lock.unlock()
+	if all:
+		print("boot: all %d shaders brought along are on disk, %d of them new here (%d ms after the start)" % [written + had, written, Time.get_ticks_msec()])
 
 
 # Whole or not at all: the engine may ask for it this moment. Putting it in the place of another takes two steps here, the old one goes first: while
@@ -283,8 +330,9 @@ static func _has_it(name: String, new := 0) -> void:
 	_lock.unlock()
 
 
-# What has it, and what is left to do: first what this version can ask for, then what older ones left behind. A file that has gone is forgotten at once
-# (Godot may write it again).
+# What has it, and what is left to do: first those the pack brought, then the others. A file that has gone is forgotten at once (Godot may write it again).
+# What another version left behind stays as it is (Godot's own text around ours was another one then: another folder): this one can't ask for it. (Dec 31:
+# the first start after an update that changed that text stood 1.3 s longer for 1370 of those.)
 static func read_list() -> void:
 	var lines := FileAccess.get_file_as_string(list).split("\n") if FileAccess.file_exists(list) else PackedStringArray([""])
 	var known := {}
@@ -292,9 +340,11 @@ static func read_list() -> void:
 		for i in range(1, lines.size()):
 			known[lines[i]] = true
 	var ours := {}
+	var folders := {}   # kind -> its folders in the pack
 	for b in _index:
 		for e in b[3]:
 			ours[e[0]] = true
+			folders.get_or_add(e[0].get_slice("/", 0), {})[e[0].get_base_dir()] = true
 	_light = {}
 	_todo = []
 	_at = 0
@@ -304,7 +354,7 @@ static func read_list() -> void:
 			_light[f] = true
 		elif ours.has(f):
 			_todo.append(f)
-		else:
+		elif not folders.has(f.get_slice("/", 0)) or folders[f.get_slice("/", 0)].has(f.get_base_dir()):
 			old.append(f)
 	_todo += old
 	if _light.size() < known.size():
@@ -454,7 +504,7 @@ static func check(main: Node) -> void:
 		await main.boot_done
 	var there := [false]
 	main.change_map("res://maps/last_resort.json", func(): there[0] = true)
-	while not there[0] or _next < _index.size():
+	while not there[0] or _out < _index.size():
 		await tree.process_frame
 	for i in 30:
 		await tree.process_frame

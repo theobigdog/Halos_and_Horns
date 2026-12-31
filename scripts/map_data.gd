@@ -379,10 +379,8 @@ static func empty_map(map_name := "New map") -> Dictionary:
 
 # A lamp's Brightness (light_dim.gd; Dec 21): 0 off .. STEPS twice as bright, whole steps; as made is left out.
 static func _keep_bright(p: Dictionary, c: Dictionary) -> void:
-	if not LightDim.takes(c):
-		return
 	var s := int(_num(p.get("bright"), 0.0, LightDim.STEPS, LightDim.USUAL))
-	if s != LightDim.USUAL:
+	if s != LightDim.USUAL and LightDim.takes(c):
 		c["bright"] = s
 
 
@@ -597,28 +595,28 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if (p["kind"] in HollowBuildings.CURBS or p["kind"] in HollowBuildings.PLAYGROUND or p["kind"] in HollowBuildings.RIDES or p["kind"] in ["disco_ball", "disco_ball_stand"]) and typeof(p.get("color")) == TYPE_STRING:
 				c["color"] = _color(p.get("color"), "#ffffff")   # a curb's tint (Sara, Nov 28)
 			if HollowBuildings.is_of(p["kind"], "Outhouse"):   # (more than four looks, and all of them: Dec 23)
-				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Outhouse.LOOKS.size() - 1.0, 0.0))
-			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.DayPieces.looks(p["kind"]).size() > 4:   # (the lawn signs, tables, garages: Dec 25)
-				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.DayPieces.looks(p["kind"]).size() - 1.0, 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0))
+			if HollowBuildings.is_of(p["kind"], "DayPieces") and HollowBuildings.count_looks(p["kind"]) > 4:   # (the lawn signs, tables, garages: Dec 25)
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0))
 			if p["kind"] == "wd_opening":   # (the last two have the walk-in's door: Dec 27)
-				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.WellDonePieces.looks("wd_opening").size() - 1.0, 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks("wd_opening") - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "MuseumPieces"):   # (sixteen labels, eleven signs: Dec 25)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.MuseumPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "FunfairPieces"):   # (sixteen canvas walls, seven stalls: Dec 26)
-				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.FunfairPieces.looks(p["kind"]).size() - 1.0, 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "OfficePieces"):   # (eleven signs: Dec 26)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.OfficePieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "HaloWorksPieces"):   # (seven rooms, twelve signs: Dec 26)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.HaloWorksPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "ChoirPieces"):   # (Dec 26)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.ChoirPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "LostPieces"):   # (thirteen signs, five umbrellas: Dec 26)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.LostPieces.looks(p["kind"]).size() - 1.0, 0.0), 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0), 0.0))
 			if HollowBuildings.is_of(p["kind"], "Blankets"):   # its pattern, how it lies (Dec 27; blanket_props.gd)
-				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.Blankets.looks(p["kind"]).size() - 1.0, 0.0))
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0))
 				HollowBuildings.Blankets.clean(p, c)
-			if p["kind"] in HollowBuildings.PLANTS and HollowBuildings.Plants.FloraGarden.FlowerColors.has(p["kind"]):   # (a flower's color: Dec 27; flower_colors.gd)
-				c["look"] = int(_num(p.get("look"), 0.0, maxf(HollowBuildings.look_names(p["kind"]).size() - 1.0, 0.0), 0.0))
+			if p["kind"] in HollowBuildings.PLANTS and HollowBuildings.count_looks(p["kind"]) > 0:   # (a flower's color: Dec 27; flower_colors.gd)
+				c["look"] = int(_num(p.get("look"), 0.0, HollowBuildings.count_looks(p["kind"]) - 1.0, 0.0))
 			if HollowBuildings.is_of(p["kind"], "Stickers"):   # its shape, color, words, picture (Dec 27; sticker_props.gd)
 				HollowBuildings.Stickers.clean(p, c)
 			if p["kind"] == "dance_floor":   # (its looks, White light the last, and how fast it changes: Dec 21)
@@ -627,15 +625,15 @@ static func clean(raw: Dictionary) -> Dictionary:
 				if tempo != HollowBuildings.DanceFloor.TEMPO:
 					c["tempo"] = tempo
 			_keep_bright(p, c)
-			if PropLib.ChoirColors.label(p["kind"], int(c.get("look", 0))) != "" and PropLib.ChoirColors.clean(p.get("color")) != "":
+			if PropLib.ChoirColors.clean(p.get("color")) != "" and PropLib.ChoirColors.label(p["kind"], int(c.get("look", 0))) != "":
 				c["color"] = PropLib.ChoirColors.clean(p["color"])   # (the opera house: Dec 28; the signs: Dec 29; choir_colors.gd)
 			if p["kind"] in HollowBuildings.RIDES and p.get("still", false) == true:
 				c["still"] = true   # the ride stands still (Ted, Dec 10; rides.gd set_still)
 			if p["kind"] in HollowBuildings.FOUNTAINS and p.get("dry", false) == true:
 				c["dry"] = true   # the fountain is turned off (Ted, Dec 10; fountain.gd set_flowing)
-			if HollowBuildings.is_of(p["kind"], "Firepit") and HollowBuildings.Firepit.clean_fire(p.get("fire")) != "":
+			if HollowBuildings.is_of(p["kind"], "Firepit") and typeof(p.get("fire")) == TYPE_STRING and p["fire"] != "" and p["fire"] in HollowBuildings.PIT_FIRES:
 				c["fire"] = p["fire"]   # a fire pit that is out, or lit from dusk to dawn (Dec 22; firepit.gd)
-			if HollowBuildings.is_of(p["kind"], "HotTub"):   # its lights, their color, its jets (Dec 25; hot_tub.gd)
+			if HollowBuildings.is_of(p["kind"], "HotTub") and (p.has("tub_lights") or p.has("tub_color") or p.has("tub_jets")):   # its lights, their color, its jets (Dec 25; hot_tub.gd)
 				for tub: Array in [["tub_lights", HollowBuildings.HotTub.clean_lights(p.get("tub_lights"))], ["tub_color", HollowBuildings.HotTub.clean_color(p.get("tub_color"))], ["tub_jets", HollowBuildings.HotTub.clean_jets(p.get("tub_jets"))]]:
 					if tub[1] != "":
 						c[tub[0]] = tub[1]
@@ -648,7 +646,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if p["kind"] == "darkhouse" and typeof(p.get("gloom")) == TYPE_BOOL and p["gloom"]:
 				c["gloom"] = true   # it drinks the daylight round it (Ted, Dec 22; darkhouse_gloom.gd)
 			if p["kind"] == "shop" and typeof(p.get("sign")) == TYPE_STRING:
-				c["sign"] = HollowBuildings.HouseShop.clean_sign(p["sign"])   # the shop's name ("" = a blank sign)
+				c["sign"] = HollowBuildings.clean_shop_sign(p["sign"])   # the shop's name ("" = a blank sign)
 		elif t == "sidewalk":
 			var ssz := _vec(p.get("size"), 0.3, 100.0, Vector3(2, 0.18, 6))
 			c["size"] = _arr(Vector3(ssz.x, clampf(ssz.y, 0.05, 0.6), ssz.z))
@@ -730,7 +728,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var look := int(_num(p.get("look"), 0, LOOKS - 1, 0))
 			if look > 0:
 				c["look"] = look   # weathered (0), clean, mossy, charred... (models.gd LOOK_NAMES)
-			var nstyles: int = Models.styles(c["model"]).size()
+			var nstyles: int = Models.count_styles(c["model"])
 			if nstyles > 0:
 				var style := int(_num(p.get("style"), 0, nstyles - 1, 0))
 				if style > 0:

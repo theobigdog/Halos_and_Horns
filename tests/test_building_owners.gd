@@ -21,6 +21,17 @@ func _initialize() -> void:
 		if ResourceLoader.has_cached(_path(o)):
 			loaded.append(o)
 	check(loaded.size() <= 6, "reading hollow_buildings.gd alone loads hardly any of the building scripts (%s of %d)" % [loaded, Tool.ORDER.size()])
+	# ...nor does reading a map (Dec 31: 98 scripts, 2.5 s of the first start with a new version, only to ask how many looks things have)
+	var MapData: GDScript = load("res://scripts/map_data.gd")
+	var pieces := 0
+	for n in DirAccess.get_files_at("res://maps"):
+		if n.ends_with(".json"):
+			pieces += MapData.clean(JSON.parse_string(FileAccess.get_file_as_string("res://maps/" + n)))["pieces"].size()
+	var more := []
+	for o: String in Tool.ORDER + ["HouseShop", "MusicStore", "Bakery"]:
+		if ResourceLoader.has_cached(_path(o)) and not o in loaded:
+			more.append(o)
+	check(pieces > 5000 and more.size() <= 2, "and the check of all the maps that come with the game (%d pieces) not many more (%s)" % [pieces, more])
 	var off := []
 	for kind: String in HB.KINDS:
 		if HB.Owners.OF.get(kind, "?") != Tool.owner(HB, kind):
@@ -29,6 +40,19 @@ func _initialize() -> void:
 	var gone: Array = HB.Owners.OF.keys().filter(func(k): return not HB.KINDS.has(k))
 	check(gone.is_empty(), "...and no kind is listed that there isn't (%s)" % [gone.slice(0, 8)])
 	check(HB.MUSIC_PAINT == HB.MusicStore.PAINT and HB.MUSIC_PAINT_CLEAN == HB.MusicStore.PAINT_CLEAN, "the two paints named here are the music store's")
+	var counts := []
+	for kind: String in HB.KINDS:
+		HB.use_owners = false
+		var n := HB.count_looks(kind)
+		HB.use_owners = true
+		if n != HB.count_looks(kind) or n != HB.Owners.LOOKS.get(kind, -1):
+			counts.append(kind)
+	check(counts.is_empty() and HB.Owners.LOOKS.size() > 150, "every kind has as many looks as the table says: else run tools/make_building_owners.gd (%s)" % [counts.slice(0, 8)])
+	var Models: GDScript = load("res://scripts/models.gd")
+	var styles: Array = Models.ids().filter(func(id): return Models.count_styles(id) != Models.styles(id).size() or Models.styles(id).size() > 0 and not HB.Owners.STYLES.has(id))
+	check(styles.is_empty() and HB.Owners.STYLES.size() > 40, "...and every model as many styles (%s)" % [styles.slice(0, 8)])
+	var signs := ["", "Grace & Sons", "  two  spaces ", "a name that is far too long for any shop there is", "Mo{r}e|\\\\tea\n\t", "é à la carte ☕", " ".repeat(30) + "late"]
+	check(HB.PIT_FIRES == HB.Firepit.FIRES and signs.all(func(s): return HB.clean_shop_sign(s) == HB.HouseShop.clean_sign(s)), "the fire pit's words and the shop's sign are read here as they are there")
 	var sizes := []
 	var stretch := []
 	var looks := []

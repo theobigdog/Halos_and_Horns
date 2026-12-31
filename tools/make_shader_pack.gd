@@ -158,7 +158,7 @@ func _go() -> void:
 			await process_frame
 		await _note("what every round draws")
 		first_steps = steps.size()
-	# (one of each piece: on Medium only, the other settings hardly have a shader of their own; it takes a few seconds a map)
+	# (one of each piece: on Medium and on Low. High's are Medium's and Potato's are Low's: all of them compared, Dec 31. It takes a few seconds a map)
 	var every := EveryPiece.files(main, WORK + "every/", true) if only.is_empty() else []
 	maps.append_array(every)
 	var from := 1 + part * MAPS
@@ -166,7 +166,7 @@ func _go() -> void:
 		for m in maps.slice(from, from + MAPS):
 			if not m in every:
 				await _map(m, p)
-			elif p == PRESETS[0]:
+			elif p == PRESETS[0] or p == PRESETS[1]:
 				await _map(m, p, true)
 	var maps_done := from + MAPS >= maps.size()
 	var last := maps_done and not only.is_empty() or from >= maps.size()
@@ -222,22 +222,28 @@ func _map(path: String, preset: int, every := false) -> void:
 	if not there[0]:
 		_say("GAVE UP on " + path)
 	elif every:
-		for q in 3:
-			_list("%s %d" % [LooksAhead.EVERY, q])
+		for q in [0] if main.Graphics.quality == 0 else [1, 2]:
+			_list("%s %d" % [LooksAhead.EVERY, q], path)
 	else:
-		_list("%s %d" % [path, main.Graphics.quality])
+		_list("%s %d" % [path, main.Graphics.quality], path)
 	await _note("%s, %s" % [path.get_file().get_basename(), main.Graphics.PRESET_NAMES[preset]])
 
 
-# All that stands on the map now, and the props a round may bring, made with it.
-func _list(name: String) -> void:
+# All that stands on the map now, and the props a round may bring, made with it: those lying about anywhere, and the map's own (a round puts them there).
+func _list(name: String, path: String) -> void:
 	var its := {}
 	var mats := {}
 	for n in main.get_children():
 		if n != main.title_screen:
 			LooksAhead.of(n, its, texts, mats)
+	var kinds := {}
 	for kind in PropLib.scatter_names():
-		var n := PropLib.make_visual(str(kind))
+		kinds[str(kind)] = true
+	for p: Dictionary in main.MapData.load_file(path)["pieces"]:
+		if p["type"] == "prop":
+			kinds[p["prop"]] = true
+	for kind: String in kinds:
+		var n := PropLib.make_visual(kind)
 		if n != null:
 			LooksAhead.of(n, its, texts, mats)
 			n.free()

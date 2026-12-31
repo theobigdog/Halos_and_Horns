@@ -108,10 +108,17 @@ func _lighter() -> void:
 	for n in ["one", "three", "two"]:
 		ShaderPack.put(dir + n + ".vulkan.cache", "mine".to_ascii_buffer() if n == "three" else one)
 	ShaderPack.put(dir + "four.d3d12.cache", one)
+	ShaderPack.put(ShaderPack.to + "Kind/bb/old.vulkan.cache", one)   # (Godot's own text around ours was another one then)
 	ShaderPack._index = [[0, 0, 0, [["Kind/aa/two.vulkan.cache", 1]]]]
 	ShaderPack.read_list()
 	check(ShaderPack._todo == ["Kind/aa/two.vulkan.cache", "Kind/aa/one.vulkan.cache", "Kind/aa/three.vulkan.cache"] and ShaderPack._light.is_empty(),
-			"nobody has looked at the files on this disk yet; what this version can ask for comes first")
+			"nobody has looked at the files on this disk yet; the pack's come first, and what another version left behind stays as it is")
+	DirAccess.remove_absolute(ShaderPack.to + "Kind/bb/old.vulkan.cache")
+	ShaderPack.put(ShaderPack.to + "Other/bb/its.vulkan.cache", one)
+	ShaderPack.read_list()
+	check("Other/bb/its.vulkan.cache" in ShaderPack._todo, "(of a kind the pack has none of, nobody can tell: that one gets it)")
+	DirAccess.remove_absolute(ShaderPack.to + "Other/bb/its.vulkan.cache")
+	ShaderPack.read_list()
 	ShaderPack._light_rest()
 	check(ShaderPack.lighter == 2 and FileAccess.get_file_as_bytes(dir + "one.vulkan.cache") == light and FileAccess.get_file_as_bytes(dir + "two.vulkan.cache") == light, "they get it")
 	check(FileAccess.get_file_as_string(dir + "three.vulkan.cache") == "mine" and FileAccess.get_file_as_bytes(dir + "four.d3d12.cache") == one, "but not what isn't one, or isn't Vulkan's")
@@ -174,8 +181,30 @@ func _pack() -> void:
 			"a first start writes the shaders out as Godot does")
 	check(not FileAccess.file_exists(ShaderPack.to + names[2]), "(a block at a time)")
 	ShaderPack._next = 1
-	ShaderPack._rest()
-	check(FileAccess.get_file_as_bytes(ShaderPack.to + names[2]) == files[2], "and the rest after it")
+	ShaderPack._out = 1
+	var others: Array[Thread] = []
+	for i in 3:
+		others.append(Thread.new())
+		others[i].start(ShaderPack._rest)
+	ShaderPack.be_out()
+	check(FileAccess.get_file_as_bytes(ShaderPack.to + names[2]) == files[2] and ShaderPack._out == 2, "and the rest after it: whoever needs one of them comes back once all are there")
+	for t in others:
+		t.wait_to_finish()
+	check(ShaderPack.written == 3 and ShaderPack._out == 2, "each block once, however many are at it")
+	# (the engine was making one of them itself when it came along, and wrote its own over it)
+	var was_light := ShaderPack.light
+	ShaderPack.light = true
+	ShaderPack.list = DIR + "list2.txt"
+	ShaderPack._light = {names[0]: true, names[1]: true, names[2]: true}
+	ShaderPack._todo = []
+	ShaderPack._at = 0
+	ShaderPack.lighter = 0
+	ShaderPack.put(ShaderPack.to + names[1], _made(["another one altogether"]))
+	ShaderPack._look_over()
+	check(ShaderPack._todo == [names[1]] and ShaderPack._at > 0 and ShaderPack._sizes.is_empty(), "one that the engine wrote over meanwhile is looked at again once all is calm")
+	ShaderPack.light = was_light
+	DirAccess.remove_absolute(ShaderPack.list)
+	ShaderPack.put(ShaderPack.to + names[1], files[1])
 	ShaderPack.written = 0
 	ShaderPack.had = 0
 	DirAccess.remove_absolute(ShaderPack.to + names[1])
