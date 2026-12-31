@@ -158,6 +158,8 @@ static func tick() -> void:
 	_look_at = now + 1000
 	_count(now)
 	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
+	if not DirAccess.dir_exists_absolute(dir):   # (a new player's first minute)
+		return
 	for n in DirAccess.get_files_at(dir):
 		if _is_pipeline_cache(n):
 			var p := dir.path_join(n)
