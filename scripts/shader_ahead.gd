@@ -224,10 +224,10 @@ static func _make() -> void:
 		_giving = []
 		_lock.unlock()
 		theirs = []
-		# (The engine holds its lock on the graphics card for most of that, and drawing needs it too: without a rest the loading screen
-		# went from 45 frames a second to 14. So the next one waits till another is drawn (with the menu up: two more), or, while the main
-		# thread stands still, a moment. First guesses.)
-		var till := now + (12 if _quick else maxi(now - began, 8))
+		# (The engine holds its lock on the graphics card for most of that, and drawing needs it too. So the next one waits till another is drawn (with the
+		# menu up: two more), or a moment. Dec 31, a big map's 384: 12 msec there was a second and more of a normal start, 3 are none, and the loading screen
+		# has as many frames; with none at all it is 0.3 s quicker still.)
+		var till := now + (3 if _quick else maxi(now - began, 8))
 		while Engine.get_process_frames() < frame + (1 if _quick else 3) and Time.get_ticks_msec() < till:
 			OS.delay_msec(1)
 

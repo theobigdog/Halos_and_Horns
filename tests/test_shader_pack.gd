@@ -124,6 +124,21 @@ func _lighter() -> void:
 	check(FileAccess.get_file_as_string(dir + "three.vulkan.cache") == "mine" and FileAccess.get_file_as_bytes(dir + "four.d3d12.cache") == one, "but not what isn't one, or isn't Vulkan's")
 	ShaderPack.read_list()
 	check(ShaderPack._todo.is_empty() and ShaderPack._light.size() == 3, "the next start has nothing to do")
+	check(ShaderPack._light["Kind/aa/one.vulkan.cache"] == light.size(), "and knows how big each of them is")
+	ShaderPack._at = 0
+	ShaderPack._look_over()
+	check(ShaderPack.lighter == 2 and ShaderPack._todo.is_empty(), "(as they are: nothing to do once all is calm, either)")
+	ShaderPack.light = true
+	ShaderPack.put(dir + "one.vulkan.cache", one)
+	ShaderPack._look_over()
+	check(ShaderPack.lighter == 3 and FileAccess.get_file_as_bytes(dir + "one.vulkan.cache") == light, "one that Godot wrote over in some start gets it again, whatever the list said")
+	ShaderPack.lighter = 2
+	ShaderPack.light = false
+	ShaderPack.put(ShaderPack.list, "second entry point 1\nKind/aa/one.vulkan.cache\nKind/aa/two.vulkan.cache".to_ascii_buffer())
+	ShaderPack.read_list()
+	check(ShaderPack._todo.size() == 3 and ShaderPack._light.is_empty(), "a list of the version before says nothing about that: every file is looked at once more")
+	ShaderPack._light_rest()
+	check(ShaderPack.lighter == 2 and ShaderPack._light.size() == 3, "(and none is written anew that has it)")
 	DirAccess.remove_absolute(dir + "two.vulkan.cache")
 	ShaderPack.read_list()
 	ShaderPack.put(dir + "two.vulkan.cache", one)
@@ -195,13 +210,16 @@ func _pack() -> void:
 	var was_light := ShaderPack.light
 	ShaderPack.light = true
 	ShaderPack.list = DIR + "list2.txt"
-	ShaderPack._light = {names[0]: true, names[1]: true, names[2]: true}
+	ShaderPack._light = {names[0]: files[0].size(), names[1]: files[1].size(), names[2]: files[2].size()}
+	DirAccess.remove_absolute(ShaderPack.to + names[2])
 	ShaderPack._todo = []
 	ShaderPack._at = 0
 	ShaderPack.lighter = 0
 	ShaderPack.put(ShaderPack.to + names[1], _made(["another one altogether"]))
 	ShaderPack._look_over()
-	check(ShaderPack._todo == [names[1]] and ShaderPack._at > 0 and ShaderPack._sizes.is_empty(), "one that the engine wrote over meanwhile is looked at again once all is calm")
+	check(ShaderPack._todo == [names[1]] and ShaderPack._at > 0, "one that the engine wrote over meanwhile is looked at again once all is calm")
+	check(not ShaderPack._light.has(names[2]) and ShaderPack._light.size() == 2, "and one that has gone is forgotten")
+	ShaderPack.put(ShaderPack.to + names[2], files[2])
 	ShaderPack.light = was_light
 	DirAccess.remove_absolute(ShaderPack.list)
 	ShaderPack.put(ShaderPack.to + names[1], files[1])

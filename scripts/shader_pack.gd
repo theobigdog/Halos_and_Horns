@@ -14,7 +14,9 @@
 # what it keeps of that map on disk is 194 MB then, not 330. All 990 shaders of the game were drawn both ways, on NVIDIA and AMD (there a frame costs 1 % more).
 #   - The driver is asked first, at every start, with a tiny shader that has two (takes_two). Intel's was never tried by us, only asked.
 #   - A file that begins in a way not known here stays as it is: nothing can be wrong, only slower.
-#   - What Godot wrote itself in a run (a shader not in the pack, all the engine's own) gets it at the next start. LIST names the files that have it.
+#   - What Godot wrote itself in a run (a shader not in the pack, all the engine's own) gets it at the next start. LIST names the files that have it, and
+#     how big each is: one of another size, Godot wrote over it, and it gets it again (_look_over). Dec 31: 183 of a big map's 384 had lost it that way for
+#     good, with the list saying they had it, and every start took 2.4 s longer over them.
 #   - To the driver these are new shaders: the first start after this makes every pipeline once more.
 #   - Another Godot: measure again. Without that optimizer, or with one that takes two entry points, this can go.
 extends RefCounted
@@ -32,13 +34,13 @@ const F_ZSTD := 0x1        # how the engine marks a stage's code (rendering_shad
 
 const MAKES := ["NVIDIA", "AMD", "Intel"]   # whose drivers are asked whether they take it; the others get the files as Godot writes them
 const LIST := "user://shader_files.txt"   # (not beside them: cache_guard.gd clears up there)
-const LIST_IS := "second entry point 1"   # its first line. Another one, and every file is looked at again
+const LIST_IS := "second entry point 2"   # its first line. Another one, and every file is looked at again
 const WAIT := 5000         # msec the loading screen waits for the files that are there already, at most; the rest get it once the menu is up
 const MANY := 2000         # files (300 MB)
 static var list := LIST
 static var light := false  # is it wanted here?
 static var lighter := 0    # files that were there already and got it in this run
-static var _light := {}    # name -> true: has it (or can't have it)
+static var _light := {}    # name -> how big it is: has it (or can't have it)
 static var _todo := []
 static var _at := 0
 static var _lock := Mutex.new()
@@ -46,7 +48,6 @@ static var _lock := Mutex.new()
 static var written := 0    # files written in this run
 static var had := 0        # ...and those that were there already
 static var spent := 0      # msec of work
-static var _sizes := {}    # those: name -> how big it was
 static var _index := []    # a block each: [where it is in the file, its size there, its size unpacked, [[file's name, size], ...]]
 static var _next := 0      # the first one nobody has taken yet...
 static var _out := 0       # ...and how many are on disk
@@ -150,16 +151,31 @@ static func _later(tree: SceneTree) -> void:
 	BgTasks.add(_look_over, "shader files")
 
 
-# (In a run that wrote some of the pack's.) Whatever the engine was just making itself when its file came along, it wrote over that, without the second
-# entry point. And those the loading screen didn't wait for.
+# Whatever the engine was just making itself when its file came along, it wrote over that, without the second entry point: another size (0.15 s for 1600
+# files). And those the loading screen didn't wait for.
 static func _look_over() -> void:
 	be_out()
-	for n: String in _sizes:
-		if light and FileAccess.get_size(to + n) != _sizes[n]:
-			_light.erase(n)
+	if not light:
+		return
+	_lock.lock()
+	var them := _light.duplicate()
+	_lock.unlock()
+	var other := {}   # name -> is it there at all?
+	for n: String in them:
+		other[n] = false
+	for n: String in on_disk(DirAccess.get_directories_at(to)):
+		if other.has(n):
+			if FileAccess.get_size(to + n) == them[n]:
+				other.erase(n)
+			else:
+				other[n] = true
+	_lock.lock()
+	for n: String in other:
+		_light.erase(n)
+		if other[n]:
 			_todo.append(n)
-	_sizes = {}
-	if _at < _todo.size():
+	_lock.unlock()
+	if not other.is_empty() or _at < _todo.size():
 		_light_rest()
 
 
@@ -228,11 +244,8 @@ static func _block(n: int) -> void:
 			var p := packed(f[1], light)
 			if put(to + f[0], p):
 				new += 1
-				_lock.lock()
-				_sizes[f[0]] = p.size()
-				_lock.unlock()
 				if light:
-					_has_it(f[0])
+					_has_it(f[0], p.size())
 		if light:
 			save_list()
 	_lock.lock()
@@ -286,11 +299,12 @@ static func _lighten(tree: SceneTree) -> void:
 static func _drop() -> void:
 	if not FileAccess.file_exists(list):
 		return
-	read_list()
-	for n in _light:
+	var names := Array(FileAccess.get_file_as_string(list).split("\n").slice(1)).map(func(l): return l.get_slice(" ", 0))
+	names = names.filter(func(n): return n != "" and FileAccess.file_exists(to + n))
+	for n in names:
 		DirAccess.remove_absolute(to + n)
 	DirAccess.remove_absolute(list)
-	print("boot: %d shader files with a second entry point taken away" % _light.size())
+	print("boot: %d shader files with a second entry point taken away" % names.size())
 	_light = {}
 	_todo = []
 
@@ -318,14 +332,14 @@ static func _light_until(end: int) -> void:
 		var b := FileAccess.get_file_as_bytes(to + _todo[i])
 		var p := packed(unpacked(b), true)
 		if p.is_empty() or p == b:
-			_has_it(_todo[i])
+			_has_it(_todo[i], b.size())
 		elif put(to + _todo[i], p):
-			_has_it(_todo[i], 1)
+			_has_it(_todo[i], p.size(), 1)
 
 
-static func _has_it(name: String, new := 0) -> void:
+static func _has_it(name: String, size: int, new := 0) -> void:
 	_lock.lock()
-	_light[name] = true
+	_light[name] = size
 	lighter += new
 	_lock.unlock()
 
@@ -338,7 +352,7 @@ static func read_list() -> void:
 	var known := {}
 	if lines[0] == LIST_IS:
 		for i in range(1, lines.size()):
-			known[lines[i]] = true
+			known[lines[i].get_slice(" ", 0)] = lines[i].get_slice(" ", 1).to_int()
 	var ours := {}
 	var folders := {}   # kind -> its folders in the pack
 	for b in _index:
@@ -351,7 +365,7 @@ static func read_list() -> void:
 	var old := []
 	for f in on_disk(DirAccess.get_directories_at(to)):
 		if known.has(f):
-			_light[f] = true
+			_light[f] = known[f]
 		elif ours.has(f):
 			_todo.append(f)
 		elif not folders.has(f.get_slice("/", 0)) or folders[f.get_slice("/", 0)].has(f.get_base_dir()):
@@ -363,7 +377,7 @@ static func read_list() -> void:
 
 static func save_list() -> void:
 	_lock.lock()
-	put(list, (LIST_IS + "\n" + "\n".join(_light.keys())).to_utf8_buffer())
+	put(list, (LIST_IS + "\n" + "\n".join(_light.keys().map(func(n): return "%s %d" % [n, _light[n]]))).to_utf8_buffer())
 	_lock.unlock()
 
 
