@@ -118,8 +118,14 @@ static func _second_plain(c: PackedByteArray) -> PackedByteArray:
 
 
 # What the code the driver gets depends on, beside the shaders' own text ("" = nothing): with another answer than last time all it kept is of no use.
+# That is the second entry point, and Godot's own text around ours (tools/cut_shader.py changes it): the folder of those files is named after it.
 static func how() -> String:
-	return LIST_IS if light else ""
+	var out := LIST_IS if light else ""
+	for b in _index:
+		for e in b[3]:
+			if e[0].begins_with(KINDS[0] + "/"):
+				return out + " " + e[0].get_slice("/", 1).left(16)
+	return out
 
 
 static func _done(tree: SceneTree, jobs: Array) -> void:

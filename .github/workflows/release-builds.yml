@@ -101,6 +101,13 @@ jobs:
           rm godot.zip templates.tpz
           echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
+      # Godot's own big shader without what this game never uses: a new player's
+      # graphics card has much less to get ready. In both, the Godot that makes the
+      # shaders here and the one the game is made from: the shaders fit only the
+      # text they were made with ("Check the shaders come ready made", below).
+      - name: Take what we don't use out of Godot's shader
+        run: python3 tools/cut_shader.py "$GODOT" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/${{ matrix.template }}"
+
       - name: Import the project
         run: timeout 900 "$GODOT" --headless --import
 
