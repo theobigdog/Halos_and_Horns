@@ -17,6 +17,7 @@ signal released_possessed                 # we left a real (possessed) prop behi
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
 signal no_landing                         # aimed a Teleport where there is no room for us as we are
+signal no_minion_room                     # ...or a Minion where there is none for what it looks like
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
@@ -187,6 +188,7 @@ var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
+var minion_spot: Callable      # main: where a Minion sent there stands (INF: nowhere)
 var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
 var scalded := 0.0            # seconds left of Liquid Fire's slow Blessing (Dec 18; main / the host tells us: scald())
 var blinded := 0.0            # seconds left of Blinding Powder: the white, then...
@@ -334,6 +336,7 @@ func _put_on_body() -> void:
 
 func _apply_form() -> void:
 	_forget_shove()
+	_forget_stone()
 	hanging = false
 	_rig = null
 	_tumble = Basis()
@@ -737,7 +740,16 @@ func _physics_process(delta: float) -> void:
 	if held:
 		velocity = Vector3.ZERO
 	else:
+		var decoy: Node = minion if is_instance_valid(minion) else null
+		if decoy != null:
+			decoy.full_size(true)
+			if _shove != null:
+				_drew = _as_drawn()
 		_physics_step(delta)
+		if is_instance_valid(decoy):
+			decoy.full_size(false)
+			if _shove != null:
+				decoy.passed_by(self)   # (as the real prop on its way tells it, knock.gd: it walks on through that. On us it stayed up, or fell over us. Dec 30)
 	_tick_from = from
 	_tick_to = global_position
 	_trail_to = _step_ahead + Vector3.UP * _step_lift
@@ -1022,6 +1034,8 @@ func _physics_step(delta: float) -> void:
 	velocity.y += _arc   # (as far as the real ball gets in this step: bounce.gd)
 	HoopPlay.let_in(self, possessed_type, _hoops)
 	var rests := global_position
+	if not _stone.is_empty() and _to_go > DEEP_IN and _shove == null:
+		velocity.y = minf(velocity.y, 0.0)   # (that far in, nobody goes up through the stone)
 	var going := velocity
 	move_and_slide()
 	if _thrown_aside(rests, going, delta):
@@ -1041,12 +1055,14 @@ func _physics_step(delta: float) -> void:
 		elif pushed.y < 0.01 and _stood_at.distance_to(rests) < 1.0:
 			# (taken over where the real one stands partly in something, an outhouse in a tree line's leaves: the engine works us out of
 			# there at once, up to 50 cm aside or 20 down into the floor, whichever it feels first. The real one stays, so do we. Dec 26)
-			var sunk := _pressed_down(rests)
+			var sunk := pressed_down(self, rests)
 			if still and _stood_at.distance_to(rests) < AT_REST and (sunk or global_position.y > rests.y - 0.01):
 				global_position = rests
 				velocity.y = maxf(velocity.y, -1.0)   # (with nothing under us we fall all the same, two steps later)
 			elif sunk and floored:
 				global_position.y = rests.y   # (walking off from there: sideways only)
+	if possessed_type != "" and get_platform_velocity() == Vector3.ZERO and rests.y - global_position.y > going.length() * delta + floor_snap_length + PRESSED_DOWN:
+		global_position.y = rests.y   # (further down than we were going: pressed there by what we are in. See _find_stone)
 	if tips != Vector3.ZERO:   # (that is not our own speed)
 		var own := pushed
 		if is_on_wall() and own.dot(get_wall_normal()) < 0.0:
@@ -1063,6 +1079,8 @@ func _physics_step(delta: float) -> void:
 		_try_step_up(dragged, delta)   # (a curb holds the real things in an orb no more than this)
 	velocity.x /= brush
 	velocity.z /= brush
+	if not _stone.is_empty():
+		_keep_to_the_way_out(rests)
 	if hanging:
 		global_position = _hang_at
 		velocity = Vector3.ZERO
@@ -1366,6 +1384,10 @@ func _forget_shove() -> void:
 # one and a disguise in different places (Dec 24). What stops the prop stops its stand-in (shoved.gd), and that stops us.
 const SLIMMER := 0.07         # m, all round (knock.gd: OVERLAP_IN and the hair its sweep leaves)
 var _slim_by := 0.0
+var _slim_shape: Shape3D
+var _slim_at := Transform3D()
+var _drew := Transform3D()     # our box as it was drawn when this step began, from where we stood
+var _full := false             # ...but not just now
 
 
 func _slim(on: bool) -> void:
@@ -1377,7 +1399,157 @@ func _slim(on: bool) -> void:
 		var slim := Shoved.slimmer(possessed_type, SLIMMER)
 		shape_node.shape = slim[0]
 		_slim_by = slim[1]
+		_slim_shape = slim[0]
+		_drew = _as_drawn()
+	_full = false
 	_sync_shape()
+
+
+func _as_drawn() -> Transform3D:
+	return global_transform.affine_inverse() * (solid_shape()[1] as Transform3D)
+
+
+# That is for our own way only. Our decoy is the one other body that moves about in our game, and it meets us as we look, as it does the real prop: it
+# sank up to 14 cm into whoever had been shoved, low as they were, and a dish that rocked didn't lift it, so it got over them another way than over the
+# real one (Dec 30). For its step (minion.gd) our box is as big as what we look like, and rocks with it; for ours, so does its. (Of a real one that has just
+# gone on, the engine tells the others in the next step. So with us: as we were drawn before this one, or the decoy gets up on us otherwise.)
+func full_size(on: bool) -> void:
+	if _slim_by <= 0.0 or on == _full:
+		return
+	_full = on
+	if on:
+		_slim_at = shape_node.transform
+		shape_node.shape = PropLib.make_shape(possessed_type)
+		shape_node.transform = _drew
+	else:
+		shape_node.shape = _slim_shape
+		shape_node.transform = _slim_at
+
+
+# A prop may stand well inside something solid: on an early Ash Island a ribcage, a table and a big box stood 0.7 m in the stone ledges. Nothing moves
+# the real one, but us the engine works out of there in one step, by the shortest way, and for something 65 cm tall in a stone that goes down to the
+# ground that is straight down: 60 to 80 cm under the floor for good, where the host took us for a cheater (Dec 22). Standing still we have been held
+# there since Dec 26 (_stood_at), but whoever flew, jumped, was shoved or came out of the air with a key held went under all the same, and nobody could
+# walk away from there (Dec 29). So that stone lets us be till we are out of it: towards the nearest way out we may go, and never further in.
+# (A house whose floor we stand on can't: its walls and its floor are one body. There we only aren't pressed down: PRESSED_DOWN.)
+const STONE_FROM := 0.002    # m in it: less is only touching
+const WAY_OUT := 3.0         # m: as far as a way out is looked for (first guess)
+const WAY_STEP := 0.1
+const DEEP_IN := 0.3         # m still to go, or more: no jumping or flying up through it (first guess)
+const PRESSED_DOWN := 0.05   # m down in a step, over what our own speed and the feeling for the floor may take us
+var _stone: Array[PhysicsBody3D] = []   # what we are in like that
+var _way_out := Vector3.ZERO
+var _to_go := 0.0
+var _stone_box := Transform3D()         # our box when we last looked
+
+
+func _find_stone() -> void:
+	_forget_stone()
+	if not is_inside_tree():
+		return
+	var space := get_world_3d().direct_space_state
+	var q := _stone_query(Vector3.ZERO)
+	var all := {}
+	for hit in space.intersect_shape(q, 64):
+		all[hit["collider"]] = hit["rid"]
+	for b: Object in all:
+		if not Rides.ConveyorBelt.is_wall(b):
+			continue
+		var others := _not_in_way()
+		for o: Object in all:
+			if o != b:
+				others.append(all[o])
+		q.exclude = others
+		if _pushes(space, q, false):
+			q.transform.origin.y -= 0.03
+			if not _pushes(space, q, true):
+				_stone.append(b)
+			q.transform.origin.y += 0.03
+	if not _stone.is_empty() and not _look_for_a_way_out():
+		_stone.clear()
+	for b in _stone:
+		add_collision_exception_with(b)
+
+
+# Would what is in our box push us up, or (not up) down or aside?
+func _pushes(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, up: bool) -> bool:
+	var met := space.collide_shape(q, 32)   # (pairs: from how deep in, to where it ends)
+	for i in range(0, met.size() - 1, 2):
+		var out := met[i + 1] - met[i]
+		if out.length() > STONE_FROM and (out.normalized().y >= cos(floor_max_angle)) == up:
+			return true
+	return false
+
+
+func _stone_query(off: Vector3) -> PhysicsShapeQueryParameters3D:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape_node.shape
+	q.transform = shape_node.global_transform.translated(off)
+	q.collision_mask = collision_mask
+	q.exclude = _not_us()
+	return q
+
+
+# Our box, so far from here: out of the stone?
+func _out_of_stone(off: Vector3) -> bool:
+	return not get_world_3d().direct_space_state.intersect_shape(_stone_query(off), 64).any(func(hit: Dictionary) -> bool: return hit["collider"] in _stone)
+
+
+# The nearest way out that is level, and best one that doesn't end in something else.
+func _look_for_a_way_out() -> bool:
+	_way_out = Vector3.ZERO
+	_stone_box = shape_node.global_transform
+	var b := Basis(Vector3.UP, shown_yaw()) * _fit
+	for k in roundi(WAY_OUT / WAY_STEP):
+		var far := (k + 1) * WAY_STEP
+		if _way_out != Vector3.ZERO and far > _to_go + 0.5:
+			break
+		for i in 16:
+			var to := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+			if not _out_of_stone(to * far):
+				continue
+			var room := _pose_clear(b, global_position + to * far + Vector3.UP * 0.1, 0.0, true)
+			if room or _way_out == Vector3.ZERO:
+				_way_out = to
+				_to_go = far
+			if room:
+				return true
+	return _way_out != Vector3.ZERO
+
+
+# After our move from `rests`: not further in than we were, and once we are out it is as solid as ever.
+func _keep_to_the_way_out(rests: Vector3) -> void:
+	_stone = _stone.filter(func(b) -> bool: return is_instance_valid(b))
+	if _shove != null:   # (we go where the real one would, further in as well, and look again once it has us there)
+		_to_go = INF
+		return
+	if _to_go == INF and (_out_of_stone(Vector3.ZERO) or not _look_for_a_way_out()):
+		_forget_stone()
+	if _stone.is_empty() or shape_node.global_transform.is_equal_approx(_stone_box):
+		return
+	var on := (global_position - rests).dot(_way_out)
+	if on < 0.0:
+		global_position -= _way_out * on
+		velocity -= _way_out * minf(velocity.dot(_way_out), 0.0)
+	var left := maxf(_to_go - maxf(on, 0.0), 0.0)
+	if _out_of_stone(Vector3.ZERO):
+		_forget_stone()
+		return
+	if _out_of_stone(_way_out * left):
+		_to_go = left
+	else:   # (along the stone, and there it goes further in)
+		global_position = Vector3(rests.x, minf(global_position.y, rests.y), rests.z)
+		velocity.y = minf(velocity.y, 0.0)
+		if not _out_of_stone(_way_out * _to_go) and not _look_for_a_way_out():   # (we turned)
+			_forget_stone()
+	_stone_box = shape_node.global_transform
+
+
+func _forget_stone() -> void:
+	for b in _stone:
+		if is_instance_valid(b) and not (b in _went_through or b in _shells or _pinned_by.has(b)):
+			_feel(b)
+	_stone.clear()
 
 
 # The box we are to a door swinging at us (door_leaf.gd): the prop's own, just as it is drawn, rocking and all, as a real one's is.
@@ -2200,10 +2372,10 @@ static func out_of_floor(who: CharacterBody3D, rests: Vector3) -> void:
 
 
 # Did this step's move press us down into the floor we stood on? (Somebody who only went down a slope or a step lies on it, not in it.)
-func _pressed_down(rests: Vector3) -> bool:
-	if global_position.y < rests.y - 0.01:
-		for i in get_slide_collision_count():
-			var c := get_slide_collision(i)
+static func pressed_down(who: CharacterBody3D, rests: Vector3) -> bool:
+	if who.global_position.y < rests.y - 0.01:
+		for i in who.get_slide_collision_count():
+			var c := who.get_slide_collision(i)
 			for k in c.get_collision_count() if c.get_depth() > 0.01 else 0:   # (the floor may come after what presses us)
 				if c.get_normal(k).y > 0.7:
 					return true
@@ -2817,6 +2989,12 @@ func use_skill(slot: int) -> bool:
 			index = -1
 			if possessed_type != "" and pick_minion_form.is_valid():
 				index = PropLib.type_names().find(pick_minion_form.call())
+			if minion_spot.is_valid():
+				point = minion_spot.call(global_position, point, index, shown_yaw())   # (the very spot, as for a Teleport)
+				if point == Vector3.INF:
+					no_minion_room.emit()
+					return false
+			dir = Vector3.FORWARD.rotated(Vector3.UP, shown_yaw())   # (it faces as we do: the host has it turned just so from the start)
 			hatred -= Skills.hatred_cost(id)
 		"possess":
 			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
@@ -2918,6 +3096,7 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		_ride_on = _ride_at(pos + Vector3.UP * 0.2, 0.5)
 	# Keep looking where we were looking; only the prop keeps its own facing.
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
+	_sync_shape()
 	_lies_as_left = true   # (the real one stood there, whatever held it: it stays till we move)
 	_last_pose_pos = pos
 	var on := _ride_at(pos + Vector3.UP * 0.2, 0.5)
@@ -2929,6 +3108,8 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 		path_t = Rides.host_now()
 		if path_t - on[0].put_at < 0.5:
 			path_t = on[0].put_at
+	else:
+		_find_stone()
 	for p in get_tree().get_nodes_in_group("prop"):   # (what lay on it lies on us now)
 		if p is PhysicsBody3D:
 			passed_by(p)
@@ -3372,7 +3553,7 @@ func _not_us() -> Array[RID]:
 
 func _not_in_way() -> Array[RID]:
 	var out := _not_us()
-	for b in _went_through:
+	for b in _went_through + _stone:
 		if is_instance_valid(b):
 			out.append(b.get_rid())
 	return out
@@ -4062,8 +4243,7 @@ func passed_by(thing: PhysicsBody3D) -> void:
 			or not _meets(thing, TOUCHING):
 		return
 	if _reach_of(thing).y < global_position.y + 0.1:   # (that one we stand on)
-		var knock: Node = thing.get_node_or_null("Knock")
-		if knock == null or not knock.is_physics_processing() or hanging or flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path():
+		if not Shoved.goes(thing) or hanging or flying or _shove != null or _own_way() or not is_on_floor() or _on_a_path():
 			return
 		_from_under.goes(thing)
 		_hang_over()
@@ -4189,7 +4369,7 @@ func _past_leaves() -> void:
 # Is it within `near` m of our box?
 func _meets(thing: PhysicsBody3D, near: float) -> bool:
 	var t := _looks_like(thing)
-	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5,
+	return t != "" and DoorLeaf._into(FromUnder.middle(thing, t), Vector3.ZERO, PropLib.dims(t) * 0.5,
 			shape_node.shape, shape_node.global_transform) > -near
 
 
@@ -4200,9 +4380,9 @@ static func _looks_like(thing: Node) -> String:
 # How low and how high it reaches (x, y).
 static func _reach_of(thing: Node3D) -> Vector2:
 	var t := _looks_like(thing)
-	var mid := thing.global_transform * Vector3(0.0, PropLib.height(t) * 0.5, 0.0)
-	var half := PropLib.half_tall(t, thing.global_basis)
-	return Vector2(mid.y - half, mid.y + half)
+	var mid := FromUnder.middle(thing, t)
+	var half := PropLib.half_tall(t, mid.basis)
+	return Vector2(mid.origin.y - half, mid.origin.y + half)
 
 
 func _is_someone(n: Object) -> bool:
@@ -4216,7 +4396,7 @@ func _unpin() -> void:
 			_pinned_by.erase(n)
 			continue
 		if n.has_meta("prop_type") or _looks_like(n) != "":
-			if n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) and _meets(n, TOUCHING) or _meets(n, 0.0):
+			if (n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) or Shoved.goes(n)) and _meets(n, TOUCHING) or _meets(n, 0.0):
 				continue   # (still going by, or lying on us, or we in it)
 			if not n in _went_through and not n in _shells:
 				_feel(n)

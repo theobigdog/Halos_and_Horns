@@ -35,11 +35,13 @@ const DeepWater = preload("res://scripts/water_deep.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const FromUnder = preload("res://scripts/from_under.gd")
+const Unstick = preload("res://scripts/unstick.gd")
 var _shape: CollisionShape3D
 var _has_target := false
 var _hop_timer := 3.0
 var _fidget_timer := 1.5
 var _stuck_time := 0.0
+var _landed := false              # stood on something yet?
 var _step_lift := 0.0             # how far below its spot it still shows after a step up (player.gd)
 var _look: Node3D
 var _look_built := Transform3D.IDENTITY
@@ -130,6 +132,20 @@ func pop() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var game := get_tree().get_first_node_in_group("main_game")
+	var us = game.get("player") if game != null else null
+	if us == null or us.get("minion") != self:
+		us = null
+	if us != null:
+		us.full_size(true)   # (player.gd)
+	_step(delta)
+	if is_instance_valid(us):
+		us.full_size(false)
+		if _shove != null:
+			us.passed_by(self)
+
+
+func _step(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
 		pop()
@@ -194,7 +210,7 @@ func _physics_process(delta: float) -> void:
 
 	if flat.length() > 0.5:
 		if _walks:   # (not as it slides off something: a box turned aside catches on the edge)
-			rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta)
+			_turn_to(lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta))
 		# People hop now and then while running about, and when something's in the way.
 		_hop_timer -= delta
 		if on_floor and (_hop_timer <= 0.0 or (is_on_wall() and _stuck_time > 0.15)):
@@ -224,6 +240,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if on_floor:
 		Player.out_of_floor(self, was_at)
+	if (on_floor or not _landed) and form != "" and _ride_on.is_empty() and Player.pressed_down(self, was_at):
+		global_position.y = was_at.y   # (against a side of something, or where it was put: sideways only, as whoever sent it out. player.gd)
+	_landed = _landed or is_on_floor()
 	if not is_on_floor():
 		velocity.y -= arc
 		if ball and not on_floor and is_on_wall() and Bounce.hits_a_wall(pushed, velocity):
@@ -576,9 +595,10 @@ func shove(impulse: Vector3, drops := false) -> void:
 	_under_us.forget()
 	_tip.forget()
 	if _shove == null:
-		var slim := Shoved.slimmer(form, Player.SLIMMER)
-		_shape.shape = slim[0]
-		_shape.position.y -= slim[1]
+		_slim = Shoved.slimmer(form, Player.SLIMMER)
+		_full = false
+		_shape.shape = _slim[0]
+		_shape.position.y -= _slim[1]
 		_shove = Shoved.new(self, form, rotation.y, _pose.basis, _lift, drops)
 	_by_itself = _by_itself and impulse == Vector3.ZERO
 	_shove.hit(impulse)
@@ -586,6 +606,25 @@ func shove(impulse: Vector3, drops := false) -> void:
 
 func goes_with_a_shove() -> bool:
 	return _shove != null
+
+
+# Going with one we are slimmer (player.gd _slim), but not to whoever sent us out, in their step.
+var _slim := []        # [our shape then, by how much]
+var _slim_at := Transform3D()
+var _full := false
+
+func full_size(on: bool) -> void:
+	if _shove == null and on or _slim.is_empty() or on == _full:
+		return
+	_full = on
+	if on:
+		var solid := solid_shape()
+		_slim_at = _shape.transform
+		_shape.shape = solid[0]
+		_shape.global_transform = solid[1]
+	else:
+		_shape.shape = _slim[0]
+		_shape.transform = _slim_at
 
 
 # A loose prop on the move goes by our box as it would by the real one: it mustn't push us (player.gd passed_by). If it is what we lie on, we wait.
@@ -609,7 +648,7 @@ var _walks_by := {}
 
 func _meets(thing: PhysicsBody3D, near: float) -> bool:
 	var t := FromUnder.looks_like(thing)
-	return t != "" and DoorLeaf._into(thing.global_transform, Vector3(0.0, PropLib.height(t) * 0.5, 0.0), PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) > -near
+	return t != "" and DoorLeaf._into(FromUnder.middle(thing, t), Vector3.ZERO, PropLib.dims(t) * 0.5, _shape.shape, _shape.global_transform) > -near
 
 
 func _top_of(thing: Node3D) -> float:
@@ -621,8 +660,8 @@ func _top_of(thing: Node3D) -> float:
 func _been_by() -> void:
 	for n in _walks_by.keys():
 		if is_instance_valid(n):
-			if (n.has_node("Knock") or _top_of(n) > global_position.y + _tall() * 0.5) and _meets(n, Player.TOUCHING) or _meets(n, 0.0):
-				continue
+			if FromUnder.looks_like(n) != "" and ((n.has_node("Knock") or Shoved.goes(n) or _top_of(n) > global_position.y + _tall() * 0.5) and _meets(n, Player.TOUCHING) or _meets(n, 0.0)):
+				continue   # (somebody who has changed back stands in our way as they are)
 			if not n in _went_through:
 				remove_collision_exception_with(n)
 		_walks_by.erase(n)
@@ -709,6 +748,7 @@ func _end_shove() -> void:
 	_lies_at = global_position if _shove.rests() else Vector3.INF
 	_shove.end()
 	_shove = null
+	_slim = []
 	_by_itself = false
 	_shape.shape = PropLib.make_shape(form)
 	_box_lies()
@@ -763,4 +803,36 @@ func _idle(delta: float) -> void:
 		var a := randf() * TAU
 		walk_to(global_position + Vector3(cos(a), 0.0, sin(a)) * randf_range(1.5, 3.5))
 	else:
-		rotation.y += randf_range(-1.2, 1.2)
+		var turn := randf_range(-1.2, 1.2)
+		for part: float in [1.0, 0.5, -1.0, -0.5, 0.2, -0.2]:   # (as far round as there is room, or the other way)
+			if _turn_to(rotation.y + turn * part):
+				break
+
+
+# No turn swings what we look like into anything, as with whoever sent us out (player.gd _turns_into, by its numbers): walls and loose things
+# are measured apart, and what we touch or are in already is no leave to go in further. Before Dec 30 a bench beside a wall swung right into it
+# as it fidgeted, and the engine freed it the shortest way: down through the floor. (Our owner's own body is as round as they come.)
+func _turn_to(yaw: float) -> bool:
+	if form != "" and absf(angle_difference(rotation.y, yaw)) > 0.0001 and not _has_room(yaw) and (_turns_deeper(yaw, true) or _turns_deeper(yaw, false)):
+		return false
+	rotation.y = yaw
+	return true
+
+
+func _turns_deeper(yaw: float, walls_only: bool) -> bool:
+	for deep: float in Player.TURN_DEEP:
+		if _has_room(rotation.y, deep, walls_only):
+			return not _has_room(yaw, deep, walls_only)
+	return false
+
+
+# Would our box, turned like that right here, be clear of everything? `slim`: m all round that may be in something all the same.
+func _has_room(yaw: float, slim := 0.0, walls_only := false) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _shape.shape if slim <= 0.0 else Unstick._slimmer(_shape.shape, slim)
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3.UP * Player.FIT_LIFT) * _shape.transform
+	q.collision_mask = collision_mask
+	q.exclude = _not_in_way()
+	return not get_world_3d().direct_space_state.intersect_shape(q, 16).any(func(hit: Dictionary) -> bool:
+		var c: Object = hit["collider"]
+		return c is PhysicsBody3D and not c is CharacterBody3D and (not walls_only or Rides.ConveyorBelt.is_wall(c)))

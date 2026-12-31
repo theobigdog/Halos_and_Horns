@@ -2,7 +2,8 @@
 # A decoy that looks like a prop goes with a shove as the prop does, a door takes no notice of an invisible demon, and who lies
 # on somebody disguised comes down as a prop would when they move off: on every screen (Dec 26: the decoy didn't budge, the door
 # stopped in front of nobody, and he was carried off and tipped over). A decoy that walks into something shoves it as whoever sent it
-# out does, and a heavy disguise shoved into something gives that as hard a push as the real thing. It sets off the plate it walks over. Three copies of the game on this computer, on
+# out does, and a heavy disguise shoved into something gives that as hard a push as the real thing. It sets off the plate it walks over. Sent to
+# the foot of a wall it stands beside that, not in it nor under the floor (Dec 30). Three copies of the game on this computer, on
 # tests/test_decoy_row.json: Abe hosts and is a demon, Ben is a demon who joined, and Cal an angel who joined. What happens is in
 # tests/decoy_probe.gd. Every game prints how it saw each of them go.
 #
@@ -26,7 +27,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 190 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=68 --skills=possess,minion \
+timeout 196 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=74 --skills=possess,minion \
 	--map=res://tests/test_decoy_row.json --quit-after-round --roles=Abe:demon,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -38,7 +39,7 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 for n in Ben Cal; do
-	timeout 170 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
+	timeout 176 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	sleep 0.5
 done
@@ -85,6 +86,10 @@ for who in host Ben Cal; do
 			END {x = a[1, 6] - a[2, 6]; y = a[1, 7] - a[2, 7]; o = a[1, 14] - a[2, 14]; printf "he %.2f m on, %.2f up, %d over; it %.2f, %.2f, %d|%d", a[1, 6], a[1, 7], a[1, 14], a[2, 6], a[2, 7], a[2, 14], (n == 2 && a[1, 7] < -0.7 && x < 0.2 && x > -0.2 && y < 0.05 && y > -0.05 && o < 8 && o > -8)}')
 		check "on $who's screen, $one's decoy stops with its middle past an edge, and goes down as Ben does there (${line%|*})" "[ ${line#*|} = 1 ]"
 	done
+	for one in Abe Ben; do
+		line=$(grep -oE "foot-seen $one .*" "$OUT/$who.log" | tr -d '\r' | awk '{printf "%.2f m up at the lowest, %.2f m into the wall|%d", $4, $6, ($4 > -0.02 && $6 < 0.012 && $6 > -1.0 && $12 > 60)}')
+		check "on $who's screen, $one's decoy, a bench sent to the foot of a wall, stands on the floor and not in the wall (${line%|*})" "[ ${line#*|} = 1 ]"
+	done
 	line=$(grep -oE 'plates-seen .*' "$OUT/$who.log" | tr -d '\r' | tr '\n' ' ')
 	check "on $who's screen, Abe's decoy and Ben's each set off the plate they walk over, once ($line)" "[ \"$line\" = \"plates-seen before Abe's 0 Ben's 0 plates-seen after Abe's 1 Ben's 1 \" ]"
 	for what in shuts opens; do
@@ -99,6 +104,10 @@ for who in host Ben; do
 		check "...and doesn't move $who's own ($what: ${moved:-?} m)" "awk 'BEGIN {exit !(${moved:-9} < 0.06)}'"
 	done
 done
+for what in shuts:closes opens:opens; do   # (which of its creaks is a door's own, each game works out by itself: door_leaf.gd _mine)
+	says=$(for who in host Ben Cal; do grep "^door-seen ${what%:*} " "$OUT/$who.seen" | awk '{printf "%s ", $11} END {print ""}'; done | sort -u)
+	check "each door that ${what%:*} creaks the same on every screen ($says)" "[ $(wc -l <<< "$says") = 1 ] && [ $(grep -oE "door_wood_${what#*:}_[a-z]" <<< "$says" | wc -l) = 3 ]"
+done
 # (the last each game saw of every one of them: in the same place on all three)
 for it in "into disguise barrel" "host real barrel" "host disguise barrel" "host real crate" "host disguise crate" "angel real barrel" "angel disguise barrel" "angel real crate" "angel disguise crate" "lies disguise crate" \
 		"walk real crate" "walk disguise crate" "walk real books" "walk disguise books" "walk disguise Abe" "walk disguise Ben" "pass real crate" "pass Abe crate" "pass Ben crate" "pass decoy crate" \
@@ -107,6 +116,11 @@ for it in "into disguise barrel" "host real barrel" "host disguise barrel" "host
 		NF > 17 {n++; for (i = 16; i <= 18; i++) {if (n == 1 || $i < lo[i]) lo[i] = $i; if (n == 1 || $i > hi[i]) hi[i] = $i}}
 		END {for (i = 16; i <= 18; i++) if (hi[i] - lo[i] > d) d = hi[i] - lo[i]; printf "%.3f", (n == 3 ? d : 99)}')
 	check "$it: in the same place on all three screens ($far m apart at most)" "awk 'BEGIN {exit !($far < 0.06)}'"
+done
+for one in Abe Ben; do
+	far=$(for who in host Ben Cal; do grep -oE "foot-seen $one .*" "$OUT/$who.log" | tr -d '\r'; done | awk '{n++; for (i = 8; i <= 10; i++) {if (n == 1 || $i < lo[i]) lo[i] = $i; if (n == 1 || $i > hi[i]) hi[i] = $i}}
+		END {for (i = 8; i <= 10; i++) if (hi[i] - lo[i] > d) d = hi[i] - lo[i]; printf "%.3f", (n == 3 ? d : 99)}')
+	check "...$one's at the wall: in the same place on all three screens ($far m apart at most)" "awk 'BEGIN {exit !($far < 0.06)}'"
 done
 check "the host blocked nothing" "grep -q 'host blocked: \[\]' '$OUT/host.log' && ! grep -qE 'host blocked: .*[a-z]{3}' '$OUT/host.log'"
 check "no script errors" "! grep -q 'SCRIPT ERROR' '$OUT'/*.log"

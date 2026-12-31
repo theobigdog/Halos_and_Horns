@@ -129,6 +129,22 @@ static func _sees(space: PhysicsDirectSpaceState3D, eye: Vector3, middle: Vector
 	return Unstick.clear_line(space, eye, Vector3(middle.x, maxf(middle.y, eye.y), middle.z), skip)
 
 
+# A decoy (main.gd minion_spot), turned just as `body` says, told to stand at `at`: where its feet are once it is down on what is there.
+# null: it would be in a wall, or up in the air.
+static func rests_at(space: PhysicsDirectSpaceState3D, body: Array, at: Vector3, skip: Array):
+	if not clear_at(space, body, at + Vector3.UP * LIFT, skip):
+		return null
+	var q := _query(body, at + Vector3.UP * LIFT, skip)
+	q.motion = Vector3.DOWN * (LIFT + RESTS)
+	var down := space.cast_motion(q)[0]
+	return at + Vector3.UP * LIFT + q.motion * down if down < 1.0 else null
+
+
+# With its feet just there: in nothing solid?
+static func clear_at(space: PhysicsDirectSpaceState3D, body: Array, feet: Vector3, skip: Array) -> bool:
+	return not space.intersect_shape(_query(body, feet, skip), 32).any(func(hit: Dictionary) -> bool: return Unstick._solid(hit["collider"]))
+
+
 # Host: may somebody with this body stand at `at`, where their own game has found them room? Clear of walls it has to be, and standing on
 # something. What is loose their own game has looked at, and has it where it lies for them. A disguise may have turned on since we last heard,
 # or stood up; one that was going over may lie any way by now.

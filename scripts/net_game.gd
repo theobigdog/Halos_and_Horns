@@ -4281,10 +4281,18 @@ static func _comes_down_on(body, q: PhysicsTestMotionParameters3D) -> bool:
 	var hit := PhysicsTestMotionResult3D.new()
 	if not PhysicsServer3D.body_test_motion(body.get_rid(), q, hit):
 		return false
+	# (between a wall and something loose that is in them, the engine may free them by lifting them right on top of it: that one is beside them, not under them)
+	var lifted := hit.get_travel().y > LIFTED
 	for i in hit.get_collision_count():
-		if hit.get_collision_normal(i).y > 0.3:
+		if hit.get_collision_normal(i).y > 0.3 and not (lifted and _is_loose(hit.get_collider(i))):
 			return true
 	return false
+
+
+const LIFTED := 0.35         # m: what they do stand on is never this much higher on the host's screen (first guess)
+
+static func _is_loose(o: Object) -> bool:
+	return o is RemotePlayer or o is CharacterBody3D or o is Node and (o as Node).is_in_group("prop")
 
 
 # The people and the loose things that are in `body`, were it at `at`.
@@ -4300,8 +4308,7 @@ static func _loose_in(body: PhysicsBody3D, at: Transform3D) -> Array[RID]:
 		for i in body.shape_owner_get_shape_count(owner_id):
 			q.shape = body.shape_owner_get_shape(owner_id, i)
 			for hit: Dictionary in body.get_world_3d().direct_space_state.intersect_shape(q, 16):
-				var o: Object = hit["collider"]
-				if o is RemotePlayer or o is CharacterBody3D or o is Node and (o as Node).is_in_group("prop"):
+				if _is_loose(hit["collider"]):
 					out.append(hit["rid"])
 	return out
 
@@ -4677,7 +4684,8 @@ func _minion_owner(eid: int) -> int:
 	return 0
 
 
-func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
+# (`faces`: which way it does, flat; none: as we last heard its owner does.)
+func minion_spawned(owner: int, point: Vector3, form_index: int, faces := Vector3.ZERO) -> void:
 	if not peers.has(owner):
 		return
 	if minions.has(owner):
@@ -4692,7 +4700,15 @@ func minion_spawned(owner: int, point: Vector3, form_index: int) -> void:
 	var form := ""
 	if form_index >= 0 and form_index < types.size() and main.map_has_prop_type(types[form_index]):
 		form = types[form_index]
-	var m := {"pos": main.ground_below(ThrowStart.under_roof(main.get_world_3d().direct_space_state, point, point + Vector3.UP * 1.5)), "yaw": rec["yaw"],
+	var yaw: float = rec["yaw"] if Vector2(faces.x, faces.z).length() < 0.01 else atan2(-faces.x, -faces.z)
+	# Where its owner's game has found room for it, if there is, or as near there as we find some.
+	var pos: Vector3 = main.player.minion.global_position if owner == 1 and is_instance_valid(main.player.minion) else point
+	if owner != 1 and not main.minion_fits(point, form, yaw):
+		pos = main.minion_spot(rec["pos"], point, types.find(form), yaw)
+		if pos == Vector3.INF:
+			s_minion_gone.rpc_id(owner)
+			return
+	var m := {"pos": pos, "yaw": yaw,
 		"form": form, "role": "demon", "ride_at": -1.0, "hp": PropLib.max_hp(rec["form"]) * Skills.minion_health(), "until": now() + Skills.minion_lifetime(), "last_time": now(),
 		"pushed": 0.0, "pushed_until": 0.0}
 	_new_body(m)

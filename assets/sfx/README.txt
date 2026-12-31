@@ -23,9 +23,9 @@ and the wooden, brass and leather thumps under the others.
 curtain_run is a recording of curtains, cut into folds and laid out anew over a built thump.
 
 Real recordings inside some of them, all in the public domain (CC0 1.0, or given to it by whoever made them) but five, the bagpipe drones,
-the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), and 21 of the props'
-at the end (CC BY 4.0 or 3.0); credits below:
-bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, doors, kick,
+the toy chest's creak, the leap's parachute and the melee's pillow (CC BY 4.0) and the cape of vanish_off (CC BY 3.0), 22 of the props'
+and five in the Horn Mill at the end (CC BY 4.0 or 3.0), and the doors' wooden creaks (CC BY 4.0) and iron slam (CC BY 3.0); credits below:
+bass drum    Versilian Community Sample Library: stomp_1 to 3, fire_ignite, fly_burst, vacuum_open and _close, fear_2, boom, kick,
              knock_bassdrum_a to _c (with its hi-hat)
 pipe organ   Versilian Community Sample Library: word_a, caught; organ_chord_a to _e ("Pipe Organ" and "Renaissance Organ");
              knock_organ_a to _c ("Pipe Organ", the same pipes the little organ plays in the band).
@@ -181,7 +181,22 @@ blackboard   freesound.org 719735, "Blackboard_hit" by IliasFlou, CC BY 4.0 (htt
 garden tap   freesound.org 641598, "Squeaky Outdoor Tap" by iainmccurdy, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut and played
              lower: valve_opens, valve_shuts. https://freesound.org/people/iainmccurdy/sounds/641598/
 old door     freesound.org 478600, "Door Creak" by brunoboselli: closet_groans. https://freesound.org/people/brunoboselli/sounds/478600/
-(what some seventy of the props say on E, and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's own previews)
+rocking chair freesound.org 80476, "RockingChair4.aif" by stevelalonde, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: rocker_a to _d.
+             https://freesound.org/people/stevelalonde/sounds/80476/
+squeaky door freesound.org 620327, "wooden door squeak #1" by marb7e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: door_wood_opens_a.
+             https://freesound.org/people/marb7e/sounds/620327/
+             freesound.org 620326, "wooden door squeak #2" by marb7e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: door_wood_closes_a, door_wood_closes_b.
+             https://freesound.org/people/marb7e/sounds/620326/
+             freesound.org 620325, "wooden door squeak #3" by marb7e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), cut: door_wood_opens_b.
+             https://freesound.org/people/marb7e/sounds/620325/
+wooden slam  freesound.org 393800, "short creaks creek creaky door open close.wav" by HowardV: door_wood_shut.
+             https://freesound.org/people/HowardV/sounds/393800/
+metal gate   freesound.org 566398, "Foley_Gate_Metal_Squeak_Stereo.wav" by Nox_Sound: door_iron_opens_a and _b, door_iron_closes_a and _b.
+             https://freesound.org/people/Nox_Sound/sounds/566398/
+stove door   freesound.org 26923, "Ewood_stove.mp3" by roscoetoon, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), cut, its tips rounded off:
+             door_iron_shut. https://freesound.org/people/roscoetoon/sounds/26923/
+(what some seventy of the props say on E, all that the doors say and the ceiling train's whistle: cut by tools/sound_lab/prop_sounds.py from the site's
+own previews)
 matches      freesound.org 256803, "Striking a Match 5" by HunteR4708: teleport_out. https://freesound.org/people/HunteR4708/sounds/256803/
              freesound.org 172146, "Strike a Match" by Kacko282: teleport_out. https://freesound.org/people/Kacko282/sounds/172146/
 gas stove    freesound.org 256510, "Gas Start" by HunteR4708: teleport_out, fire_burst. https://freesound.org/people/HunteR4708/sounds/256510/
@@ -200,3 +215,16 @@ pillow       freesound.org 609353, "Pillow Hits" by CheChoDj, CC BY 4.0 (https:/
              with fades: melee_pillow_1 to _3. https://freesound.org/people/CheChoDj/sounds/609353/
 soap bubbles freesound.org 507006, "Soap bubbles pop" by bojan_t95: minion_pop. https://freesound.org/people/bojan_t95/sounds/507006/
 (Teleport, Fire Burst, Invisibility, the Leap of Faith's jump, the melee and a Minion's end: cut by tools/sound_lab/skill_sounds.py from the site's own previews)
+The Horn Mill, one stroke of it (horn_mill), is ten recordings and boom's bass drum, cut, bent, mixed and timed to scripts/horn_mill.gd by
+tools/sound_lab/horn_mill.py from the site's own previews. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+vault door   freesound.org 840553, "Cell/Vault door open, creak and slam" by multijoy. https://freesound.org/people/multijoy/sounds/840553/
+cell door    freesound.org 322451, "Cell Door 2.wav" by GoodListener. https://freesound.org/people/GoodListener/sounds/322451/
+lathe        freesound.org 58496, "Treadle Metalworking Lathe.wav" by Benboncan. https://freesound.org/people/Benboncan/sounds/58496/
+pole ring    freesound.org 850438, "Metal sliding on pole" by brandelthewizard. https://freesound.org/people/brandelthewizard/sounds/850438/
+small bell   freesound.org 856337, "Metal Bell Ding" by LoafDV. https://freesound.org/people/LoafDV/sounds/856337/
+             and CC0 1.0:
+metal door   freesound.org 438455, "G31-17-Rickety Metal Door.wav" by craigsmith. https://freesound.org/people/craigsmith/sounds/438455/
+old press    freesound.org 637769, "printing press spinning wheel.flac" by kyles. https://freesound.org/people/kyles/sounds/637769/
+chains       freesound.org 733601, "chains_hang" by C_Sander. https://freesound.org/people/C_Sander/sounds/733601/
+balloon fire freesound.org 778358, "Hot air balloon burner" by YannSauvin. https://freesound.org/people/YannSauvin/sounds/778358/
+oven door    freesound.org 788439, "Oven Door" by RealSquink. https://freesound.org/people/RealSquink/sounds/788439/

@@ -40,7 +40,8 @@ The papers of Box 27, and nothing else, are written with these:
 
 ## Pictures
 
-The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard) were made with an
+The painted lands of the realm map and the pictures in Box 27 (the hall, the bell, the cake, the desk, the cardboard),
+and the tattoos on the arms of Heaven's Road Captain, were made with an
 AI image model (SDXL) on our own PC. None of them is a copy of anybody's work. The pictures on the maps' cards are the game itself.
 
 The same model made the surfaces of the streets and sidewalks, some of the buildings' stone, wood, tiles and cloth, the trees' bark, the grain in
@@ -152,6 +153,14 @@ close.wav"](https://freesound.org/people/monotraum/sounds/208890/) by monotraum,
 falling.wav"](https://freesound.org/people/happy_boozer/sounds/411525/) by happy_boozer and ["Door Creak"](https://freesound.org/people/brunoboselli/sounds/478600/)
 by brunoboselli.
 
+The rocking chair and the doors that open and shut had sounds made in code too. Now they are real recordings from freesound.org, cut and leveled for this game.
+Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/): ["RockingChair4.aif"](https://freesound.org/people/stevelalonde/sounds/80476/) by
+stevelalonde, and ["wooden door squeak #1"](https://freesound.org/people/marb7e/sounds/620327/), ["wooden door squeak
+#2"](https://freesound.org/people/marb7e/sounds/620326/) and ["wooden door squeak #3"](https://freesound.org/people/marb7e/sounds/620325/) by marb7e.
+Under [**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/): the iron doors' slam, ["Ewood_stove.mp3"](https://freesound.org/people/roscoetoon/sounds/26923/) by roscoetoon.
+Both **CC0 1.0** (public domain): ["Foley_Gate_Metal_Squeak_Stereo.wav"](https://freesound.org/people/Nox_Sound/sounds/566398/) by Nox_Sound and ["short creaks creek creaky door open
+close.wav"](https://freesound.org/people/HowardV/sounds/393800/) by HowardV.
+
 Some of the skills are real recordings from freesound.org as well. Three of them ask to be named, and were cut, sped up or slowed down and mixed for this
 game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benboncan/sounds/72853/) by **Benboncan**
 ([**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/)), half of the angels' swings are
@@ -159,6 +168,18 @@ game: the leap opens with ["Parachute.wav"](https://freesound.org/people/Benbonc
 Invisibility comes off with ["cape-swoosh"](https://freesound.org/people/CosmicEmbers/sounds/161415/) by **CosmicEmbers**
 ([**CC BY 3.0**](https://creativecommons.org/licenses/by/3.0/)). The rest are **CC0 1.0** (public domain): matches and a gas stove by HunteR4708 and Kacko282,
 a hard blow by Mikes-MultiMedia, firecrackers by j1987, a bedsheet by kyles, bamboo sticks by Evan_McLoud and Sadiquecat, and soap bubbles by bojan_t95.
+
+The Horn Mill is ten recordings from freesound.org at once, cut, bent and mixed for this game. Under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/):
+["Cell/Vault door open, creak and slam"](https://freesound.org/people/multijoy/sounds/840553/) by **multijoy**,
+["Cell Door 2.wav"](https://freesound.org/people/GoodListener/sounds/322451/) by **GoodListener**,
+["Treadle Metalworking Lathe.wav"](https://freesound.org/people/Benboncan/sounds/58496/) by **Benboncan**,
+["Metal sliding on pole"](https://freesound.org/people/brandelthewizard/sounds/850438/) by **brandelthewizard** and
+["Metal Bell Ding"](https://freesound.org/people/LoafDV/sounds/856337/) by **LoafDV**. All **CC0 1.0** (public domain):
+["G31-17-Rickety Metal Door.wav"](https://freesound.org/people/craigsmith/sounds/438455/) by craigsmith,
+["printing press spinning wheel.flac"](https://freesound.org/people/kyles/sounds/637769/) by kyles,
+["chains_hang"](https://freesound.org/people/C_Sander/sounds/733601/) by C_Sander,
+["Hot air balloon burner"](https://freesound.org/people/YannSauvin/sounds/778358/) by YannSauvin and
+["Oven Door"](https://freesound.org/people/RealSquink/sounds/788439/) by RealSquink.
 `assets/sfx/README.txt` has each with its link.
 
 Everything else (the classic props, characters, effects, music and the other sounds) is made in code for this game.

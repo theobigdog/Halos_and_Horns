@@ -46,6 +46,11 @@
 #   - **Gentle:** no flashes: every sprite fades in and out over a good part of its life, twinkles are under 1 Hz and
 #     shallow, sprites never shrink below ~2 px (they dim instead) and fade out past ~35 m. Premultiplied alpha,
 #     fog_disabled (map_fx.gd's lesson: fog over a premul quad draws its square).
+#   - **Out of a moving part** (Dec 30, the Road Captain's sparks out of his tailpipes): an aura file may name the parts of
+#     the body its sprites come from (FOLLOW: [a node's name, a way on from it, a point in its space, where that is in rig
+#     metres on a standing body, for a body without it, and how many seconds it lags, so that what is in the air already
+#     isn't whipped about]) and the uniform they go to (FOLLOW_AS: a vec3 array its HELPERS declare): where each is now,
+#     in the aura's own space, every frame.
 #   - The demons' auras echo their own flames (effects.gd FLY_FIRE_SHADER: the same ramps and shapes). Since Dec 17
 #     every aura but the Magma Golem's (LOOK 2, still inline) has a file of its own in scripts/auras/.
 # Use: Characters._build calls SetAuras.dress(rig, outfit, role). Tools: SetAuras.preview = true.
@@ -132,6 +137,8 @@ var _gpack := PackedVector4Array()    # (_gnd four to a vec4, as the shader take
 var _gdirty := true                   # (_gnd changed since it was last handed over)
 var _aloft := false                   # flying, or not seen to land since (on_ground)
 var _down := 0.0                      # ...s its rig has said "on the ground" again
+var _follow := []                     # what its sprites come from (the aura file's FOLLOW): [node or null, its point, where it stands, its lag, where it was told to be last]
+var _follow_as := ""                  # the shader's name for them
 
 
 # ---------------- who qualifies ----------------
@@ -228,6 +235,8 @@ static func spec_of(a: String) -> Dictionary:
 		var cm: Dictionary = (load(str(spec["file"])) as GDScript).get_script_constant_map()
 		spec["parts"] = cm.get("PARTS", [24])
 		spec["label"] = cm.get("LABEL", "")
+		spec["follow"] = cm.get("FOLLOW", [])
+		spec["follow_as"] = cm.get("FOLLOW_AS", "")
 	return spec
 
 
@@ -335,6 +344,10 @@ func _ready() -> void:
 	_mmi.custom_aabb = BOX
 	_mmi.visible = false
 	add_child(_mmi)
+	_follow_as = str(spec.get("follow_as", ""))
+	for e: Array in spec.get("follow", []):
+		var n := get_parent().find_child(e[0], true, false)
+		_follow.append([n.get_node_or_null(e[1]) if n != null else null, e[2], e[3], e[4], Vector3.INF])
 
 
 func _notification(what: int) -> void:
@@ -358,6 +371,21 @@ func step(delta: float) -> void:
 		_gnd.clear()
 		return
 	_remember(delta)
+	if _follow_as != "":
+		_mat.set_shader_parameter(_follow_as, followed(delta))
+
+
+# Where what its sprites come from is now, in the aura's own space (see the header).
+func followed(delta: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var inv := global_transform.affine_inverse()
+	for e: Array in _follow:
+		var at: Vector3 = inv * ((e[0] as Node3D).global_transform * (e[1] as Vector3)) if is_instance_valid(e[0]) else e[2]
+		if float(e[3]) > 0.0 and e[4] != Vector3.INF:
+			at = (e[4] as Vector3).lerp(at, 1.0 - exp(-delta / float(e[3])))
+		e[4] = at
+		out.append(at)
+	return out
 
 
 # Should it show now?

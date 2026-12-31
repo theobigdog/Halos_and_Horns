@@ -432,10 +432,16 @@ static func apply_list(tree: SceneTree, list: Array) -> void:
 		d.set_open(o, true)
 
 
-# ---------------------------------------------------------------- sounds (a door slams with a file, sfx.gd; the creak of one opening is
-# made here, the first time it is needed)
+# ---------------------------------------------------------------- sounds
 
-static var _sounds := {}
+# What a door says, by its kind: real recordings (sfx.gd FILES, all picked by ear, Dec 30), played at 0 dB, so how loud one is, is in the file.
+# CREAKS: as it opens, and as it shuts (the slam cuts that off, SWING seconds on), as many for the one as for the other. SLAMS: as it has fallen
+# shut. One more for a kind is one more name here.
+const CREAKS := {
+	"wood": [["door_wood_opens_a", "door_wood_opens_b"], ["door_wood_closes_a", "door_wood_closes_b"]],
+	"iron": [["door_iron_opens_a", "door_iron_opens_b"], ["door_iron_closes_a", "door_iron_closes_b"]],
+}
+const SLAMS := {"wood": ["door_wood_shut"], "iron": ["door_iron_shut"]}
 
 
 func _play(opening: bool) -> void:
@@ -454,35 +460,10 @@ func _play(opening: bool) -> void:
 
 # What it says as it starts to move, and when it has fallen shut. (A gate has its own: swing_gate.gd)
 func _voice(moves: bool) -> AudioStream:
-	if not moves:
-		return Sfx.file("door_%s_shut" % kind)
-	if not _sounds.has(kind):
-		_sounds[kind] = _make_creak(kind)
-	return _sounds[kind]
+	return Sfx.file(_mine(CREAKS[kind][0 if open else 1] if moves else SLAMS[kind]))
 
 
-# A door opening. Wood: a dry creak that rises and falls (stick and slip). Iron: a thin squeal of the hinge.
-static func _make_creak(k: String) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(rate * (0.75 if k == "wood" else 0.6))
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var ph := 0.0
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / rate
-		var u := float(i) / n
-		# pulses of a buzzy tone whose pitch wanders (the hinge grabbing and letting go)
-		var f := (180.0 if k == "wood" else 900.0) * (1.0 + 0.35 * sin(u * PI * 1.3) + 0.08 * sin(t * 23.0))
-		var rate_p := (38.0 if k == "wood" else 60.0) * (1.0 + 0.5 * u)
-		ph += f / rate
-		var saw := 2.0 * fposmod(ph, 1.0) - 1.0
-		var pulse := pow(maxf(0.0, sin(t * rate_p * TAU)), 6.0)
-		lp = lerpf(lp, saw * (0.25 + 0.75 * pulse) * (0.5 if k == "wood" else 0.32), 0.35 if k == "wood" else 0.6)
-		var env := sin(minf(u / 0.08, 1.0) * PI * 0.5) * pow(1.0 - u, 0.8)
-		data.encode_s16(i * 2, int(clampf(lp * env * 0.6, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.data = data
-	return wav
+# Which of several is this door's: by where it stands, as its pitch is, so it is the same one on every screen with nothing sent, for somebody
+# who joins late too. (Never by chance, nor by how often it was used: they can't know that.) In whole centimeters: no screen can be a hair off.
+func _mine(them: Array) -> String:
+	return them[posmod(hash(Vector2i((Vector2(key().x, key().z) * 100.0).round())), them.size())]

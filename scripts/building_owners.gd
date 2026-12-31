@@ -492,6 +492,7 @@ const OF := {
 	"chandelier_wheel": "HolyLights",
 	"ceiling_enamel": "HolyLights",
 	"ceiling_globes": "HolyLights",
+	"hw_mill": "HaloWorksPieces",
 }
 
 const SCALABLE := {
@@ -880,4 +881,5 @@ const SCALABLE := {
 	"chandelier_wheel": true,
 	"ceiling_enamel": true,
 	"ceiling_globes": true,
+	"hw_mill": true,
 }

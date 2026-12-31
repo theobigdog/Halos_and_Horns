@@ -7,11 +7,15 @@
 #     down both fronts and on three pockets, waist straps with buckles, stitched panels, edges worn brown;
 #   - on its back a raised, stitched patch of our own: silver wings under a gold halo either side of a road running to
 #     the horizon. No words, no club, no brand;
-#   - bare strong arms (the shared body's, the muscles a little fuller: _bulk), a small feather tattooed on his left upper
-#     arm, fingerless black gloves with a wrist strap;
+#   - bare strong arms (the shared body's, the muscles a little fuller: _bulk), tattooed in color (Dec 30): a full sleeve on
+#     his right arm (an orange rose, a phoenix, roses and scrollwork), a half sleeve on his left (a golden wing and red
+#     roses); fingerless black gloves with a wrist strap. The drawings (assets/textures/road_captain/) are our own, made
+#     with SDXL and wrapped round the arm in the shader; they lie in whatever skin the arms have;
 #   - (the lower's own, pelvis and all, so each piece mixes with any other) a dark belt with a silver buckle, worn indigo jeans (faded thighs and knees, whiskers, gold topstitching, raised back
 #     pockets) falling straight and stacking on heavy black lace-up boots with thick lugged soles;
-#   - white wings greying to smoke at the tips (road_captain_wings.gd) and a chrome wheel-rim halo (road_captain_halo.gd).
+#   - rusty steel wings hung with motorcycle chain, with two burning tailpipes between them (road_captain_wings.gd,
+#     road_captain_pipes.gd), and a ring of hot chain for a halo (road_captain_halo.gd). (White feathers and a chrome wheel
+#     rim before Dec 30.)
 # Model space at rest (tall_kit.gd: KayKit units, +Z his front, +X his left, the T-pose), skinned by K's Bag with the
 # figure's own rule (M.rule()) throughout, so every layer moves as the one under it. One shader paints everything but
 # his face, wings and halo.
@@ -23,12 +27,13 @@ const GK = preload("res://scripts/tall/garment_kit.gd")
 const H = preload("res://scripts/tall/road_captain_head.gd")
 const HALO = preload("res://scripts/tall/road_captain_halo.gd")
 const WINGS = preload("res://scripts/tall/road_captain_wings.gd")
+const PIPES = preload("res://scripts/tall/road_captain_pipes.gd")
 
 const NAME := "RoadCaptain"
 const LABEL := "Heaven's Road Captain"
 const ROLE := "angel"
 const CROWN := "chrome_halo"
-const CROWN_LABEL := "Chrome halo"
+const CROWN_LABEL := "Chain halo"
 
 # Colours as seen (SHADER turns them linear).
 const PALETTE := {
@@ -37,7 +42,7 @@ const PALETTE := {
 	"steel": "#d4d8dd", "steel_dark": "#565b63",
 	"denim": "#333b49", "denim_dark": "#1a1f29", "denim_light": "#7b838e", "gold_thread": "#c58d42",
 	"belt": "#30241f", "belt_hi": "#6b5143",
-	"sole": "#1e1d1f", "lace": "#5d5a59", "ink": "#33424f",
+	"sole": "#1e1d1f", "lace": "#5d5a59",
 	"patch": "#23272f", "silver": "#d9dee4", "silver_dark": "#8a93a0", "gold": "#e2b04c", "road": "#5b616b",
 }
 
@@ -56,6 +61,10 @@ const P_BOOT := 8.0       # COLOR.a: 1 the shaft, 0.8 the foot, 0.5 the sole, 0.
 const P_GLOVE := 9.0      # COLOR.a: 1 the glove, 0.5 its trims
 const P_RIB := 10.0       # the tee's neck band
 
+# The tattoos: his right arm's sleeve (round the arm, down it), his left's half sleeve.
+const SLEEVE_RIGHT := "res://assets/textures/road_captain/sleeve_right.webp"
+const SLEEVE_LEFT := "res://assets/textures/road_captain/sleeve_left.webp"
+
 static var _cache := {}
 
 
@@ -71,6 +80,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			K.put(sk, "RC_Body", _body_mesh(), m)
 			K.put(sk, "RC_Vest", _vest_mesh(), material(skin, true))
 			K.put(sk, "RC_Trims", _trims_mesh(), m)
+			PIPES.hang(sk)
 		"lower":
 			K.put(sk, "RC_Legs", _legs_mesh(), m)
 
@@ -1066,6 +1076,9 @@ static func material(skin: String, two_sided := false) -> ShaderMaterial:
 	var params := {"skin_col": Color(skin)}   # (as every skin sends it, so mixed pieces match)
 	for k in PALETTE:
 		params[k + "_col"] = Color(PALETTE[k]).linear_to_srgb()   # (they arrive linear)
+	if not two_sided:
+		params["ink_right"] = load(SLEEVE_RIGHT)
+		params["ink_left"] = load(SLEEVE_LEFT)
 	return K.material("road_captain" + ("_2" if two_sided else ""),
 			"shader_type spatial;\nrender_mode diffuse_burley%s;\n" % (", cull_disabled" if two_sided else "") + _code(), params)
 
@@ -1164,21 +1177,17 @@ vec3 denim(vec3 p, float along, float fade, float fold, vec3 n, vec3 vv) {
 	return gk_cloth(c, n, vv, 0.1);
 }
 
-// the small feather on his left upper arm: q.x along it (0 the quill's foot .. 1 its tip), q.y across
-float feather_ink(vec2 q) {
-	float y = q.y - 0.07 * sin(q.x * 3.0 - 0.2) + 0.04;
-	// a slim vane, fullest low down, coming to a point; its bare quill running on below
-	float w = 0.135 * smoothstep(0.2, 0.36, q.x) * pow(clamp((1.0 - q.x) / 0.62, 0.0, 1.0), 0.65);
-	float s = q.x - abs(y) * 1.5;
-	// three splits in its edge, where the barbs part
-	float split = max(ga(s - 0.30, 0.016) * step(0.0, y), max(ga(s - 0.47, 0.014) * step(y, 0.0), ga(s - 0.6, 0.013) * step(0.0, y)));
-	split *= smoothstep(0.2, 0.7, abs(y) / max(w, 1e-4));
-	float vane = inside(abs(y) - w) * (1.0 - split);
-	float bb = sin(s * 120.0);
-	bb = mix(smoothstep(-0.7, 0.5, bb), 0.6, smoothstep(0.5, 1.6, fwidth(s * 120.0)));
-	float ink = vane * mix(0.45, 0.95, bb) * (0.7 + 0.3 * abs(y) / max(w, 1e-4));
-	ink *= 1.0 - 0.75 * band(y, 0.008) * step(0.2, q.x);
-	return max(ink, band(y, 0.010) * step(0.0, q.x) * step(q.x, 0.25));
+uniform sampler2D ink_right : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ink_left : filter_linear_mipmap_anisotropic, repeat_disable;
+// the tattoos: ink `t` in skin `c`. It darkens the skin under it, black heals to a soft blue-black, color keeps some of its own
+vec3 inked(vec3 c, vec3 t, float k) {
+	float sat = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b));
+	vec3 through = c * mix(vec3(0.115, 0.13, 0.16), vec3(1.0), t);
+	float tl = dot(t, vec3(0.3, 0.59, 0.11));
+	float cl = dot(through, vec3(0.3, 0.59, 0.11));
+	through = mix(through, cl * vec3(0.97, 1.0, 1.04), 0.4 * (1.0 - tl) * (1.0 - smoothstep(0.15, 0.4, sat)));
+	vec3 own = mix(through, t * mix(vec3(1.0), c, 0.35) * 0.92, 0.55 * smoothstep(0.12, 0.5, sat));
+	return mix(c, own, k);
 }
 
 // ---- the patch: q -1..1. rgb its thread, a how high it is stitched
@@ -1234,6 +1243,14 @@ float neckline(float th) {
 }
 
 void fragment() {
+	// (where on the arm: round it and down it, and how fast that runs from pixel to pixel, worked out for every pixel)
+	float iax = abs(rp.x);
+	float izc = iax < 0.629 ? mix(0.0, -0.0215, smoothstep(0.254, 0.629, iax)) : mix(-0.0215, -0.0028, smoothstep(0.629, 0.979, iax));
+	vec2 iuv = vec2(at2(rp.z - izc, rp.y - $ARM_Y) / 6.2832 + 0.5, iax);
+	vec2 idx = dFdx(iuv);
+	vec2 idy = dFdy(iuv);
+	idx.x -= floor(idx.x + 0.5);
+	idy.x -= floor(idy.x + 0.5);
 	vec3 c = skin_col;
 	float rough = 0.52;
 	float spec = 0.42;
@@ -1559,10 +1576,18 @@ void fragment() {
 			// a few grey hairs on the forearms
 			float hr = n3(vec3(ax * 260.0 + phi * 40.0, phi * 34.0 - ax * 60.0, 5.0));
 			c = mix(c, c * 0.8, smoothstep(0.68, 0.85, hr) * 0.35 * smoothstep(0.66, 0.74, ax) * smoothstep(0.93, 0.88, ax) * smoothstep(-0.2, 0.6, cos(phi)) * (1.0 - smoothstep(0.0012, 0.003, length(fwidth(rp)))));
-			// the tattoo: old ink, a little blurred, on the outside of his left upper arm
-			if (side > 0.0 && ax > 0.37 && ax < 0.56) {
-				float ink = feather_ink(vec2((0.535 - ax) / 0.125, (phi - 0.62) * 0.075 / 0.125 + 0.02));
-				c = mix(c, mix(ink_col, c, 0.24), clamp(ink, 0.0, 1.0) * 0.82);
+			// the tattoos
+			if (side < 0.0) {
+				// his right arm: the full sleeve, from the vest's edge down into the glove
+				vec2 iq = vec2(iuv.x - 0.10, (iuv.y - 0.225) / 0.735);
+				vec3 it = textureGrad(ink_right, iq, vec2(idx.x, idx.y / 0.735), vec2(idy.x, idy.y / 0.735)).rgb;
+				c = inked(c, it, 0.93 * step(ax, 0.975));
+			} else {
+				// his left: a half sleeve round the outside and the front of the upper arm
+				vec2 iq = vec2(0.5 - (iuv.x - 0.585) * 1.28, (iuv.y - 0.275) / 0.315);
+				vec3 it = textureGrad(ink_left, clamp(iq, 0.0, 1.0), vec2(-idx.x * 1.28, idx.y / 0.315), vec2(-idy.x * 1.28, idy.y / 0.315)).rgb;
+				float inb = smoothstep(0.0, 0.03, iq.x) * smoothstep(1.0, 0.97, iq.x) * smoothstep(0.0, 0.03, iq.y) * smoothstep(1.0, 0.97, iq.y);
+				c = inked(c, it, 0.93 * inb);
 			}
 		} else {
 			// a little chest hair in the tee's V, the collarbones' warmth
