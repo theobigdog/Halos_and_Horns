@@ -35,6 +35,7 @@ func _go() -> void:
 	MapCache.dir = DIR
 	Ahead.dir = DIR
 	Ahead.use_pack("user://no such.pack")
+	await _movers()
 	load("res://scripts/piece_copies.gd")._settings({"quality": 1})   # (as in a copy of the game: that is who writes)
 	_texts()
 	_shrine()
@@ -46,7 +47,9 @@ func _go() -> void:
 	_grass()
 	_turned()
 	_ids()
+	await _switches()
 	_empty()
+	load("res://scripts/bg_tasks.gd").finish_all()   # (as the game does before it closes)
 	print("ALL PASSED" if failures == 0 else "FAILURES: %d failure(s)" % failures)
 	quit(1 if failures else 0)
 
@@ -85,6 +88,37 @@ func _free(them: Array) -> void:
 	for n in them:
 		if n != null:
 			n.free()
+
+
+# What moves a prop at a press of E is read before anybody presses it: off the disk it needs none of the scripts that build it, and a chest's took 0.6 s.
+func _movers() -> void:
+	var its := "res://scripts/refined_dungeon.gd"
+	check(not ResourceLoader.has_cached(its), "(nobody has asked for the chest's script yet)")
+	load("res://scripts/props_ahead.gd").read_movers([["dungeon/chest", Vector3.ZERO]])
+	var till := Time.get_ticks_msec() + 30000
+	while not ResourceLoader.has_cached(its) and Time.get_ticks_msec() < till:
+		await process_frame
+	check(ResourceLoader.has_cached(its), "what moves a chest is read before the first E")
+	check(ProjectSettings.get_setting("rendering/textures/light_projectors/filter") == RenderingServer.LIGHT_PROJECTOR_FILTER_LINEAR,
+			"the game starts with the disco lamps' filter (as it changes, the engine throws away every pipeline it has)")
+
+
+# ...and so is what a building's first switch asks for, if it has one.
+func _switches() -> void:
+	var Fountains = load("res://scripts/fountains.gd")
+	var Horns = load("res://scripts/horn_mill_horns.gd")
+	for kind: String in ["fountain_medium_holy", "hw_mill"]:
+		var p := {"type": "building", "kind": kind, "pos": [0, 0, 0], "size": [1, 1, 1]}
+		_free(_both(p))
+		for on in [false, true]:
+			Fountains._built.clear()
+			Horns._have.clear()
+			if on:
+				p["power"] = 3
+			var n = await load("res://scripts/off_main.gd").run(func(): return Finished.piece(p, {}, func(_p, _land): return null), "test", true)
+			var had: int = Fountains._built.size() if kind != "hw_mill" else Horns._have.size()
+			check(n is Node3D and had == (0 if not on else (1 if kind != "hw_mill" else Horns.KINDS.size())), "%s %s: %d things of it made ahead" % [kind, "on a switch" if on else "on none", had])
+			_free([n])
 
 
 # Several of them may stand on one line (the horns' shaders have up to nine, and only the first was kept: they came out nearly black).

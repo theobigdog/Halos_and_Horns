@@ -440,7 +440,13 @@ func _welcome(id: int) -> void:
 	if (phase == "hiding" or phase == "hunting") and solo_round:
 		_solo_joined(id)
 	elif phase == "hiding" or phase == "hunting":
-		if not peers[id].has("waits"):
+		# They come in once their map is there (c_map_ready). Till Dec 31 the round came right behind the map: their game made all of it at one go,
+		# standing still for up to minutes, and some lost the connection over it.
+		if peers[id].has("waits"):
+			pass
+		elif peers[id].get("loading", false):
+			main.host_note("%s is still loading the map, and comes in as an angel when it's there." % peers[id]["name"])
+		else:
 			_add_late_joiner(id)
 	elif phase == "building":
 		build_can[id] = build_can.get(id, _may_at_first(id))
@@ -1434,7 +1440,7 @@ func c_map_ready() -> void:
 		peers[id]["loading"] = false
 		print("[host] %s has the map (%.1f s)" % [peers[id]["name"], now() - float(peers[id].get("loading_since", now()))])
 		if in_round_now() and not peers[id]["in_round"] and not solo_round and not peers[id].has("waits"):
-			_add_late_joiner(id)   # (the round didn't wait: start_round)
+			_add_late_joiner(id, peers[id].get("comes_as", "angel"))   # (the round didn't wait: start_round, _welcome)
 
 
 # ---------- the next round by itself (Ted, Dec 21) ----------
@@ -1653,6 +1659,7 @@ func start_round(by_itself := false) -> void:
 	_hid.clear()
 	for id in peers:
 		peers[id].erase("waits")
+		peers[id].erase("comes_as")
 		peers[id].erase("backs")
 		if peers[id].has("picks"):
 			_picks(peers[id], peers[id]["picks"])   # (the host may have switched skills off, or on again, since they came)
@@ -2406,7 +2413,10 @@ func solo_keep() -> void:
 	var other := "demon" if peers[1]["role"] == "angel" else "angel"
 	for w in _solo_waiting:
 		if peers.has(w) and not peers[w]["in_round"]:
-			_add_late_joiner(w, other)
+			if peers[w].get("loading", false):
+				peers[w]["comes_as"] = other   # (once their map is there: c_map_ready)
+			else:
+				_add_late_joiner(w, other)
 	_solo_waiting.clear()
 
 

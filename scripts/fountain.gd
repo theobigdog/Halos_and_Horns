@@ -77,11 +77,15 @@ static func make(_look := 0) -> Node3D:
 # water with flow 0: no rings, churn or lapping foam). Looks only, so every screen matches with nothing sent.
 static var _calm := {}
 
+static func ready_to_switch() -> void:   # (one off the disk was never built here: finished_pieces.gd)
+	if _built.is_empty():
+		_built = _build()
+
+
 static func set_flowing(root: Node, on: bool) -> void:
 	if root == null:
 		return
-	if _built.is_empty():   # (this one came off the disk: finished_pieces.gd)
-		_built = _build()
+	ready_to_switch()
 	for w: Array in _built["water"]:
 		var mi := root.get_node_or_null(NodePath(str(w[0]))) as MeshInstance3D
 		if mi == null:

@@ -732,6 +732,7 @@ func _map_work(want := "") -> void:
 			_ahead.remove_at(i)
 	_map_later = ""
 	Finished.settle(given.is_empty())
+	PropsAhead.read_movers(sure)
 	if given.is_empty():
 		MapCache.note()
 		ShaderAhead.note()

@@ -61,6 +61,8 @@ static func piece(p: Dictionary, land: Dictionary, make: Callable, later := fals
 	if n != null:
 		if not stays:
 			_place(n, p)
+		if (p.has("power") or p.get("dry", false)) and p["type"] == "building" and OS.get_thread_caller_id() != OS.get_main_thread_id():
+			_switchable(p["kind"])
 		return n
 	n = MapCache.piece(p, make.bind(p, land), land)
 	if n != null and wanted(k):
@@ -269,6 +271,18 @@ static func expect_looks(kinds: Array) -> void:
 		var keys := kinds.map(look_key).filter(func(k): return not _open.has(k))
 		_lock.unlock()
 		Ahead.want(keys.map(path))
+
+
+# What a building's first switch asks for is made with it, on the worker, as it is where a script builds it: in a round that is a hitch (Dec 31).
+static func _switchable(kind: String) -> void:
+	if kind == "hw_mill":
+		var horns: GDScript = load("res://scripts/horn_mill_horns.gd")
+		for one: String in horns.KINDS:
+			horns.parts(one)
+	elif kind == "fountain":
+		load("res://scripts/fountain.gd").ready_to_switch()
+	elif kind.begins_with("fountain_"):
+		load("res://scripts/fountains.gd")._data(kind)
 
 
 # The map is in, and the round's props are there: what they took is where the next start begins (finished_ahead.gd `start`). And what only this map's
