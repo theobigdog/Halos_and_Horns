@@ -12,6 +12,8 @@
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
 # - So do the shaders (tools/make_shader_pack.gd), made here as well.
+# - They run on Godot with a few patches of ours (engine/README.md): the job
+#   "engine" builds its export templates, once for every change to them.
 # - The two "Steam" builds are the game for Steam: rooms on Steam, and no
 #   updates of our own (the custom feature "steam" in export_presets.cfg says
 #   so). They are neither signed nor attached to the release: whoever publishes
@@ -34,11 +36,84 @@ env:
   # against what gets downloaded, so a tampered download can't bring along its
   # own matching fingerprint. Update both when GODOT_VERSION changes.
   GODOT_SHA512: "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+  # The commit of that release: what the patches in engine/ are applied to.
+  GODOT_COMMIT: "ed1daf0bf001b61586d9930840f2f1394092c079"
   TEMPLATES_SHA512: "ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079"
 
 jobs:
+  # The export templates: Godot's source with the patches in engine/patches.
+  # Kept between runs, so most releases don't build them again.
+  engine:
+    name: Engine (${{ matrix.platform }})
+    # (an older Ubuntu for Linux: what is built there runs on older systems too)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - platform: linuxbsd
+            os: ubuntu-22.04
+            made: godot.linuxbsd.template_release.x86_64
+            template: linux_release.x86_64
+          - platform: windows
+            os: windows-latest
+            made: godot.windows.template_release.x86_64.exe
+            template: windows_release_x86_64.exe
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - id: kept
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ matrix.template }}
+          key: engine-${{ matrix.platform }}-${{ env.GODOT_COMMIT }}-${{ hashFiles('engine/patches/*.patch', '.github/workflows/release-builds.yml') }}
+
+      # The patches are applied, not committed: Godot names its cached shaders
+      # after the commit, and the ready made ones come from the official editor.
+      - name: Get Godot's source and patch it
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          git config --global core.autocrlf false
+          git init -q godot
+          git -C godot fetch -q --depth 1 https://github.com/godotengine/godot "$GODOT_COMMIT"
+          git -C godot checkout -q FETCH_HEAD
+          test "$(git -C godot rev-parse HEAD)" = "$GODOT_COMMIT"
+          for p in engine/patches/*.patch; do
+            tr -d '\r' < "$p" | git -C godot apply --verbose -
+          done
+
+      - name: Install what building it needs
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install -q scons==4.10.1
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q
+            sudo apt-get install -yq --no-install-recommends build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev \
+              libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev libudev-dev libxi-dev libxrandr-dev libwayland-dev
+          else
+            cd godot
+            python misc/scripts/install_d3d12_sdk_windows.py
+            python misc/scripts/install_angle.py
+          fi
+
+      - name: Build the export template
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          (cd godot && scons platform=${{ matrix.platform }} arch=x86_64 target=template_release production=yes lto=none)
+          cp "godot/bin/${{ matrix.made }}" "${{ matrix.template }}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: engine-${{ matrix.template }}
+          path: ${{ matrix.template }}
+
   build:
     name: ${{ matrix.preset }}
+    needs: engine
     runs-on: ubuntu-latest
     permissions:
       contents: write # needed to attach the builds to the release
@@ -100,6 +175,17 @@ jobs:
           unzip -q -j templates.tpz templates/version.txt "templates/${{ matrix.template }}" -d "$templates"
           rm godot.zip templates.tpz
           echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      # (over the official one, which is still checked and unpacked above: its
+      # version.txt is what the editor looks for)
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: engine-${{ matrix.template }}
+          path: ${{ runner.temp }}/engine
+      - name: Use our own export template
+        run: |
+          grep -aq get_scene_pipelines_compiled "$RUNNER_TEMP/engine/${{ matrix.template }}"
+          cp "$RUNNER_TEMP/engine/${{ matrix.template }}" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
 
       - name: Import the project
         run: timeout 900 "$GODOT" --headless --import

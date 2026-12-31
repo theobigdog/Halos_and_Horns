@@ -1,0 +1,17 @@
+Vulkan: Let the driver specialize shaders instead of keeping re-spirv copies
+
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.cpp b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+index 4b1bd9fd0e..c3f4629e05 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -4333,7 +4333,9 @@ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Re
+ 	VkShaderModule vk_module;
+ 	PackedByteArray decoded_spirv;
+ 	const bool use_respv = (RESPV_ENABLED == 1) && !shader_container_format.get_debug_info_enabled();
+-	const bool store_respv = use_respv && !shader_refl.specialization_constants.is_empty();
++	// Halos & Horns: never keep a parsed copy of the shader to specialize every pipeline with. With the game's shaders the copies
++	// came to 3 GB, and the driver took about twice as long to compile what was made of them. The driver specializes instead.
++	const bool store_respv = false;
+ 	const int64_t stage_count = shader_refl.stages_vector.size();
+ 	shader_info.vk_stages_create_info.reserve(stage_count);
+ 	shader_info.original_stage_size.reserve(stage_count);

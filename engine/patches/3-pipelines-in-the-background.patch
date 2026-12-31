@@ -1,0 +1,99 @@
+RenderingServer: Allow compiling scene pipelines in the background, and count them
+
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index ea103127b4..fdab2b7be6 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -340,6 +340,7 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
+ 
+ 	// Halos & Horns: the first time a pipeline is missing, go through the rest of the list once and only request what is missing there
+ 	// too, then come back and wait. They compile side by side that way, instead of each being requested after the wait for the last.
++	const bool wait_for_pipelines = RenderingServer::scene_pipelines_wait;
+ 	bool requesting = false;
+ 	bool requested = false;
+ 	uint32_t resume_at = 0;
+@@ -540,10 +541,10 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
+ 					resume_at = i;
+ 				}
+ 				if (requesting && pipeline_key.ubershader) {
+-					shader->pipeline_hash_map.compile_pipeline(pipeline_key, pipeline_hash, pipeline_source, true);
++					shader->pipeline_hash_map.compile_pipeline(pipeline_key, pipeline_hash, pipeline_source, wait_for_pipelines);
+ 					break;
+ 				}
+-				pipeline_rd = shader->pipeline_hash_map.get_pipeline(pipeline_key, pipeline_hash, pipeline_key.ubershader, pipeline_source);
++				pipeline_rd = shader->pipeline_hash_map.get_pipeline(pipeline_key, pipeline_hash, pipeline_key.ubershader && wait_for_pipelines, pipeline_source);
+ 
+ 				if (pipeline_rd.is_valid()) {
+ 					pipeline_valid = true;
+@@ -4687,7 +4688,7 @@ void RenderForwardClustered::_mesh_compile_pipeline_for_surface(SceneShaderForwa
+ 	r_pipeline_key.vertex_format_id = mesh_storage->mesh_surface_get_vertex_format(p_mesh_surface, input_mask, p_instanced_surface, pipeline_motion_vectors, emulate_point_size);
+ 	r_pipeline_key.ubershader = p_ubershader;
+ 
+-	p_shader->pipeline_hash_map.compile_pipeline(r_pipeline_key, r_pipeline_key.hash(), p_source, p_ubershader);
++	p_shader->pipeline_hash_map.compile_pipeline(r_pipeline_key, r_pipeline_key.hash(), p_source, p_ubershader && RenderingServer::scene_pipelines_wait);
+ 
+ 	if (r_pipeline_pairs != nullptr) {
+ 		r_pipeline_pairs->push_back({ p_shader, r_pipeline_key });
+diff --git a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+index 44a97f3594..3f55d0364b 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp
+@@ -35,6 +35,7 @@
+ #include "servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h"
+ #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
+ #include "servers/rendering/renderer_rd/storage_rd/material_storage.h"
++#include "servers/rendering/rendering_server.h"
+ 
+ using namespace RendererSceneRenderImplementation;
+ 
+@@ -329,6 +330,10 @@ uint16_t SceneShaderForwardClustered::ShaderData::_get_shader_version(PipelineVe
+ }
+ 
+ void SceneShaderForwardClustered::ShaderData::_create_pipeline(PipelineKey p_pipeline_key) {
++	struct CountCompiled { // (Also those that fail.)
++		~CountCompiled() { RenderingServer::scene_pipelines_compiled++; }
++	} count_compiled;
++
+ #if PRINT_PIPELINE_COMPILATION_KEYS
+ 	print_line(
+ 			"HASH:", p_pipeline_key.hash(),
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index d2b235f8e3..263c24a4e9 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3509,6 +3509,8 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("request_frame_drawn_callback", "callable"), &RenderingServer::request_frame_drawn_callback);
+ 	ClassDB::bind_method(D_METHOD("has_changed"), &RenderingServer::has_changed);
+ 	ClassDB::bind_method(D_METHOD("get_rendering_info", "info"), &RenderingServer::get_rendering_info);
++	ClassDB::bind_method(D_METHOD("set_scene_pipelines_wait", "wait"), &RenderingServer::set_scene_pipelines_wait);
++	ClassDB::bind_method(D_METHOD("get_scene_pipelines_compiled"), &RenderingServer::get_scene_pipelines_compiled);
+ 	ClassDB::bind_method(D_METHOD("get_video_adapter_name"), &RenderingServer::get_video_adapter_name);
+ 	ClassDB::bind_method(D_METHOD("get_video_adapter_vendor"), &RenderingServer::get_video_adapter_vendor);
+ 	ClassDB::bind_method(D_METHOD("get_video_adapter_type"), &RenderingServer::get_video_adapter_type);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index 4a5f852bcd..62e3f07ef5 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -39,6 +39,8 @@
+ #include "servers/rendering/rendering_server_enums.h"
+ #include "servers/rendering/rendering_server_types.h"
+ 
++#include <atomic>
++
+ namespace Geometry3D {
+ struct MeshData;
+ }
+@@ -974,6 +976,13 @@ public:
+ 	/* STATUS INFORMATION */
+ 
+ 	virtual uint64_t get_rendering_info(RSE::RenderingInfo p_info) = 0;
++
++	// Halos & Horns: for a screen that compiles pipelines ahead of time. Without waiting, what isn't ready is left out of the picture
++	// and compiled at low priority; how many of those requested have been compiled so far. (Forward+ scene pipelines only.)
++	inline static std::atomic<bool> scene_pipelines_wait{ true };
++	inline static std::atomic<uint64_t> scene_pipelines_compiled{ 0 };
++	void set_scene_pipelines_wait(bool p_wait) { scene_pipelines_wait = p_wait; }
++	uint64_t get_scene_pipelines_compiled() const { return scene_pipelines_compiled; }
+ 	virtual String get_video_adapter_name() const = 0;
+ 	virtual String get_video_adapter_vendor() const = 0;
+ 	virtual RenderingDeviceEnums::DeviceType get_video_adapter_type() const = 0;

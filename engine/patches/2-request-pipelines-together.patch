@@ -1,0 +1,80 @@
+Forward+: Request all missing pipelines of a render list before waiting for one
+
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 370d3b66ce..ea103127b4 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -338,7 +338,21 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
+ 
+ 	bool should_request_redraw = false;
+ 
+-	for (uint32_t i = p_from_element; i < p_to_element; i++) {
++	// Halos & Horns: the first time a pipeline is missing, go through the rest of the list once and only request what is missing there
++	// too, then come back and wait. They compile side by side that way, instead of each being requested after the wait for the last.
++	bool requesting = false;
++	bool requested = false;
++	uint32_t resume_at = 0;
++
++	for (uint32_t i = p_from_element;; i++) {
++		if (i >= p_to_element) {
++			if (!requesting) {
++				break;
++			}
++			requesting = false;
++			i = resume_at;
++		}
++
+ 		const GeometryInstanceSurfaceDataCache *surf = p_params->elements[i];
+ 		const RenderElementInfo &element_info = p_params->element_info[i];
+ 
+@@ -520,12 +534,23 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
+ 
+ 			if (shader != prev_shader || pipeline_hash != prev_pipeline_hash) {
+ 				RSE::PipelineSource pipeline_source = pipeline_key.ubershader ? RSE::PIPELINE_SOURCE_DRAW : RSE::PIPELINE_SOURCE_SPECIALIZATION;
++				if (pipeline_key.ubershader && !requested && !shader->pipeline_hash_map.has_pipeline(pipeline_hash)) {
++					requesting = true;
++					requested = true;
++					resume_at = i;
++				}
++				if (requesting && pipeline_key.ubershader) {
++					shader->pipeline_hash_map.compile_pipeline(pipeline_key, pipeline_hash, pipeline_source, true);
++					break;
++				}
+ 				pipeline_rd = shader->pipeline_hash_map.get_pipeline(pipeline_key, pipeline_hash, pipeline_key.ubershader, pipeline_source);
+ 
+ 				if (pipeline_rd.is_valid()) {
+ 					pipeline_valid = true;
+-					prev_shader = shader;
+-					prev_pipeline_hash = pipeline_hash;
++					if (!requesting) { // (Nothing is bound meanwhile.)
++						prev_shader = shader;
++						prev_pipeline_hash = pipeline_hash;
++					}
+ 					break;
+ 				} else {
+ 					pipeline_key.ubershader++;
+@@ -537,7 +562,7 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
+ 			}
+ 		}
+ 
+-		if (pipeline_valid) {
++		if (pipeline_valid && !requesting) {
+ 			if (!emulate_point_size) {
+ 				index_array_rd = mesh_storage->mesh_surface_get_index_array(mesh_surface, element_info.lod_index);
+ 			} else {
+diff --git a/servers/rendering/renderer_rd/pipeline_hash_map_rd.h b/servers/rendering/renderer_rd/pipeline_hash_map_rd.h
+index 18a5ef6d7e..7785e7c57d 100644
+--- a/servers/rendering/renderer_rd/pipeline_hash_map_rd.h
++++ b/servers/rendering/renderer_rd/pipeline_hash_map_rd.h
+@@ -175,6 +175,11 @@ public:
+ 		}
+ 	}
+ 
++	// Whether a pipeline is ready to be used.
++	bool has_pipeline(uint32_t p_key_hash) {
++		return hash_map.has(p_key_hash) || (_add_new_pipelines_to_map() && hash_map.has(p_key_hash));
++	}
++
+ 	// Retrieve a pipeline. It'll return an empty pipeline if it's not available yet, but it'll be guaranteed to succeed if 'wait for compilation' is true and stall as necessary. Source is just an optional number to aid debugging.
+ 	RID get_pipeline(const Key &p_key, uint32_t p_key_hash, bool p_wait_for_compilation, RSE::PipelineSource p_source) {
+ 		RBMap<uint32_t, RID>::Element *e = hash_map.find(p_key_hash);
