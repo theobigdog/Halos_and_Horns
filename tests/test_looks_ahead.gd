@@ -136,6 +136,18 @@ func _pack(looks: Dictionary, texts: Dictionary) -> void:
 	LooksAhead._through.append("%s %d" % [LooksAhead.EVERY, quality])
 	check(LooksAhead.is_ready(own), "...and is once every piece was gone through")
 	DirAccess.remove_absolute(own)
+	LooksAhead.all = 4
+	LooksAhead.done = 1
+	LooksAhead._look_for_room(LooksAhead.ROOM_MB - 1)
+	check(LooksAhead.short and LooksAhead.far() == 1.0, "with little memory left nothing more is made ready, and the menu says nothing of it")
+	LooksAhead._look_for_room(LooksAhead.ROOM_MB + 1)
+	check(LooksAhead.short, "...not till there is a good deal more")
+	LooksAhead._look_for_room(LooksAhead.ROOM_MB * 2)
+	check(not LooksAhead.short and LooksAhead.far() < 1.0, "...then it goes on")
+	LooksAhead._look_for_room(0)
+	check(not LooksAhead.short, "(a system that doesn't say is taken to have enough)")
+	LooksAhead.all = 0
+	LooksAhead.done = 0
 	LooksAhead._start_over()
 	LooksAhead._pack = []
 	LooksAhead._fetch("res://maps/one.json 1")

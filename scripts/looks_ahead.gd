@@ -23,6 +23,7 @@ const QUIET_AFTER := 3000       # msec with nothing going on before it begins (a
 const LOOK_AGAIN := 5000        # msec: copies of the game may have written another list
 const AT_ONCE := 6              # stand-ins put away in one frame
 const LAST_FEW := 6             # (they are saved while so many are still on their way: the engine looks as one gets done)
+const ROOM_MB := 1500           # of the PC's memory must be free: the driver takes up to 2 GB more while it is at it (Dec 31)
 const SAVE_MB := 96.0           # the engine saves its pipelines each time so much is new, and nothing can be drawn meanwhile (cache_guard.gd)
 
 # How to make a stand-in: [class, casts shadows, how far it can be seen through, how it fades, a crowd's [colours, own values] or null, its mesh's class,
@@ -54,6 +55,8 @@ static var _out := []           # with the driver: [the stand-in, its number, th
 static var _through := []       # lists that are done
 static var _shaders := {}
 static var _saves := 0.0        # (the setting as it was)
+static var short := false       # too little memory is free: nothing is made ready till there is more
+static var _room_at := 0
 static var _began := 0          # this list: since when (msec)...
 static var _waited := 0         # ...how long nothing more was asked for because the driver had enough...
 static var _took := 0           # ...and how long it took to make the stand-ins (usec)
@@ -216,7 +219,7 @@ static func _needs(how: Array) -> Array:
 # How far it is, 0..1; 1: there is nothing to do, as far as anybody knows.
 static func far() -> float:
 	var of := maxi(all, _to_come)
-	return 1.0 if done >= of else float(done) / of
+	return 1.0 if done >= of or short else float(done) / of
 
 
 # Has it gone through all of that map's looks? (In this run: at the next start they are among those this PC has drawn.)
@@ -233,8 +236,11 @@ static func tick(quiet: bool) -> void:
 	var now := Time.get_ticks_msec()
 	if not quiet:
 		_quiet_since = now
+	if now >= _room_at:
+		_room_at = now + 1000
+		_look_for_room(int(OS.get_memory_info().get("free", 0)) >> 20)
 	_lock.lock()
-	_go = quiet and now - _quiet_since >= QUIET_AFTER and not BgTasks.stopping
+	_go = quiet and not short and now - _quiet_since >= QUIET_AFTER and not BgTasks.stopping
 	_lock.unlock()
 	_saving(_go and all > done + LAST_FEW)
 	if not _go or now < _look_at:
@@ -272,6 +278,13 @@ static func tick(quiet: bool) -> void:
 		_asked = now
 		FirstDraw._looks()   # (off the disk)
 		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality, FirstDraw._set_up(null)), "lists of looks")
+
+
+static func _look_for_room(free_mb: int) -> void:
+	var was := short
+	short = free_mb > 0 and free_mb < (ROOM_MB * 3 / 2 if was else ROOM_MB)
+	if short and not was and not _todo.is_empty():
+		print("boot: %d MB of memory left: getting the graphics card ready waits" % free_mb)
 
 
 static func _start_over() -> void:
