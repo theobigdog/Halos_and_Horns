@@ -472,7 +472,16 @@ func _loading_up(on: bool) -> void:
 	_still_in = mode
 	OffMain.serve_ms = 14.0 if on else 3.0
 	FirstDraw.hurry = on
-	PhysicsServer3D.set_active(not on)
+	_rest_physics()
+
+
+# (Also in the menu, on a graphics card that has to make everything first.)
+var _resting := false
+func _rest_physics() -> void:
+	var rest := _still or mode == "menu" and state == State.LOBBY and FirstDraw.on_the_way() > 0 and not watching()
+	if rest != _resting:
+		_resting = rest
+		PhysicsServer3D.set_active(not rest)
 
 
 # One startup step done: the loading screen gets a couple of frames and its bar moves. Headless: nothing, no wait.
@@ -4922,6 +4931,8 @@ func _process(delta: float) -> void:
 	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
+	elif FirstDraw.bare:
+		_rest_physics()
 	preload("res://scripts/cache_guard.gd").tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)

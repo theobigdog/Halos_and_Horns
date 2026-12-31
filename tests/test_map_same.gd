@@ -469,7 +469,12 @@ func _world() -> Array:
 
 # The coffin's skeleton bone by bone: without it he never dances.
 func _sleeper() -> String:
-	var sleeper: Dictionary = load("res://scripts/graveyard_props.gd").sleeper
+	var made_by: GDScript = load("res://scripts/graveyard_props.gd")
+	if made_by.sleeper.is_empty():   # (his coffin came off the disk whole: the dance makes his bones as it wakes him, coffin_dance.gd `wake`)
+		var once := Node3D.new()
+		made_by._coffin(once, load("res://scripts/coffin_dance.gd").ID)
+		once.free()
+	var sleeper: Dictionary = made_by.sleeper
 	return "sleeper %s, %d bones" % [hash(var_to_str([sleeper.get("lies"), sleeper.get("parts")])), sleeper.get("parts", {}).size()]
 
 

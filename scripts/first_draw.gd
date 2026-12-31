@@ -214,6 +214,8 @@ const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end
 const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread that is busy with something else
 
 static var hurry := false          # somebody waits behind a loading screen, where the physics rest: no thread to spare (main.gd _loading_up)
+static var spare := 3              # in the menu: threads left for the picture and all else
+static var deep := 2.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
 static var _watching := false
@@ -221,6 +223,7 @@ static var _lots := []             # [first number, one past the last, how many 
 static var _mark := -1             # the mark of the frame before
 static var _marks := []            # those that are not through yet
 static var _asked_before := 0
+static var _in_line := 0              # asked for, and no thread has begun with it yet
 static var _room := 0              # how many more may be asked for now
 static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
 static var _looked := 0            # when `_look_on` ran last (msec)
@@ -268,6 +271,7 @@ static func _look_on() -> void:
 	# (asking for a number that was never a task of its own, a share of the physics' for one, is an error to the engine)
 	var says := Engine.print_error_messages
 	Engine.print_error_messages = false
+	_in_line = 0
 	for i in range(_lots.size() - 1, -1, -1):
 		var lot: Array = _lots[i]
 		for k in range(lot[0], lot[1]):
@@ -281,16 +285,20 @@ static func _look_on() -> void:
 		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
+		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
+			_in_line += lot[2] - lot[3]
 	Engine.print_error_messages = says
 	for i in range(_marks.size() - 1, -1, -1):   # (the lots look at theirs until they are gone)
 		var m: int = _marks[i]
 		if m != _mark and WorkerThreadPool.is_task_completed(m) and not _lots.any(func(l): return l[4] == m):
 			_marks.remove_at(i)
 			BgTasks.unmark(m)
-	var most := BgTasks.pool_size()
-	most = maxi(most + (2 if hurry else -3), 2)
+	# (behind the loading screen a frame can take as long as some twenty of them, and the engine only hears of the next ones as it draws: enough of them
+	# stand in line that no thread runs out of work meanwhile)
+	var threads := BgTasks.pool_size()
+	var room := int(threads * deep) - _in_line if hurry else maxi(threads - spare, 2) - on_the_way()
 	_turn_lock.lock()
-	_room = most - on_the_way() - _taken[0] - _taken[1]
+	_room = room - _taken[0] - _taken[1]
 	_taken = [0, _taken[0]]
 	_looked = now
 	_turn_lock.unlock()

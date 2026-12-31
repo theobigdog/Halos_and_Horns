@@ -467,33 +467,48 @@ static func _turn(quiet: int) -> void:
 		await tree.process_frame
 
 
-# One thing: in the view but not shown while its pipelines are made, then drawn, then gone.
+# One thing: in the view but not shown while its pipelines are made, then drawn, then gone. (Dec 30: behind a loading screen some of them at once, on a graphics
+# card that has to make everything: each on its own stood in line behind the map's.)
+const LOT := 12
+static var _lot: Array[Node3D] = []
 static func _one(n: Node3D, quiet: int) -> void:
-	var tree := Engine.get_main_loop() as SceneTree
 	# (into the scene before any waiting: the game can close meanwhile, and a node left over then crashes it: main._free_unplaced)
 	if n.get_parent() == null:
 		_cam.add_child(n)
 		n.position = Vector3(0, 0, -0.3)
 	FirstDraw.hide(n)
+	_lot.append(n)
+	if _lot.size() >= LOT or not (under_screen and FirstDraw.watching()):
+		await _draw_lot(quiet)
+
+
+static func _draw_lot(quiet: int) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
 	await _turn(quiet)
 	var t := Time.get_ticks_msec()
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 2:
 		await tree.process_frame   # (asked for as it is first drawn round)
-	var id := BgTasks.add(func(): pass, "pipelines caught up")
-	while not WorkerThreadPool.is_task_completed(id):
-		await tree.process_frame
+	if FirstDraw.watching():
+		await FirstDraw.settle(null)
+	else:
+		var id := BgTasks.add(func(): pass, "pipelines caught up")
+		while not WorkerThreadPool.is_task_completed(id):
+			await tree.process_frame
 	if _held():
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		await _turn(quiet)
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for g in FirstDraw.parts(n):
-		FirstDraw._show(g)
-		if not under_screen:
-			await tree.process_frame
+	for n in _lot:
+		for g in FirstDraw.parts(n):
+			FirstDraw._show(g)
+			if not under_screen:
+				await tree.process_frame
 	for i in 2:
 		await tree.process_frame
-	n.queue_free()
+	for n in _lot:
+		n.queue_free()
+	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if not under_screen:
 		await tree.create_timer(maxi(REST_MS, 4 * (Time.get_ticks_msec() - t)) / 1000.0).timeout
@@ -591,6 +606,8 @@ static func _draw_round() -> void:
 		var w: Node3D = await OffMain.run(func(): return load(path).warm_node(), "effect")
 		await _one(w, QUIET_MS)
 	await _one(_dot(load("res://scripts/main.gd").glass_material()), QUIET_MS)   # (a broken window's hole: main.gd)
+	if not _lot.is_empty():
+		await _draw_lot(QUIET_MS)
 
 
 static func _many(mm: MultiMesh, m: Material) -> MultiMeshInstance3D:
