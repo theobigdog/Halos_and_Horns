@@ -219,11 +219,19 @@ static func at_once(main: Node) -> void:
 		_new.append_array(FirstDraw.parts(c))
 
 
-# A round begins on a map this PC has drawn, but it is new and still at the effects (fx_warmup.gd, in the menu). There each lot of them was asked for at once and then shown, and the round stood
-# still for it, 1.3 s at a time. Now they come in their turn, as they do on a new map.
-static func for_effects(main: Node) -> void:
-	if FirstDraw.bare and main.FxWarmup.busy and not busy:
+# Every frame. A round on a map this PC has drawn, but the PC is new (or was, a minute ago): what comes with the round may be too, a prop or somebody's body, and its first picture stood still for
+# it, 1.7 s. So it begins as on a new map, and if nothing is new that is over with the next frame. And as long as the menu isn't through with the effects (fx_warmup.gd) they come in their turn
+# here: each lot of them was asked for at once and then shown, 1.3 s at a time.
+static var _in_round := false
+static var _ready_to := false      # (the plain shader itself takes the driver a second, and here nobody waits for it: asked for while one is still in the menu)
+
+static func round_on(main: Node, on: bool) -> void:
+	if on and not busy and (not _in_round or FirstDraw.bare and main.FxWarmup.busy):
 		at_once(main)
+	elif not on and not _ready_to and FirstDraw.paced and may(main):
+		_ready_to = true
+		_ask_plain()
+	_in_round = on
 
 
 # Another graphics setting (main._pick_graphics, perf.gd _step_down), with a world standing there: before the next picture.
@@ -232,7 +240,7 @@ static func other_settings(main: Node) -> void:
 		return
 	stop()
 	FirstDraw.watch()
-	FirstDraw._as_set = FirstDraw._set_up(null)   # (else `new_here` still goes by the old ones)
+	FirstDraw.settings_now()   # (else `new_here` still goes by the old ones)
 	at_once(main)
 
 

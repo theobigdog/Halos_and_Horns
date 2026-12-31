@@ -245,7 +245,8 @@ func _run() -> void:
 			elif w == "copied" and kept:
 				check(not cache.begins_with("0 "), "%s: the copies' files are read (%s)" % [str(file).get_file(), cache])
 			elif w == "creative copied":
-				check(int(text.get_slice("whole: ", 1)) > 0, "%s: Creative takes what the copies made for a round (%d kinds)" % [str(file).get_file(), int(text.get_slice("whole: ", 1))])
+				var whole := int(text.get_slice("whole: ", 1).get_slice("\n", 0))
+				check(whole > 0, "%s: Creative takes what the copies made for a round (%d kinds)" % [str(file).get_file(), whole])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
 			if w == "read" and file == own:
@@ -483,6 +484,9 @@ func _creative() -> Array:
 		var turns: bool = n.find_children("*", "", true, false).any(func(x): return x.has_method("_process"))
 		out.append("piece %d child %d box %s %s" % [i, n.get_index(), ed._boxes.get(i) if not turns else ed._boxes.has(i), notes])
 		_node(n, "piece", out)
+	for p: Dictionary in ed.map["pieces"]:   # (one that came ready made with a part of it switched off isn't measured till somebody asks: editor.gd PLAIN_KEYS)
+		if p["type"] == "building":
+			ed.unit_size(p)
 	var units := []
 	for k: String in ed._unit_sizes:
 		units.append("%s %s" % [k, ed._unit_sizes[k] if not k.get_slice("|", 0) in ["disco_ball", "disco_ball_stand", "darkhouse", "merry_go_round", "carousel"] else ""])   # (they turn by the clock)

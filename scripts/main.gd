@@ -2385,8 +2385,9 @@ func _build_map(sliced := false) -> void:
 				# A building's "broken" key (Creative's Windows row) still draws broken windows as scenery.)
 				var sz := Models.size(p["model"]) * sc
 				var rb := Basis.from_euler(MapData.rot_rad(p))
-				var step := rb * Models.row_step(p["model"], sc)
-				var step2 := rb * Models.row_step2(p["model"], sc)
+				# (only for a row of them: how a flight of stairs climbs is read off the whole staircase, which had to be made for it once more. Dec 31: up to a second)
+				var step := rb * Models.row_step(p["model"], sc) if int(p.get("repeat", 1)) > 1 else Vector3.ZERO
+				var step2 := rb * Models.row_step2(p["model"], sc) if int(p.get("repeat2", 1)) > 1 else Vector3.ZERO
 				for k2 in int(p.get("repeat2", 1)):
 					for k in int(p.get("repeat", 1)):
 						var at := pos + step * k + step2 * k2
@@ -4981,8 +4982,7 @@ func _process(delta: float) -> void:
 	else:
 		_rest_physics()
 	CacheGuard.tick()
-	if state != State.LOBBY:
-		PlainFirst.for_effects(self)
+	PlainFirst.round_on(self, state in [State.HIDING, State.HUNTING])
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not (editor != null and (editor.active() or editor.testing))

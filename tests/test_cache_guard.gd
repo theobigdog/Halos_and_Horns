@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_saved()
 	_shown()
 	_looks()
+	await _heard_of()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
@@ -164,6 +165,48 @@ func _look_of(code: String, c: Color) -> MeshInstance3D:
 	plain.material_override = sm
 	mi.add_child(plain)
 	return mi
+
+
+# What a worker made for a map is known as soon as nobody is at its pipelines any more, and not before (first_draw.gd `_hear`).
+func _heard_of() -> void:
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	var Graphics := preload("res://scripts/graphics.gd")
+	var Bg := FirstDraw.BgTasks
+	FirstDraw.looks_file = "user://guard_test_looks.bin"
+	FirstDraw.forget_looks()
+	FirstDraw.settings_now()
+	FirstDraw._eye = SubViewport.new()
+	root.add_child(FirstDraw._eye)
+	await process_frame   # (nothing is in the tree before the first one)
+	FirstDraw._turned = ["a look"]
+	var go := [false]
+	var now := Time.get_ticks_msec()
+	FirstDraw._hear(Bg.mark(), true, now)
+	var its_pipeline := WorkerThreadPool.add_task(func(): while not go[0]: OS.delay_msec(2))
+	for busy: bool in [true, false]:
+		go[0] = not busy
+		while not busy and not WorkerThreadPool.is_task_completed(its_pipeline):
+			await process_frame
+		for i in 2:   # (the picture comes, the engine is asked, and answers)
+			await process_frame
+			await process_frame
+			now += 5000   # (it asks again only after a while)
+			FirstDraw._hear(Bg.mark(), true, now)
+			while FirstDraw._heard_round >= 0 and not WorkerThreadPool.is_task_completed(FirstDraw._heard_round):
+				await process_frame
+		FirstDraw._hear(Bg.mark(), true, now)
+		check(FirstDraw.has_drawn("a look", FirstDraw._as_set) != busy, "a look made on a worker is %s while its pipeline is %s" % [["known", "not known"][int(busy)], ["there", "being made"][int(busy)]])
+	WorkerThreadPool.wait_for_task_completion(its_pipeline)
+	FirstDraw._turned = ["another"]
+	FirstDraw._hear(Bg.mark(), true, now)
+	var was: int = Graphics.quality
+	Graphics.quality = (was + 1) % 3
+	FirstDraw.settings_now()
+	check(FirstDraw._heard.is_empty() and FirstDraw._turned.is_empty(), "...and what was on its way as the graphics setting changed is forgotten")
+	Graphics.quality = was
+	FirstDraw.settings_now()
+	FirstDraw._eye.queue_free()
+	FirstDraw.forget_looks()
 
 
 # One material of each kind is kept (kept_shaders.gd): never two for one shader, or they would pile up map after map.

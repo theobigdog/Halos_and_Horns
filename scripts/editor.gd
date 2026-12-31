@@ -626,6 +626,7 @@ func ahead_of(p: Dictionary) -> bool:
 # A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it. (Dec 31: a building or a piece of ground that was made for a round is
 # taken from there whole, finished_pieces.gd. Till then the first opening after each update made all of them anew: 20 s to a minute for a big map.)
 const Finished = preload("res://scripts/finished_pieces.gd")
+const PLAIN_KEYS := ["type", "kind", "look", "pos", "rot", "size", "color", "sign"]   # what a building of its kind may say without having less of it than another
 const AS_IN_A_ROUND := ["building", "ground"]
 
 # (the gloom of that tower is another here, and a palm still has its coconuts: in a round they are props)
@@ -723,7 +724,8 @@ func _made_node(p: Dictionary, land: Dictionary, key := "", whole: Node3D = null
 		"building" when whole != null:
 			whole.transform = Transform3D.IDENTITY
 			HollowBuildings.Plants.pickable(whole)
-			_note_unit_size(p, whole)
+			if p.keys().all(func(k: String) -> bool: return k in PLAIN_KEYS or k in main.MapCache.UNSEEN):   # (with a sign or its flames switched off already it is smaller: `unit_size` makes one if it is asked)
+				_note_unit_size(p, whole)
 			if p.has("size"):
 				whole.scale = MapData.vec(p["size"])
 			n.add_child(whole)

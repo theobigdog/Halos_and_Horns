@@ -470,6 +470,12 @@ static func _with_the_map() -> bool:
 	return busy and FirstDraw.bare and is_instance_valid(_main) and _main.PlainFirst.busy and not _main.PlainFirst.begun and _main.state != _main.State.LOBBY
 
 
+# Somebody plays: what was begun in the menu stops where it is and goes on there. (A lot that was on its way went on being shown, thing by thing, and the next one was made: with the graphics just
+# set to High a round's first second stood still for 1.2 s. Dec 31)
+static func _in_round() -> bool:
+	return is_instance_valid(_main) and _main.state != _main.State.LOBBY and not under_screen
+
+
 # Waits till nobody minds (not at all behind a loading screen, nor with a map's own).
 static func _turn(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -498,7 +504,7 @@ static func _one(n: Node3D, quiet: int) -> void:
 		FirstDraw.watch()
 	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
 		await _draw_lot(quiet)
-	while _not_now():
+	while _not_now() or _in_round() and not _with_the_map():
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
@@ -524,25 +530,23 @@ static func _draw_lot(quiet: int) -> void:
 		var id := BgTasks.add(func(): pass, "pipelines caught up")
 		while not WorkerThreadPool.is_task_completed(id):
 			await tree.process_frame
-	if _with_the_map():   # (a round has begun: all of these were asked for, and need not be shown)
-		for n in _lot:
-			if is_instance_valid(n):
-				n.queue_free()
-		_lot.clear()
-		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		at_it = false
-		return
-	if _held():
-		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		await _turn(quiet)
-		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var parts: Array = []
 	for n in _lot:
-		for g in FirstDraw.parts(n) if is_instance_valid(n) else []:
-			if is_instance_valid(g):   # (a short effect may be over by now: the error ended all of this for good, and nothing after it was drawn ahead. Dec 31)
-				FirstDraw._show(g)
-			if not under_screen:
-				await tree.process_frame
-	for i in 2:
+		if is_instance_valid(n):
+			parts.append_array(FirstDraw.parts(n))
+	for g in parts:
+		if _held() or _in_round():
+			_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			if not _with_the_map():
+				await _turn(quiet)
+			_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if _with_the_map():   # (a round has begun: all of these were asked for, and need not be shown)
+			break
+		if is_instance_valid(g):   # (a short effect may be over by now: the error ended all of this for good, and nothing after it was drawn ahead. Dec 31)
+			FirstDraw._show(g)
+		if not under_screen:
+			await tree.process_frame
+	for i in 0 if _with_the_map() else 2:
 		await tree.process_frame
 	for n in _lot:
 		if is_instance_valid(n):

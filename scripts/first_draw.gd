@@ -335,7 +335,7 @@ static func watch(all_new := false) -> void:
 		return
 	_watching = true
 	_looks()   # (off the disk, for the workers)
-	_as_set = _set_up(null)
+	settings_now()
 	_asked_before = _asked_now()
 	_mark = -1
 	_looked = _idle_since
@@ -352,6 +352,18 @@ static func begin() -> void:
 
 static func watching() -> bool:
 	return _watching
+
+
+# What a look's number says of the settings. With others all is asked for anew: what was on its way is not for these.
+static func settings_now() -> void:
+	var now := _set_up(null)
+	if now == _as_set:
+		return
+	_as_set = now
+	_heard.clear()
+	_turn_lock.lock()
+	_turned = []
+	_turn_lock.unlock()
 
 
 # How many are being made or wait for it.
@@ -392,7 +404,8 @@ static func _keep_eye(open: bool) -> void:
 static func _look_on() -> void:
 	if BgTasks.stopping:
 		return
-	_keep_eye(paced and not plain)
+	var open := paced and not plain
+	_keep_eye(open)
 	halted = halted and Engine.get_process_frames() - _halt_asked < 4
 	var now := Time.get_ticks_msec()
 	if not _lots.is_empty() or hurry or _asked_now() != _asked_before:
@@ -408,13 +421,14 @@ static func _look_on() -> void:
 		_turn_mats.clear()   # (they would never be let go)
 		_look_lock.unlock()
 		return
-	_as_set = _set_up(null)
+	settings_now()
 	var n := _asked_now()
 	var id := BgTasks.mark()
 	if n > _asked_before and _mark >= 0:
 		_lots.append([_mark + 1, id, n - _asked_before, 0, id, 0, {}])
 		asked += n - _asked_before
 	_asked_before = n
+	_hear(id, open, now)
 	_mark = id
 	_marks.append(id)
 	# (asking for a number that was never a task of its own, a share of the physics' for one, is an error to the engine)
@@ -466,6 +480,42 @@ static func _look_on() -> void:
 	_turn_lock.unlock()
 
 
+# What had its turn (`turn`) is known as soon as its pipelines are there, not only once somebody has seen it: who pressed Practice after half a minute in his first menu got a map all plain for six
+# seconds more, and all of it was there (Dec 31). The picture that follows asks for them, so their numbers lie between this frame's mark and the next one's; and whether anybody is
+# still at one of those the engine itself is asked.
+static var _turned := []           # looks since the last frame (any thread: _turn_lock)
+static var _heard := []            # [the mark before that picture, the one after it (0: still to come), their names]
+static var _heard_at := -1         # that picture's number
+static var _heard_round := -1
+static var _heard_says := []
+static var _heard_next := 0
+
+static func _hear(mark: int, open: bool, now: int) -> void:
+	if not _heard.is_empty() and _heard[-1][1] == 0 and pictures() > _heard_at:
+		_heard[-1][1] = mark
+	if _heard_round >= 0 and WorkerThreadPool.is_task_completed(_heard_round):
+		_heard_round = -1
+		_heard_next = now + LOOK_MS
+		for i in range(_heard.size() - 1, -1, -1):
+			var lot: Array = _heard[i]
+			if lot[1] > 0 and lot[1] <= int(_heard_says[0]) and not _heard_says[1].any(func(n: int) -> bool: return n > lot[0] and n < lot[1]):
+				for its: String in lot[2]:
+					_note(_number_of(its, null))
+				_heard.remove_at(i)
+	elif _heard_round < 0 and now >= _heard_next and not _heard.is_empty() and _heard[0][1] > 0:
+		_heard_says = [_heard[-1][1] if _heard[-1][1] > 0 else _heard[-1][0], []]
+		_heard_round = BgTasks.add(BgTasks.who_since.bind(int(_heard[0][0]) + 1, int(_heard_says[0]), _heard_says[1]), "is it there")
+	if not open or not is_instance_valid(_eye) or not _eye.is_inside_tree() or _eye.disable_3d or not _heard.is_empty() and _heard[-1][1] == 0:
+		return
+	_turn_lock.lock()
+	var these := _turned
+	_turned = []
+	_turn_lock.unlock()
+	if not these.is_empty():
+		_heard.append([mark, 0, these])
+		_heard_at = pictures()
+
+
 # Pipelines that were begun a while ago and haven't been seen to end: is any thread still at work for the engine? If none is, they are all done.
 static func _ask_round(now: int) -> void:
 	var left := 0
@@ -508,6 +558,9 @@ static func turn(g: GeometryInstance3D) -> void:
 	_look_lock.unlock()
 	if not had and not has_drawn(k, _as_set):   # (else its pipelines come off the disk)
 		wait_for_room()
+		_turn_lock.lock()
+		_turned.append(k)
+		_turn_lock.unlock()
 
 
 # On any thread. `as_set`: _set_up, asked for on the main one.
