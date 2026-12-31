@@ -52,10 +52,11 @@ static func _begin() -> SurfaceTool:
 	return st
 
 
+# (index() last: before generate_normals() it comes to the same mesh, but is taken apart again and done twice)
 static func _end(st: SurfaceTool, smooth: bool) -> ArrayMesh:
+	st.generate_normals()
 	if smooth:
 		st.index()
-	st.generate_normals()
 	return st.commit()
 
 
@@ -1134,18 +1135,93 @@ static func clump_mat(leaf := 1.0, solid := false) -> ShaderMaterial:
 # Lumpy round clumps (the leafy mass under the cards). `sides` round and `rings` up and down: 14 x 8 for a bush
 # you stand next to; crowns high overhead and whole groves use far fewer, since the leaf cards cover them (a
 # grove's clumps alone were 57,000 triangles at full detail: Nov 27 audit).
+# (Turned as _lathe turns things, but each point of a clump is worked out once: _lathe asks for its size and colour four times, once
+# from each side of it, and a tree line has a thousand clumps.)
 static func _clumps(spots: Array, col: Color, seed: int, sides := 14, rings := 8) -> ArrayMesh:
-	var st := _begin()
-	for s in spots:
+	if spots.is_empty():
+		return _end(_begin(), true)
+	# round a clump: each side's edges, and which way its middle looks
+	var angle := PackedFloat64Array()
+	var ax := PackedFloat64Array()
+	var az := PackedFloat64Array()
+	var looks := PackedVector3Array()
+	for j in sides + 1:
+		var a := TAU * j / sides
+		angle.append(a)
+		ax.append(cos(a))
+		az.append(sin(a))
+	for j in sides:
+		var am := (angle[j] + angle[j + 1]) * 0.5
+		looks.append(Vector3(cos(am), 0.0, sin(am)))
+	# up a clump: how wide and high each ring is, how it bulges and how dark it is
+	var wide := PackedFloat64Array()
+	var high := PackedFloat64Array()
+	var shift := PackedFloat64Array()
+	var bulge := PackedFloat64Array()
+	var dark := PackedColorArray()
+	for i in rings + 1:
+		var t := -PI * 0.5 + PI * i / float(rings)
+		wide.append(cos(t))
+		high.append(sin(t))
+		shift.append(float(i) * 8.0 / rings)
+		bulge.append(sin(PI * i / float(rings)))
+		dark.append(col.darkened(0.35 * (1.0 - float(i) / rings)))
+	var pts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var light := PackedFloat64Array()
+	light.resize(sides + 1)
+	for s: Array in spots:
 		var c: Vector3 = s[0]
 		var r: float = s[1]
-		var prof := []
-		for k in rings + 1:
-			var t := -PI * 0.5 + PI * k / float(rings)
-			prof.append([cos(t) * r * 0.92, sin(t) * r * 0.85])
 		var ph := float(seed) + c.x * 7.0 + c.z * 3.0
-		_lathe(st, prof, sides, func(i: int, a: float) -> Color: return col.darkened(0.35 * (1.0 - float(i) / rings)).lightened(0.1 * sin(a * 3.0 + ph)),
-				c, func(i: int, a: float) -> float: return 1.0 + 0.12 * sin(a * 4.0 + ph + float(i) * 8.0 / rings) * sin(PI * i / float(rings)))
+		var from := pts.size()
+		for j in sides + 1:
+			light[j] = 0.1 * sin(angle[j] * 3.0 + ph)
+		for i in rings + 1:
+			var w := wide[i] * r * 0.92
+			var y := high[i] * r * 0.85
+			var by := shift[i]
+			var b := bulge[i]
+			var shade := dark[i]
+			for j in sides + 1:
+				var out := w * (1.0 + 0.12 * sin(angle[j] * 4.0 + ph + by) * b)
+				pts.append(c + Vector3(ax[j] * out, y, az[j] * out))
+				cols.append(shade.lightened(light[j]))
+		for i in rings:
+			var dr := wide[i + 1] * r * 0.92 - wide[i] * r * 0.92
+			var dy := high[i + 1] * r * 0.85 - high[i] * r * 0.85
+			var up := Vector3.UP * -dr
+			var p := from + i * (sides + 1)
+			for j in sides:
+				var p1 := p + sides + 1
+				var v := pts[p]
+				var over := pts[p1 + 1] - v
+				var face := looks[j] * dy + up
+				if face.length() < 0.0001:
+					face = looks[j]
+				idx.append(p)
+				if (pts[p1] - v).cross(over).dot(face) > 0.0:
+					idx.append(p1 + 1)
+					idx.append(p1)
+				else:
+					idx.append(p1)
+					idx.append(p1 + 1)
+				idx.append(p)
+				if over.cross(pts[p + 1] - v).dot(face) > 0.0:
+					idx.append(p + 1)
+					idx.append(p1 + 1)
+				else:
+					idx.append(p1 + 1)
+					idx.append(p + 1)
+				p += 1
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = pts
+	a[Mesh.ARRAY_COLOR] = cols
+	a[Mesh.ARRAY_INDEX] = idx
+	var st := SurfaceTool.new()
+	st.create_from_arrays(a)
 	return _end(st, true)
 
 

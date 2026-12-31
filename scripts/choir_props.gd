@@ -69,8 +69,8 @@ static func _put_together(id: String) -> Array:
 	var box := AABB()
 	for b: String in k:
 		var st: SurfaceTool = k[b]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var mesh := st.commit()
 		box = mesh.get_aabb() if out.is_empty() else box.merge(mesh.get_aabb())
 		out.append([b, mesh])

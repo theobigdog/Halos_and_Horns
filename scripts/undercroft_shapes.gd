@@ -100,8 +100,8 @@ class Bag:
 
 	# What the older kits build, brought in with its normals.
 	func take(st: SurfaceTool, xf := Transform3D.IDENTITY) -> void:
-		st.index()
 		st.generate_normals()
+		st.index()
 		var a := st.commit_to_arrays()
 		if a[Mesh.ARRAY_VERTEX] == null:
 			return

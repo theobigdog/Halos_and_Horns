@@ -86,8 +86,8 @@ static func _make(root: Node3D, id: String, make: Callable) -> void:
 			var mesh := ArrayMesh.new()
 			var st: SurfaceTool = k[b] if k[b] is SurfaceTool else null   # (or a mesh's arrays: the skeleton's)
 			if st != null:
-				st.index()
 				st.generate_normals()
+				st.index()
 			if b.begins_with("skel_"):
 				var arr: Array = k[b]
 				var xf: Transform3D = k["@skel"]
@@ -933,8 +933,8 @@ static func _coffin(root: Node3D, id: String) -> void:
 		var parts := {}
 		for part: String in sk:
 			var pt: SurfaceTool = sk[part]
-			pt.index()
 			pt.generate_normals()
+			pt.index()
 			parts[part] = pt.commit_to_arrays()
 		var bones: Array = parts.keys()
 		bones.erase("teeth")

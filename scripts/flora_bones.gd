@@ -269,8 +269,8 @@ static func skull(b: Flora.Bag, xf: Transform3D, s := 1.0, variant := 0) -> void
 	var from := b.v.size()
 	for bucket: String in k:
 		var st: SurfaceTool = k[bucket]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var arr := st.commit_to_arrays()
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]

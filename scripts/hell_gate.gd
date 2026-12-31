@@ -263,8 +263,8 @@ static func _build(look: int) -> Dictionary:
 		if b == "flame_hell":
 			flames = st.commit()
 			continue
-		st.index()
 		st.generate_normals()
+		st.index()
 		if b == "cobweb":
 			web = st.commit()
 			continue

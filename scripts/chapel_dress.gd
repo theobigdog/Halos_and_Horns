@@ -300,8 +300,8 @@ static func _dressing(low: bool) -> Dictionary:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)
@@ -411,8 +411,8 @@ static func _door_mesh(low: bool, d := {}) -> ArrayMesh:   # (d: another pose of
 	var mesh := ArrayMesh.new()
 	for m: String in ["oak", "door_gold", "door_iron"]:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)

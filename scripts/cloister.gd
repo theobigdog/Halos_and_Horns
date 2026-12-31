@@ -723,8 +723,8 @@ static func dress(root: Node3D, look: int) -> void:
 		names.sort()
 		for rm: String in names:
 			var rs: SurfaceTool = kd[rm]
-			rs.index()
 			rs.generate_normals()
+			rs.index()
 			rs.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, load("res://scripts/chapel_dress.gd").material(rm.substr(3), low))
 		_cache[key] = [mesh, _weeds, _ivies if pl["ivy"] else []]

@@ -314,8 +314,8 @@ static func commit(k: Dictionary) -> ArrayMesh:
 		if m in UV_BUCKETS:
 			st.commit(mesh)   # (normals and UVs set as drawn)
 		else:
-			st.index()
 			st.generate_normals()
+			st.index()
 			st.commit(mesh)
 		if mesh.get_surface_count() == had:
 			continue   # (nothing in it: its material would land on the bucket before it)

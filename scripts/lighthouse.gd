@@ -1109,8 +1109,8 @@ static func _beam_mesh() -> ArrayMesh:
 				var out := Vector3(0, cos((a0 + a1) * 0.5), sin((a0 + a1) * 0.5))
 				RV._uvtri(st, p00, p10, p11, Vector2(t0, 0), Vector2(t1, 0), Vector2(t1, 0), Color.WHITE, out)
 				RV._uvtri(st, p00, p11, p01, Vector2(t0, 0), Vector2(t1, 0), Vector2(t0, 0), Color.WHITE, out)
-	st.index()
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 

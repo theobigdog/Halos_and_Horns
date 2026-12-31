@@ -61,24 +61,37 @@ static func faces(spots: Array, gap := GAP, down := false) -> PackedVector3Array
 	inside.fill(-1000.0)
 	top.fill(-1000.0)
 	under.fill(1000.0)
+	var gx := PackedFloat64Array()       # where its columns and its rows are
+	var gz := PackedFloat64Array()
+	for x in nx:
+		gx.append(lo.x + x * CELL)
+	for z in nz:
+		gz.append(lo.y + z * CELL)
 	for s: Array in spots:
 		var c: Vector3 = s[0]
 		var r: float = s[1]
+		var high: float = s[2]
 		var x0 := maxi(int((c.x - r - lo.x) / CELL) - 1, 0)
 		var x1 := mini(int((c.x + r - lo.x) / CELL) + 2, nx - 1)
 		var z0 := maxi(int((c.z - r - lo.y) / CELL) - 1, 0)
 		var z1 := mini(int((c.z + r - lo.y) / CELL) + 2, nz - 1)
+		var cx := c.x
+		var cy := c.y
 		for z in range(z0, z1 + 1):
+			var i := z * nx + x0
+			var dz := gz[z] - c.z
 			for x in range(x0, x1 + 1):
-				var i := z * nx + x
-				var d := Vector2(lo.x + x * CELL - c.x, lo.y + z * CELL - c.z).length()
+				var d := Vector2(gx[x] - cx, dz).length()
 				if r - d > inside[i]:
 					inside[i] = r - d
-					rim[i] = c.y
+					rim[i] = cy
 				if d < r:
-					var h := sqrt(r * r - d * d) * float(s[2]) / r
-					top[i] = maxf(top[i], c.y + h)
-					under[i] = minf(under[i], c.y - h)
+					var h := sqrt(r * r - d * d) * high / r
+					if cy + h > top[i]:
+						top[i] = cy + h
+					if cy - h < under[i]:
+						under[i] = cy - h
+				i += 1
 	_close(inside, top, under, rim, nx, nz, gap)
 	_round(inside, top, nx, nz)
 	_fill_pits(inside, top, nx, nz)
@@ -89,7 +102,36 @@ static func faces(spots: Array, gap := GAP, down := false) -> PackedVector3Array
 	# the shell: every square of the grid, cut along the edge of the leaves
 	for z in nz - 1:
 		for x in nx - 1:
-			var at := [z * nx + x, z * nx + x + 1, (z + 1) * nx + x + 1, (z + 1) * nx + x]
+			var i0 := z * nx + x
+			var i1 := i0 + 1
+			var i2 := i1 + nx
+			var i3 := i0 + nx
+			var leafy := int(inside[i0] > 0.0) + int(inside[i1] > 0.0) + int(inside[i2] > 0.0) + int(inside[i3] > 0.0)
+			if leafy == 0:
+				continue
+			if leafy == 4:                   # (a whole one, as nearly all are: just what the lines below would make of it)
+				var ux := gx[x]
+				var uz := gz[z]
+				var vx := gx[x + 1]
+				var vz := gz[z + 1]
+				var a := Vector3(ux, top[i0], uz)
+				var c := Vector3(vx, top[i2], vz)
+				out.append(a)
+				out.append(Vector3(vx, top[i1], uz))
+				out.append(c)
+				var e := Vector3(ux, under[i0], uz)
+				var g := Vector3(vx, under[i2], vz)
+				out.append(e)
+				out.append(g)
+				out.append(Vector3(vx, under[i1], uz))
+				out.append(a)
+				out.append(c)
+				out.append(Vector3(ux, top[i3], vz))
+				out.append(e)
+				out.append(Vector3(ux, under[i3], vz))
+				out.append(g)
+				continue
+			var at := [i0, i1, i2, i3]
 			var up := []
 			var below := []
 			for k in 4:
@@ -190,32 +232,50 @@ static func _round(inside: PackedFloat32Array, top: PackedFloat32Array, nx: int,
 
 
 # Every pit is filled up to where it would run over, or up to a slope you can walk out by, whichever is lower.
+# (Over and over the whole grid, to and fro, until nothing changes. A point changes only when one beside it has since it was last
+# looked at, so only those are looked at again: the same steps in the same order, and most of the way there is nothing to do.)
 static func _fill_pits(inside: PackedFloat32Array, top: PackedFloat32Array, nx: int, nz: int) -> void:
 	var full := PackedFloat32Array()     # how high water would stand (the outside is where it drains to)
 	var ramp := top.duplicate()
+	var look := PackedByteArray()        # the points to look at
 	full.resize(nx * nz)
+	look.resize(nx * nz)
 	for i in nx * nz:
 		full[i] = 1000.0 if inside[i] > 0.0 else -1000.0
-	var round_ := [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]
-	var again := true
+		look[i] = 1 if inside[i] > 0.0 else 0
+	var beside := PackedInt32Array([-1, 1, -nx, nx, -nx - 1, -nx + 1, nx - 1, nx + 1])
+	var drop := PackedFloat64Array()
+	for k in 8:
+		drop.append(WALK * CELL * (1.0 if k < 4 else 1.41421))
 	var turn := 0
-	while again and turn < 200:
-		again = false
-		for s in nx * nz:
-			var i := s if turn % 2 == 0 else nx * nz - 1 - s
-			if inside[i] <= 0.0:
-				continue
-			for o: Array in round_:
-				var q: int = i + int(o[1]) * nx + int(o[0])
-				var lvl := maxf(top[i], full[q])
-				if lvl < full[i] - 0.0005:
-					full[i] = lvl
-					again = true
-				if inside[q] > 0.0:
-					var r := ramp[q] - WALK * CELL * (1.0 if o[0] == 0 or o[1] == 0 else 1.41421)
-					if r > ramp[i] + 0.0005:
-						ramp[i] = r
-						again = true
+	while turn < 200 and look.has(1):
+		var back := turn % 2 == 1
+		var i := look.rfind(1) if back else look.find(1)
+		while i >= 0:                    # (never at the grid's edge: there are no leaves there)
+			look[i] = 0
+			var floor_ := top[i]
+			var was := full[i]
+			var f := was
+			if f > floor_:               # (it can still run lower)
+				for o in beside:
+					var lvl := maxf(floor_, full[i + o])
+					if lvl < f - 0.0005:
+						f = lvl
+			var r := ramp[i]
+			var new := f != was
+			for k in 8:
+				var q := i + beside[k]
+				var up := ramp[q] - drop[k]
+				if up > r + 0.0005 and inside[q] > 0.0:
+					ramp[i] = up
+					r = ramp[i]
+					new = true
+			if new:
+				full[i] = f
+				for o in beside:
+					if inside[i + o] > 0.0:
+						look[i + o] = 1
+			i = look.rfind(1, i - 1) if back else look.find(1, i + 1)
 		turn += 1
 	for i in nx * nz:
 		if inside[i] > 0.0:

@@ -525,8 +525,8 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(m, low))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)
@@ -537,8 +537,8 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	pnames.sort()
 	for m: String in pnames:
 		var pst: SurfaceTool = pk[m]
-		pst.index()
 		pst.generate_normals()
+		pst.index()
 		pst.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, HK.dmat(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, "pic_" + m)

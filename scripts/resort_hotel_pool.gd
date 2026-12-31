@@ -237,8 +237,8 @@ static func _keep(key: String, odd: bool, made: Dictionary) -> Dictionary:
 
 static func _mesh(k: S.K, look: int, more: SurfaceTool = null) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	k.s.index()
 	k.s.generate_normals()
+	k.s.index()
 	k.s.commit(mesh)
 	mesh.surface_set_material(0, _tiles_mat(look))
 	if more != null:

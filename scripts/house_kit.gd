@@ -621,8 +621,8 @@ static func commit(k: Dictionary) -> ArrayMesh:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, dmat(m))
 	return mesh

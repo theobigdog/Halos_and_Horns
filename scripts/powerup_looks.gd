@@ -66,8 +66,8 @@ static func make(kind: String) -> MeshInstance3D:
 		names.sort()
 		for b: String in names:
 			var st: SurfaceTool = k[b]
-			st.index()
 			st.generate_normals()
+			st.index()
 			mesh = st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, material(b, color_of(kind)))
 		_built[kind] = mesh

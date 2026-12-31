@@ -1106,8 +1106,8 @@ static func _dressing(look: int, low: bool) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for m: String in ["block", "bark", "leaf", "door"]:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material({"block": BLOCK, "bark": BARK, "leaf": LEAF, "door": OLDWOOD}[m], low))
 	return mesh

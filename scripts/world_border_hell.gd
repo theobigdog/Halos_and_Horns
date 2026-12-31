@@ -1761,8 +1761,8 @@ static func _bones(len: float, tall: float, thick: float, base: Color, own: bool
 	names.sort()
 	for nm: String in names:
 		var st: SurfaceTool = k[nm]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var mesh := st.commit()
 		if mesh.get_surface_count() > 0:
 			out.append([mesh, DDs.part_material(nm, lo), shadow, Transform3D(turn, Vector3.ZERO)])

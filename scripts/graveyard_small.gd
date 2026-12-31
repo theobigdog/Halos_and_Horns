@@ -883,8 +883,8 @@ static func _den(build: Callable) -> Mk:
 	var m := Mk.new()
 	for bucket: String in k:
 		var st: SurfaceTool = k[bucket]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var arr := st.commit_to_arrays()
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]

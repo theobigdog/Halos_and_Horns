@@ -139,8 +139,8 @@ static func _build(kind: String, look: int) -> Dictionary:
 	for n: String in names:
 		var st: SurfaceTool = k.sts[n]
 		if n != "flame":
-			st.index()
 			st.generate_normals()
+			st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(n))
 	if not b.v.is_empty():

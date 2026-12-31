@@ -252,8 +252,8 @@ static func _commit(k: Dictionary, look: int, low: bool) -> ArrayMesh:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var arr := st.commit_to_arrays()
 		if (m == "bone" or m == "tooth") and (look == 1 or look == 3):
 			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]

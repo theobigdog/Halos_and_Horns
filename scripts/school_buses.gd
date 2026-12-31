@@ -558,8 +558,8 @@ static func _relics(kd: Dictionary) -> ArrayMesh:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = kd[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else HK.dmat(m))
 	return mesh

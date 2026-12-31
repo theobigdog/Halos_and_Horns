@@ -586,8 +586,8 @@ static func _den_finish(kd: Dictionary) -> Array:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = kd[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var mesh := st.commit()
 		if mesh.get_surface_count() > 0:
 			out.append([m, mesh])

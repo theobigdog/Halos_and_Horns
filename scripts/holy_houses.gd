@@ -1141,8 +1141,8 @@ static func _ornaments(key: String, hv: bool, look: int) -> Array:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k.sts[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		out.append([m, st.commit()])
 	_orn[ck] = out
 	return out

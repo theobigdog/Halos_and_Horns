@@ -269,8 +269,8 @@ static func commit(k: Dictionary, low := false) -> ArrayMesh:
 	for m: String in names:
 		var st: SurfaceTool = k[m]
 		if not (m in UV_BUCKETS):
-			st.index()
 			st.generate_normals()
+			st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, DD.part_material(m, low) if m in DEN_BUCKETS else material(m))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, m)

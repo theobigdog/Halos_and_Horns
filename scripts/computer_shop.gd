@@ -240,8 +240,8 @@ static func commit(k: Dictionary) -> ArrayMesh:
 		if m == "cs_screen" or m == "cs_flame" or m == "cs_solar":
 			st.commit(mesh)   # (normals and UVs set as drawn)
 		else:
-			st.index()
 			st.generate_normals()
+			st.index()
 			st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(m))
 	return mesh

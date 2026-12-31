@@ -1301,8 +1301,8 @@ static func _hedge(land: Land, low: bool) -> ArrayMesh:
 				for v: Vector3 in order:
 					st.set_color(Color(0.13, 0.24, 0.1).lerp(Color(0.3, 0.46, 0.2), clampf(v.y / 2.6, 0.0, 1.0)))
 					st.add_vertex(v)
-	st.index()
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 
@@ -1589,8 +1589,8 @@ static func _great_tree(n: Node3D, land: Land, low: bool, haze, B) -> void:
 		var a := TAU * i / 6.0 + 0.4
 		_blossom(puffs, at + Vector3(cos(a) * 12.0, dice.randf_range(50.0, 57.0), sin(a) * 12.0), dice.randf_range(12.0, 14.0), dice, low)
 	_blossom(puffs, at + Vector3(0, 65, 0), 13.0, dice, low)
-	st.index()
 	st.generate_normals()
+	st.index()
 	_mesh(n, "GreatTree", st.commit(), _material("far_works", land.half), haze)
 	B._billow_field(n, "GreatCrown", puffs, haze, 0.3, true)
 	n.get_node("GreatCrown").set_meta("spots", puffs.map(func(pf): return Transform3D(Basis().scaled(pf[1]), pf[0])))
@@ -1663,8 +1663,8 @@ static func _tree(kind: String, low: bool) -> ArrayMesh:
 		BG._crown(st, Vector3(0, 3.0, 0), 1.75, 5 if low else 7, 3)
 		if not low:
 			BG._crown(st, Vector3(0.95, 2.45, 0.45), 1.2, 5, 3)
-		st.index()
 		st.generate_normals()
+		st.index()
 		_trees[low] = st.commit()
 	return _trees[low]
 

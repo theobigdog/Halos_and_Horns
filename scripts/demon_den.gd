@@ -1605,8 +1605,8 @@ static func _dressing(look: int, low: bool) -> Dictionary:
 	names.sort()
 	for m: String in names:
 		var st: SurfaceTool = k[m]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var into := flat if m.begins_with("decal") else mesh
 		st.commit(into)
 		into.surface_set_material(into.get_surface_count() - 1, part_material(m, low))

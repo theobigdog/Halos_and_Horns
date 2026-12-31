@@ -61,12 +61,36 @@ func done() -> void:
 
 
 static func fill(mm: MultiMesh, places: Array, cols := []) -> void:
-	var to = of(mm)
-	for i in places.size():
-		to.set_instance_transform(i, places[i])
-		if not cols.is_empty():
-			to.set_instance_color(i, cols[i])
-	to.done()
+	var n := mm.instance_count
+	if n == 0 or places.size() != n or mm.use_custom_data or (mm.use_colors and cols.size() != n):
+		var to = of(mm)
+		for i in places.size():
+			to.set_instance_transform(i, places[i])
+			if not cols.is_empty():
+				to.set_instance_color(i, cols[i])
+		to.done()
+		return
+	# (the same rows, four numbers at a time and without a call for each place: a tree line has tens of thousands of leaves)
+	var tinted := mm.use_colors
+	var rows := PackedVector4Array()
+	rows.resize(n * (4 if tinted else 3))
+	var o := 0
+	for i in n:
+		var t: Transform3D = places[i]
+		var b := t.basis
+		var x := b.x
+		var y := b.y
+		var z := b.z
+		var at := t.origin
+		rows[o] = Vector4(x.x, y.x, z.x, at.x)
+		rows[o + 1] = Vector4(x.y, y.y, z.y, at.y)
+		rows[o + 2] = Vector4(x.z, y.z, z.z, at.z)
+		o += 3
+		if tinted:
+			var c: Color = cols[i]
+			rows[o] = Vector4(c.r, c.g, c.b, c.a)
+			o += 1
+	mm.buffer = rows.to_byte_array().to_float32_array()
 
 
 # ---- reading ----

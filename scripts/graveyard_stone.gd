@@ -101,8 +101,8 @@ static func _add(root: Node3D, id: String, build: Callable) -> void:
 
 
 static func _commit(st: SurfaceTool) -> ArrayMesh:
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mesh := ArrayMesh.new()
 	st.commit(mesh)
 	return mesh
