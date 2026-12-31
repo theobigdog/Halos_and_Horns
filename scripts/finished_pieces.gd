@@ -20,8 +20,10 @@ const Ahead = preload("res://scripts/finished_ahead.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Ids = preload("res://scripts/finished_ids.gd")
 
-const FORMAT := 2
+const FORMAT := 3   # (another one whenever finished_ahead.gd comes to read them another way: files outlive an update, and an old one is told by nothing else)
+static var _engine: int = Engine.get_version_info()["hex"]
 static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
 
 # What a written piece is: [nodes, resources].
@@ -34,8 +36,13 @@ static var _open := {}        # a piece's key -> its data, once read: the next c
 static var _facts := {}       # a building's kind -> what is noted about it (_facts_of)
 static var _used := {}        # the files the map that goes in took, and the round's props (note)
 static var _lock := Mutex.new()   # for all three: a round's props are put back on the main thread, maybe while a worker is at the next map
-static var writes := false    # Only a copy of the game without a window, or a tool, writes any (piece_copies.gd): everything there is on one thread. In the game itself the
-                              # pieces are made on a worker, and the throwaway ones freed there while the main thread was still told about them: a crash (Dec 30).
+static var writes := false:   # Only a copy of the game without a window, or a tool, writes any (piece_copies.gd): everything there is on one thread. In the game itself the
+	set(yes):                 # pieces are made on a worker, and the throwaway ones freed there while the main thread was still told about them: a crash (Dec 30).
+		writes = yes
+		if yes:   # (what the building kits count on from piece to piece is told from other numbers by this: finished_writer.gd `_count_anew`)
+			for i in 2:
+				var kit: GDScript = load("res://scripts/" + ["kitchen_parts.gd", "fine_kit.gd"][i])
+				kit._group = maxi(kit._group, [1000000, 8000000][i])
 static var there := 0         # (this run) kinds put back from disk...
 static var written := 0       # ...and written to it
 
@@ -59,7 +66,7 @@ static func piece(p: Dictionary, land: Dictionary, make: Callable, later := fals
 		var q := p
 		if not stays:
 			q = p.duplicate()
-			for x in ["id", "group", "power", "by"]:
+			for x in MapCache.UNSEEN:
 				q.erase(x)
 			if _place_in(p) == "":
 				var turn: Array = p.get("rot", [0, 0, 0])
@@ -70,6 +77,8 @@ static func piece(p: Dictionary, land: Dictionary, make: Callable, later := fals
 			if x != null and not stays:
 				x.position = Vector3.ZERO
 				x.rotation = Vector3.ZERO
+				if _any_size(p):
+					x.scale = Vector3.ONE
 		keep(k, n, other, _facts_of(p))
 		if other != null:
 			other.free()
@@ -78,8 +87,22 @@ static func piece(p: Dictionary, land: Dictionary, make: Callable, later := fals
 	return n
 
 
+# What the piece is, and after a line's end whose making it is: finished_ids.gd's number, or where there is none the build's.
 static func key(p: Dictionary, land: Dictionary) -> String:
-	return MapCache.key(p, land) + _place_in(p)
+	var q := p
+	if p.has("size") and _any_size(p):
+		q = p.duplicate()
+		q.erase("size")
+	return _made_by(MapCache.key(q, land) + _place_in(p), Ids.of(p, not land.is_empty(), Models.festive))
+
+
+static func _made_by(k: String, id: int) -> String:
+	return "%s\n%s" % [k, id if id != 0 else MapCache.version()]
+
+
+# Is its size only how big the whole of it is drawn? Then one file does for every size, and `_place` gives it its own.
+static func _any_size(p: Dictionary) -> bool:
+	return p["type"] == "building" and not Ids.looks_at_size(p["kind"])
 
 
 # Something else kept the same way: the scenery round a map, the title's set. `what`: all that decides how it looks, but the settings.
@@ -98,7 +121,7 @@ static func thing(what: Array, make: Callable, later := false) -> Node3D:
 
 
 static func thing_key(what: Array) -> String:
-	return MapCache.key({"type": "thing", "what": what})
+	return _made_by(MapCache.key({"type": "thing", "what": what}), Ids.thing(what, Models.festive))
 
 
 # The few whose look goes by where they stand: a town building's rooms (which are lit, which windows are broken: town_windows.gd `seed_of`),
@@ -121,6 +144,8 @@ static func _place(n: Node3D, p: Dictionary) -> void:
 	var turn: Array = p.get("rot", [0, 0, 0])
 	n.position = Vector3(at[0], at[1], at[2])
 	n.rotation = Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))
+	if p.has("size") and _any_size(p):
+		n.scale = Vector3(p["size"][0], p["size"][1], p["size"][2])
 
 
 # What a map asks of a building's script as it goes in, noted with it: how big it is, where its hooks are, a palm's coconuts, a bakery's Cakie
@@ -175,7 +200,7 @@ static func has_look(kind: String) -> bool:
 
 
 static func look_key(kind: String) -> String:
-	return MapCache.key({"type": "prop", "kind": kind.trim_suffix("!")})   # (fixed in place: looks the same)
+	return _made_by(MapCache.key({"type": "prop", "kind": kind.trim_suffix("!")}), Ids.look(kind, Models.festive))   # (fixed in place: looks the same)
 
 
 # Is it still to be written down? (`copy` has looked for it.)
@@ -188,7 +213,7 @@ static func wanted(k: String) -> bool:
 
 # The name of its file (finished_ahead.gd).
 static func path(k: String) -> String:
-	return ("%d %s %s" % [FORMAT, MapCache.version(), k]).sha1_text() + ".done"
+	return ("%d %d %s" % [FORMAT, _engine, k]).sha1_text() + ".done"
 
 
 # Another copy of the piece of that key, or null.
