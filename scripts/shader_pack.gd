@@ -12,7 +12,8 @@
 # points, which are allowed as long as they have two names. So each stage's own, "main", is there once more as "main2": the same function, none of its
 # code changed, and Godot only ever asks for "main". The same map: 2.4 s and half a GB. What the optimizer did, the driver does (as up to Godot 4.5);
 # what it keeps of that map on disk is 194 MB then, not 330. All 990 shaders of the game were drawn both ways, on NVIDIA and AMD (there a frame costs 1 % more).
-#   - The driver is asked first, at every start, with a tiny shader that has two (takes_two). Intel's was never tried by us, only asked.
+#   - The driver is asked first, at every start: a tiny shader that has two must calculate right, and another draw right (takes_two). Intel's and those
+#     of Linux were never tried by us, only asked. (The release workflow asks Mesa's: `check`, below.)
 #   - A file that begins in a way not known here stays as it is: nothing can be wrong, only slower.
 #   - What Godot wrote itself in a run (a shader not in the pack, all the engine's own) gets it at the next start. LIST names the files that have it.
 #   - To the driver these are new shaders: the first start after this makes every pipeline once more.
@@ -72,11 +73,19 @@ static func start(tree: SceneTree) -> void:
 		_later(tree)
 
 
-# Does this PC's driver take a shader with two entry points? A tiny one writes a number (1 msec, the first one of a driver up to 100).
+# Does this PC's driver take shaders with two entry points? A tiny one writes a number, another fills a tiny picture (2 msec, the first time on a
+# driver up to 100). Both ways, because what draws goes through more of a driver than what calculates.
 static func takes_two() -> bool:
 	var rd := RenderingServer.get_rendering_device()
 	if rd == null:
 		return false
+	var yes := _calculates(rd) and _draws(rd)
+	if not yes:
+		print("boot: this driver takes no second entry point")
+	return yes
+
+
+static func _calculates(rd: RenderingDevice) -> bool:
 	var text := RDShaderSource.new()
 	text.source_compute = "#version 450\nlayout(local_size_x = 1) in;\nlayout(set = 0, binding = 0, std430) buffer B { uint n; };\nvoid main() { n = 42; }\n"
 	var code := rd.shader_compile_spirv_from_source(text, false)
@@ -99,9 +108,42 @@ static func takes_two() -> bool:
 		rd.free_rid(buffer)   # (what it was bound with goes with it)
 	if shader.is_valid():
 		rd.free_rid(shader)   # (and the pipeline with this)
-	if n != 42:
-		print("boot: this driver takes no second entry point")
 	return n == 42
+
+
+static func _draws(rd: RenderingDevice) -> bool:
+	var text := RDShaderSource.new()
+	text.source_vertex = "#version 450\nlayout(location = 0) out vec2 at;\nvoid main() { at = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2); gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); }\n"
+	text.source_fragment = "#version 450\nlayout(location = 0) in vec2 at;\nlayout(location = 0) out vec4 color;\nvoid main() { color = vec4(0.2, 0.6, at.x < 0.5 ? 0.0 : 1.0, 1.0); }\n"
+	var code := rd.shader_compile_spirv_from_source(text, false)
+	code.bytecode_vertex = _second_plain(code.bytecode_vertex)
+	code.bytecode_fragment = _second_plain(code.bytecode_fragment)
+	if code.bytecode_vertex.is_empty() or code.bytecode_fragment.is_empty():
+		return false
+	var shader := rd.shader_create_from_spirv(code)
+	if not shader.is_valid():
+		return false
+	var format := RDTextureFormat.new()   # (2 x 2 pixels)
+	format.width = 2
+	format.height = 2
+	format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+	format.usage_bits = RenderingDevice.TEXTURE_USAGE_COLOR_ATTACHMENT_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	var picture := rd.texture_create(format, RDTextureView.new())
+	var frame := rd.framebuffer_create([picture])
+	var blend := RDPipelineColorBlendState.new()
+	blend.attachments = [RDPipelineColorBlendStateAttachment.new()]
+	var pipeline := rd.render_pipeline_create(shader, rd.framebuffer_get_format(frame), -1, RenderingDevice.RENDER_PRIMITIVE_TRIANGLES,
+			RDPipelineRasterizationState.new(), RDPipelineMultisampleState.new(), RDPipelineDepthStencilState.new(), blend)
+	var got := ""
+	if pipeline.is_valid():
+		var work := rd.draw_list_begin(frame, RenderingDevice.DRAW_CLEAR_COLOR_0, [Color.BLACK])
+		rd.draw_list_bind_render_pipeline(work, pipeline)
+		rd.draw_list_draw(work, false, 1, 3)
+		rd.draw_list_end()
+		got = rd.texture_get_data(picture, 0).hex_encode()
+	rd.free_rid(shader)    # (and the pipeline with this)
+	rd.free_rid(picture)   # (and what was drawn on)
+	return got == "339900ff3399ffff".repeat(2)
 
 
 # `second` for SPIR-V as it is (words: instructions, each with its length and what it is in the first).
@@ -462,6 +504,7 @@ static func check(main: Node) -> void:
 	var made := on_disk().filter(func(f): return not ours.has(f) and not _engines.has(f))
 	print("[shaders] %d came along, %d written here, %d still made here: %s" % [ours.size(), written, made.size(),
 			"every shader comes ready made" if made.is_empty() and written > 0 else "STALE or MISSING (run tools/make_shader_pack.gd)"])
+	print("[shaders] a second entry point: %s, by %s" % ["taken" if takes_two() else "NOT TAKEN", RenderingServer.get_video_adapter_name()])
 	main.close_game()
 
 

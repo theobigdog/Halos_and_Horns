@@ -175,6 +175,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/new_player"
           XDG_DATA_HOME="$RUNNER_TEMP/new_player" timeout 900 xvfb-run -a "builds/${{ matrix.file }}" --audio-driver Dummy --resolution 64x64 -- --check-shaders | tee "$RUNNER_TEMP/shaders.txt"
           grep -q "every shader comes ready made" "$RUNNER_TEMP/shaders.txt"
+          # (Mesa's drivers are what most players on Linux have. Without a yes the game still runs there: slower, and with more memory.)
+          grep -q "a second entry point: taken" "$RUNNER_TEMP/shaders.txt" || echo "::warning::Mesa takes no shaders with two entry points (scripts/shader_pack.gd)"
 
       # The statement signed here must match updater.gd's statement() exactly.
       # The signature is then checked against the public key built into the
