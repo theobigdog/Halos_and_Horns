@@ -132,8 +132,9 @@ static func make(kind: String, look := 0, color := Color.WHITE) -> Node3D:
 		# filtering for projectors; these are the game's only ones.)
 		_filter_set = true
 		RenderingServer.light_projectors_set_filter(RenderingServer.LIGHT_PROJECTOR_FILTER_LINEAR)
+	# (Its shadows stay on "cube", Godot's own. The other way, "dual paraboloid", is quicker to draw, but once one lamp has asked for it Godot makes two more
+	# pipelines ready for everything there is from then on: a first visit to a map waited for hundreds of them, Dec 30.)
 	l.shadow_enabled = true
-	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	l.shadow_bias = 0.08
 	spin.add_child(l)
 	var body := StaticBody3D.new()

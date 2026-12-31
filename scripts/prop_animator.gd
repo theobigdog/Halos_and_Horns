@@ -2772,8 +2772,7 @@ func _build_disco() -> void:
 	l.omni_attenuation = 1.2
 	l.light_projector = DiscoBall.spot_texture()
 	DiscoBall.use_projector_filter()
-	l.shadow_enabled = true
-	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	l.shadow_enabled = true   # (never "dual paraboloid": disco.gd says why)
 	l.shadow_bias = 0.08
 	l.visible = false
 	pv.add_child(l)
