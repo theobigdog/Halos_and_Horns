@@ -18,7 +18,7 @@
 extends Node3D
 
 const Ripples = preload("res://scripts/water_ripples.gd")
-const PropLib = preload("res://scripts/prop_library.gd")
+static var PropLib: GDScript = load("res://scripts/prop_library.gd")   # (not a preload: that reads the whole of it once more, though it is there)
 const Sfx = preload("res://scripts/sfx.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 

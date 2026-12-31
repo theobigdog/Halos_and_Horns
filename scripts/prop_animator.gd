@@ -4,36 +4,36 @@
 # Visual only, and local: every screen runs its own copy from the presses the host passes along.
 extends Node3D
 
-const PropAnims = preload("res://scripts/prop_anims.gd")
+# (load(), not preload: they have all been read by the time the first prop moves, and a preload reads the whole text of each once more)
+static var PropAnims: GDScript = load("res://scripts/prop_anims.gd")
 const Look = preload("res://scripts/prop_anim_look.gd")
-const Sounds = preload("res://scripts/prop_anim_sounds.gd")
-const Refined = preload("res://scripts/refined_models.gd")
-const Models = preload("res://scripts/models.gd")
-const Surfaces = preload("res://scripts/surfaces.gd")
-const Sfx = preload("res://scripts/sfx.gd")
+static var Sounds: GDScript = load("res://scripts/prop_anim_sounds.gd")
+static var Refined: GDScript = load("res://scripts/refined_models.gd")
+static var Models: GDScript = load("res://scripts/models.gd")
+static var Surfaces: GDScript = load("res://scripts/surfaces.gd")
+static var Sfx: GDScript = load("res://scripts/sfx.gd")
 const BandPlayer = preload("res://scripts/band_player.gd")
-const KP = preload("res://scripts/kitchen_parts.gd")
-const CPP = preload("res://scripts/classic_props.gd")
-const ToolProps = preload("res://scripts/tool_props.gd")
-const MedievalProps = preload("res://scripts/medieval_props.gd")
-const Outhouse = preload("res://scripts/outhouse.gd")
-const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
-const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
-const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
-const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
-const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
-const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
-const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
-const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
-const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
-const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
-const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
-const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
-const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
-const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
-const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27)
-const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
-const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
+static var CPP: GDScript = load("res://scripts/classic_props.gd")
+static var ToolProps: GDScript = load("res://scripts/tool_props.gd")
+static var MedievalProps: GDScript = load("res://scripts/medieval_props.gd")
+static var Outhouse: GDScript = load("res://scripts/outhouse.gd")
+static var SportsProps: GDScript = load("res://scripts/sports_props.gd")   # (Dec 21)
+static var SandboxProps: GDScript = load("res://scripts/sandbox_props.gd")   # (Dec 22)
+static var YardProps: GDScript = load("res://scripts/yard_props.gd")   # (Dec 22)
+static var LostProps: GDScript = load("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
+static var TropicalFruit: GDScript = load("res://scripts/tropical_fruit.gd")   # (Dec 23)
+static var TownProps: GDScript = load("res://scripts/town_props.gd")   # (Dec 25)
+static var OfficeProps: GDScript = load("res://scripts/office_props.gd")   # (Dec 26)
+static var Sandcastle: GDScript = load("res://scripts/sandcastle.gd")   # (Dec 25)
+static var FlatTV: GDScript = load("res://scripts/flat_tv.gd")   # (Dec 25)
+static var ElectronicsProps: GDScript = load("res://scripts/electronics_props.gd")   # (Dec 26)
+static var ClockProps: GDScript = load("res://scripts/clock_props.gd")   # (Dec 26)
+static var ToyProps: GDScript = load("res://scripts/toy_props.gd")   # (Dec 27)
+static var HouseholdProps: GDScript = load("res://scripts/household_props.gd")   # (Dec 27)
+static var PropaneProp: GDScript = load("res://scripts/propane_prop.gd")   # (Dec 27)
+static var ShopKit: GDScript = load("res://scripts/coffee_props_kit.gd")   # (Dec 27)
+static var CoffinDance: GDScript = load("res://scripts/coffin_dance.gd")   # (Dec 26)
+static var PoolProps: GDScript = load("res://scripts/pool_props.gd")   # (Dec 24)
 
 var id := ""
 var e := {}
@@ -201,7 +201,7 @@ func _process(delta: float) -> void:
 
 func _build() -> void:
 	_built = true
-	var isl := [] if id in _hand_built() else PropAnims.islands(id, holder)
+	var isl: Array = [] if id in _hand_built() else PropAnims.islands(id, holder)
 	if Refined.has(id) and _named_parts():
 		return
 	match e["kind"]:
@@ -328,7 +328,7 @@ func _named_parts() -> bool:
 			var mi: MeshInstance3D = c
 			if mi.get_parent() == self:
 				continue
-			var xf := Models._to_holder(mi, holder)
+			var xf: Transform3D = Models._to_holder(mi, holder)
 			mi.get_parent().remove_child(mi)
 			add_child(mi)
 			mi.transform = xf
@@ -385,7 +385,7 @@ func _named_parts() -> bool:
 			var pic := holder.find_child("Picture", true, false) as MeshInstance3D
 			if pic == null:
 				return false
-			var xf := Models._to_holder(pic, holder)
+			var xf: Transform3D = Models._to_holder(pic, holder)
 			# The painting is flat, facing its frame's front, but a standing frame leans back: take the plane
 			# from the painting's own triangles, not from its upright bounding box (Ted, Nov 29: on the standing
 			# frames only the top half of the picture changed, the rest was behind the leaning canvas).
@@ -488,7 +488,7 @@ func _lift_tris(pairs: Array, tag: String) -> MeshInstance3D:
 	for path in by_mi:
 		var src: MeshInstance3D = holder.get_node(path)
 		var o := _original(src, path)
-		var mesh := PropAnims.sub_mesh(o["mesh"], by_mi[path], o["mats"], "%s|%s|%s|%d" % [id, path, tag, hash(str(by_mi[path]))])
+		var mesh: ArrayMesh = PropAnims.sub_mesh(o["mesh"], by_mi[path], o["mats"], "%s|%s|%s|%d" % [id, path, tag, hash(str(by_mi[path]))])
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_overlay = src.material_overlay
@@ -660,7 +660,7 @@ func _build_light(isl: Array) -> void:
 			spots.append([d["top"], 1.0])
 	for n in [holder] + holder.find_children("*", "Node3D", true, false):
 		if n.has_meta("flame_spots"):
-			var xf := Models._to_holder(n, holder) if n != holder else Transform3D.IDENTITY
+			var xf: Transform3D = Models._to_holder(n, holder) if n != holder else Transform3D.IDENTITY
 			for sp in n.get_meta("flame_spots"):
 				spots.append([xf * (sp as Vector3), float(n.get_meta("flame_size", 1.0))])   # (a torch's flame is a big one)
 	if not marked:
@@ -796,7 +796,7 @@ func _clip_mat(tex: Texture2D, cut: float, above: bool) -> ShaderMaterial:
 
 func _build_trunk(isl: Array) -> void:
 	var src: MeshInstance3D = holder.get_node(isl[0]["mi"])
-	var xf := Models._to_holder(src, holder)
+	var xf: Transform3D = Models._to_holder(src, holder)
 	var box: AABB = isl[0]["box"]
 	for d in isl:
 		box = box.merge(d["box"])
@@ -858,7 +858,7 @@ func _fridge() -> void:
 	var foods := ["restaurant/food_ingredient_tomato", "restaurant/food_ingredient_carrot", "restaurant/food_ingredient_cheese",
 			"restaurant/food_ingredient_onion"]
 	for k in 2:
-		var f := Models.instance(foods[(presses + k) % foods.size()])
+		var f: Node3D = Models.instance(foods[(presses + k) % foods.size()])
 		f.scale = Vector3.ONE * 0.6
 		f.position = Vector3(-0.15 + 0.25 * k, 0.9 + 0.3 * k, -0.04)
 		add_child(f)
@@ -2462,7 +2462,7 @@ func _eyes_at(t: float) -> void:
 # He bobs down, pops up onto his toes with a squeak (beak open, eyes squeezed happy), flaps his flippers and settles;
 # every third press he squeaks twice. penguin_prop.gd's pose() places every named part from the press count and the
 # time since the press, and sounds() says when each sound goes, so every screen plays the same thing.
-const PenguinProp = preload("res://scripts/penguin_prop.gd")
+static var PenguinProp: GDScript = load("res://scripts/penguin_prop.gd")
 
 
 func _build_squeak() -> void:
@@ -2479,7 +2479,7 @@ func _squeak(n: int) -> void:
 		return
 	_p["sg_n"] = n
 	_p["sg_last"] = -1.0
-	var t := PenguinProp.length(n)
+	var t: float = PenguinProp.length(n)
 	var tw := _tween("squeak")
 	tw.tween_method(_squeak_pose, 0.0, t, t)
 
@@ -2497,7 +2497,7 @@ func _squeak_pose(t: float) -> void:
 # ---------- "HP" the printer (printer_prop.gd, Ted, Dec 11: "it will say HP on it") ----------
 # The page in the tray goes back inside, the printer whirrs, and a fresh one slides out of the slot and lands in the
 # tray while the status light blinks. All from the time since the press (printer_prop.gd's sheet_at / led_on).
-const PrinterProp = preload("res://scripts/printer_prop.gd")
+static var PrinterProp: GDScript = load("res://scripts/printer_prop.gd")
 
 
 func _build_print() -> void:
@@ -2521,12 +2521,12 @@ func _print() -> void:
 
 
 func _print_at(t: float) -> void:
-	var off := PrinterProp.sheet_at(t)
+	var off: Vector3 = PrinterProp.sheet_at(t)
 	for g: Array in _p.get("pr_sheets", []):
 		var nd: Node3D = g[0]
 		if is_instance_valid(nd):
 			nd.transform = Transform3D(Basis(), off) * (g[1] as Transform3D)
-	var lit := PrinterProp.led_on(t)
+	var lit: bool = PrinterProp.led_on(t)
 	for nd: Node3D in _p.get("pr_leds", []):
 		if is_instance_valid(nd):
 			nd.visible = lit
@@ -2536,7 +2536,7 @@ func _print_at(t: float) -> void:
 # A book flies, bites, opens a secret, falls over with its neighbours or tugs at its chain, by the style of the shelf.
 # bookshelves.gd's pose() places every moving book from the time since the press, so every screen shows the same; at the
 # end each is back exactly on its shelf.
-const Bookshelves = preload("res://scripts/bookshelves.gd")
+static var Bookshelves: GDScript = load("res://scripts/bookshelves.gd")
 
 
 func _build_shelf_act() -> void:
@@ -2743,7 +2743,7 @@ func _shelf_act_at(t: float) -> void:
 # glints come and go round it, and a light inside throws the ball's spots round the room, turning with it. Off: it eases
 # to a stop and goes back to its own look. Flicker rule: every glint lasts well over a second, nothing pulses faster
 # than ~0.2 Hz, the spots sweep at the ball's own slow pace, and nothing glows past the threshold.
-const DiscoBall = preload("res://scripts/disco.gd")
+static var DiscoBall: GDScript = load("res://scripts/disco.gd")
 const DISCO_PERIOD := 26.0
 const DISCO_SPOTS := 5.0
 
@@ -2778,7 +2778,7 @@ func _build_disco() -> void:
 	l.visible = false
 	pv.add_child(l)
 	_p["dc_light"] = l
-	var stars := DiscoBall.sparkle_stars(DiscoBall.PROP_R)
+	var stars: MultiMeshInstance3D = DiscoBall.sparkle_stars(DiscoBall.PROP_R)
 	stars.visible = false
 	pv.add_child(stars)
 	_p["dc_stars"] = stars
@@ -2941,7 +2941,7 @@ func _throw_snowball(i: int) -> void:
 # the horn's mouth, so the stream follows the horn as it sweeps. Every pose comes from the time since the press
 # (FireExt.pose_at). A press while it's still spraying carries straight on from the aim (the pin is already out) and
 # the older spray stops sending foam. Looks only.
-const FireExt = preload("res://scripts/fire_extinguisher.gd")
+static var FireExt: GDScript = load("res://scripts/fire_extinguisher.gd")
 const FoamSpray = preload("res://scripts/foam_spray.gd")
 
 
@@ -2967,7 +2967,7 @@ func _foam() -> void:
 	if not _p.has("fe_mouth"):
 		return
 	var running: bool = _tw.has("foam") and (_tw["foam"] as Tween).is_valid() and float(_p.get("fe_t", 99.0)) < FireExt.SPRAY_TO
-	var t0 := FireExt.SPRAY_FROM if running else 0.0
+	var t0: float = FireExt.SPRAY_FROM if running else 0.0
 	var old = _p.get("fe_spray")
 	if old != null and is_instance_valid(old):
 		old.stop()
@@ -2989,7 +2989,7 @@ func _foam() -> void:
 
 func _foam_at(t: float) -> void:
 	_p["fe_t"] = t
-	var p := FireExt.pose_at(t)
+	var p: Array = FireExt.pose_at(t)
 	(_p["fe_pin"] as Node3D).position = Vector3(p[0], 0.0, 0.0)
 	(_p["fe_lever"] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -p[1]), FireExt.LEVER_HINGE)
 	(_p["fe_horn"] as Node3D).transform = Transform3D(Basis(Vector3.UP, p[3]) * Basis(Vector3.RIGHT, -p[2]), FireExt.HORN_PIVOT)
