@@ -256,7 +256,7 @@ static func _effects_to_come() -> bool:
 	return FirstDraw.bare and _main.FxWarmup.busy and _main.state != _main.State.LOBBY
 
 
-# Nobody is playing: what the driver has made so far is saved.
+# Nobody is playing, or all of it is there (`_end`: whoever closes the game in this very round has it at the next start): what the driver has made is saved.
 static func rest() -> void:
 	if _saves > 0.0 and not BgTasks.stopping:
 		ProjectSettings.set_setting(SAVES, _saves)
@@ -1241,6 +1241,7 @@ static func _end() -> void:
 	_asking = ""
 	_to_ask = {}
 	_left = 0
+	rest()
 
 
 # All is there: now those that fade in the distance, a few at a time. When the driver is done with these too they fade as they should.
