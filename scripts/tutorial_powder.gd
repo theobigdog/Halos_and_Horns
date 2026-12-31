@@ -87,9 +87,7 @@ func _tick(delta: float) -> void:
 		_yaw = 0.42 * sin((t - _cloud) * 1.15 + 1.0)
 		var eye := angel.position + Vector3.UP * 1.53
 		shot(eye, eye + Vector3(-sin(_yaw), -0.13, -cos(_yaw)) * 4.0, 75.0)
-		var sight := Skills.blind_look(_blinded, Skills.blind_fade())
-		_white.material.set_shader_parameter("white", sight.x)
-		_white.material.set_shader_parameter("grey", sight.y)
+		BlindPowder.veil(_white, Skills.blind_look(_blinded, Skills.blind_fade()))
 
 
 # From here on we see what the angel sees. It gropes its way on through the gap; meanwhile the demon hides.

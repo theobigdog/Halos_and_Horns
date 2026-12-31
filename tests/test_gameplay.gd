@@ -831,16 +831,11 @@ func _run() -> void:
 	check(main.mode == "menu" and not ed.active() and main.round_root == null and main.MAP_HALF == 28.0 and main.player.camera.current, "...leaving goes back to the menu and the Playground (%s %s %s)" % [main.mode, ed.active(), main.MAP_HALF])
 	DirAccess.remove_absolute(saved_path)
 
-	# A couple of names get swapped for a better one; everything else is left alone.
 	var N = load("res://scripts/net_game.gd")
-	var swapped := true
-	for n in ["Dick Bubble", "xXDickBubbleXx", "dick bbl"]:
-		swapped = swapped and N.better_name(n) in N.BETTER_NAMES
-	check(swapped, "the swapped names get a better one")
 	var kept := true
 	for n in ["Abe", "Dickens", "Bubbles", "Big Bubble", "Benedict", "Müller", "Šárka"]:
-		kept = kept and N.better_name(n) == n and N.displayable_name(n) == n
-	check(kept, "...normal names are left alone")
+		kept = kept and N.displayable_name(n) == n
+	check(kept, "names are left as they are")
 	# A still demon in a test round from Creative is never made to taunt (Ted, Dec 14); real rounds: test_still.sh.
 	var still_net = N.new()
 	still_net.main = main

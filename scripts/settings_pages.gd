@@ -29,6 +29,7 @@ const PAGES := {
 			["50%", 0.5, ""], ["67%", 0.67, ""], ["75%", 0.75, ""], ["85%", 0.85, ""], ["100%", 1.0, ""]]},
 		{"set": "fullscreen", "name": "Full screen", "kind": "switch", "says": "Fill the whole monitor, without a window's frame round the game."},
 		{"set": "show_fps", "name": "Show FPS", "kind": "switch", "says": "Frames per second in the top left corner, with how much is being drawn. Handy for finding what slows the game down."},
+		{"set": "soft_flashes", "name": "Softer flashes", "kind": "switch", "says": "Explosions and neon stay calm, and Blinding Powder turns the screen a soft gray instead of white. It blinds you just as much, for just as long."},
 	]},
 	"sound": {"name": "Sound", "says": "How loud everything is. All the way left is off.", "rows": [
 		{"set": "music", "name": "Music", "kind": "slider", "from": 0.0, "to": 1.0, "step": 0.01, "shown": "%", "says": "The songs in the menus and during a round."},
@@ -153,7 +154,7 @@ static func default_of(id: String) -> Variant:
 		"ui_scale", "mouse_speed": return 1.0
 		"chat_size": return 22
 		"tutorial_voice": return true
-		"fullscreen", "show_fps", "invert_look": return false
+		"fullscreen", "show_fps", "invert_look", "soft_flashes": return false
 	return null   # (the shared folder: it is never put back by itself)
 
 

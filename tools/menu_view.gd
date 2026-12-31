@@ -301,7 +301,7 @@ func _show(what: String, names: Array) -> void:
 			var s: ScrollContainer = main.menus._page.find_child("Keep_credits", true, false)
 			s.scroll_vertical = roundi((int(what.trim_prefix("credits_")) - 1) * s.size.y * 0.92) if what != "credits" else 0
 		"notices": _menu(); main.menus.go("info"); main.menus.go("credits"); main.menus.go("notices")
-		"flashes", "flashes_plain": _menu(); main._warned = false; main._mock_switch = what == "flashes"; main._warn_of_flashes()
+		"flashes", "flashes_on": _menu(); main._warned = false; main.set_setting("soft_flashes", what == "flashes_on"); main._warn_of_flashes()
 		"start":
 			_menu()
 			_loading = load("res://scripts/loading_screen.gd").new()

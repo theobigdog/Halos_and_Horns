@@ -15,6 +15,7 @@ const Skills = preload("res://scripts/skills.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Effects = preload("res://scripts/effects.gd")
 const VacuumSounds = preload("res://scripts/vacuum_sounds.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 
 const CORE_H := 1.1        # the core floats this high above where the orb hit
 const OUTRO := 0.4         # after VACUUM_TIME: the core collapses with a flash
@@ -302,7 +303,9 @@ func _update(delta: float) -> void:
 		m.set_shader_parameter("power", pw)
 		m.set_shader_parameter("heat", _heat)
 		m.set_shader_parameter("fade", fade)
-	var flash := sin(out * PI)
+	if SoftFlashes.on:
+		_halo_mat.set_shader_parameter("heat", 0.0)   # (no crackling bolts, drawn anew 14 times a second: the core and the ring still blaze when one is caught)
+	var flash := SoftFlashes.light(sin(out * PI))
 	_halo_mat.set_shader_parameter("size", lerpf(5.5, 6.3, _heat) * (0.6 + 0.4 * open) + flash * 6.0)
 	_halo_mat.set_shader_parameter("flash", flash)
 	var throb := 1.0 + 0.06 * sin(_age * (9.0 + 10.0 * _heat))
@@ -313,7 +316,7 @@ func _update(delta: float) -> void:
 		_shell.scale = Vector3.ONE * maxf(s, 0.001)
 		_shell.rotation.y -= delta * (4.0 + 6.0 * pw + 8.0 * _heat)
 		_shell.rotation.x = 0.35 * sin(_age * 1.3)
-	var flicker := 1.0 + _heat * 0.35 * sin(_age * 41.0) * sin(_age * 23.0)
+	var flicker := 1.0 + SoftFlashes.beat(_heat * 0.35 * sin(_age * 41.0) * sin(_age * 23.0))
 	_light.light_energy = (lerpf(1.6, 3.0, pw) + 1.4 * _heat) * flicker * fade + flash * 6.0
 	_light.light_color = Color(0.85, 0.85, 1.0).lerp(Color(1.0, 0.85, 0.5), 0.4 + 0.6 * _heat)
 	_light.omni_range = lerpf(7.0, 9.0, _heat)

@@ -9,6 +9,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Fire = preload("res://scripts/fire.gd")
 const FireSounds = preload("res://scripts/fire_sounds.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 
 const GROW := 0.5
 const THIN := 1.2         # seconds it takes to thin away at the end
@@ -112,6 +113,24 @@ static func white_material() -> ShaderMaterial:
 	return _cache["white"]
 
 
+# What a blinded angel sees right now, on a ColorRect with that material: `sight` is Skills.blind_look's. With "Softer flashes" black lies
+# over it, as thick as the white is: gray instead. That makes every dot darker by the same share, what shines through the white as much as
+# the white itself, so nobody makes out more than on a white screen, or sooner (fair play).
+static func veil(rect: ColorRect, sight: Vector2) -> void:
+	var m := rect.material as ShaderMaterial
+	m.set_shader_parameter("white", sight.x)
+	m.set_shader_parameter("grey", sight.y)
+	var over := rect.get_node_or_null("Softer") as ColorRect
+	if over == null:
+		over = ColorRect.new()
+		over.name = "Softer"
+		over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.add_child(over)
+	over.visible = SoftFlashes.on
+	over.color = Color(0.0, 0.0, 0.0, sight.x * (1.0 - SoftFlashes.GRAY))
+
+
 static func _cloud() -> MeshInstance3D:
 	var n: int = [26, 40, 56][clampi(Effects.quality, 0, 2)]
 	var mi := MeshInstance3D.new()
@@ -167,7 +186,7 @@ static func flash(parent: Node, at: Vector3) -> Node3D:
 	lamp.light_volumetric_fog_energy = 0.0
 	root.add_child(lamp)
 	var step := func(k: float) -> void:
-		var left := (1.0 - k) * (1.0 - k)
+		var left := SoftFlashes.pop(k)
 		ball.scale = Vector3.ONE * lerpf(0.3, 1.5, sqrt(k))
 		ball.set_instance_shader_parameter("power", 5.0 * left)
 		lamp.light_energy = 6.0 * left

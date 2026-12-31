@@ -34,6 +34,7 @@ copy_paste 16 25
 corners 104 32
 creative_menus 178 45
 creative_saves 190 221
+credits 31 38
 crouch_look 387 56
 cutouts 71 10
 darkhouse 21 9
@@ -59,10 +60,11 @@ fall_net.sh 6 46
 fall_net.sh:relay 6 50
 fall_smooth 10 16
 fire_lay 39 4
+flashes 48 29
 flat_faces 21 73
 flat_tv 40 9
 foam_cloud 61 37
-gameplay 178 31
+gameplay 177 31
 gate_net.sh 35 66
 gate_net.sh:relay 35 71
 grant_codes 288 5

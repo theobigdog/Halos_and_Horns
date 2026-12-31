@@ -53,6 +53,7 @@ var _voice: AudioStreamPlayer3D
 var _lit := false
 
 const FireSounds = preload("res://scripts/fire_sounds.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 var _burn_voice: AudioStreamPlayer3D
 const BURN_DB := -16.0      # (Sara, Nov 25: too loud; was 0, then -5, then -10; Ted, Nov 26: "needs to drop more")
 const WHOOSH_DB := -15.0    # (the throw and the landing FWOOMP; was -9)
@@ -863,11 +864,11 @@ func _update_fire() -> void:
 		_body.set_instance_shader_parameter("heat", heat)
 		_body.set_instance_shader_parameter("power", (1.0 - dying) * heat)
 		_body.set_instance_shader_parameter("ball", Vector3(size, size * flat, _dome.position.y))
-		_body.set_instance_shader_parameter("flash", Vector2(r * lerpf(0.4, 1.5, sqrt(ft)), 2.5 * (1.0 - ft) * (1.0 - ft)))
+		_body.set_instance_shader_parameter("flash", Vector2(r * lerpf(0.4, 1.5, sqrt(ft)), 2.5 * SoftFlashes.pop(ft)))
 	_flash.visible = ft < 1.0 and _body == null
 	if _flash.visible:
 		_flash.scale = Vector3.ONE * r * lerpf(0.4, 1.5, sqrt(ft))
-		_flash.set_instance_shader_parameter("power", 2.5 * (1.0 - ft) * (1.0 - ft))
+		_flash.set_instance_shader_parameter("power", 2.5 * SoftFlashes.pop(ft))
 	# (Ted, Dec 19: "There is a lingering circle when hellfire dissipates... get rid of it": the glowing rim and the soot
 	# held on at the full burn radius while the flames shrank away inside it. They go out with the flames now, gone by
 	# halfway through the last second.)
@@ -886,7 +887,7 @@ func _update_fire() -> void:
 	# Flicker from a few out-of-step waves (no randomness: the same on every screen).
 	var t := Time.get_ticks_msec() * 0.001 + _seed
 	var flicker := sin(t * 9.0) * 0.18 + sin(t * 23.0 + 1.3) * 0.1 + sin(t * 41.0 + 4.1) * 0.06
-	_light.light_energy = (1.8 + flicker) * heat * (1.0 - dying)
+	_light.light_energy = (1.8 + SoftFlashes.beat(flicker)) * heat * (1.0 - dying)
 
 
 func _process(delta: float) -> void:

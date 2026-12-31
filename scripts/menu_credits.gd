@@ -12,7 +12,7 @@ const MAKERS := "A free game by Broken Top Gaming. Free forever, never for profi
 const TERMS := "Copyright 2026 Broken Top Gaming (github.com/theobigdog/halos_and_horns). Code: PolyForm Noncommercial 1.0.0. Art, sound and writing: CC BY-NC-SA 4.0. Both are there in full."
 const AI := [
 	"Halos & Horns is made by a very small team with an AI assistant, Claude, which wrote most of the code and built most of the models, music, sound effects, maps and texts from our ideas, notes and playtests.",
-	"AI models also made some surfaces (streets, stone, wood, bark), 26 paintings on the walls, parts of the drawn world map, the pictures in Box 27, the Tutorial's two narrators, and a few laughs, yelps, roars and announcements. The pictures are by SDXL, the voices by Qwen3-TTS, and we worked on both afterwards.",
+	"AI models also made some surfaces (streets, stone, wood, bark), 26 paintings on the walls, parts of the drawn world map, the pictures in Box 27, the tattoos on Heaven's Road Captain, the Tutorial's two narrators, and a few laughs, yelps, roars and announcements. The pictures are by SDXL, the voices by Qwen3-TTS, and we worked on both afterwards.",
 	"No real person's voice was copied, and none of the pictures is a copy of anybody's work. Nothing is made by AI while you play."]
 const NAMED := "These recordings are used under the licenses beside them, which ask us to name whoever made them. All of them were cut for this game, and some were pitched, bent or mixed. Thank you!"
 const GIVEN := "And these people gave theirs away for nothing (CC0 1.0 or the public domain). Nobody asked us to name them. We're glad to."
