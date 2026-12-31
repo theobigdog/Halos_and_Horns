@@ -68,6 +68,7 @@ gate_net.sh 35 66
 gate_net.sh:relay 35 71
 grant_codes 288 5
 griefer 44 4
+ground_parts 11 6
 ground_pull 22 44
 ground_shapes 54 16
 guest_map 63 81

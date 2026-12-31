@@ -273,6 +273,17 @@ const STALL_D := 5.0
 const SHADER := """
 shader_type spatial;
 render_mode cull_back;
+#ifndef PART
+// (No part asked for: every ground there is. Each kind gets a text with its own part only: `part`, below this shader.)
+#define SOFT
+#define BED
+#define LOT
+#define SLAB
+#define PAVED
+#define TILED
+#define LAVA
+#define WORN
+#endif
 
 uniform int kind = 0;
 // (No per-instance values here. The block's size and colour used to be set per instance, and a block could
@@ -1295,6 +1306,7 @@ vec3 hell_glow(vec2 p) {
 		float coal = smoothstep(0.2, 0.05, k.x) * step(0.93, fract(k.z * 13.7));
 		return vec3(1.0, 0.28, 0.04) * coal * 1.6 * beat;
 	}
+#ifdef SOFT
 	if (kind == 19) {
 		vec3 k = cells(p * 1.4 + vec2(fbm(p * 0.8), fbm(p * 0.8 + 3.0)) * 0.4);
 		float d = k.y / 1.4;
@@ -1306,40 +1318,56 @@ vec3 hell_glow(vec2 p) {
 		float vent = smoothstep(0.8, 0.88, fbm(p * 0.9 + 7.0));
 		return vec3(1.0, 0.5, 0.05) * vent * 0.6 * beat;
 	}
+#endif
+#ifdef LAVA
 	if (kind == 30) { return flags_glow(p); }
 	if (kind == 31) { return molten(p).rgb; }
+#endif
 	return vec3(0.0);
 }
 
 void top_mat_k(int k, float gr, vec2 p, float ac, out vec3 c, out float h) {   // (gr: a grass surface's `grow`)
-	if (k == 0) grass_grow_top(gr, p, c, h);
+	if (k < 0) { c = vec3(0.0); h = 0.0; }
+#ifdef SOFT
+	else if (k == 0) grass_grow_top(gr, p, c, h);
 	else if (k == 1) soil_top(p, ac, c, h, true);
 	else if (k == 2) gravel_top(p, c, h);
+	else if (k == 5) sand_top(p, c, h);
+	else if (k == 18) cinder_top(p, c, h);
+	else if (k == 19) lava_top(p, c, h);
+	else if (k == 20) brimstone_top(p, c, h);
+	else if (k >= 22 && k <= 24) earth_top(p, k == 23 ? 1.0 : 0.25, k == 24 ? 0.6 : 0.0, c, h);   // (one call: each is all of it once more for the driver)
+	else if (k == 25) grave_earth_top(p, c, h);
+	else if (k == 27) red_earth_top(p, c, h);
+	else if (k == 32) chips_top(p, c, h);
+#endif
+#ifdef BED
 	else if (k == 3) mulch_top(p, c, h);
 	else if (k == 4) bed_top(p, c, h);
+	else if (k == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
+	else if (k == 21) hellbed_top(p, c, h);
+	else if (k == 26) stones_path_top(p, c, h);
+#endif
+#ifdef LOT
 	else if ((k >= 6 && k <= 8) || k == 16) parking_top(c, h);
+#endif
+#ifdef SLAB
 	else if (k == 9 || k == 10) plain_top(p, c, h);
+	else if (k == 15) sidewalk_top(c, h);
+#endif
+#ifdef PAVED
 	else if (k == 11) flag_top(p, c, h);
 	else if (k == 12) crazy_top(p, c, h);
 	else if (k == 13) cobble_top(p, c, h);
 	else if (k == 14) pavers_top(p, c, h);
-	else if (k == 15) sidewalk_top(c, h);
-	else if (k == 17) { soil_top(p, ac, c, h, false); c *= 0.78; }   // freshly dug: darker, damp, all clods
-	else if (k == 18) cinder_top(p, c, h);
-	else if (k == 19) lava_top(p, c, h);
-	else if (k == 20) brimstone_top(p, c, h);
-	else if (k == 21) hellbed_top(p, c, h);
-	else if (k == 22) earth_top(p, 0.25, 0.0, c, h);
-	else if (k == 23) earth_top(p, 1.0, 0.0, c, h);
-	else if (k == 24) earth_top(p, 0.25, 0.6, c, h);
-	else if (k == 25) grave_earth_top(p, c, h);
-	else if (k == 26) stones_path_top(p, c, h);
-	else if (k == 27) red_earth_top(p, c, h);
+#endif
+#ifdef TILED
+	else if (k == 28 || k == 29) tile_top(k, c, h);
+#endif
+#ifdef LAVA
 	else if (k == 30) flags_top(p, c, h);
 	else if (k == 31) pool_top(p, c, h);
-	else if (k == 32) chips_top(p, c, h);
-	else if (k >= 28) tile_top(k, c, h);
-	else sand_top(p, c, h);
+#endif
 }
 
 // ---- the land's own surface (terrain.gd draws it with this; a ground block blends into it) ----
@@ -1752,6 +1780,7 @@ void wear_top(vec2 p, float cav, float top, inout vec3 c, inout float h, inout f
 
 void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, depth)
 	float d = s.y + (fbm(vec2(s.x * 1.4, s.y * 2.0)) - 0.5) * 0.14;
+#ifdef LAVA
 	if (kind == 31) {                // a crust, scorched black
 		c = lin(vec3(0.15, 0.1, 0.085)) * (0.8 + 0.4 * n2(s * vec2(18.0, 30.0)));
 		h = 0.0;
@@ -1764,17 +1793,23 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
+#endif
+#ifdef TILED
 	if (kind == 28 || kind == 29) {   // a tile floor's edge: faced with the same stone, no joint but one under the top tile
 		c = tile_stone(kind, s + vec2(5.3, 2.1), 1.0, px_m(s)) * 0.92;
 		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0008, 0.0025, abs(s.y - 0.022)));
 		h = 0.0;
 		return;
 	}
+#endif
+#ifdef SLAB
 	if (kind == 10 || kind == 15) {  // concrete all the way down
 		c = lin(vec3(0.72, 0.72, 0.7)) * (0.88 + 0.14 * h2(floor(s * 90.0)));
 		h = 0.0;
 		return;
 	}
+#endif
+#ifdef PAVED
 	if (kind >= 11 && kind <= 14) {   // the edge of the stones, over their bed of sand and gravel
 		vec3 st = (kind == 14 ? lin(vec3(0.5, 0.27, 0.2)) : lin(vec3(0.5, 0.48, 0.45))) * (0.85 + 0.2 * h2(floor(s * 70.0)));
 		vec3 bed = mix(lin(vec3(0.5, 0.44, 0.34)), lin(vec3(0.36, 0.33, 0.29)), h2(floor(s * 60.0)));
@@ -1782,6 +1817,7 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
+#endif
 	if (kind >= 6 && kind != 17 && kind < 18) {   // asphalt over a gravel base
 		vec3 asph = lin(vec3(0.4, 0.43, 0.45)) * (0.85 + 0.25 * h2(floor(s * 120.0)));
 		vec3 base = mix(lin(vec3(0.42, 0.4, 0.37)), lin(vec3(0.3, 0.28, 0.26)), h2(floor(s * 60.0)));
@@ -1789,6 +1825,9 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		h = 0.0;
 		return;
 	}
+	c = vec3(0.0);
+	h = 0.0;
+#if defined(SOFT) || defined(BED)
 	if (kind >= 18 && kind <= 21) {   // hell: charred black earth in layers, a seam of ash, the odd ember
 		c = mix(lin(vec3(0.09, 0.07, 0.07)), lin(vec3(0.2, 0.1, 0.07)), smoothstep(0.1, 0.5, d));
 		c = mix(c, lin(vec3(0.32, 0.3, 0.29)), smoothstep(0.02, 0.0, abs(d - 0.22 - 0.05 * sin(s.x * 3.0))) * 0.7);
@@ -1824,6 +1863,7 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		float root = smoothstep(0.03, 0.0, rt) * (1.0 - smoothstep(0.1, 0.3, d));
 		c = mix(c, lin(vec3(0.55, 0.42, 0.3)), root * 0.8);
 	}
+#endif
 #endif
 }
 
@@ -1891,7 +1931,7 @@ void fragment() {
 	// A soft block lying low on the land (bent over it, its top within 10 cm): its few centimetres of edge are drawn
 	// as its top and lit flat, so the outline doesn't show as a line where its ground carries on onto the land.
 	bool low = false;
-#ifndef LOW
+#if !defined(LOW) && defined(SOFT)
 	low = draped && own_off < 0.1 && ground_mix_rect.w > 0.5 && mix_soft(kind);
 #endif
 	if (up < -0.5) {                       // underneath
@@ -1953,7 +1993,7 @@ void fragment() {
 		}
 		int own = n;
 		int nk = -2; float ng = 0.0; vec3 nt = vec3(1.0);
-#ifndef LOW
+#if !defined(LOW) && defined(SOFT)
 		// meeting another soft surface (or the land) at about this height: patches of it, blending in
 		if ((up > 0.5 || low) && tw > 0.001 && ground_mix_rect.w > 0.5 && mix_soft(kind)) {
 			// (it must be on the map here, or a texel away: not while Creative drags it somewhere new; and not a
@@ -1990,13 +2030,15 @@ void fragment() {
 			spec = 0.5;
 		}
 		if (tw > 0.001) {
+#ifdef WORN
 			if (wear > 0) {
 				bool face_up = up > 0.5 || low;
 				wear_top(face_up ? wp.xz : vec2(along, wp.y), face_up ? cavity(th) : 0.15, face_up ? 1.0 : 0.0, tc, th, rough, spec);
 			}
+#endif
 			if (up <= 0.5 && !low) { tc *= 0.8; }
 		}
-#ifndef LOW
+#if !defined(LOW) && defined(SOFT)
 		if (nw > 0.0) {
 			if (nk == -1) {
 				land_top(land_biome, land_water, wp.xz, wp.y, draped ? 1.0 - ln.y : 0.0, nc, nh, nem);
@@ -2010,16 +2052,20 @@ void fragment() {
 #endif
 		if (tw < 0.999) {
 			side_mat(vec2(along, dep), sc, sh);
+#ifdef WORN
 			if (wear > 0) {   // (the sides take its Appearance too, without what pools on top)
 				float sr = rough; float ss = spec;
 				wear_top(vec2(along, wp.y) + 13.0, 0.15, 0.0, sc, sh, sr, ss);
 				if (tw < 0.5) { rough = sr; spec = ss; }
 			}
+#endif
 		}
 		col = mix(nw > 0.0 ? sc * tint : sc, tc, tw);
+#if defined(SOFT) || defined(BED) || defined(LAVA)
 		if (((kind >= 18 && kind <= 21) || kind == 30 || kind == 31) && tw > 0.5) {
 			EMISSION = hell_glow(gp) * tw * (1.0 - nw);
 		}
+#endif
 		EMISSION += nem;
 		h = mix(sh, th, tw);
 		// a thin dark line where the top layer meets the soil, and contact shading under it
@@ -2088,7 +2134,7 @@ void fragment() {
 }
 """
 
-static var _shaders := {}        # "full"/"low" -> Shader
+static var _shaders := {}        # what `part` says, and LOW -> Shader
 static var _mats := {}           # kind|q -> ShaderMaterial
 static var _meshes := {}         # size key -> ArrayMesh
 static var _extras := {}         # kind|size|q -> Array of [Mesh/MultiMesh, Material, Transform3D or null]
@@ -2724,12 +2770,29 @@ static func _mix() -> GDScript:
 	return _mix_script
 
 
-static func _shader(low: bool) -> Shader:
-	var k := "low" if low else "full"
-	if not _shaders.has(k):
-		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW") if low else SHADER)
-		_shaders[k] = sh
-	return _shaders[k]
+# The grounds that share a text of SHADER (kinds that blend into each other have to: `mix_soft` in it). With all of them in one text it was by far
+# the dearest look of the game: a graphics driver took 9 s for it on a first visit, for a usual one a tenth of a second or two, and Ash Island had it for
+# one piece of crazy paving (Dec 30). Now half a second for most of them and three for SOFT, and a map has only those it needs.
+# A new kind has to be in one of these, and its lines in SHADER between that one's #ifdef and #endif: tests/test_ground_parts.gd looks.
+const PARTS := {"SOFT": [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27, 32], "BED": [3, 4, 17, 21, 26], "LOT": [6, 7, 8, 16], "SLAB": [9, 10, 15],
+		"PAVED": [11, 12, 13, 14], "TILED": [28, 29], "LAVA": [30, 31]}
+
+
+# What to put behind SHADER's render_mode to get only the part with this kind (a number of _KIND_ID; another number: none of them), with or without
+# the code of the Appearances.
+static func part(id: int, worn := false) -> String:
+	var out := "\n#define PART"
+	for p: String in PARTS:
+		if id in PARTS[p]:
+			out += "\n#define " + p
+	return out + ("\n#define WORN" if worn else "")
+
+
+static func _shader(low: bool, id: int, worn: bool) -> Shader:
+	var what := part(id, worn) + ("\n#define LOW" if low else "")
+	if not _shaders.has(what):
+		_shaders[what] = load("res://scripts/shader_ahead.gd").of(SHADER.replace("render_mode cull_back;", "render_mode cull_back;" + what))
+	return _shaders[what]
 
 
 # AI-made street surfaces (Ted, Dec 3: "ground first", after an eye-level before/after). The pictures were made on
@@ -2753,7 +2816,7 @@ static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0, variant 
 		if _mats.size() > 400:   # (dragging the colour picker makes one per colour passed through)
 			_mats.clear()
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0)
+		m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0, _KIND_ID[kind], wear > 0)
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))
