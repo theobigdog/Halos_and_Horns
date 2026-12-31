@@ -16,6 +16,7 @@ const Room = preload("res://scripts/office_room.gd")
 const Things = preload("res://scripts/office_things.gd")
 const More = preload("res://scripts/office_more.gd")
 const Shaders = preload("res://scripts/office_shaders.gd")
+const Fitted = preload("res://scripts/fitted.gd").Office   # (the node of what is made again at its size)
 
 const KINDS := {
 	"tn_wall": "Office wall facing", "tn_opening": "Office doorway", "tn_hatch": "Office staff hatch (both teams, crouching)", "tn_vent": "Office vent (demons only)",
@@ -41,19 +42,6 @@ const KEPT := 160                                                    # sizes oth
 static var _cache := {}
 static var _sized := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/office_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

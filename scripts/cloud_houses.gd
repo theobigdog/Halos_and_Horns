@@ -28,7 +28,7 @@
 extends RefCounted
 
 const PG = preload("res://scripts/playground.gd")
-const Lamp = preload("res://scripts/lamp.gd")
+const NightSync = preload("res://scripts/cloud_houses_night.gd")   # (tells the materials how dark it is, and keeps them)
 const Wear = preload("res://scripts/cloud_house_skin.gd")   # (Dec 28: the walls, the hewn timbers, the window rings, the wings)
 const B12 = preload("res://scripts/finish2_b12.gd")   # (Dec 24: the tiles, the villa's cladding, the tower's stone, the rooms behind the glass)
 
@@ -57,7 +57,7 @@ const PANE_LAMP := Color(1.0, 0.8, 0.52)
 const SOLID_MODES := {"plaster": 0, "timber": 1, "tiles": 2, "gilt": 3, "marble": 4, "render": 5, "tiles_cone": 6, "paint": 7}
 
 static var _built := {}
-static var _mats := {}
+static var _mats: Dictionary = NightSync._mats
 static var _shaders := {}
 
 
@@ -98,20 +98,6 @@ static func make(kind: String, look := 0) -> Node3D:
 	return root
 
 
-# Follows the daylight: hands Lamp.darkness to the shared materials whenever it changes (a float compare a frame).
-class NightSync extends Node:
-	var mats: Array = []
-	var _last := -1.0
-
-	func _process(_delta: float) -> void:
-		var n: float = Lamp.darkness
-		if n == _last:
-			return
-		_last = n
-		for m: ShaderMaterial in mats:
-			m.set_shader_parameter("night", n)
-
-
 # How dark it is (0 day .. 1 night), by hand (the preview tools; graphics.gd could call it too).
 static func set_night(n: float) -> void:
 	for m: ShaderMaterial in night_materials():
@@ -120,7 +106,7 @@ static func set_night(n: float) -> void:
 
 static func night_materials() -> Array:
 	var out := []
-	for b in ["pane", "cloud", "gilt", "b_croom"]:
+	for b in NightSync.NIGHT:
 		out.append(material(b))
 	return out
 

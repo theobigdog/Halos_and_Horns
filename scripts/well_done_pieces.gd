@@ -19,6 +19,7 @@ const N = preload("res://scripts/neon_shapes.gd")
 const NS = preload("res://scripts/neon_shaders.gd")
 const Neon = preload("res://scripts/neon_signs.gd")
 const Rail = preload("res://scripts/well_done_train.gd")
+const Fitted = preload("res://scripts/fitted.gd").WellDone   # (the node of what is made again at its size)
 
 const KINDS := {
 	"wd_wall": "Wall facing (kitchen, dining room, freezer, storeroom)", "wd_opening": "Doorway or low hatch in a wall facing",
@@ -51,19 +52,6 @@ static var _cache := {}
 static var _sized := []
 static var _neon := {}
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/well_done_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

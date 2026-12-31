@@ -15,6 +15,7 @@ extends RefCounted
 
 const P = preload("res://scripts/demon_school_plan.gd")
 const K = preload("res://scripts/demon_school_kit.gd")
+const Chase = preload("res://scripts/demon_school_chase.gd")   # (what the aeroplanes do while an angel is upstairs)
 
 # ---------------------------------------------------------------- where things are
 
@@ -25,19 +26,10 @@ const OUTLINE_YAW := 0.2                                     # (its head points 
 const CHALK_Y := 0.003                                       # the outline over the boards...
 const DEFACE_Y := 0.006                                      # ...and the scribbles over it
 
-# The aeroplanes' flights: [cx, cz, rx, rz, y0, hy, w, phase, wander, w2, s, rot, k]. theta = w t + phase; the
-# loop is (rx cos theta, rz sin k theta) turned by rot round (cx, cz) (k 2: a figure of eight), plus a wander of
-# radius `wander` on its own slower clock (w2 t + s), so no lap is quite the last; the height bobs round y0.
-# Checked by tools/_ag_school_new_view.gd --check: clear of the walls, the lamps' chains and globes, the tie
-# beams, the floating chair and the practice angel over an hour of flight.
-const PATHS := [
-	[0.3, 0.0, 4.25, 3.35, 5.47, 0.03, 0.46, 0.0, 0.45, 0.11, 0.0, 0.0, 1.0],
-	[0.45, 0.05, 3.3, 2.55, 6.22, 0.03, -0.58, 2.1, 0.22, 0.13, 1.7, 0.08, 1.0],
-	[0.55, 0.05, 2.7, 1.05, 5.72, 0.03, 0.42, 1.0, 0.15, 0.17, 3.1, 0.68, 2.0],
-	[3.95, -2.35, 1.05, 1.5, 5.97, 0.03, -0.85, 0.7, 0.2, 0.19, 4.2, 0.0, 1.0],
-	[-2.75, -2.75, 1.25, 1.05, 5.97, 0.03, 0.9, 3.3, 0.15, 0.23, 0.5, 0.0, 1.0],
-	[-2.75, 2.65, 1.3, 1.0, 5.97, 0.03, -0.8, 5.0, 0.15, 0.21, 2.3, 0.0, 1.0],
-]
+const PATHS := Chase.PATHS     # (the aeroplanes' flights)
+const CHASE_IN := Chase.CHASE_IN
+const CHASE_OUT := Chase.CHASE_OUT
+const CHASE_STAGGER := Chase.CHASE_STAGGER
 const PAPERS := [Color(0.96, 0.95, 0.9), Color(0.95, 0.9, 0.62), Color(0.97, 0.82, 0.86), Color(0.86, 0.92, 0.96), Color(0.95, 0.95, 0.92), Color(0.93, 0.88, 0.78)]
 const EMBERS := 6           # sparks shed by each aeroplane
 const SMOKE := 8           # segments in its smoke trail
@@ -756,35 +748,9 @@ static func _marker(st: SurfaceTool, xf: Transform3D, pts: Array, off: float, r 
 	K.tube(st, w, r, MARKER, sides)
 
 
-# ---------------------------------------------------------------- the chase (Ted, Dec 14)
-# "When an angel runs into the upstairs demon school, can the air planes start to circle them?" Looks only, and each
-# screen its own: demon_school_swarm.gd watches this screen's own player and, while an angel is upstairs, sets these
-# on the aeroplanes' and smoke's shared materials; the shaders fly each aeroplane from its flight onto a ring over
-# the angel's head (CHASE_IN seconds, one after another CHASE_STAGGER apart), round and round, and back the same way
-# (CHASE_OUT) once chase_len is up. The shader checks the angel stands in its own school (a map with two of them).
-const CHASE_IN := 3.0         # (first guesses, all three)
-const CHASE_OUT := 4.0
-const CHASE_STAGGER := 0.3
-
-
-# t: seconds into the chase (below -100: none), at: the angel's feet in the world, upto: when they go back.
-static func set_chase(t: float, at: Vector3, upto: float) -> void:
-	for key: String in _mats:
-		if (key.begins_with("xs_planes_") or key.begins_with("xs_smoke_")) and key.ends_with("_0"):
-			var sm: ShaderMaterial = _mats[key]
-			sm.set_shader_parameter("chase_t", t)
-			sm.set_shader_parameter("chase_at", at)
-			sm.set_shader_parameter("chase_len", upto)
-
-
-# How long after the chase starts every aeroplane is back on its own flight (sparks and smoke trail behind).
-static func chase_done(upto: float) -> float:
-	return upto + CHASE_OUT + CHASE_STAGGER * (PATHS.size() - 1) + 1.0
-
-
 # ---------------------------------------------------------------- the surfaces of the "xs_*" buckets
 
-static var _mats := {}
+static var _mats: Dictionary = Chase._mats
 
 
 # still: the shader draws everything where it was built (for fx_warmup's tiny dots in front of the camera).

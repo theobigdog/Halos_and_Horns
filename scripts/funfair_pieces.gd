@@ -11,6 +11,7 @@ const Canvas = preload("res://scripts/funfair_canvas.gd")
 const Stands = preload("res://scripts/funfair_stands.gd")
 const Works = preload("res://scripts/funfair_striker.gd")
 const S = preload("res://scripts/beach_pieces_shaders.gd")
+const Fitted = preload("res://scripts/fitted.gd").Funfair   # (a canvas wall's node: it is made again at its own length and height, never stretched)
 
 const KINDS := {"nr_tent": "Fair tent (roof on poles, 9 m)", "nr_canvas": "Fair tent wall (any length)", "nr_stall": "Fair stall (food or prizes)", "nr_kiosk": "Fair ticket kiosk",
 	"nr_striker": "Bell and hammer game (link it to a button)", "nr_wagon": "Fair staff wagon", "nr_stage": "Fair stage (crawl under it)", "nr_gate": "Fair gate (No Refunds)"}
@@ -21,20 +22,6 @@ const KEPT := 60
 static var _built := {}
 static var _sized := []
 static var _guard := Mutex.new()
-
-
-# A canvas wall is made again at its own length and height, never stretched.
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/funfair_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

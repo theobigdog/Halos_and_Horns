@@ -1,14 +1,14 @@
 # The burning aeroplanes mob an angel upstairs (Ted, Dec 14: "when an angel runs into the upstairs demon school, can
 # the air planes start to circle them or something like this? All just fun particle effects if possible").
 # One of these hangs in each demon school (demon_school.gd dress()). It watches only this screen's own player: while
-# they are an angel upstairs in this school, it tells the aeroplanes' shaders (demon_school_extras.gd set_chase())
+# they are an angel upstairs in this school, it tells the aeroplanes' shaders (demon_school_chase.gd set_chase())
 # to break off their flights one after another, circle over the angel's head for a while, then go back. Looks only:
 # nothing is sent, nothing collides, nothing changes the game; a demon's screen never sees it (so it gives nobody
 # away). A soft papery whoosh as they swoop in. All the numbers are first guesses.
 extends Node3D
 
 const P = preload("res://scripts/demon_school_plan.gd")
-const EXTRAS = preload("res://scripts/demon_school_extras.gd")
+const Chase = preload("res://scripts/demon_school_chase.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const CIRCLE := 14.0       # seconds from the swoop until they break off (less if the angel leaves)
@@ -35,7 +35,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _driver == self:
 		_driver = null
-		EXTRAS.set_chase(-1000.0, Vector3.ZERO, CIRCLE)
+		Chase.set_chase(-1000.0, Vector3.ZERO, CIRCLE)
 
 
 # This screen's own player, when they are an angel upstairs in this school; null otherwise.
@@ -80,13 +80,13 @@ func _process(dt: float) -> void:
 				_at = _at.lerp(pl.global_position, 1.0 - exp(-FOLLOW * dt))
 			else:
 				_upto = _t   # the angel has gone (or is no angel now): back to their flights from here
-		if _t > EXTRAS.chase_done(_upto):
+		if _t > Chase.chase_done(_upto):
 			_t = -1.0
 			_rest = REST
 			_driver = null
-			EXTRAS.set_chase(-1000.0, Vector3.ZERO, CIRCLE)
+			Chase.set_chase(-1000.0, Vector3.ZERO, CIRCLE)
 			return
-	EXTRAS.set_chase(_t, _at, _upto)
+	Chase.set_chase(_t, _at, _upto)
 
 
 # A papery rush: noise swelled up and down through a sweeping band, with a little crackle of the burning paper.

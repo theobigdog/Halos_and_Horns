@@ -14,7 +14,7 @@
 # Every number here is a first guess for the playtest.
 extends Node3D
 
-const XS = preload("res://scripts/angel_school_extras.gd")
+const Ways = preload("res://scripts/angel_school_ways.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 
@@ -187,13 +187,13 @@ func _chest() -> Vector3:
 
 # Where flier i is now (building space), as its shader draws it.
 func flier_at(i: int) -> Vector3:
-	return XS.path_at(i, _clock[i])
+	return Ways.path_at(i, _clock[i])
 
 
 # ---------------------------------------------------------------- the shots
 
 func _shoot(i: int) -> void:
-	var cherub: bool = float(XS.PATHS[i][13]) > 0.5
+	var cherub: bool = float(Ways.PATHS[i][13]) > 0.5
 	var from := flier_at(i)
 	var to := _chest()
 	var dir := (to - from).normalized()

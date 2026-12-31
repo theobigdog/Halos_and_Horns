@@ -18,43 +18,27 @@
 # on every screen. The rates are ninetieths, so the patterns come round whole where the clock wraps (3600 s). The fastest
 # is twice the usual: four changes a second, two there-and-backs, under the three a second that flashing lights are held to.
 # Colours are written as seen and turned linear once in the shader.
-extends Node3D
+extends RefCounted
 
 const Disco = preload("res://scripts/disco.gd")
+const Lit = preload("res://scripts/dance_floor_lit.gd")   # (a floor on a map: its clock, its light)
 const CP = preload("res://scripts/classic_props.gd")
 
 const KINDS := {"dance_floor": "Light-up dance floor"}
 const SIZE := Vector3(6.0, 0.14, 6.0)   # the panels' top; the ramp adds RAMP all round
 const RAMP := 0.2
 const PANEL := 0.75
-const BEAT := 0.5                       # 120 beats a minute
+const BEAT := Lit.BEAT
 const PATTERN_TIME := 8.0               # each pattern this long (5 of them: 40 s round, and 3600 / 40 is whole)
 const LOOKS := ["Rainbow (club)", "Neon", "Heavenly", "Hellfire", "White light"]
 const WHITE := 4
-const TEMPOS := [0.0, 0.1, 0.2, 0.4, 0.7, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
-const TEMPO := 5
-const PALETTES := [
-	[Color(1.0, 0.16, 0.1), Color(1.0, 0.58, 0.08), Color(1.0, 0.9, 0.06), Color(0.58, 0.92, 0.1),
-		Color(0.55, 0.96, 0.72), Color(0.45, 0.8, 1.0), Color(0.46, 0.24, 0.9), Color(0.98, 0.28, 0.75)],
-	[Color(1.0, 0.1, 0.62), Color(0.1, 0.95, 1.0), Color(0.62, 0.18, 1.0), Color(0.2, 0.4, 1.0),
-		Color(0.55, 1.0, 0.15), Color(1.0, 0.35, 0.9), Color(0.1, 1.0, 0.7), Color(1.0, 0.9, 0.2)],
-	[Color(1.0, 0.76, 0.2), Color(0.96, 0.93, 0.85), Color(0.3, 0.62, 1.0), Color(1.0, 0.5, 0.66),
-		Color(0.62, 0.48, 1.0), Color(1.0, 0.86, 0.45), Color(0.45, 0.85, 1.0), Color(0.9, 0.62, 0.22)],
-	[Color(1.0, 0.12, 0.04), Color(1.0, 0.5, 0.04), Color(1.0, 0.82, 0.2), Color(0.55, 0.06, 0.5),
-		Color(0.8, 0.02, 0.12), Color(1.0, 0.32, 0.12), Color(0.35, 0.04, 0.62), Color(1.0, 0.65, 0.3)],
-	[Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94),
-		Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94), Color(1.0, 0.98, 0.94)],
-]
+const TEMPOS := Lit.TEMPOS
+const TEMPO := Lit.TEMPO
+const PALETTES := Lit.PALETTES
 
-static var _mats := {}
+static var _mats: Dictionary = Lit._mats
 static var _meshes := {}
-static var _clock_frame := -1
 static var _edge_material: StandardMaterial3D
-
-var look := 0
-var tempo := TEMPO
-var _glow: OmniLight3D
-var _last_beat := -1.0
 
 
 static func looks(_kind := "dance_floor") -> Array:
@@ -71,7 +55,7 @@ static func size(_kind := "dance_floor") -> Vector3:
 
 static func make(_kind := "dance_floor", lk := 0) -> Node3D:
 	lk = clampi(lk, 0, LOOKS.size() - 1)
-	var root = load("res://scripts/dance_floor.gd").new()
+	var root := Lit.new()
 	root.name = "DanceFloor"
 	root.set_meta("dance_floor", lk)
 	root.look = lk
@@ -108,51 +92,6 @@ static func make(_kind := "dance_floor", lk := 0) -> Node3D:
 	body.add_child(cs)
 	root._tick(Disco.now())
 	return root
-
-
-# How fast it changes (a place in TEMPOS). Floors alike in colours and speed share one material.
-func set_tempo(k: int) -> void:
-	tempo = clampi(k, 0, TEMPOS.size() - 1)
-	var panels := get_node("Panels") as MeshInstance3D
-	var m := material(look, tempo)
-	if panels.has_meta("power_mat") and panels.material_override != panels.get_meta("power_mat"):
-		panels.set_meta("power_mat", m)   # (switched off: it comes back on at this speed)
-	else:
-		panels.material_override = m
-		if panels.has_meta("power_mat"):
-			panels.set_meta("power_mat", m)
-	_last_beat = -1.0
-	_tick(Disco.now())
-
-
-func _ready() -> void:
-	# (resized: the glow reaches over the whole floor)
-	var sc := global_transform.basis.get_scale()
-	_glow.omni_range = 5.5 * maxf(1.0, maxf(sc.x, sc.z))
-
-
-func _process(_delta: float) -> void:
-	_tick(Disco.now())
-
-
-func _tick(t: float) -> void:
-	var fr := Engine.get_process_frames()
-	var c := fposmod(t, 3600.0)
-	if fr != _clock_frame:   # (one write a frame for every floor on the map: they share their materials)
-		_clock_frame = fr
-		for m: ShaderMaterial in _mats.values():
-			m.set_shader_parameter("clock", c)
-	var beat := floorf(c * TEMPOS[tempo] / BEAT)
-	if beat != _last_beat and _glow != null:
-		_last_beat = beat
-		var pal: Array = PALETTES[look]
-		if tempo == 0:   # (held still: all its colours at once make a warm white)
-			var mix := Color(0, 0, 0)
-			for q: Color in pal:
-				mix += q / pal.size()
-			_glow.light_color = mix.lerp(Color.WHITE, 0.35)
-		else:
-			_glow.light_color = (pal[int(beat) % pal.size()] as Color).lerp(Color.WHITE, 0.15)
 
 
 const SHADER := """

@@ -14,6 +14,7 @@ extends RefCounted
 
 const PG = preload("res://scripts/playground.gd")
 const CH = preload("res://scripts/cloud_houses.gd")
+const Dusk = preload("res://scripts/marble_garden_dusk.gd")   # (one of them tells the gold how dark it is)
 const FT = preload("res://scripts/fountains.gd")
 const Flora = preload("res://scripts/flora.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
@@ -96,33 +97,6 @@ static func make(kind: String, look := 0) -> Node3D:
 	ns.name = "Dusk"
 	root.add_child(ns)
 	return root
-
-
-# Tells the shared gold how dark it is, as cloud_houses.gd's NightSync does; there may be a hundred of these pieces on a map, so only one
-# of them listens, and hands over to another when it goes.
-class Dusk extends CH.NightSync:
-	static var _on_duty: Node
-
-	func _enter_tree() -> void:
-		mats = CH.night_materials()
-		add_to_group("marble_garden_dusk")
-		var free := not is_instance_valid(_on_duty) or not _on_duty.is_inside_tree()
-		if free:
-			_on_duty = self
-		set_process(free)
-
-	func _ready() -> void:   # (the engine turns _process on just before this)
-		set_process(_on_duty == self)
-
-	func _exit_tree() -> void:
-		if _on_duty != self:
-			return
-		_on_duty = null
-		for n: Node in get_tree().get_nodes_in_group("marble_garden_dusk"):
-			if n != self and not n.is_queued_for_deletion():
-				_on_duty = n
-				n.set_process(true)
-				return
 
 
 static func _build(kind: String, look: int) -> Dictionary:

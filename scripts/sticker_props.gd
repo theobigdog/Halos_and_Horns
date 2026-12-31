@@ -8,6 +8,7 @@
 # Nothing bumps into it and it hides nothing; only Creative's mouse feels it.
 extends RefCounted
 
+const Sticker = preload("res://scripts/fitted.gd").Sticker   # (its node: made again at its size)
 const KINDS := {"sticker": "Sticker or price tag (type on it)"}
 const SHAPES := ["Round dot", "Price tag with string", "Rectangle label", "Starburst"]
 const SIZES := [Vector2(0.12, 0.12), Vector2(0.17, 0.09), Vector2(0.17, 0.11), Vector2(0.16, 0.16)]      # m, at size 1; first guesses, all of them
@@ -27,23 +28,6 @@ static var _mat: ShaderMaterial
 static var _cache := {}
 static var _order := []
 static var _guard := Mutex.new()
-
-
-class Sticker extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var words := ""
-	@export var color := ""
-	@export var stamp := ""
-	@export var made_at := Vector3.ONE
-	@export var picked := false
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/sticker_props.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

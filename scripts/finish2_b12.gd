@@ -14,7 +14,7 @@ const FK = preload("res://scripts/fine_kit.gd")
 
 const MODES := {"b_sheet": 160}
 
-static var _mats := {}
+static var _mats: Dictionary = preload("res://scripts/finish2_b12_mats.gd")._mats
 static var _made := {}   # finished meshes by what they are
 
 
