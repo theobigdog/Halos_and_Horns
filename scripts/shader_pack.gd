@@ -6,6 +6,17 @@
 #   - A shader that isn't in it, or whose text was changed since, is made on the spot, as before: nothing can be wrong, only slower.
 #   - What stays: every card's own driver still makes its pipelines out of these. That can't be brought along.
 #   - Not in it: the engine's own shaders (asked for before our first line runs), and those that compute (Godot makes them another way for NVIDIA).
+#
+# And every file gets a SECOND ENTRY POINT (Dec 30). Godot 4.7 sends each shader it reads from there through an optimizer of its own ("re-spirv"),
+# one shader at a time, and keeps a copy: 26 ms and 8 MB each, 9 s and 3 GB for a map that has 355 of them. It gives up at once on one with two entry
+# points, which are allowed as long as they have two names. So each stage's own, "main", is there once more as "main2": the same function, none of its
+# code changed, and Godot only ever asks for "main". The same map: 2.4 s and half a GB. What the optimizer did, the driver does (as up to Godot 4.5);
+# what it keeps of that map on disk is 194 MB then, not 330. All 990 shaders of the game were drawn both ways, on NVIDIA and AMD (there a frame costs 1 % more).
+#   - The driver is asked first, at every start, with a tiny shader that has two (takes_two). Intel's was never tried by us, only asked.
+#   - A file that begins in a way not known here stays as it is: nothing can be wrong, only slower.
+#   - What Godot wrote itself in a run (a shader not in the pack, all the engine's own) gets it at the next start. LIST names the files that have it.
+#   - To the driver these are new shaders: the first start after this makes every pipeline once more.
+#   - Another Godot: measure again. Without that optimizer, or with one that takes two entry points, this can go.
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
@@ -19,6 +30,19 @@ const CHECK := "--check-shaders"
 const ZSTD := FileAccess.COMPRESSION_ZSTD
 const F_ZSTD := 0x1        # how the engine marks a stage's code (rendering_shader_container.h)
 
+const MAKES := ["NVIDIA", "AMD", "Intel"]   # whose drivers are asked whether they take it; the others get the files as Godot writes them
+const LIST := "user://shader_files.txt"   # (not beside them: cache_guard.gd clears up there)
+const LIST_IS := "second entry point 1"   # its first line. Another one, and every file is looked at again
+const WAIT := 5000         # msec the loading screen waits for the files that are there already, at most; the rest get it once the menu is up
+const MANY := 2000         # files (300 MB)
+static var list := LIST
+static var light := false  # is it wanted here?
+static var lighter := 0    # files that were there already and got it in this run
+static var _light := {}    # name -> true: has it (or can't have it)
+static var _todo := []
+static var _at := 0
+static var _lock := Mutex.new()
+
 static var written := 0    # files written in this run
 static var had := 0        # ...and those that were there already
 static var spent := 0      # msec of work
@@ -29,21 +53,78 @@ static var _engines := []  # (for `check`: what was there before anything of our
 
 # boot.gd, before the game's scripts are read. The first block (the menu and the map behind it) is waited for, the rest come in the background.
 static func start(tree: SceneTree) -> void:
-	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "vulkan" or not FileAccess.file_exists(file):
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_driver_name() != "vulkan":
 		return
-	_index = read_index(file)
-	if _index.is_empty():
-		return
-	if CHECK in OS.get_cmdline_user_args():
-		_engines = on_disk()
-	var t := Time.get_ticks_msec()
-	var first := BgTasks.add(_block.bind(0), "shaders brought along")
-	while not WorkerThreadPool.is_task_completed(first):
-		await tree.process_frame
-	print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
-	_next = 1
-	if _index.size() > 1:
+	_index = read_index(file) if FileAccess.file_exists(file) else []
+	light = RenderingServer.get_video_adapter_vendor() in MAKES and OS.get_environment("HH_ONE_ENTRY").is_empty() and takes_two()
+	if light:
+		await _lighten(tree)
+	else:
+		_drop()
+	if not _index.is_empty():
+		if CHECK in OS.get_cmdline_user_args():
+			_engines = on_disk()
+		var t := Time.get_ticks_msec()
+		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along")])
+		print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
+		_next = 1
+	if _next < _index.size() or _at < _todo.size():
 		_later(tree)
+
+
+# Does this PC's driver take a shader with two entry points? A tiny one writes a number (1 msec, the first one of a driver up to 100).
+static func takes_two() -> bool:
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null:
+		return false
+	var text := RDShaderSource.new()
+	text.source_compute = "#version 450\nlayout(local_size_x = 1) in;\nlayout(set = 0, binding = 0, std430) buffer B { uint n; };\nvoid main() { n = 42; }\n"
+	var code := rd.shader_compile_spirv_from_source(text, false)
+	code.bytecode_compute = _second_plain(code.bytecode_compute)
+	var shader := rd.shader_create_from_spirv(code) if not code.bytecode_compute.is_empty() else RID()
+	var pipeline := rd.compute_pipeline_create(shader) if shader.is_valid() else RID()
+	var n := 0
+	if pipeline.is_valid():
+		var buffer := rd.storage_buffer_create(4)
+		var u := RDUniform.new()
+		u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+		u.add_id(buffer)
+		var bound := rd.uniform_set_create([u], shader, 0)
+		var work := rd.compute_list_begin()
+		rd.compute_list_bind_compute_pipeline(work, pipeline)
+		rd.compute_list_bind_uniform_set(work, bound, 0)
+		rd.compute_list_dispatch(work, 1, 1, 1)
+		rd.compute_list_end()
+		n = rd.buffer_get_data(buffer).decode_u32(0)
+		rd.free_rid(buffer)   # (what it was bound with goes with it)
+	if shader.is_valid():
+		rd.free_rid(shader)   # (and the pipeline with this)
+	if n != 42:
+		print("boot: this driver takes no second entry point")
+	return n == 42
+
+
+# `second` for SPIR-V as it is (words: instructions, each with its length and what it is in the first).
+static func _second_plain(c: PackedByteArray) -> PackedByteArray:
+	var at := 20
+	while at + 20 <= c.size() and c.decode_u16(at) != 15 and c.decode_u16(at + 2) > 0:
+		at += c.decode_u16(at + 2) * 4
+	if at + 20 > c.size() or c.decode_u16(at) != 15 or c.slice(at + 12, at + 20).hex_encode() != "6d61696e00000000":
+		return PackedByteArray()
+	var end := at + c.decode_u16(at + 2) * 4
+	var more := c.slice(at, end)
+	more[16] = 0x32
+	return c.slice(0, end) + more + c.slice(end)
+
+
+# What the code the driver gets depends on, beside the shaders' own text ("" = nothing): with another answer than last time all it kept is of no use.
+static func how() -> String:
+	return LIST_IS if light else ""
+
+
+static func _done(tree: SceneTree, jobs: Array) -> void:
+	while not jobs.all(func(id): return WorkerThreadPool.is_task_completed(id)):
+		await tree.process_frame
 
 
 # (once the menu is up: writing them all is seconds of work for a slow PC, which has its hands full till then)
@@ -61,6 +142,8 @@ static func _rest() -> void:
 	while _next < _index.size() and not BgTasks.stopping:
 		_block(_next)
 		_next += 1
+	if _at < _todo.size():
+		_light_rest()
 
 
 static func read_index(path: String) -> Array:
@@ -101,19 +184,131 @@ static func _block(n: int) -> void:
 		for f in files_of(file, b, func(k): return missing.has(k)):
 			if BgTasks.stopping:
 				break
-			if put(to + f[0], packed(f[1])):
+			if put(to + f[0], packed(f[1], light)):
 				written += 1
+				if light:
+					_has_it(f[0])
+		if light:
+			save_list()
 	spent += Time.get_ticks_msec() - t
 
 
-# Whole or not at all: the engine may ask for it this moment.
+# Whole or not at all: the engine may ask for it this moment. Putting it in the place of another takes two steps here, the old one goes first: while
+# the engine is reading that, or a virus scanner looks at the new one, it can't be done, so it is tried again for half a second.
 static func put(path: String, bytes: PackedByteArray) -> bool:
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if f == null:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		f = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null or not f.store_buffer(bytes):
 		return false
 	f.close()
-	return DirAccess.rename_absolute(path + ".new", path) == OK
+	for i in 50:
+		if DirAccess.rename_absolute(path + ".new", path) == OK:
+			return true
+		OS.delay_msec(10)
+	return false
+
+
+# ---- the second entry point, for the files that are there already: hundreds the first time, later those Godot wrote in the last run. Worth the wait:
+# one takes a thread 7 ms, and read without it, 26 ms of everybody's time.
+
+static func _lighten(tree: SceneTree) -> void:
+	var t := Time.get_ticks_msec()
+	read_list()
+	if _todo.size() > MANY:
+		await _done(tree, [BgTasks.add(_clear_up, "shader files", true)])
+		read_list()
+	if _todo.is_empty():
+		return
+	var jobs := []
+	for i in clampi(mini(BgTasks.pool_size() - 1, _todo.size()), 1, 8):
+		jobs.append(BgTasks.add(_light_until.bind(t + WAIT), "shader files", true))
+	await _done(tree, jobs)
+	print("boot: %d of %d shader files made lighter (%d ms)" % [lighter, _todo.size(), Time.get_ticks_msec() - t])
+	BgTasks.add(save_list, "shader files")   # (what is left by now: _rest)
+
+
+# Not wanted here, but files that have it (another card did the last run): they go. The pack brings its own again, Godot makes the rest.
+static func _drop() -> void:
+	if not FileAccess.file_exists(list):
+		return
+	read_list()
+	for n in _light:
+		DirAccess.remove_absolute(to + n)
+	DirAccess.remove_absolute(list)
+	print("boot: %d shader files with a second entry point taken away" % _light.size())
+	_light = {}
+	_todo = []
+
+
+# So many that cache_guard.gd may want to throw some out. It goes by the time each was last used, and after this they all look new: so it comes first.
+static func _clear_up() -> void:
+	var guard: GDScript = load("res://scripts/cache_guard.gd")
+	var t: Array = guard.TRIMS[0]
+	guard._trim_lru(to, int(Time.get_unix_time_from_system()) - t[1] * 86400, t[2] * guard.MB, t[3] * guard.MB)
+
+
+static func _light_rest() -> void:
+	_light_until(1 << 62)   # (all of them)
+	save_list()
+
+
+static func _light_until(end: int) -> void:
+	while Time.get_ticks_msec() < end and not BgTasks.stopping:
+		_lock.lock()
+		var i := _at
+		_at += 1
+		_lock.unlock()
+		if i >= _todo.size():
+			return
+		var b := FileAccess.get_file_as_bytes(to + _todo[i])
+		var p := packed(unpacked(b), true)
+		if p.is_empty() or p == b:
+			_has_it(_todo[i])
+		elif put(to + _todo[i], p):
+			_has_it(_todo[i], 1)
+
+
+static func _has_it(name: String, new := 0) -> void:
+	_lock.lock()
+	_light[name] = true
+	lighter += new
+	_lock.unlock()
+
+
+# What has it, and what is left to do: first what this version can ask for, then what older ones left behind. A file that has gone is forgotten at once
+# (Godot may write it again).
+static func read_list() -> void:
+	var lines := FileAccess.get_file_as_string(list).split("\n") if FileAccess.file_exists(list) else PackedStringArray([""])
+	var known := {}
+	if lines[0] == LIST_IS:
+		for i in range(1, lines.size()):
+			known[lines[i]] = true
+	var ours := {}
+	for b in _index:
+		for e in b[3]:
+			ours[e[0]] = true
+	_light = {}
+	_todo = []
+	_at = 0
+	var old := []
+	for f in on_disk(DirAccess.get_directories_at(to)):
+		if known.has(f):
+			_light[f] = true
+		elif ours.has(f):
+			_todo.append(f)
+		else:
+			old.append(f)
+	_todo += old
+	if _light.size() < known.size():
+		save_list()
+
+
+static func save_list() -> void:
+	_lock.lock()
+	put(list, (LIST_IS + "\n" + "\n".join(_light.keys())).to_utf8_buffer())
+	_lock.unlock()
 
 
 # ---- the files themselves: Godot packs every stage of every kind by itself. Unpacked first, all of them together get four times smaller.
@@ -122,15 +317,62 @@ static func unpacked(file: PackedByteArray) -> PackedByteArray:
 	return _again(file, func(code: PackedByteArray, size: int) -> Array: return [code.decompress(size, ZSTD), 0], F_ZSTD)
 
 
-# As Godot would have written it (the same zstd at the same level: the same bytes).
-static func packed(file: PackedByteArray) -> PackedByteArray:
+# As Godot would have written it (the same zstd at the same level: the same bytes). `twice`: with the second entry point, every stage that can take it.
+static func packed(file: PackedByteArray, twice := false) -> PackedByteArray:
 	return _again(file, func(code: PackedByteArray, _size: int) -> Array:
+		var two := second(code) if twice else PackedByteArray()
+		if not two.is_empty():
+			code = two
 		var z := code.compress(ZSTD)
-		return [z, F_ZSTD] if z.size() < code.size() else [code, 0], 0)
+		return [z, F_ZSTD, code.size()] if z.size() < code.size() else [code, 0, code.size()], 0)
+
+
+# One stage's code with its entry point there twice. It is SPIR-V made smaller by smol-v (Aras Pranckevicius): 24 bytes of head, the last four the size
+# as SPIR-V, then one instruction after another. Each begins with a number that says what it is and how many words follow, and those follow as numbers
+# of seven bits a byte, or plain. Before the entry point only these can come: capabilities, names of extensions, the GLSL functions, the memory model.
+# Empty: something else did, or it isn't called "main", or there are two already.
+static func second(c: PackedByteArray) -> PackedByteArray:
+	var none := PackedByteArray()
+	if c.size() < 24 or c.decode_u32(0) != 0x534D4F4C:
+		return none
+	var at := 24
+	while at + 8 < c.size():
+		var from := at
+		at = _over(c, at, 1)
+		var v := 0
+		for i in range(mini(at, from + 5) - 1, from - 1, -1):
+			v = v << 7 | (c[i] & 0x7F)
+		var what := (v >> 4 & 0xFFF0) | (v & 0xF)
+		var words := (v >> 20) << 4 | (v >> 4 & 0xF)
+		match what:
+			17, 32: at = _over(c, at, words)   # (a capability, the memory model)
+			133: at += words * 4               # (an extension's name)
+			129: at = _over(c, at, 1) + (words - 1) * 4   # (the GLSL functions)
+			127:
+				var name := _over(c, at, 2)   # (after what kind of stage, and which function)
+				var end := _over(c, name, words - 2)
+				if words < 4 or end >= c.size() or c.slice(name, name + 6).hex_encode() != "edc2a5f30600" or c.slice(from, name) == c.slice(end, end + name - from):
+					return none
+				var more := c.slice(from, end)
+				more[name + 5 - from] = 0x32   # ("main" is one word, with an empty one after it: that one is "2" now)
+				var out := c.slice(0, end) + more + c.slice(end)
+				out.encode_u32(20, c.decode_u32(20) + (words + 1) * 4)
+				return out
+			_: return none
+	return none
+
+
+static func _over(c: PackedByteArray, at: int, words: int) -> int:
+	for i in words:
+		while at < c.size() and c[at] >= 0x80:
+			at += 1
+		at += 1
+	return at
 
 
 # shader_rd.cpp's file: "GDSC", version, how many kinds, then each one's size and its container (rendering_shader_container.cpp). `how` gets the
-# code of every stage whose zstd mark is `mark`, and its size unpacked, and gives the code back as it shall be, with its mark. Empty: not such a file.
+# code of every stage whose zstd mark is `mark`, and its size unpacked, and gives the code back as it shall be, with its mark (and its size unpacked, if
+# that may be another now). Empty: not such a file.
 static func _again(file: PackedByteArray, how: Callable, mark: int) -> PackedByteArray:
 	if file.size() < 12 or file.slice(0, 4).get_string_from_ascii() != "GDSC":
 		return PackedByteArray()
@@ -179,6 +421,8 @@ static func _container(c: PackedByteArray, how: Callable, mark: int) -> PackedBy
 			code = r[0]
 			head.encode_u32(4, code.size())
 			head.encode_u32(8, (flags & ~F_ZSTD) | r[1])
+			if r.size() > 2:
+				head.encode_u32(12, r[2])
 		out.append_array(head)
 		out.append_array(code)
 		while out.size() % 4 != 0:
@@ -215,9 +459,9 @@ static func check(main: Node) -> void:
 	main.close_game()
 
 
-static func on_disk() -> Array:
+static func on_disk(kinds := KINDS) -> Array:
 	var out := []
-	for k in KINDS:
+	for k in kinds:
 		for g in DirAccess.get_directories_at(to + k):
 			for f in DirAccess.get_files_at(to + k + "/" + g):
 				if f.ends_with(".vulkan.cache"):

@@ -75,6 +75,7 @@ static func _fresh() -> void:
 				var f := FileAccess.open(dir.path_join(n), FileAccess.READ)
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
 	var FirstDraw := preload("res://scripts/first_draw.gd")
+	FirstDraw.how = preload("res://scripts/shader_pack.gd").how()
 	var made := ("%s %s" % [Engine.get_version_info()["string"], FirstDraw.how]).strip_edges()
 	if str(cfg.get_value("game", "shaders", "")) != made:
 		cfg.set_value("game", "shaders", made)

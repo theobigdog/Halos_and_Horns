@@ -19,7 +19,9 @@ func check(cond: bool, what: String) -> void:
 func _init() -> void:
 	load("res://scripts/body_pack.gd").wipe(DIR)
 	_files()
+	_second()
 	_pack()
+	_lighter()
 	_ours()
 	load("res://scripts/body_pack.gd").wipe(DIR)
 	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
@@ -61,6 +63,79 @@ func _files() -> void:
 	check(ShaderPack.unpacked(u) == u, "one that is unpacked already stays as it is")
 	check(ShaderPack.unpacked(f.slice(0, f.size() - 8)).is_empty(), "one cut short is refused")
 	check(ShaderPack.unpacked(PackedByteArray()).is_empty() and ShaderPack.unpacked("something else altogether".to_ascii_buffer()).is_empty(), "and so is anything else")
+
+
+# A stage's code as Godot keeps it (smol-v), cut down to what matters here: the head, a capability, the GLSL functions, the memory model, the entry
+# point of a `kind` of stage (it uses two things), and whatever comes after.
+static func _stage(kind: int, name := "edc2a5f30600") -> PackedByteArray:
+	return _u32([0x534D4F4C, 0x1010400, 0x8000B, 651, 0, 1000]) + ("910201" + "d11002474c534c2e7374642e34353000000000" + "a0040001"
+			+ "ef0e%02x04" % kind + name + "af01d901" + "10001e11").hex_decode()
+
+
+func _second() -> void:
+	var a := _stage(4)
+	var b := ShaderPack.second(a)
+	var entry := "ef0e0404edc2a5f30600af01d901"
+	check(b.size() == a.size() + 14 and b.hex_encode().ends_with(entry + entry.replace("f30600", "f30632") + "10001e11"),
+			"a stage gets its entry point a second time, as main2, right behind the first")
+	check(b.decode_u32(20) == 1000 + 7 * 4 and b.slice(0, 20) == a.slice(0, 20), "its head says how much longer it is")
+	check(ShaderPack.second(b).is_empty(), "and never a third")
+	check(ShaderPack.second(_stage(4, "edc2a5f30632")).is_empty(), "one that isn't called main is left alone")
+	var cut := range(a.size() - 5).filter(func(n): return not ShaderPack.second(a.slice(0, n)).is_empty())
+	check(cut.is_empty() and ShaderPack.second("something else altogether, and long enough".to_ascii_buffer()).is_empty(), "and so is what isn't a whole stage")
+	# the tiny one the driver is asked with (SPIR-V as it is: its head, a capability, the memory model, the entry point, how big a group is)
+	var head := _u32([0x07230203, 0x10000, 0, 9, 0, 0x20011, 1, 0x3000E, 0, 1])
+	var main := _u32([0x5000F, 5, 4])
+	var rest := _u32([0x60010, 4, 17, 1, 1, 1])
+	var name := _u32([0x6E69616D, 0])   # ("main")
+	check(ShaderPack._second_plain(head + main + name + rest) == head + main + name + main + _u32([0x6E69616D, 0x32]) + rest and ShaderPack._second_plain(head + rest).is_empty(),
+			"the tiny shader the driver is asked with gets it too")
+	check(not ShaderPack.takes_two(), "without a graphics card nobody is asked")
+
+
+# What a start does with the files that are there already.
+func _lighter() -> void:
+	ShaderPack.to = DIR + "old/"
+	ShaderPack.list = DIR + "list.txt"
+	var dir := ShaderPack.to + "Kind/aa/"
+	var one := _made(["*"])   # (its two stages, 16 bytes of head and 4 of code each, become a vertex and a fragment stage)
+	var con := one.slice(16, one.size() - 2 * 20)
+	for kind in [0, 4]:
+		con += _u32([kind, _stage(kind).size(), 0x10000, _stage(kind).size()]) + _stage(kind)
+	one = one.slice(0, 12) + _u32([con.size()]) + con
+	var light := ShaderPack.packed(one, true)
+	check(ShaderPack.unpacked(light).size() == one.size() + 2 * 16, "a whole file gets it in both its stages")   # (14 bytes, and full words)
+	for n in ["one", "three", "two"]:
+		ShaderPack.put(dir + n + ".vulkan.cache", "mine".to_ascii_buffer() if n == "three" else one)
+	ShaderPack.put(dir + "four.d3d12.cache", one)
+	ShaderPack._index = [[0, 0, 0, [["Kind/aa/two.vulkan.cache", 1]]]]
+	ShaderPack.read_list()
+	check(ShaderPack._todo == ["Kind/aa/two.vulkan.cache", "Kind/aa/one.vulkan.cache", "Kind/aa/three.vulkan.cache"] and ShaderPack._light.is_empty(),
+			"nobody has looked at the files on this disk yet; what this version can ask for comes first")
+	ShaderPack._light_rest()
+	check(ShaderPack.lighter == 2 and FileAccess.get_file_as_bytes(dir + "one.vulkan.cache") == light and FileAccess.get_file_as_bytes(dir + "two.vulkan.cache") == light, "they get it")
+	check(FileAccess.get_file_as_string(dir + "three.vulkan.cache") == "mine" and FileAccess.get_file_as_bytes(dir + "four.d3d12.cache") == one, "but not what isn't one, or isn't Vulkan's")
+	ShaderPack.read_list()
+	check(ShaderPack._todo.is_empty() and ShaderPack._light.size() == 3, "the next start has nothing to do")
+	DirAccess.remove_absolute(dir + "two.vulkan.cache")
+	ShaderPack.read_list()
+	ShaderPack.put(dir + "two.vulkan.cache", one)
+	ShaderPack.read_list()
+	check(ShaderPack._todo == ["Kind/aa/two.vulkan.cache"], "one that had gone, and that Godot wrote again since, is looked at again")
+	var reader := FileAccess.open(dir + "two.vulkan.cache", FileAccess.READ)   # (the engine, this moment)
+	reader.get_8()
+	ShaderPack._light_rest()
+	var now := FileAccess.get_file_as_bytes(dir + "two.vulkan.cache")
+	check(now == (light if ShaderPack.lighter == 3 else one), "one that is being read stays whole")
+	reader.close()
+	ShaderPack.read_list()
+	ShaderPack._light_rest()
+	check(ShaderPack.lighter == 3 and FileAccess.get_file_as_bytes(dir + "two.vulkan.cache") == light, "and gets it at the next start at the latest")
+	ShaderPack._clear_up()
+	check(ShaderPack.on_disk(["Kind"]).size() == 3, "the clean-up before all that leaves what was used lately")
+	ShaderPack._drop()
+	check(ShaderPack.on_disk(["Kind"]).is_empty() and FileAccess.file_exists(dir + "four.d3d12.cache") and not FileAccess.file_exists(ShaderPack.list),
+			"with a card in the same PC whose driver doesn't take it, they go")
 
 
 func _pack() -> void:
