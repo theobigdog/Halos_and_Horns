@@ -644,7 +644,7 @@ func _map_work(want := "") -> void:
 		if not got[0].is_empty() and got[1] != here:
 			got[2] = Finished.expect(got[0], MADE_AHEAD)   # (what is on the disk of it is read, and its meshes and materials made, on threads of their own)
 		return got, "remembered map", true)
-	_map_first = _map_first and read[2] > 0.9
+	_map_first = _map_first and read[2] > 0.9 and not FirstDraw.bare   # (then the map waits for the title's set: _finish_loading)
 	if token != _map_token:
 		return
 	var m: Dictionary = read[0]
