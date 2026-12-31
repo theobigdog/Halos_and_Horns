@@ -2074,7 +2074,7 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 	var was := Models.festive
 	Models.festive = festive
 	var i := from
-	var until := Time.get_ticks_msec() + (600 if _map_hurry else 200)   # (between two lots the worker stands idle for a frame)
+	var until := Time.get_ticks_msec() + (5000 if _map_first else (600 if _map_hurry else 200))   # (between two lots the worker stands idle for a frame)
 	while i < pieces.size() and token == _map_token and _map_go and not BgTasks.stopping and Time.get_ticks_msec() < until:
 		var at := MapCache.PieceCopies.next(pieces, i, terrain)   # (one that a copy of the game is at just now comes last)
 		var p: Dictionary = pieces[at]

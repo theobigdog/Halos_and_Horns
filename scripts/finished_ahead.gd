@@ -25,7 +25,8 @@ const BIG := 4096              # bytes: more than this has a file of its own
 const LANES := 3               # threads at the most
 
 # A resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it,
-#              and if that has a file of its own: null in its place, and the file's name here]
+#              and if that has a file of its own: null in its place, and the file's name here,
+#              and a mesh some thread has made of it, but for the materials that aren't there yet: [it, which material on which surface]]
 enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
 
 static var dir := "user://map_cache/"   # (map_cache.gd `dir`)
@@ -256,7 +257,8 @@ static func sum(b: PackedByteArray) -> PackedByteArray:
 
 # ---------------- what is in it ----------------
 
-# Everything in it that all copies share and that needs no script.
+# Everything in it that all copies share and that needs no script. (And its meshes, each copy's own too, for the first one that asks: the engine makes no
+# mesh while it reads a shader, and the worker would stand there.)
 static func _make_ready(data: Array) -> void:
 	var res: Array = data[1]
 	var got := []
@@ -268,14 +270,27 @@ static func _make_ready(data: Array) -> void:
 				if got[w] is Shader:
 					ShaderAhead.dress(null, got[w])
 			continue
-		if r[1] or (r[0] == FILE and str(r[4]).ends_with(".gd")):
+		if r[1] and r[0] != MESH or (r[0] == FILE and str(r[4]).ends_with(".gd")):
 			continue
 		var whole := true
 		for w in r[3]:
 			whole = whole and got[w] != null
-		if whole:
+		if whole and not r[1]:
 			got[i] = shared(r, got, live, true)
 			res[i] = got[i]   # (what it was made from goes: a big map's is 260 MB)
+		elif r[0] == MESH and (r[1] or not _has(r[2])):
+			var e = r[4] if r[4] != null else _part(r[5])
+			if e != null and (e[7] < 0 or got[r[3][e[7]]] != null):
+				if r.size() < 6:
+					r.append("")
+				r.append([_mesh(e, got, r[3], r[1]), e[1]])
+
+
+static func _has(name: String) -> bool:
+	_names.lock()
+	var yes := live.has(name)
+	_names.unlock()
+	return yes
 
 
 # The one of that name: the one there is, or made now. (Two that come at once: the second waits for the first's.)
@@ -307,6 +322,14 @@ static func shared(r: Array, got: Array, among: Dictionary, ahead := false) -> R
 static func make(r: Array, got: Array, ahead := false) -> Resource:
 	var with: PackedInt32Array = r[3]
 	var e = r[4]
+	if r.size() > 6 and r[6] != null:
+		var am: ArrayMesh = r[6][0]
+		var paints: PackedInt32Array = r[6][1]
+		r[6] = null
+		for i in paints.size():
+			if paints[i] >= 0 and am.surface_get_material(i) == null:
+				am.surface_set_material(i, got[with[paints[i]]])
+		return am
 	if e == null and r.size() > 5:
 		e = _part(r[5])
 		if e == null:
@@ -335,25 +358,7 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 				ShaderAhead.dress(m, got[with[e[0]]])
 			return named(m, e[5], e[6])
 		MESH:
-			var surfaces := []
-			for i in e[0].size():
-				var s: Dictionary = e[0][i]
-				if r[1]:
-					s = s.duplicate()
-				if e[1][i] >= 0:
-					s["material"] = got[with[e[1][i]]]
-				surfaces.append(s)
-			var am := ArrayMesh.new()
-			if e[3] != null:   # (before the surfaces: they are read by how many there are)
-				am.set(&"_blend_shape_names", e[3])
-				am.blend_shape_mode = e[4]
-			if not surfaces.is_empty():
-				am.set(&"_surfaces", surfaces)
-			if e[2] != AABB():
-				am.custom_aabb = e[2]
-			if e[7] >= 0:
-				am.shadow_mesh = got[with[e[7]]]
-			return named(am, e[5], e[6])
+			return _mesh(e, got, with, r[1])
 		MULTI:
 			var mm := MultiMesh.new()
 			mm.transform_format = e[0]
@@ -383,6 +388,29 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 	for i in range(0, e[2].size(), 2):
 		o.set(e[2][i], got[with[e[2][i + 1]]])
 	return named(o, e[3], e[4])
+
+
+# (`own`: the next copy is made from the same `e`)
+static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> ArrayMesh:
+	var surfaces := []
+	for i in e[0].size():
+		var s: Dictionary = e[0][i]
+		if own:
+			s = s.duplicate()
+		if e[1][i] >= 0 and got[with[e[1][i]]] != null:
+			s["material"] = got[with[e[1][i]]]
+		surfaces.append(s)
+	var am := ArrayMesh.new()
+	if e[3] != null:   # (before the surfaces: they are read by how many there are)
+		am.set(&"_blend_shape_names", e[3])
+		am.blend_shape_mode = e[4]
+	if not surfaces.is_empty():
+		am.set(&"_surfaces", surfaces)
+	if e[2] != AABB():
+		am.custom_aabb = e[2]
+	if e[7] >= 0:
+		am.shadow_mesh = got[with[e[7]]]
+	return named(am, e[5], e[6])
 
 
 static func named(o: Resource, name: String, notes: Dictionary) -> Resource:

@@ -414,7 +414,7 @@ static func shaders(camera: Camera3D) -> void:
 	_main = main
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and not under_screen and (main.map_pending() or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
+	while main != null and not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"

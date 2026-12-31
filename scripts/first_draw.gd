@@ -15,7 +15,7 @@ const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at
 const MOST := 8            # at most this many new things in one frame...
 const MOST_COLD := 4       # ...while new pipelines are being made, after CALM frames in a row that had to wait for none...
 const CALM := 4
-const MOST_KNOWN := 48     # ...or of things this PC has drawn before (Dec 25: at 8, two frames each, a second went by on nothing)
+const MOST_KNOWN := 256    # ...or of things this PC has drawn before (Dec 25: at 8, two frames each, a second went by on nothing; Dec 30: nor at 48)
 const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or no waits
 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
@@ -151,7 +151,7 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 			else:
 				seen[k] = true
 				firsts.append(g)
-	var n := [1]
+	var n := [64 if known and not _cold else 1]
 	var at := 0
 	var began := Time.get_ticks_msec()
 	while at < firsts.size():
