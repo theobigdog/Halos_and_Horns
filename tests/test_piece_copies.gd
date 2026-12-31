@@ -8,6 +8,8 @@ const MapData = preload("res://scripts/map_data.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const MultiFill = preload("res://scripts/multi_fill.gd")
 const PieceCopies = preload("res://scripts/piece_copies.gd")
+const Finished = preload("res://scripts/finished_pieces.gd")
+const Ahead = preload("res://scripts/finished_ahead.gd")
 var DIR := "user://map_cache_copies_%d/" % OS.get_process_id()
 var FILE := ProjectSettings.globalize_path("user://copies_test_map_%d.json" % OS.get_process_id())
 var HERE := PackedStringArray(["--path", ProjectSettings.globalize_path("res://")])
@@ -111,10 +113,12 @@ const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "
 	"neutralize_fx.gd", "prop_animator.gd", "rides.gd", "sandcastle.gd", "set_auras.gd", "shrine.gd", "tall/basics/motes.gd", "tall/drip_fx.gd", "tall/frost_trail.gd",
 	"tall/plague_doctor_censer.gd", "tall/rainbow_trail.gd", "transform_fx.gd", "vortex.gd"]
 # (looked at: a bell that doesn't swing, frame watching, animations, the warm-up and the cache itself; the piano awning's notes, which only sound
-# with a window; a note for the tests on a row of one piece, on its node, which nobody keeps; the loading screen's little pitchforks)
-const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd", "title_art.gd"]
+# with a window; a note for the tests on a row of one piece, on its node, which nobody keeps; the loading screen's little pitchforks; finished
+# pieces, read ahead on threads only with a window)
+const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd", "title_art.gd",
+	"finished_ahead.gd"]
 # (looked at: the pupils' sounds and the piano awning's; reading files ahead, which only a game with a window does)
-const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd"]
+const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd", "finished_ahead.gd"]
 var _found := []
 
 func _which(codes: Dictionary, is_it: Callable) -> Array:
@@ -235,9 +239,9 @@ func _files() -> PackedStringArray:
 func _work() -> void:
 	var before := _others()
 	var logs := DirAccess.get_files_at("user://dev_logs").size() if DirAccess.dir_exists_absolute("user://dev_logs") else 0
-	check(PieceCopies.launch(3, {"map": FILE, "quality": 1, "cache": DIR}, HERE) == 3, "three copies started")
+	check(PieceCopies.launch(3, {"maps": [FILE], "quality": 1, "cache": DIR}, HERE) == 3, "three copies started")
 	var folder: String = PieceCopies._dir
-	check(await _wait_for(func(): return PieceCopies.running() == 0, 170.0), "they end by themselves when the work is done")
+	check(await _wait_for(func(): return PieceCopies.running() == 0, 175.0), "they end by themselves when the work is done")
 	check(_others() == before, "nothing else in the player's folder was touched")
 	check((DirAccess.get_files_at("user://dev_logs").size() if DirAccess.dir_exists_absolute("user://dev_logs") else 0) == logs, "no log among the game's own")
 	var made := []
@@ -250,48 +254,52 @@ func _work() -> void:
 	check(not DirAccess.dir_exists_absolute(folder), "their folder is gone")
 	var files := _files()
 	check(files.size() > 20 and not Array(files).any(func(n): return n.contains(".part")), "%d files made, none half written" % files.size())
-	# read back here: every file is one the game asks for, whole, and its piece comes out of it
+	# read back here: every piece has its file, whole, every one of them is one the game asks for, and the map has its mark
 	MapCache.enabled = true
 	MapCache.dir = DIR
 	load("res://scripts/graphics.gd").quality = 1
 	var asked := {}
-	var there := 0
-	var dear := []
+	var gone := []
+	var refused := []
 	for e: Array in PieceCopies.todo(MapData.load_file(FILE)):
-		var p: String = MapCache._path(e[1])
-		asked[p.get_file()] = true
-		if FileAccess.file_exists(p):
-			there += 1
-			if MapCache._load(p) == null:
-				check(false, "a whole file: %s" % str(e[1]).left(70))
-		elif e[3] is Dictionary:
-			dear.append(e)
-	# (known times: the dearest first, the quick ones not at all)
+		asked[e[1]] = true
+		var data = Ahead.piece_file(e[1])
+		if data == null:
+			gone.append(str(e[3]).left(70))
+		elif data[0].is_empty():
+			refused.append(str(e[3]).left(70))
+	check(gone.is_empty(), "every piece of the map, its props, the scenery and the title's set are there, and whole (not: %s)" % [gone])
+	check(refused.size() <= 2, "hardly one of them can't be kept (%s)" % [refused])
+	check(Array(files).all(func(n): return not n.ends_with(".done") or asked.has(n)), "all of them files the game asks for (%d)" % asked.size())
+	check(PieceCopies.is_made(FILE, 1) and not PieceCopies.is_made(FILE, 2), "the map has its mark, for these graphics")
+	check(PieceCopies._left.is_empty(), "nothing looked for yet")
+	PieceCopies._find([FILE, "res://maps/playground.json"], ["", "user://no such folder"], 1)
+	check(PieceCopies._left == ["res://maps/playground.json"], "only the other map is still to make (%s)" % [PieceCopies._left])
+	PieceCopies._left = []
+	# (known times: the dearest first)
 	MapCache._took = {}
 	var all: Array = PieceCopies.todo(MapData.load_file(FILE))
+	var known := all.filter(func(e): return e[3] is Dictionary)
 	var f := FileAccess.open(DIR + "ahead.json", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"took": {MapCache.short(all[5][1]): 9990.0, MapCache.short(all[6][1]): 0.0, MapCache.short(all[7][1]): 15000.0}}))
+	f.store_string(JSON.stringify({"took": {MapCache.short(Finished.key(known[5][3], {})): 9990.0, MapCache.short(Finished.key(known[7][3], {})): 15000.0}}))
 	f.close()
 	var timed: Array = PieceCopies.todo(MapData.load_file(FILE))
-	check(timed[0][1] == all[7][1] and timed[1][1] == all[5][1] and timed.size() == all.size() - 1, "the dearest first, and none that is quick to make")
+	check(timed[0][1] == known[7][1] and timed[1][1] == known[5][1] and timed.size() == all.size(), "the dearest first")
 	DirAccess.remove_absolute(DIR + "ahead.json")
-	check(there == files.size() and Array(files).all(func(n): return asked.has(n)), "all of them files the game asks for (%d of %d)" % [there, files.size()])
-	var Main = load("res://scripts/main.gd")
-	var slow := []
-	for e: Array in dear:   # (what has no file must be quick to make)
-		var t := Time.get_ticks_msec()
-		var n: Node = Main._make_piece(e[3], {})
-		if Time.get_ticks_msec() - t > 60:
-			slow.append([e[1].left(80), Time.get_ticks_msec() - t])
-		if n != null:
-			n.free()
-	print("      without a file: %d, slow ones among them: %s" % [dear.size(), slow])
+	# once more: nothing is left to make
+	check(PieceCopies.launch(1, {"maps": [FILE], "quality": 1, "cache": DIR}, HERE) == 1 and await _wait_for(func(): return PieceCopies.running() == 0, 60.0), "one more copy looks")
+	var said := ""
+	for n in DirAccess.get_files_at(PieceCopies._dir):
+		if n.begins_with("said"):
+			said = FileAccess.get_file_as_string(PieceCopies._dir.path_join(n))
+	check(said.contains(", 0 of ") and said.contains(", 0 kept"), "...and finds nothing to do (%s)" % said)
+	PieceCopies.stop()
 	MapCache.enabled = false
 
 
 func _told_to_stop() -> void:
 	_empty(DIR)
-	PieceCopies.launch(2, {"map": FILE, "quality": 1, "cache": DIR}, HERE)
+	PieceCopies.launch(2, {"maps": [FILE], "quality": 1, "cache": DIR}, HERE)
 	var folder: String = PieceCopies._dir
 	var pids: Array = PieceCopies._pids.duplicate()
 	await _wait_for(func(): return not _files().is_empty(), 60.0)
@@ -302,14 +310,14 @@ func _told_to_stop() -> void:
 
 
 func _time_up() -> void:
-	PieceCopies.launch(1, {"map": FILE, "quality": 1, "cache": DIR, "longest": 1.0}, HERE)
+	PieceCopies.launch(1, {"maps": [FILE], "quality": 1, "cache": DIR, "longest": 1.0}, HERE)
 	check(await _wait_for(func(): return PieceCopies.running() == 0, 6.0), "one whose time is up ends itself")
 	PieceCopies.stop()
 
 
 # A game of its own starts two copies and is killed in the middle of it.
 func _game(into: String) -> void:
-	PieceCopies.launch(2, {"map": into + ".json", "quality": 1, "cache": into + "_cache/"}, HERE)
+	PieceCopies.launch(2, {"maps": [into + ".json"], "quality": 1, "cache": into + "_cache/"}, HERE)
 	var f := FileAccess.open(into, FileAccess.WRITE)
 	f.store_string(JSON.stringify(PieceCopies._pids))
 	f.close()
@@ -342,9 +350,12 @@ func _turns() -> void:
 	PieceCopies._dir = "user://copies_test_turns_%d/" % OS.get_process_id()
 	DirAccess.make_dir_recursive_absolute(PieceCopies._dir)
 	for i in [0, 3]:   # (a copy has both taverns, which are one piece, and the ruin)
-		PieceCopies._claim(MapCache._path(MapCache.key(pieces[i])).get_file())
+		PieceCopies._claim(Finished.path(Finished.key(pieces[i], {})))
 	check(range(7).map(func(i): return PieceCopies.next(pieces, i, {})) == [1, 4, 5, 6, 0, 2, 3], "what a copy is at comes last")
-	check(not PieceCopies._claim(MapCache._path(MapCache.key(pieces[1])).get_file()), "...and no copy takes what the game has begun")
+	check(not PieceCopies._claim(Finished.path(Finished.key(pieces[1], {}))), "...and no copy takes what the game has begun")
+	var kinds := ["crate", "barrel", "chair"]
+	PieceCopies._claim(Finished.path(Finished.look_key("crate")))
+	check(range(3).map(func(_i): return PieceCopies.next_kind(kinds)) == ["barrel", "chair", "crate"] and kinds.is_empty(), "nor a prop's look that a copy is at before the others")
 	PieceCopies._remove(PieceCopies._dir)
 	PieceCopies._pids = []
 	PieceCopies._dir = ""

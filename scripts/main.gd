@@ -645,7 +645,7 @@ func _map_work(want := "") -> void:
 		_read_editor()
 		return
 	times.append(Time.get_ticks_msec())
-	MapCache.PieceCopies.look(m, path)   # (a map this build has never made: copies of the game make a share, piece_copies.gd)
+	MapCache.PieceCopies.look(path, Finished.missing)   # (a map with pieces nobody has made here: copies of the game make a share, piece_copies.gd)
 	var made := {}
 	_made_lots.append(made)
 	# The land, the scenery and the pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
@@ -728,16 +728,27 @@ static func _round_about(m: Dictionary, later := false) -> Array:
 	Models.festive = m["weather"] == "snow"
 	var half: float = m["size"]
 	var hills: Node3D = null
-	if not m.get("terrain", {}).is_empty():
+	var what := _about(m)
+	if what.size() > 1:
 		var h := Terrain.unpack(m["terrain"])
-		hills = Finished.thing(["hills", JSON.stringify(m["terrain"]).sha1_text()], func(): return _bare_hills(m, h), later)
+		hills = Finished.thing(what[1], func(): return _bare_hills(m, h), later)
 		Terrain.listen(hills, m["terrain"], h)
 	var hole := 0.0 if hills == null else half + 1.5
-	var far := Finished.thing(["scenery", m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m).to_html(), m.get("outline", []), m.get("snowed", false),
-			hash(JSON.stringify(m["pieces"])) if m["backdrop"] == "haven" else 0],
-			func(): return Backdrop.make(m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false), m["pieces"]), later)
+	var far := Finished.thing(what[0], func(): return Backdrop.make(m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false),
+			m["pieces"]), later)
 	Models.festive = was
 	return [hills, far]
+
+
+# What these two are known by: all that decides how they look. [the scenery's, the hills' if there are any]
+static func _about(m: Dictionary) -> Array:
+	var bare: bool = m.get("terrain", {}).is_empty()
+	var half: float = m["size"]
+	var out := [["scenery", m["backdrop"], half, str(m.get("name", "")), 0.0 if bare else half + 1.5, _ground_color(m).to_html(), m.get("outline", []), m.get("snowed", false),
+			hash(JSON.stringify(m["pieces"])) if m["backdrop"] == "haven" else 0]]
+	if not bare:
+		out.append(["hills", JSON.stringify(m["terrain"]).sha1_text()])
+	return out
 
 
 static func _bare_hills(m: Dictionary, h: PackedFloat32Array) -> Node3D:
@@ -4919,6 +4930,8 @@ func _process(delta: float) -> void:
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
+	MapCache.PieceCopies.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
+			and not _busy_menu())   # (his other maps, made quietly)
 	_tick_views()
 	if _blind_after_linger and player.linger_left <= 0.0:
 		_blind_after_linger = false

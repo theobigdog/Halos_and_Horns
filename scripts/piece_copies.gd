@@ -1,19 +1,20 @@
-# After an update the pieces of a map are made again, every one (map_cache.gd: its files belong to one build of the game, because any
-# script may have changed): half a minute for a big map, on one worker, for two threads can't share the building scripts. Two
-# processes can. So the first start of a new build runs copies of itself, without a window, and each makes a share of the
-# remembered map's pieces and of a round's props and writes the usual files. The game reads whatever is there and makes the
-# rest itself, as ever: it never waits for a copy, and one that hangs or dies costs its share and nothing else.
-# Only the build's own scripts ever make a piece, so nothing old can be left over.
+# A map's pieces are made once and kept as they stand (finished_pieces.gd). Making them is the slow part: half a minute for a big map, on one
+# worker, for two threads can't share the building scripts. Two processes can. So the game runs copies of itself, without a window, and each makes
+# a share. The game reads whatever is there and makes the rest itself, as ever: it never waits for a copy, and one that hangs or dies costs its share
+# and nothing else. Nothing but a copy writes a finished piece.
 #
-#   start()     the game's side, from boot.gd: starts them, if there is a reason to
-#   look(m)     ...and from main._map_work: a map this PC has never built (a guest: the host's)
+#   start()     the game's side, from boot.gd: the map that comes first, if this build has not gone through it here yet
+#   look(...)   ...and from main._map_work: the map that is on its way has pieces nobody has made (a guest: the host's)
+#   tick(...)   ...and from main._process, in the menu with nobody waiting for anything: all the player's other maps, one after the other,
+#               so that whichever is picked next is there already
 #   next(...)   main._warm_pieces: which piece now? (one that a copy is at just now comes last)
 #   stop()      a round begins, another map comes, the game closes
 #   work()      a copy's side: its whole life. boot.gd calls it instead of loading the game, so a copy has no player, no settings to
 #               save, no port, no updater, and starts no copies.
 #
-# Shares: all copies go through one list, the dearest first (what each piece took last time is in map_cache.gd's note), and
-# whoever makes a folder of that piece's name first has it. (Making a folder either works or fails, for one process at a time.)
+# Shares: all copies go through one list, the dearest first, and whoever makes a folder of that piece's name first has it. (Making a folder
+# either works or fails, for one process at a time.)
+# Done: a map all of whose pieces are there gets a mark (`mark`), a file named after the build, the map's file as it is now, and the settings.
 # The end: a copy's input is a pipe from the game, which the system closes when the game is gone, however it went. The copy
 # reads it on a thread and ends itself there and then. Else when the list is done, or after LONGEST.
 # What a windowless game gets wrong isn't kept: MultiFill (multi_fill.gd). A copy makes everything on one thread: without a window the
@@ -22,12 +23,16 @@
 extends RefCounted
 
 const SteamApi = preload("res://scripts/steam_api.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Ahead = preload("res://scripts/finished_ahead.gd")
 
 const ARG := "--make-pieces="       # the one user argument of a copy, and the folder it works in
 const DIR := "user://piece_copies/"
 const NOTE := "user://map_cache/ahead.json"
 const JOB := "job.json"
-const LONGEST := 180.0              # seconds: no copy lives longer
+const FIRST := "res://maps/playground.json"   # (map_data.gd BUILT_IN[0], which is a big script)
+const LONGEST := 180.0              # seconds: no copy lives longer...
+const LONGEST_QUIET := 1200.0       # ...and none that goes through the other maps
 const LEAST_THREADS := 6            # (of the PC: with fewer there is none)
 const MOST := 5
 const EACH_MB := 700                # memory a copy may come to...
@@ -35,20 +40,29 @@ const LEAVE_MB := 3000              # ...and what must be left free beside them 
 # What a piece nobody has timed yet counts as (msec, Battleground's on a PC with 16 threads), by kind, or else by type.
 const DEAR := {"tavern": 2700.0, "hell_market": 2200.0, "chapel": 1700.0, "hell_cottage": 1000.0, "dungeon/rubble_wood": 2900.0, "dungeon/rubble_large": 1200.0,
 	"medieval/building_blacksmith_blue": 1900.0, "medieval/building_lumbermill_blue": 1600.0, "medieval/building_archeryrange_blue": 1200.0, "medieval/building_destroyed": 1000.0}
-const USUAL := {"ground": 200.0, "building": 150.0, "model": 100.0, "prop": 50.0}
-const LITTLE_MS := 5000.0           # all of the last map's pieces took less than this: no need of any
-const FEW := 40                     # a map with fewer kinds of pieces isn't worth it
+const USUAL := {"ground": 200.0, "building": 150.0, "model": 100.0, "prop": 50.0, "thing": 1500.0}
+const FEW := 24                     # fewer pieces than this that nobody has made: not worth a copy, somebody is waiting
+const ENOUGH := 60                  # a copy that has made so many ends with the map it is at: what the scripts remember of each adds up
+const QUIET_AFTER := 8000           # msec with nothing going on before the other maps' turn (a first guess)
+const QUIET_MOST := 3
 
 static var _pids := []
 static var _pipes := []             # their ends of the pipes, held: a copy whose pipe is closed ends itself
 static var _dir := ""               # the folder of this run's copies
 static var _mine := {}              # keys this game makes itself (`taken`)
 static var helped := false          # copies ran, this run
-static var map := ""                # the one the game is at (main._map_work)...
-static var _noted := ""             # ...and the one this build has made here before
+static var map := ""                # the one the game is at (main._map_work)
 static var _order := []             # the pieces' numbers as they are made...
 static var _put_off := 0            # ...so many of them later than their turn
 static var _lock := Mutex.new()     # (`taken` is asked on a worker)
+static var _quiet := false          # those that run go through the other maps
+static var _quiet_since := 0        # (tick)
+static var _look_at := 0
+static var _runs := 0
+static var _swept := false
+static var _left := []              # maps still to go through...
+static var _asked := -1             # ...once a task has looked for them
+static var _tries := {}             # map -> how often it was begun, this run
 
 
 static func is_copy() -> bool:
@@ -67,7 +81,7 @@ static func build() -> String:
 # Somebody playing the released game: no test, no tool, no run from source, nothing asked for on the command line (but to play over Steam).
 static func _may() -> bool:
 	return OS.has_feature("template") and DisplayServer.get_name() != "headless" and SteamApi.only_steam(OS.get_cmdline_user_args()) \
-			and not "-s" in OS.get_cmdline_args() and not "--script" in OS.get_cmdline_args() and _pids.is_empty() and _dir == ""
+			and not "-s" in OS.get_cmdline_args() and not "--script" in OS.get_cmdline_args()
 
 
 static func how_many(threads := OS.get_processor_count(), free_mb := int(OS.get_memory_info().get("free", 0)) >> 20) -> int:
@@ -76,54 +90,97 @@ static func how_many(threads := OS.get_processor_count(), free_mb := int(OS.get_
 	return clampi(mini((threads - 2) / 3, (free_mb - LEAVE_MB) / EACH_MB), 0, MOST)
 
 
+# The mark of a map that this build has gone through here, with these graphics: all its pieces are there.
+static func mark(path: String, quality: int) -> String:
+	return ("%s %s %d %d %d" % [build(), path, FileAccess.get_modified_time(path), FileAccess.get_size(path), quality]).sha1_text() + ".made"
+
+
+static func is_made(path: String, quality: int) -> bool:
+	return FileAccess.file_exists(Ahead.dir + mark(path, quality)) or Ahead.is_there(packed_mark(path, quality))
+
+
+# (...and of one all of whose pieces came with the game: tools/make_piece_pack.gd)
+static func packed_mark(path: String, quality: int) -> String:
+	return ("%s %d" % [path, quality]).sha1_text() + ".made"
+
+
+# As the game starts, before any of its scripts are read. (A new player has no settings yet: the game's first map, then.)
 static func start() -> void:
-	if not _may() or not FileAccess.file_exists("user://settings.cfg"):
+	if not _may():
 		return
-	var was = JSON.parse_string(FileAccess.get_file_as_string(NOTE)) if FileAccess.file_exists(NOTE) else null
-	if was is Dictionary and str(was.get("build", "")) == build():
-		_noted = str(was.get("map", ""))
-		return   # (this build has made a map here; `look` sees to another one)
-	var took = was.get("took") if was is Dictionary else null
-	if took is Dictionary and not took.is_empty() and took.values().reduce(func(a, b): return a + float(b), 0.0) < LITTLE_MS:
-		return   # (a small map: made before a copy has read its scripts)
-	launch(how_many())
+	var cfg := ConfigFile.new()
+	cfg.load("user://settings.cfg")
+	for path in [str(cfg.get_value("maps", "last", "")), str(cfg.get_value("maps", "home", "")), FIRST]:
+		if path != "" and FileAccess.file_exists(path):
+			if not is_made(path, clampi(int(cfg.get_value("options", "graphics", 1)), 0, 2)):
+				launch(how_many(), {"maps": [path]})
+			return
 
 
-# A map somebody is waiting for, or will be: has this build ever made its pieces? (From main._map_work, with the map read.) Not if hardly a
-# kind of them has a file: those that are quick to make never have one, so none at all would be too much to ask.
-static func look(m: Dictionary, path: String) -> void:
+# A map somebody is waiting for, or will be: so many of its pieces have no file (from main._map_work, with the map read).
+static func look(path: String, missing: int) -> void:
 	map = path
-	if path == _noted or not _may():
+	if missing < FEW or not _may():
 		return
-	var counts: Array = await load("res://scripts/off_main.gd").run(_there.bind(m), "what this map has", true)
-	if counts[1] >= FEW and counts[0] * 10 < counts[1] and _may():
-		launch(how_many(), {"map": path})   # (a voted map isn't the remembered one)
+	if _quiet:
+		stop()
+	if running() == 0:
+		stop()
+		launch(how_many(), {"maps": [path], "quality": load("res://scripts/graphics.gd").quality})   # (a voted map isn't the remembered one)
 
 
-# [how many kinds of this map's pieces have a file, how many kinds there are]
-static func _there(m: Dictionary) -> Array:
-	var MapCache = load("res://scripts/map_cache.gd")
-	var Main = load("res://scripts/main.gd")
-	var Models = load("res://scripts/models.gd")
-	var was: bool = Models.festive
-	Models.festive = m["weather"] == "snow"
-	var seen := {}
-	var files := 0
-	for p: Dictionary in m["pieces"]:
-		if p["type"] in Main.MADE_AHEAD:
-			var k: String = MapCache.key(p, m.get("terrain", {}))
-			if not seen.has(k):
-				seen[k] = true
-				files += int(FileAccess.file_exists(MapCache._path(k)))
-	Models.festive = was
-	return [files, seen.size()]
+# Now and then, from main._process. `quiet`: the menu or the lobby is up, and nobody waits for anything.
+static func tick(quiet: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if not quiet:
+		_quiet_since = now
+		_asked = -1   # (a map may be saved meanwhile)
+		if _quiet:
+			stop()
+	if now < _look_at:
+		return
+	_look_at = now + 1000
+	if not _pids.is_empty():
+		if running() == 0:
+			stop()
+			_asked = -1
+		return
+	if now - _quiet_since < QUIET_AFTER or not _may() or how_many() == 0:
+		return
+	if _asked == -1:   # (on a task: a shared folder may lie on a drive that takes its time)
+		var MapData = load("res://scripts/map_data.gd")
+		_left.clear()
+		_asked = BgTasks.add(_find.bind(MapData.BUILT_IN, [MapData.USER_DIR, MapData.shared_dir], load("res://scripts/graphics.gd").quality), "maps still to make")
+	elif WorkerThreadPool.is_task_completed(_asked) and not _left.is_empty():
+		var todo_now := _left.filter(func(p): return _tries.get(p, 0) < 2)
+		_left.clear()
+		if todo_now.is_empty():
+			return
+		_tries[todo_now[0]] = int(_tries.get(todo_now[0], 0)) + 1
+		if launch(clampi(how_many(), 0, mini(QUIET_MOST, OS.get_processor_count() >> 3)), {"maps": todo_now, "quality": load("res://scripts/graphics.gd").quality, "longest": LONGEST_QUIET}) > 0:
+			_quiet = true
 
 
-# Starts them. Gives back how many run. `job`: what the settings on disk don't say ("map": its file, "quality"; for tests "cache" and "longest").
+# The maps with no mark, those last changed first and the game's own last.
+static func _find(own: Array, folders: Array, quality: int) -> void:
+	var out := []
+	for d: String in folders:
+		if d != "" and DirAccess.dir_exists_absolute(d):
+			for n in DirAccess.get_files_at(d):
+				if n.ends_with(".json"):
+					out.append([FileAccess.get_modified_time(d.path_join(n)), d.path_join(n)])
+	out.sort_custom(func(a, b): return a[0] > b[0])
+	out = out.map(func(e): return e[1])
+	out.append_array(own)
+	_left = out.filter(func(p): return not is_made(p, quality))
+
+
+# Starts them. Gives back how many run. `job`: what the settings on disk don't say ("maps": their files, "quality", "longest"; for tests "cache").
 static func launch(n: int, job := {}, args := PackedStringArray()) -> int:
 	if n <= 0:
 		return 0
-	_dir = DIR + "%d_%d/" % [OS.get_process_id(), int(Time.get_unix_time_from_system())]
+	_runs += 1
+	_dir = DIR + "%d_%d_%d/" % [OS.get_process_id(), int(Time.get_unix_time_from_system()), _runs]
 	_sweep()
 	if DirAccess.make_dir_recursive_absolute(_dir) != OK:
 		return 0
@@ -145,6 +202,7 @@ static func launch(n: int, job := {}, args := PackedStringArray()) -> int:
 		_dir = ""
 		return 0
 	helped = true
+	_quiet = false
 	print("boot: %d copies of the game make the map's pieces" % _pids.size())
 	return _pids.size()
 
@@ -165,8 +223,8 @@ static func stop(yes := true) -> void:
 	var t := Time.get_ticks_msec()
 	while running() > 0 and Time.get_ticks_msec() - t < 200:   # (their files can't be removed while the system still tidies them up)
 		OS.delay_msec(2)
-	for p: int in _pids:
-		_drop_parts(p)
+	if cut > 0:
+		_drop_parts(_pids)
 	var said := PackedStringArray()
 	for n in DirAccess.get_files_at(_dir):
 		if n.begins_with("said"):
@@ -178,14 +236,15 @@ static func stop(yes := true) -> void:
 	_mine.clear()
 	_remove(_dir)
 	_dir = ""
+	_quiet = false
 	_lock.unlock()
 
 
 # Files a copy was in the middle of when it was stopped.
-static func _drop_parts(pid: int) -> void:
+static func _drop_parts(pids: Array) -> void:
 	var cache := NOTE.get_base_dir()
 	for n in DirAccess.get_files_at(cache) if DirAccess.dir_exists_absolute(cache) else PackedStringArray():
-		if n.ends_with(".part%d" % pid):
+		if ".part" in n and int(n.get_slice(".part", 1)) in pids:
 			DirAccess.remove_absolute(cache.path_join(n))
 
 
@@ -201,6 +260,9 @@ static func _remove(d: String) -> void:
 
 # What games that were killed have left.
 static func _sweep() -> void:
+	if _swept:
+		return
+	_swept = true
 	var cache := NOTE.get_base_dir()
 	for n in DirAccess.get_files_at(cache) if DirAccess.dir_exists_absolute(cache) else PackedStringArray():
 		if n.contains(".part") and Time.get_unix_time_from_system() - FileAccess.get_modified_time(cache.path_join(n)) > 3600.0:
@@ -219,18 +281,31 @@ static func _claim(file: String) -> bool:
 
 # Is a copy at this piece, with nothing to show for it yet? If none is, and it has no file, it's this game's from here on.
 static func taken(p: Dictionary, land := {}) -> bool:
+	if _pids.is_empty():
+		return false
+	var Finished = load("res://scripts/finished_pieces.gd")
+	return taken_file(Finished.path(Finished.key(p, land)))
+
+
+static func taken_file(file: String) -> bool:
 	_lock.lock()
 	var at_it := false
-	if not _pids.is_empty():
-		var MapCache = load("res://scripts/map_cache.gd")
-		var k: String = MapCache.key(p, land)
-		var file: String = MapCache._path(k)
-		if not _mine.has(k) and not FileAccess.file_exists(file):
-			at_it = not _claim(file.get_file())
-			if not at_it:
-				_mine[k] = true
+	if not _pids.is_empty() and not _mine.has(file) and not Ahead.is_there(file):
+		at_it = not _claim(file)
+		if not at_it:
+			_mine[file] = true
 	_lock.unlock()
 	return at_it
+
+
+# Takes the next of a round's props from the list: the first that no copy is at just now.
+static func next_kind(kinds: Array) -> String:
+	if not _pids.is_empty() and not _quiet:
+		var Finished = load("res://scripts/finished_pieces.gd")
+		for i in mini(kinds.size(), 12):
+			if not taken_file(Finished.path(Finished.look_key(kinds[i]))):
+				return kinds.pop_at(i)
+	return kinds.pop_front()
 
 
 # The number of the piece to make as the `i`th of these. A piece put off comes back once: if it still isn't there then, it's made here.
@@ -239,7 +314,7 @@ static func next(pieces: Array, i: int, land: Dictionary) -> int:
 		_order = []
 		_put_off = 0
 	if _order.is_empty():
-		if _pids.is_empty():
+		if _pids.is_empty() or _quiet:
 			return i
 		_order = range(pieces.size())
 	var kinds: Array = load("res://scripts/main.gd").MADE_AHEAD
@@ -271,39 +346,55 @@ static func work() -> void:
 
 static func _make_all(told: Dictionary) -> void:
 	var MapCache = load("res://scripts/map_cache.gd")
+	var MapData = load("res://scripts/map_data.gd")
 	var MultiFill = load("res://scripts/multi_fill.gd")
 	var PropsAhead = load("res://scripts/props_ahead.gd")
 	var Models = load("res://scripts/models.gd")
 	var Main = load("res://scripts/main.gd")
+	var Title = load("res://scripts/title_stage.gd")
 	var read := Time.get_ticks_msec()
-	var job := _job(told)
-	if not job.is_empty():
-		MapCache.enabled = true
-		load("res://scripts/finished_pieces.gd").writes = true
-		var land: Dictionary = job["map"].get("terrain", {})
-		var list := todo(job["map"])
-		var made := 0
+	var quality := _settings(told)
+	MapCache.enabled = true
+	load("res://scripts/finished_pieces.gd").writes = true
+	var made := 0
+	var of := 0
+	for path: String in told.get("maps", []):
+		var m: Dictionary = MapData.load_file(path)
+		if m.is_empty():
+			continue
+		var land: Dictionary = m.get("terrain", {})
+		var list := todo(m)
+		of += list.size()
 		for e: Array in list:
 			if MultiFill.lost:
 				break   # (it went wrong without a window: nothing it makes from here on is kept)
-			Models.festive = e[2]
-			var file: String = MapCache._path(e[1])
-			if FileAccess.file_exists(file) or not _claim(file.get_file()):
+			if Ahead.is_there(e[1]) or not _claim(e[1]):
 				continue
 			made += 1
+			Models.festive = e[2]
 			if e[3] is String:
 				for n: Node in PropsAhead.make([e[3]], 1):
 					n.free()
-				continue
-			var p: Dictionary = e[3]
-			var node: Node = Main._piece_node(p, land)
-			if node != null:
-				node.free()
-		var f := FileAccess.open(_dir + "said%d.txt" % OS.get_process_id(), FileAccess.WRITE)
-		if f == null:
-			return   # (told to stop meanwhile)
-		f.store_string("scripts read by %d ms, %d of %d made by %d ms, %d kept%s" % [read, made, list.size(), Time.get_ticks_msec(), MapCache.misses, ", PLACES LOST" if MultiFill.lost else ""])
-		f.close()
+			elif e[3] is Dictionary:
+				var node: Node = Main._piece_node(e[3], land)
+				if node != null:
+					node.free()
+			elif e[3][0] == "title":
+				Title.part(e[3][1]).free()
+			else:
+				for n: Node in Main._round_about(m):
+					if n != null:
+						n.free()
+		if list.all(func(e): return Ahead.is_there(e[1])):   # (else somebody is still at one: the last to look sees them all)
+			Ahead.store_file(Ahead.dir + mark(path, quality), [path, [], {}, 1])
+		if made >= ENOUGH or MultiFill.lost:
+			break
+	var f := FileAccess.open(_dir + "said%d.txt" % OS.get_process_id(), FileAccess.WRITE)
+	if f == null:
+		return   # (told to stop meanwhile)
+	f.store_string("scripts read by %d ms, %d of %d made by %d ms, %d kept%s%s" % [read, made, of, Time.get_ticks_msec(), load("res://scripts/finished_pieces.gd").written,
+			", %d writes tried again" % Ahead.tried_again if Ahead.tried_again > 0 else "", ", PLACES LOST" if MultiFill.lost else ""])
+	f.close()
 
 
 static func _told() -> Dictionary:
@@ -311,17 +402,10 @@ static func _told() -> Dictionary:
 	return got if got is Dictionary else {}
 
 
-# The remembered map, with the settings its pieces are made for. (Only read. If they change meanwhile, the files have
-# names nobody asks for: map_cache.gd `key`.)
-static func _job(told: Dictionary) -> Dictionary:
+# The settings the pieces are made for. (Only read. If they change meanwhile, the files have names nobody asks for: map_cache.gd `key`.)
+static func _settings(told: Dictionary) -> int:
 	var cfg := ConfigFile.new()
 	cfg.load("user://settings.cfg")
-	var MapData = load("res://scripts/map_data.gd")
-	var m := {}
-	for path in [str(told["map"])] if told.has("map") else [str(cfg.get_value("maps", "last", "")), str(cfg.get_value("maps", "home", ""))]:
-		m = MapData.load_file(path)
-		if not m.is_empty():
-			break
 	var q := clampi(int(told.get("quality", cfg.get_value("options", "graphics", 1))), 0, 2)   # (graphics.gd `apply`)
 	load("res://scripts/graphics.gd").quality = q
 	load("res://scripts/effects.gd").quality = q
@@ -331,41 +415,43 @@ static func _job(told: Dictionary) -> Dictionary:
 	Models.entry("")
 	if told.has("cache"):
 		load("res://scripts/map_cache.gd").dir = str(told["cache"])
-	return {"map": m} if not m.is_empty() else {}
+	return q
 
 
-# What there is to make: [what it took last time, its key, snow or not, the piece (or the prop's kind)], the dearest first; the props that a
-# round only may bring come last. Without those known to be quick: they never have a file.
+# What a map needs: [how dear it is, its file, snow or not, what it is], the dearest first; the props that a round only may bring come last.
+# What it is: a piece, a prop's kind, or a list: ["title", a part of the title's set], ["hills" or "scenery", ...] (main._round_about).
 static func todo(m: Dictionary) -> Array:
 	var MapCache = load("res://scripts/map_cache.gd")
 	var Main = load("res://scripts/main.gd")
 	var PropLib = load("res://scripts/prop_library.gd")
 	var Models = load("res://scripts/models.gd")
+	var Finished = load("res://scripts/finished_pieces.gd")
 	var took: Dictionary = MapCache.took_before()
 	var snow: bool = m["weather"] == "snow"
 	var land: Dictionary = m.get("terrain", {})
 	var seen := {}
 	var first := []
 	var later := []
-	var put := func(to: Array, what, asked: Dictionary, festive: bool) -> void:
-		Models.festive = festive
-		var k: String = MapCache.key(asked, land)
-		if seen.has(k):
+	var put := func(to: Array, k: String, what, kind: String, type: String) -> void:
+		var file: String = Finished.path(k)
+		if seen.has(file):
 			return
-		seen[k] = true
-		var ms := float(took.get(MapCache.short(k), DEAR.get(asked.get("kind", asked.get("model", "")), USUAL.get(asked["type"], 50.0))))
-		if ms >= MapCache.SLOW_MS:
-			to.append([ms, k, festive, what])
-	for kind in ["chapel", "den"]:   # (the title's: title_stage.gd)
-		put.call(first, {"type": "building", "kind": kind, "pos": [0, 0, 0]}, {"type": "building", "kind": kind}, false)
+		seen[file] = true
+		to.append([float(took.get(MapCache.short(k), DEAR.get(kind, USUAL.get(type, 50.0)))), file, Models.festive, what])
+	Models.festive = false
+	for part in load("res://scripts/title_stage.gd").SET:
+		put.call(first, Finished.thing_key(["title", part]), ["title", part], part, "thing")
+	Models.festive = snow
+	for what: Array in Main._about(m):
+		put.call(first, Finished.thing_key(what), what, what[0], "thing")
 	for p: Dictionary in m["pieces"]:
 		if p["type"] in Main.MADE_AHEAD:
-			put.call(first, p, p, snow)
+			put.call(first, Finished.key(p, land), p, str(p.get("kind", p.get("model", ""))), p["type"])
 		elif p["type"] == "prop":
-			var kind: String = PropLib.placed(p)
-			put.call(first, kind, {"type": "prop", "kind": kind}, snow)
+			var kind := str(PropLib.placed(p))
+			put.call(first, Finished.look_key(kind), kind, kind, "prop")
 	for kind in PropLib.scatter_names():
-		put.call(later, str(kind), {"type": "prop", "kind": str(kind)}, snow)
+		put.call(later, Finished.look_key(str(kind)), str(kind), str(kind), "prop")
 	for l: Array in [first, later]:
 		l.sort_custom(func(a, b): return a[0] > b[0])
 	return first + later

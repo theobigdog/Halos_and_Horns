@@ -38,6 +38,7 @@ static var writes := false    # Only a copy of the game without a window, or a t
                               # pieces are made on a worker, and the throwaway ones freed there while the main thread was still told about them: a crash (Dec 30).
 static var there := 0         # (this run) kinds put back from disk...
 static var written := 0       # ...and written to it
+static var missing := 0       # of the map asked for last (expect): kinds of pieces with no file
 
 
 # ---------------- a piece of the game ----------------
@@ -165,10 +166,7 @@ static func has_look(kind: String) -> bool:
 		return false
 	var k := look_key(kind)
 	_hold()
-	if not _open.has(k):
-		_open[k] = _file(path(k))
-		if _open[k] is Array:
-			there += 1
+	_look_for(k)
 	var yes: bool = _open[k] is Array
 	_lock.unlock()
 	return yes
@@ -191,17 +189,21 @@ static func path(k: String) -> String:
 	return ("%d %s %s" % [FORMAT, MapCache.version(), k]).sha1_text() + ".done"
 
 
+static func _look_for(k: String) -> void:
+	if _open.has(k) and not (_open[k] == null and MapCache.PieceCopies.helped and Ahead.is_there(path(k))):   # (a copy of the game may have made it since)
+		return
+	_open[k] = _file(path(k))
+	if _open[k] is Array:
+		there += 1
+
+
 # Another copy of the piece of that key, or null.
 static func copy(k: String, later := false) -> Node3D:
 	_hold()
 	var n: Node3D = null
-	var p := path(k)
-	if not _open.has(k):
-		_open[k] = _file(p)
-		if _open[k] is Array:
-			there += 1
+	_look_for(k)
 	if _open[k] is Array:
-		_used[p] = true
+		_used[path(k)] = true
 		var broken := Ahead.broken
 		n = read(_open[k], Ahead.live, later)
 		if Ahead.broken != broken:   # (a part of it is damaged: made by its script, as ever)
@@ -227,8 +229,10 @@ static func expect(m: Dictionary, types: Array) -> float:
 		if p["type"] in types:
 			files[path(key(p, land))] = true
 	Models.festive = was
-	Ahead.want(files.keys())
-	return float(files.keys().filter(Ahead.is_there).size()) / maxi(files.size(), 1)
+	var got := files.keys().filter(Ahead.is_there)
+	Ahead.want(got)
+	missing = files.size() - got.size()
+	return float(got.size()) / maxi(files.size(), 1)
 
 
 # These props' looks are asked for next.
@@ -261,6 +265,8 @@ static func settle(noted: bool) -> void:
 
 static func _file(p: String) -> Variant:
 	var data = Ahead.take(p)
+	if data == null:
+		data = Ahead.piece_file(p)   # (it may have been written since a thread looked)
 	if data == null:
 		if FileAccess.file_exists(Ahead.dir + p):
 			DirAccess.remove_absolute(Ahead.dir + p)   # (damaged, or a part of it is gone: made again)

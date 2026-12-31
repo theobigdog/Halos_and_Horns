@@ -263,7 +263,7 @@ func _run() -> void:
 
 # Three copies of the game make what they can of this map, till they end by themselves. Gives back whether the engine lost a mesh in one.
 func _copies(file: String) -> bool:
-	PieceCopies.launch(3, {"map": file, "quality": load("res://scripts/graphics.gd").quality, "cache": DIR, "longest": 900}, ["--path", ProjectSettings.globalize_path("res://")])
+	PieceCopies.launch(3, {"maps": [file], "quality": load("res://scripts/graphics.gd").quality, "cache": DIR, "longest": 900}, ["--path", ProjectSettings.globalize_path("res://")])
 	while PieceCopies.running() > 0:
 		await create_timer(0.2).timeout
 	var said := ""

@@ -31,6 +31,7 @@ enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
 
 static var dir := "user://map_cache/"   # (map_cache.gd `dir`)
 static var broken := 0         # parts that weren't there, or were damaged
+static var tried_again := 0    # (store_file)
 static var live := {}          # a resource's name -> it, for every piece that has it
 static var _making := {}       # names somebody is making just now
 static var _names := Mutex.new()   # for these two
@@ -187,10 +188,10 @@ static func store_piece(name: String, data: Array) -> bool:
 			out.append(r)
 			continue
 		var part := sum(body).hex_encode() + ".bulk"
-		if not is_there(part) and not store_file(dir + part, [r[4], [], {}, 1]):
+		if not is_there(part) and not store_file(dir + part, [r[4], [], {}, 1], true):
 			return false
 		out.append([r[0], r[1], r[2], r[3], null, part])
-	return store_file(dir + name, [data[0], out, data[2], data[3]])
+	return store_file(dir + name, [data[0], out, data[2], data[3]], true)
 
 
 static func _part(name: String) -> Variant:
@@ -225,8 +226,9 @@ static func read_file(p: String) -> Variant:
 	return data
 
 
-# Whole or not at all.
-static func store_file(p: String, data: Array) -> bool:
+# Whole or not at all. (`once`: its name says what is in it. If another copy of the game has just put it there, that one stays: to put this one in its
+# place it would have to go first, and whoever looked at that moment found a part missing.)
+static func store_file(p: String, data: Array, once := false) -> bool:
 	var dir := p.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
 		return false
@@ -242,10 +244,15 @@ static func store_file(p: String, data: Array) -> bool:
 	f.store_buffer(sum(packed))
 	var ok := f.get_error() == OK
 	f.close()
-	if ok and DirAccess.rename_absolute(tmp, p) == OK:
-		return true
+	for i in 40 if ok else 0:   # (a virus scanner may just be looking at the new file, which can't be renamed then: one in a thousand)
+		if once and FileAccess.file_exists(p):
+			break
+		if DirAccess.rename_absolute(tmp, p) == OK:
+			return true
+		tried_again += 1
+		OS.delay_msec(5)
 	DirAccess.remove_absolute(tmp)
-	return false
+	return ok and once and FileAccess.file_exists(p)
 
 
 static func sum(b: PackedByteArray) -> PackedByteArray:
