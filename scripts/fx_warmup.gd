@@ -604,7 +604,12 @@ static func _many(mm: MultiMesh, m: Material) -> MultiMeshInstance3D:
 
 # The rest: what some maps, props and skins draw.
 static func _draw_rest() -> void:
-	var all: Array = await OffMain.run(_materials, "effects")
+	var all: Array = await OffMain.run(func():
+		var ahead: GDScript = load("res://scripts/shader_ahead.gd")
+		ahead.paced = true
+		var made := _materials()
+		ahead.paced = false
+		return made, "effects")
 	for m in all.slice(_round_materials().size()):
 		await _one(_dot(m), LONG_QUIET_MS)
 	# (Dec 10: the Frost Demon's trail and the Water Elemental's drips, on MultiMeshes as in a game; Dec 14: the Rainbow Keeper's rainbow

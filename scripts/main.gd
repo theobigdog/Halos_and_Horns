@@ -746,6 +746,7 @@ func _draw_ahead() -> void:
 	if is_instance_valid(view) and is_inside_tree():
 		FirstDraw.now_known(drawn)
 	view.queue_free()
+	KeptShaders.of([looks])   # (or its going waits for what the graphics card is still getting ready: 4.6 s, Dec 31)
 	looks.queue_free()   # (and the looks in it)
 
 

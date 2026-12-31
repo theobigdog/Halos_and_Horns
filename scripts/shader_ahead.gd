@@ -31,9 +31,26 @@ static func of(code: String) -> Shader:
 		_asked[code] = true
 	_lock.unlock()
 	if sh == null:
+		if paced:
+			_let_a_frame_by()
 		sh = Shader.new()
 		sh.code = code
 	return sh
+
+
+# For a worker that makes many materials in one go (fx_warmup.gd `_draw_rest`): before each new shader it lets the main thread finish a
+# frame. The engine reads every new material before it draws, waiting for its shader, and one that comes meanwhile it reads as well: with
+# a worker adding some 160 as quickly as it could, that one frame went on till the worker had no more (6 s, Dec 31).
+static var paced := false
+const FRAME_MOST_MS := 1000   # (the main thread may be waiting for the worker itself)
+
+static func _let_a_frame_by() -> void:
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		return
+	var frame := Engine.get_process_frames()
+	var till := Time.get_ticks_msec() + FRAME_MOST_MS
+	while Engine.get_process_frames() == frame and Time.get_ticks_msec() < till:
+		OS.delay_msec(1)
 
 
 # As the game starts (boot.gd), never in a headless run. (Godot gives such tasks about a third of the processors: with fewer than 8
