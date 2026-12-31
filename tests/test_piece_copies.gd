@@ -246,9 +246,14 @@ func _work() -> void:
 	check(_others() == before, "nothing else in the player's folder was touched")
 	check((DirAccess.get_files_at("user://dev_logs").size() if DirAccess.dir_exists_absolute("user://dev_logs") else 0) == logs, "no log among the game's own")
 	var made := []
+	var too := []
 	for n in DirAccess.get_files_at(folder):
 		if n.begins_with("said"):
-			made.append(FileAccess.get_file_as_string(folder.path_join(n)).get_slice(" of ", 0).get_slice(", ", 1).to_int())
+			var s := FileAccess.get_file_as_string(folder.path_join(n))
+			made.append(s.get_slice(" of ", 0).get_slice(", ", 1).to_int())
+			if "MAIN.GD" in s:
+				too.append(s)
+	check(too.is_empty(), "none had to read main.gd for it (something a piece needs loads it: half of all a copy reads; %s)" % [too])
 	check(made.size() == 3 and made.min() > 0 and made.reduce(func(a, b): return a + b) == DirAccess.get_directories_at(folder).size(),
 			"each made a share, and no piece twice (%s, %d pieces)" % [made, DirAccess.get_directories_at(folder).size()])
 	PieceCopies.stop()

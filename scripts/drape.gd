@@ -44,7 +44,7 @@ static func heights(t: Dictionary) -> PackedFloat32Array:
 
 
 # Bend a ground block (GroundBlock.from_piece's node) placed at `xf` onto the land `t`. `key`: all that decides how it comes out,
-# to keep it by (main._make_piece); "" for one being moved about in Creative.
+# to keep it by (map_pieces.gd make); "" for one being moved about in Creative.
 static func ground(root: Node3D, xf: Transform3D, t: Dictionary, key := "") -> void:
 	if t.is_empty() or not Terrain.valid(t) or (xf.basis * Vector3.UP).normalized().y < 0.9:   # (tipped over: no top to lie on the land)
 		if root.has_meta("privacy") and root.get_node("Body").get_child_count() == 0:   # (GroundBlock.from_piece `later`: left to us)

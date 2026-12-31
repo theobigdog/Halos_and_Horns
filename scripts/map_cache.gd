@@ -7,7 +7,7 @@
 # a later run. The scripts themselves know nothing of it and still put the piece together, materials and all, exactly as
 # for a second copy; an entry that isn't there, can't be kept or can't be read is simply made as before.
 #
-#   var node := MapCache.piece(p, func(): return ...make it...)       (main._piece_node: every map piece goes through it)
+#   var node := MapCache.piece(p, func(): return ...make it...)       (map_pieces.gd node: every map piece goes through it)
 #
 # A file is one piece as the map asks for it (kind, look, size, colour...; not where it stands). Its name hashes that,
 # the graphics settings the scripts look at, and `version()`: the scripts' own sources when run from source, the game file

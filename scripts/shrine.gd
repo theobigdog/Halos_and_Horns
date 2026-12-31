@@ -33,7 +33,7 @@ func _ready() -> void:
 
 var _sign: Label3D
 
-# Everything in it. May be called before it is in the tree, on a worker (main._piece_node).
+# Everything in it. May be called before it is in the tree, on a worker (map_pieces.gd).
 var _made := false
 
 func build() -> void:

@@ -54,6 +54,7 @@ const OffMain = preload("res://scripts/off_main.gd")
 const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const Finished = preload("res://scripts/finished_pieces.gd")
+const MapPieces = preload("res://scripts/map_pieces.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
@@ -747,44 +748,21 @@ func _map_work(want := "") -> void:
 	_read_editor()
 
 
-# The hills of a map that has any (else null) and the scenery round it, not in the tree: made on a worker as its pieces are.
+# How a map's pieces, hills and scenery are made: map_pieces.gd (the copies of the game read that one, and nothing of this).
 static func _round_about(m: Dictionary, later := false) -> Array:
-	var was := Models.festive
-	Models.festive = m["weather"] == "snow"
-	var half: float = m["size"]
-	var hills: Node3D = null
-	var what := _about(m)
-	if what.size() > 1:
-		var h := Terrain.unpack(m["terrain"])
-		hills = Finished.thing(what[1], func(): return _bare_hills(m, h), later)
-		Terrain.listen(hills, m["terrain"], h)
-	var hole := 0.0 if hills == null else half + 1.5
-	var far := Finished.thing(what[0], func(): return Backdrop.make(m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false),
-			m["pieces"]), later)
-	Models.festive = was
-	return [hills, far]
-
-
-# What these two are known by: all that decides how they look. [the scenery's, the hills' if there are any]
-static func _about(m: Dictionary) -> Array:
-	var bare: bool = m.get("terrain", {}).is_empty()
-	var half: float = m["size"]
-	var out := [["scenery", m["backdrop"], half, str(m.get("name", "")), 0.0 if bare else half + 1.5, _ground_color(m).to_html(), m.get("outline", []), m.get("snowed", false),
-			hash(JSON.stringify(m["pieces"])) if m["backdrop"] == "haven" else 0]]
-	if not bare:
-		out.append(["hills", JSON.stringify(m["terrain"]).sha1_text()])
-	return out
+	return MapPieces.round_about(m, later)
 
 
 static func _bare_hills(m: Dictionary, h: PackedFloat32Array) -> Node3D:
-	var n := Terrain.bare(m["terrain"], m["weather"] == "snow", h)
-	n.set_meta("no_holes", true)
-	return n
+	return MapPieces.bare_hills(m, h)
 
 
-static func _ground_color(m: Dictionary) -> Color:
-	var c := Color(m["ground_color"])
-	return c.lerp(Color(0.92, 0.94, 0.98), 0.75) if m["weather"] == "snow" else c   # (snow on the ground)
+static func _piece_node(p: Dictionary, terrain: Dictionary, later := false) -> Node3D:
+	return MapPieces.node(p, terrain, later)
+
+
+static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
+	return MapPieces.make(p, terrain)
 
 
 # Creative's script, ready for when it's opened: read once nobody waits for anything (it takes half a second).
@@ -1981,96 +1959,9 @@ func _add_puddles(half: float) -> void:
 		placed += 1
 
 
-# A piece of a map of one of these types, all but in it: the one way they are made, whoever asks. Touches
-# neither the tree nor this node, so a worker may do it (_warm_pieces).
-# (map_cache.gd puts back what the scripts made of it in an earlier run, or keeps what they make now.)
-static func _piece_node(p: Dictionary, terrain: Dictionary, later := false) -> Node3D:
-	return Finished.piece(p, terrain, _make_piece, later)   # (as it stood when it was last made: finished_pieces.gd)
-
-
-static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
-	var pos := MapData.vec(p["pos"])
-	match p["type"]:
-		"ground":
-			var gb := GroundBlock.from_piece(p, not terrain.is_empty())   # (on hills a privacy fence is built by Drape.ground, once)
-			gb.position = pos
-			gb.rotation = MapData.rot_rad(p)
-			Drape.ground(gb, gb.transform, terrain, MapCache.key(p, terrain) if MapCache.enabled else "")   # (lies on the hills: Dec 2)
-			return gb
-		"building":
-			var hb := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
-			hb.position = pos
-			hb.rotation = MapData.rot_rad(p)
-			if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]) and hb.has_node("Coconuts"):
-				hb.get_node("Coconuts").free()   # (in a game its coconuts are real props: PLACED_PROPS)
-			hb.scale = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
-			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
-				Models.tint(hb, Color(p["color"]), int(p.get("look", 0)))
-			elif p.has("color") and p["kind"] in HollowBuildings.PLAYGROUND:
-				HollowBuildings.Playground.paint(hb, Color(p["color"]))
-			elif p.has("color") and p["kind"] in HollowBuildings.RIDES:
-				HollowBuildings.Rides.recolor(hb, Color(p["color"]))
-			elif p.has("color") and p["kind"] in ["disco_ball", "disco_ball_stand"]:
-				HollowBuildings.Disco.recolor(hb, Color(p["color"]))
-			elif p.has("color") and PropLib.ChoirColors.label(p["kind"], int(p.get("look", 0))) != "":   # (Dec 28; the signs: Dec 29)
-				HollowBuildings.ChoirPieces.paint(hb, p["kind"], int(p.get("look", 0)), Color(p["color"]))
-			if p.get("still", false) == true and p["kind"] in HollowBuildings.RIDES:
-				HollowBuildings.Rides.set_still(hb, true)   # (Ted, Dec 10: a ride that stands still)
-			if p.get("dry", false) == true and p["kind"] in HollowBuildings.FOUNTAINS:
-				HollowBuildings.Playground.set_flowing(hb, false)   # (Ted, Dec 10: a fountain turned off)
-			if p["kind"] == "darkhouse":
-				HollowBuildings.Darkhouse.set_beam(hb, p.get("beam", "dark"))   # (Ted, Dec 15: darkness or flames)
-				HollowBuildings.Darkhouse.set_gloom(hb, p.get("gloom", false) == true)   # (Ted, Dec 22: it darkens the day)
-			if p["kind"] == "dance_floor":
-				hb.set_tempo(int(p.get("tempo", HollowBuildings.DanceFloor.TEMPO)))   # (Dec 21: stopped, slow, fast)
-			if p.has("fire"):
-				HollowBuildings.Firepit.set_fire(hb, p["fire"])   # (Dec 22: out, or dusk to dawn)
-			if HollowBuildings.is_of(p["kind"], "HotTub"):
-				HollowBuildings.HotTub.set_up(hb, p)   # (its lights and jets: Dec 25)
-			if HollowBuildings.is_of(p["kind"], "Blankets"):
-				HollowBuildings.Blankets.set_up(hb, p)   # (how it lies: Dec 27)
-			if HollowBuildings.is_of(p["kind"], "Stickers"):
-				HollowBuildings.Stickers.set_up(hb, p)   # (what it says: Dec 27)
-			if p["kind"] == "resort_pool":
-				load("res://scripts/resort_hotel_pool.gd").set_up(hb, p)   # (its bars and its sign: Dec 25)
-			LightDim.apply_piece(hb, p)   # (a lamp's Brightness)
-			HollowBuildings.size(p["kind"])   # (asked as it goes in: some kinds build their first look, or all, to know it, and what they built is kept with the piece)
-			return hb
-		"model":
-			var sc: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
-			Models.set_style(p)
-			var body := Models.make_row(p["model"], sc, int(p.get("repeat", 1)), int(p.get("repeat2", 1)), int(p.get("look", 0)),
-					not p.has("color"), MapData.rot_rad(p).y)   # (long rows drawn as one batch: Models._batched_row)
-			Models.set_style({})
-			if p.has("color"):
-				if Models.is_rug(p["model"]):
-					Models.recolor(body, Color(p["color"]))   # a rug in its chosen colour
-				else:
-					Models.tint(body, Color(p["color"]), int(p.get("look", 0)))
-			if p.get("lights", false):
-				body.add_child(Models.car_lights(p["model"], sc))
-			LightDim.apply_piece(body, p)   # (a lamp's Brightness)
-			body.position = pos
-			body.rotation = MapData.rot_rad(p)
-			return body
-		"bouncy", "bouncy_super":
-			var b := Bouncy.new()
-			b.super_bouncy = p["type"] == "bouncy_super"
-			b.skin = int(p.get("look", 0))
-			b.build()
-			b.position = pos
-			return b
-		"shrine":
-			var sh := Shrine.new()
-			sh.build()
-			sh.position = pos
-			return sh
-	return null
-
-
 # The piece nodes a sliced build's worker made ahead, by their place in the map's list. Any that isn't there (or isn't
 # that piece's) is made on the spot: the map comes out the same either way.
-const MADE_AHEAD := ["ground", "building", "model", "shrine", "bouncy", "bouncy_super"]
+const MADE_AHEAD := MapPieces.MADE_AHEAD
 var _premade := {}   # number of the piece (from 1) -> [the piece, its node]
 
 
@@ -2215,7 +2106,7 @@ func _build_map(sliced := false) -> void:
 	shrine = null
 	var half: float = MAP_HALF
 	# Ground and boundary walls
-	var ground := _ground_color(map_data)
+	var ground := MapPieces.ground_color(map_data)
 	var about: Array = [_premade[0][1], _premade[-1][1]] if sliced and _premade.has(-1) else _round_about(map_data)   # (its hills, its scenery)
 	_premade.erase(0)
 	_premade.erase(-1)

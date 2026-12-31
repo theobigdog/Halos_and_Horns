@@ -4,7 +4,7 @@
 # Why (Dec 30): map_cache.gd keeps the meshes the building scripts remember, but a map off the disk still had to read those scripts (a big map
 # asks for over a hundred: 8 of its 15 seconds) and let them put every piece together again (6 more). The meshes themselves were 1.4.
 #
-#   piece(p, land, make)   main._piece_node: a map's piece, off the disk if it is there, else made as ever and written down for the next time
+#   piece(p, land, make)   map_pieces.gd node: a map's piece, off the disk if it is there, else made as ever and written down for the next time
 #   look(kind)             prop_library.gd make_visual: a prop's look, if it is there (keep_look writes it down: props_ahead.gd)
 #   read(data)             a copy of a piece. Resources are known by what is in them (finished_ahead.gd `live`), so two pieces with the same mesh, material or
 #                          shader share it.
@@ -51,7 +51,7 @@ static var missing := 0       # of the map asked for last (expect): kinds of pie
 
 # ---------------- a piece of the game ----------------
 
-# `make`: given the piece and the land, makes it by its script, in its place (main._make_piece).
+# `make`: given the piece and the land, makes it by its script, in its place (map_pieces.gd make).
 static func piece(p: Dictionary, land: Dictionary, make: Callable, later := false) -> Node3D:
 	if not MapCache.enabled:
 		return make.call(p, land)
@@ -147,7 +147,7 @@ static func _place(n: Node3D, p: Dictionary) -> void:
 	var at: Array = p["pos"]
 	var turn: Array = p.get("rot", [0, 0, 0])
 	n.position = Vector3(at[0], at[1], at[2])
-	if not p["type"] in ["bouncy", "bouncy_super", "shrine"]:   # (main._make_piece never turns those)
+	if not p["type"] in ["bouncy", "bouncy_super", "shrine"]:   # (map_pieces.gd make never turns those)
 		n.rotation = Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))
 	if p.has("size") and _any_size(p):
 		n.scale = Vector3(p["size"][0], p["size"][1], p["size"][2])

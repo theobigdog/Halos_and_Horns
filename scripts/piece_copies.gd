@@ -369,7 +369,7 @@ static func next(pieces: Array, i: int, land: Dictionary) -> int:
 		if _pids.is_empty() or _quiet:
 			return i
 		_order = range(pieces.size())
-	var kinds: Array = load("res://scripts/main.gd").MADE_AHEAD
+	var kinds: Array = load("res://scripts/map_pieces.gd").MADE_AHEAD
 	while i + _put_off < pieces.size() and pieces[_order[i]]["type"] in kinds and taken(pieces[_order[i]], land):
 		_order.append(_order.pop_at(i))
 		_put_off += 1
@@ -400,7 +400,7 @@ static func _make_all(told: Dictionary) -> void:
 	var MapCache = load("res://scripts/map_cache.gd")
 	var MapData = load("res://scripts/map_data.gd")
 	var MultiFill = load("res://scripts/multi_fill.gd")
-	for s in ["props_ahead", "models", "main", "title_stage"]:
+	for s in ["props_ahead", "models", "map_pieces", "title_stage"]:   # (never main.gd: half of all there is to read)
 		load("res://scripts/%s.gd" % s)
 	var read := Time.get_ticks_msec()
 	var quality := _settings(told)
@@ -433,8 +433,9 @@ static func _make_all(told: Dictionary) -> void:
 	var f := FileAccess.open(_dir + "said%d.txt" % OS.get_process_id(), FileAccess.WRITE)
 	if f == null:
 		return   # (told to stop meanwhile)
-	f.store_string("scripts read by %d ms, %d of %d made by %d ms, %d kept%s%s" % [read, made, of, Time.get_ticks_msec(), load("res://scripts/finished_pieces.gd").written,
-			", %d writes tried again" % Ahead.tried_again if Ahead.tried_again > 0 else "", ", PLACES LOST" if MultiFill.lost else ""])
+	f.store_string("scripts read by %d ms, %d of %d made by %d ms, %d kept%s%s%s" % [read, made, of, Time.get_ticks_msec(), load("res://scripts/finished_pieces.gd").written,
+			", %d writes tried again" % Ahead.tried_again if Ahead.tried_again > 0 else "", ", PLACES LOST" if MultiFill.lost else "",
+			", MAIN.GD READ TOO" if ResourceLoader.has_cached("res://scripts/main.gd") else ""])
 	f.close()
 
 
@@ -445,11 +446,11 @@ static func _nodes(e: Array, m: Dictionary, land: Dictionary) -> Array:
 	if e[3] is String:
 		out = load("res://scripts/props_ahead.gd").make([e[3]], 1)
 	elif e[3] is Dictionary:
-		out = [load("res://scripts/main.gd")._piece_node(e[3], land)]
+		out = [load("res://scripts/map_pieces.gd").node(e[3], land)]
 	elif e[3][0] == "title":
 		out = [load("res://scripts/title_stage.gd").part(e[3][1])]
 	else:
-		out = load("res://scripts/main.gd")._round_about(m)
+		out = load("res://scripts/map_pieces.gd").round_about(m)
 	return out.filter(func(n): return n != null)
 
 
@@ -463,7 +464,7 @@ static func _list_looks(list: Array, m: Dictionary, land: Dictionary, path: Stri
 	for e: Array in list:
 		if e[3] is Array and e[3][0] != "title":
 			if about:
-				continue   # (_round_about makes all of it at once)
+				continue   # (round_about makes all of it at once)
 			about = true
 		for n: Node in _nodes(e, m, land):
 			LooksAhead.of(n, looks, texts, mats)
@@ -494,10 +495,10 @@ static func _settings(told: Dictionary) -> int:
 
 
 # What a map needs: [how dear it is, its file, snow or not, what it is], the dearest first; the props that a round only may bring come last.
-# What it is: a piece, a prop's kind, or a list: ["title", a part of the title's set], ["hills" or "scenery", ...] (main._round_about).
+# What it is: a piece, a prop's kind, or a list: ["title", a part of the title's set], ["hills" or "scenery", ...] (map_pieces.round_about).
 static func todo(m: Dictionary) -> Array:
 	var MapCache = load("res://scripts/map_cache.gd")
-	var Main = load("res://scripts/main.gd")
+	var MapPieces = load("res://scripts/map_pieces.gd")
 	var PropLib = load("res://scripts/prop_library.gd")
 	var Models = load("res://scripts/models.gd")
 	var Finished = load("res://scripts/finished_pieces.gd")
@@ -517,10 +518,10 @@ static func todo(m: Dictionary) -> Array:
 	for part in load("res://scripts/title_stage.gd").SET:
 		put.call(first, Finished.thing_key(["title", part]), ["title", part], part, "thing")
 	Models.festive = snow
-	for what: Array in Main._about(m):
+	for what: Array in MapPieces.about(m):
 		put.call(first, Finished.thing_key(what), what, what[0], "thing")
 	for p: Dictionary in m["pieces"]:
-		if p["type"] in Main.MADE_AHEAD:
+		if p["type"] in MapPieces.MADE_AHEAD:
 			put.call(first, Finished.key(p, land), p, str(p.get("kind", p.get("model", ""))), p["type"])
 		elif p["type"] == "prop":
 			var kind := str(PropLib.placed(p))

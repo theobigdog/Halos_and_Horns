@@ -85,7 +85,7 @@ func _ready() -> void:
 
 
 # Everything in it (`skin` and `super_bouncy` set first). May be called before it is in the tree, on a worker
-# (main._piece_node).
+# (map_pieces.gd).
 var _made := false
 
 func build() -> void:
