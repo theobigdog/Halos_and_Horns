@@ -24,6 +24,7 @@ static var _given := {}        # text -> its shader, asked for (kept for good, a
 static var _seen := {}         # texts the engine has read here
 static var _naked := {}        # text -> the materials that wait for it
 static var _dressing := 0      # ...and those that are getting theirs just now
+static var _giving := []           # [the shader that is just being given to its materials, those]: they may wait for their turn first (first_draw.gd turn_of)
 static var _later := []        # texts with a game-wide value in them, till those are there (`globals`): the engine refuses them before
 static var _globals := false
 static var _asked := {}        # texts asked for in this run, till `note`
@@ -111,9 +112,12 @@ static func sure(m: Material) -> void:
 			its = t
 			_naked[t].erase(m)
 			break
+	var sh: Shader = _giving[0] if its == "" and not _giving.is_empty() and m in _giving[1] else null
 	_lock.unlock()
 	if its != "":
 		m.shader = of(its)
+	elif sh != null:
+		m.shader = sh
 
 
 static func dressed() -> bool:
@@ -181,6 +185,7 @@ static func _make() -> void:
 		var theirs: Array = _naked.get(t, [])
 		_naked.erase(t)
 		_dressing += theirs.size()
+		_giving = [sh, theirs]
 		if not _noting and theirs.is_empty():
 			_made.erase(t)
 		_lock.unlock()
@@ -190,6 +195,7 @@ static func _make() -> void:
 			m.shader = sh
 		_lock.lock()
 		_dressing -= theirs.size()
+		_giving = []
 		_lock.unlock()
 		theirs = []
 		# (The engine holds its lock on the graphics card for most of that, and drawing needs it too: without a rest the loading screen

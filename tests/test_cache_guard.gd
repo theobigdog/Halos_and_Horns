@@ -45,11 +45,26 @@ func _initialize() -> void:
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
 	_kept()
 	_soon()
+	_saved()
 	_shown()
 	_looks()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
+
+
+# As the game closes, what was drawn is only written down if the pipelines were saved after it.
+func _saved() -> void:
+	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var p := dir.path_join("pipelines.guard_test.cache")
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_8(1)
+	f.close()
+	var now := Time.get_unix_time_from_system()
+	check(Guard.saved_since(now - 60.0) and Guard.saved_within(60.0), "pipelines saved a moment ago hold what was drawn before")
+	check(not Guard.saved_since(now + 60.0), "...and not what is drawn later")
+	DirAccess.remove_absolute(p)
 
 
 # Which sets this PC has shown all of (first_draw.gd): kept from start to start, forgotten with the pipelines.

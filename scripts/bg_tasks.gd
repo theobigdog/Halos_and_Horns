@@ -34,6 +34,20 @@ static func count(by: int) -> void:
 	_lock.unlock()
 
 
+# Threads that stand still just now till another has done something: their turn in off_main.gd, room with the graphics driver in first_draw.gd. Two of the
+# pool are always left to do it: with four processors all could be waiting for pipelines nobody was left to make, and a loading screen never ended (Dec 31).
+static var _held := 0
+
+static func hold(on: bool) -> void:
+	_lock.lock()
+	_held += 1 if on else -1
+	_lock.unlock()
+
+
+static func may_wait() -> bool:
+	return _held <= pool_size() - 2
+
+
 # `first`: before everything of ours and the quicker pipelines, among those a picture waits for.
 static func add(work: Callable, description := "", first := false) -> int:
 	_lock.lock()

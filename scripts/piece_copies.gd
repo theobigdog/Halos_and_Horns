@@ -84,10 +84,22 @@ static func _may() -> bool:
 			and not "-s" in OS.get_cmdline_args() and not "--script" in OS.get_cmdline_args()
 
 
-static func how_many(threads := OS.get_processor_count(), free_mb := int(OS.get_memory_info().get("free", 0)) >> 20) -> int:
+static func how_many(threads := OS.get_processor_count(), free := free_mb()) -> int:
 	if threads < LEAST_THREADS:
 		return 0
-	return clampi(mini((threads - 2) / 3, (free_mb - LEAVE_MB) / EACH_MB), 0, MOST)
+	return clampi(mini((threads - 2) / 3, (free - LEAVE_MB) / EACH_MB), 0, MOST)
+
+
+# How much memory the PC has left, MB. (On Linux "free" leaves out what holds files read lately, nearly all there is after a while, and that goes the moment
+# somebody needs it: "available" is what can be had.)
+static func free_mb() -> int:
+	if OS.get_name() == "Linux":
+		var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
+		while f != null and not f.eof_reached():
+			var l := f.get_line()
+			if l.begins_with("MemAvailable:"):
+				return l.get_slice(":", 1).to_int() >> 10
+	return int(OS.get_memory_info().get("free", 0)) >> 20
 
 
 # The mark of a map that this build has gone through here, with these graphics: all its pieces are there.

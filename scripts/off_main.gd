@@ -45,7 +45,9 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 	_made[number] = out
 	_lock.unlock()
 	BgTasks.add(func():
+		BgTasks.hold(true)
 		_one.lock()
+		BgTasks.hold(false)
 		var got = work.call()
 		_one.unlock()
 		_lock.lock()

@@ -5,6 +5,8 @@ extends SceneTree
 const LooksAhead = preload("res://scripts/looks_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
+const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FILE := "user://looks_test.looks"
 const PACK := "user://looks_test.pack"
 var fails := 0
@@ -105,6 +107,7 @@ func _run() -> void:
 	check(LooksAhead.read("user://no such.looks") == null, "no file, no list")
 	_pack(looks, texts)
 	_menu()
+	_waits()
 	for f in [FILE, PACK]:
 		DirAccess.remove_absolute(f)
 	print("ALL PASSED" if fails == 0 else "FAILURES: %d failure(s)" % fails)
@@ -169,7 +172,7 @@ func _turns() -> void:
 	FirstDraw._as_set = FirstDraw._set_up(null)
 	# (given to its materials some frames ago, and nothing on its way any more)
 	var other := text.replace("0.31", "0.32")
-	FirstDraw._met[FirstDraw.name_of(other)] = Engine.get_process_frames() - 10
+	FirstDraw._met[FirstDraw.name_of(other)] = FirstDraw.pictures() - 10
 	FirstDraw._idle_since = Time.get_ticks_msec()
 	FirstDraw._look_on()
 	check(FirstDraw.knows(other) and FirstDraw._met.is_empty(), "one that was drawn is known from then on")
@@ -190,6 +193,44 @@ func _turns() -> void:
 	FirstDraw.asked = 0
 	FirstDraw.ready = 0
 	FirstDraw._base = 0
+
+
+# Whoever waits for the graphics driver never keeps the last threads that could do its work, and nothing is left over as the game closes.
+func _waits() -> void:
+	var threads := BgTasks.pool_size()
+	var was := FirstDraw._watching
+	FirstDraw._watching = true
+	FirstDraw._room = 1
+	check(FirstDraw.has_room() and FirstDraw.take_room() and FirstDraw._room == 1 - FirstDraw.A_LOOK, "there is room for one more look: it is taken")
+	check(not FirstDraw.has_room() and not FirstDraw.take_room() and FirstDraw._room == 1 - FirstDraw.A_LOOK, "...and then there is none")
+	FirstDraw._looked = Time.get_ticks_msec() + 600000   # (as if the main thread looked every frame, and never found any)
+	FirstDraw._moved = FirstDraw._looked
+	for i in threads - 1:
+		BgTasks.hold(true)
+	check(not BgTasks.may_wait(), "all but one of the pool's %d threads stand still" % threads)
+	var t := Time.get_ticks_msec()
+	FirstDraw.wait_for_room()
+	check(Time.get_ticks_msec() - t < 1000, "...so the next one doesn't wait as well")
+	for i in threads - 1:
+		BgTasks.hold(false)
+	check(BgTasks._held == 0 and BgTasks.may_wait() == (threads > 1), "(all of them at work again)")
+	FirstDraw._moved = Time.get_ticks_msec() - FirstDraw.STUCK_MS - 1
+	t = Time.get_ticks_msec()
+	FirstDraw.wait_for_room()
+	check(Time.get_ticks_msec() - t < 1000 and BgTasks._held == 0, "nobody waits when nothing has moved for a while")
+	FirstDraw._watching = was
+	FirstDraw._taken = [0, 0]
+	var n := Node3D.new()
+	LooksAhead._out = [[n, 1, 0, -1], [null, 2, 0, -1]]
+	LooksAhead.let_go()
+	check(not is_instance_valid(n) and LooksAhead._out.is_empty(), "closing the game frees the stand-ins")
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	ShaderAhead._giving = [sh, [m]]
+	ShaderAhead.sure(m)
+	ShaderAhead._giving = []
+	check(m.shader == sh, "a material that waits for its turn to get its shader gets it at once when somebody can't wait")
+	check(load("res://scripts/piece_copies.gd").free_mb() > 0, "the PC says how much memory it has left")
 
 
 # Which of a list's looks are new here, the longest shader first; and other settings start over.

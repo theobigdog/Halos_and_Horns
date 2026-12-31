@@ -2083,6 +2083,7 @@ var _made_lots := []   # each _map_work's `made`: empty once its pieces are on t
 # signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
 func _free_unplaced() -> void:
 	OffMain.let_go()
+	LooksAhead.let_go()
 	ShaderAhead.drop()
 	for made in _made_lots:
 		_free_made(made)
@@ -4953,7 +4954,7 @@ func _process(delta: float) -> void:
 	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
-	elif FirstDraw.bare:
+	else:
 		_rest_physics()
 	CacheGuard.tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)

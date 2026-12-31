@@ -20,7 +20,7 @@ building.sh 15 88
 building_owners 7 55
 builtin_maps 1054 232
 by_the_clock 13 8
-cache_guard 34 3
+cache_guard 36 3
 camera 18 7
 carried 20 100
 cheaters 268 14
@@ -54,7 +54,7 @@ edges 36 63
 effects 153 55
 electronics 119 6
 even_pictures 6 24
-faces 1192 813
+faces 1186 813
 fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
@@ -108,7 +108,7 @@ light_solids 33 34
 lobby_floor 35 38
 lobby_ready 76 47
 locks 51 16
-looks_ahead 52 2
+looks_ahead 61 2
 lore 42 24
 low_ceiling 43 32
 map_cost 36 51
