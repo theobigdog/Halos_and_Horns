@@ -383,7 +383,22 @@ static func scroll(inside: Control, keep: String, top := 34.0) -> ScrollContaine
 	fill(tall(m))
 	m.add_child(inside)
 	s.add_child(m)
+	show_bar(s)
 	return s
+
+
+# A bar one sees at once: a gold handle in a dark groove (Godot's own is a thin gray line that nobody noticed). It is only there when
+# there is more than fits.
+static func show_bar(s: ScrollContainer, wide := 14.0) -> void:
+	var bar := s.get_v_scroll_bar()
+	for of in [["scroll", Color(0, 0, 0, 0.5)], ["scroll_focus", Color(0, 0, 0, 0.5)], ["grabber", Color(GOLD, 0.75)], ["grabber_highlight", GOLD], ["grabber_pressed", PALE]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = of[1]
+		b.set_corner_radius_all(ceili(wide * 0.5 * u))
+		b.set_content_margin_all(0.0)
+		b.content_margin_left = maxf(wide * 0.5 * u, 4.0)
+		b.content_margin_right = b.content_margin_left
+		bar.add_theme_stylebox_override(of[0], b)
 
 
 static func line() -> Control:

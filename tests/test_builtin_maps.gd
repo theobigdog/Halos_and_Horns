@@ -549,10 +549,7 @@ func _build(path: String) -> void:
 		await ticks(2)
 	var ed = main.editor
 	ed._refresh_open_list()
-	var offered := []
-	for i in ed._open_pick.item_count:
-		offered.append(ed._open_pick.get_item_metadata(i))
-	check(path in offered, "...in Creative's list")
+	check(path in ed.open_listed(true).map(func(e): return e[1]) and not path in ed.open_listed().map(func(e): return e[1]), "...in Creative's list, behind \"Built-ins\"")
 	for how in ["save", "autosave"]:
 		check(ed.open(path) and ed.path == "" and ed.map["pieces"].size() == m["pieces"].size(), "...Creative opens it as a map with no file yet")
 		check(main.EDGE.shaped() == m.has("outline"), "...with its own edge")

@@ -123,11 +123,14 @@ func _run() -> void:
 	for text in [1.0, 1.5]:
 		Kit.measure(Vector2(1920, 1080), text)
 		var wide := Kit.r(190) * lerpf(1.0, text, 0.5)
-		for it in Unlocks.every_item():
-			var l := WT.card_name(str(it["label"]), wide)
-			for word in str(it["label"]).replace("-", "- ").split(" "):
+		var names: Array = Unlocks.every_item().map(func(it): return str(it["label"]))
+		for team in ["angel", "demon"]:   # (the whole sets' own names: "Stained-glas", "s Saint")
+			names.append_array(Characters.matching_sets(team).map(func(s): return str(s[0])))
+		for n: String in names:
+			var l := WT.card_name(n, wide)
+			for word in n.replace("-", "- ").split(" "):
 				if l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.custom_minimum_size.x:
-					broken.append("%s at %d %%" % [it["label"], text * 100.0])
+					broken.append("%s at %d %%" % [n, text * 100.0])
 			l.free()
 	Kit.measure(Vector2(1920, 1080) * was[0], was[1])
 	check(broken.is_empty(), "no name on a card breaks inside a word %s" % [broken.slice(0, 8)])
