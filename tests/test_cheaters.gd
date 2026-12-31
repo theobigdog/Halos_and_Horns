@@ -1182,6 +1182,14 @@ func hello(id: int, who: String, player_name := "Dee", extra := {}) -> bool:
 	return net.peers.has(id)
 
 
+# Their game has the map: into the round that is under way, if there is one (net_game.gd _welcome). Were they out of it till then?
+func has_map(id: int) -> bool:
+	var out: bool = net.peers[id].get("loading", false) and not net.peers[id]["in_round"]
+	wire.sender = id
+	net.c_map_ready()
+	return out
+
+
 func _junk_ok(junk) -> bool:
 	return net._keys_of(16, {"who": junk}).is_empty()
 
@@ -1354,17 +1362,18 @@ func _cut_lines() -> void:
 	net.peers[3]["backs"] = net.BACKS
 	net._line_ended(3)
 	net.locked = true
-	check(back.call(103, 3) and net.peers[103]["in_round"] and net.peers[103]["role"] == "angel" and net.peers.has(3), "an angel the third time: a new angel, in a locked room as well")
+	check(back.call(103, 3) and has_map(103) and net.peers[103]["in_round"] and net.peers[103]["role"] == "angel" and net.peers.has(3), "an angel the third time: a new angel, in a locked room as well")
 	net.locked = false
 
 	set_up.call(5, {2: "demon", 3: "demon", 5: "demon"})
 	net._on_peer_disconnected(2)
 	check(hello(40, whose.call(2)) and net.peers[40].has("waits"), "a demon who left and joins again without their place waits for the next round")
-	check(hello(41, whose.call(41)) and net.peers[41]["in_round"] and net.peers[41]["role"] == "angel", "...somebody else hunts at once")
+	check(hello(41, whose.call(41)) and has_map(41) and net.peers[41]["in_round"] and net.peers[41]["role"] == "angel", "...somebody else hunts as soon as the map is there")
+	check(has_map(40) and not net.peers[40]["in_round"], "...which doesn't bring the other one in")
 	net._catch(3)
 	net._on_peer_disconnected(3)
-	check(hello(42, whose.call(3)) and net.peers[42]["in_round"], "...and so does one who had been caught")
-	check(hello(43, whose.call(4)) and net.peers[43]["in_round"], "...and an angel's second game")
+	check(hello(42, whose.call(3)) and has_map(42) and net.peers[42]["in_round"], "...and so does one who had been caught")
+	check(hello(43, whose.call(4)) and has_map(43) and net.peers[43]["in_round"], "...and an angel's second game")
 
 	set_up.call(4, {2: "demon", 3: "demon"})
 	net.kick(4, "Out.")
