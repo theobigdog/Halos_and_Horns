@@ -197,6 +197,9 @@ static func tick(quiet: bool) -> void:
 static func _find(quality: int, among := maps()) -> void:
 	var LooksAhead = load("res://scripts/looks_ahead.gd")
 	_left = among.filter(func(p): return not is_made(p, quality) or not (FileAccess.file_exists(looks_file(p, quality)) or LooksAhead.comes_along(p, quality)))
+	if map in _left:   # (the one he was at comes first: what the game made of it while he waited was not kept)
+		_left.erase(map)
+		_left.push_front(map)
 
 
 # All maps there are, those last changed first and the game's own last.
