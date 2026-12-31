@@ -11,7 +11,8 @@
 # - The characters go in ready built (tools/make_body_pack.gd), so a new player's
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
-# - So do the shaders (tools/make_shader_pack.gd), made here as well.
+# - So do the shaders (tools/make_shader_pack.gd) and the pieces of the maps
+#   (tools/make_piece_pack.gd), made here as well.
 # - The two "Steam" builds are the game for Steam: rooms on Steam, and no
 #   updates of our own (the custom feature "steam" in export_presets.cfg says
 #   so). They are neither signed nor attached to the release: whoever publishes
@@ -114,6 +115,15 @@ jobs:
           timeout 1800 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --jobs="$(nproc)"
           timeout 900 "$GODOT" --headless -s res://tools/make_body_pack.gd -- --check
 
+      # So do the pieces of the maps that come with the game. And an id for every
+      # kind of piece there is: those that a player's computer has kept go by it,
+      # so an update throws away what it changed and nothing else. The last line
+      # reads every one of them back.
+      - name: Make the map pieces
+        run: |
+          timeout 3600 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --jobs="$(nproc)"
+          timeout 900 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --check
+
       # And so do the shaders, turned into what graphics cards take: a new
       # player's computer spent minutes on that. Godot only does it with a window
       # and a graphics card: here Xvfb and Mesa's card in software stand in, and
@@ -135,6 +145,8 @@ jobs:
           "$GODOT" --headless --export-release "${{ matrix.preset }}" "builds/${{ matrix.file }}"
           test -s "builds/${{ matrix.file }}"
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
+          grep -aq "assets/pieces/pieces.ids" "builds/${{ matrix.file }}" || { echo "::error::The map pieces' ids are not in the game file"; exit 1; }
+          grep -aq "assets/pieces/pieces.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made map pieces are not in the game file"; exit 1; }
           grep -aq "assets/shaders/shaders.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made shaders are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
