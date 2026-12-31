@@ -673,7 +673,7 @@ static func _apple(root: Node3D) -> void:
 	fw.FK.build(root, "apple", func(k: Dictionary) -> void: fw.apple(k))
 
 
-# The big floppy pickle: made anew on Dec 27 (pickle_prop.gd). (collision: box 0.5 x 0.42 x 1.5)
+# The big floppy pickle: made anew on Dec 27 (pickle_prop.gd). (collision: box 0.54 x 0.42 x 1.5)
 static func _pickle(root: Node3D) -> void:
 	load("res://scripts/pickle_prop.gd").make(root)
 
