@@ -48,7 +48,7 @@ const P_FANG := 4.0
 const PAL := {
 	"skin": "#dba680", "tan": "#cc8d66", "lids": "#ad7458", "lips": "#b56d5e", "lips_low": "#c37e6e", "blush": "#d98468",
 	"hair": "#6a4327", "hair_dark": "#2a180d", "hair_light": "#c99763",
-	"eyes": "#7d6a3c", "eyes_ring": "#33230f", "hazel": "#a5763a", "white": "#f0e8e0",
+	"eyes": "#7d6a3c", "eyes_ring": "#33230f", "hazel": "#a5763a", "white": "#f9fdfb",
 	"brows": "#3b2415", "lashes": "#1c110a", "mouth": "#4e221c", "stubble": "#5a4334", "beard": "#5e3b23",
 	"teeth": "#efe8dc", "glow": "#ff8a2a", "metal": "#c79a4a", "tie": "#b9812f",
 }

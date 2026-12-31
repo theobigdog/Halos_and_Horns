@@ -32,7 +32,8 @@ const HEAD_STYLE := 3   # (3, Dec 16: chin found on the face's front silhouette,
 # no strip of the skull's underside hanging below the dropped neck): bump one's number and only that one is made again.
 const RESHOT := {"demon-head-DeepLure": 1, "demon-crown-horns_foxfire": 1, "angel-head-TreetopperDerpy": 1, "angel-head-PegasusKnight": 1,
 		"demon-head-DemonBrawler": 1, "demon-head-DemonDerpy": 1, "demon-head-DemonScamp": 1, "demon-head-DemonTrickster": 1,
-		"demon-head-DemonCultist": 1}
+		"demon-head-DemonCultist": 1, "angel-head-BasicDustAngel": 1, "angel-head-BasicGlowAngel": 1, "demon-head-BasicEmberDemon": 1,
+		"demon-head-BasicBurnDemon": 1}
 const PIECE_SLOTS := ["crown", "head", "upper", "lower"]
 # The head every skin color of a team is shown on (Dec 28; it was a disc of the color before): one of the basic ones, a plain
 # face with nothing over the skin.

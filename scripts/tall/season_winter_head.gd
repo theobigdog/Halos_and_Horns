@@ -720,7 +720,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	vec3 col = vec3(0.0);
 	float cov = 0.0;
 	if (din < 0.004) {
-		vec3 white = vec3(0.9, 0.9, 0.9) * (1.0 - 0.18 * smoothstep(0.4, 1.0, abs(t)));
+		vec3 white = vec3(0.935, 0.950, 0.940) * (1.0 - 0.18 * smoothstep(0.4, 1.0, abs(t)));
 		white = mix(white, white * vec3(0.7, 0.68, 0.7), smoothstep(-0.0065, 0.0, q.y - up));
 		vec2 ic = vec2(0.0004 * side, 0.0004);
 		vec2 iq = (q - ic) / vec2(0.0112, 0.0114);

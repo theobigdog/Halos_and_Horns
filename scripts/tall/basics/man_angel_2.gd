@@ -14,7 +14,7 @@ const CROWN_LABEL := ""
 const PALETTE := {
 	"skin": "#eccfb4", "tan": "#c2875d", "lids": "#aa6f52", "lips": "#a85c4a", "lips_low": "#b66c5a", "blush": "#d27455",
 	"hair": "#bbb3a7", "hair_dark": "#665f57", "hair_light": "#f0eadd",
-	"eyes": "#6f7447", "eyes_ring": "#2f2a16", "hazel": "#a87a3c", "white": "#ebe2d6",
+	"eyes": "#6f7447", "eyes_ring": "#2f2a16", "hazel": "#a87a3c", "white": "#f4f8f5",
 	"brows": "#6b6057", "lashes": "#2a1e17", "stubble": "#8f8372", "beard": "#ada290",
 }
 

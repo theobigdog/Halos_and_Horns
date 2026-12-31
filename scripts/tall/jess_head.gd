@@ -1121,7 +1121,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	float cov = 0.0;
 	if (din < 0.004) {
 		// the white: warm, shaded toward the corners and under the heavy lid; a deep rosy inner corner
-		vec3 white = vec3(0.92, 0.88, 0.84) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
+		vec3 white = vec3(0.956, 0.971, 0.961) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
 		white = mix(white, vec3(0.8, 0.45, 0.45), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.8);
 		// (she looks a touch to her left, sidelong: the irises shifted)
 		vec2 ic = vec2(0.0016 * side, -0.0006);

@@ -939,8 +939,8 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	float cov = 0.0;
 	if (din < 0.004) {
 		// the white: warm, shaded toward the corners and under the upper lid; a deep rosy inner corner
-		vec3 white = vec3(0.9, 0.87, 0.83) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
-		white = mix(white, vec3(0.88, 0.6, 0.58), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.8);
+		vec3 white = vec3(0.935, 0.950, 0.940) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
+		white = mix(white, vec3(0.88, 0.66, 0.64), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.55);
 		vec2 ic = vec2(0.0001, 0.0001);
 		vec2 iq = (q - ic) / vec2(0.0143, 0.0145);
 		float r = length(iq);
@@ -960,7 +960,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 		// (a faint warm light of her own in the iris, strongest in the gold ring)
 		emit += (amber_col * ring * 0.12 + eyes_col * 0.04) * in_iris * (1.0 - smoothstep(-0.003, 0.0, q.y - up));
 		// the upper lid's soft, warm shadow over the eye
-		col *= mix(vec3(1.0), vec3(0.72, 0.6, 0.56), smoothstep(-0.0038, 0.0, q.y - up));
+		col *= mix(vec3(1.0), vec3(0.72, 0.66, 0.65), smoothstep(-0.0038, 0.0, q.y - up));
 		// catchlights: a round one up toward the light, a small soft one low
 		vec2 g1 = ic + vec2(-0.0034 * side, 0.0042);
 		vec2 g2 = ic + vec2(0.0036 * side, -0.0038);

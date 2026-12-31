@@ -960,7 +960,7 @@ vec4 eye(vec2 q, float side, out float wet) {
 	vec3 col = vec3(0.0);
 	float cov = 0.0;
 	if (din < 0.004) {
-		vec3 white = vec3(0.93, 0.91, 0.88) * (1.0 - 0.18 * smoothstep(0.35, 1.0, abs(t)));
+		vec3 white = vec3(0.966, 0.981, 0.971) * (1.0 - 0.18 * smoothstep(0.35, 1.0, abs(t)));
 		vec2 ic = vec2(0.0003 * side, 0.0008);
 		vec2 iq = (q - ic) / vec2(0.0118, 0.0122);
 		float r = length(iq);

@@ -343,6 +343,8 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await RenderingServer.frame_post_draw   # (the pose: the idle animation has run a frame)
 	var wings: Node3D = model.find_child("WingMount", true, false) if show == "upper" else null
+	# (what drifts about a head, sparks or gold dust, is in its picture but doesn't count for its size: motes.gd)
+	var motes: Node3D = model.find_child("MotesMount", true, false) if show == "head" else null
 	var chin = chin_point(model, head) if show == "head" else null   # (the cut under the chin, world space)
 	var neck_at = last_neck_point if chin != null else null   # (where the neck starts showing under the jaw)
 	var was_mode := model.process_mode
@@ -355,6 +357,8 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 	while true:
 		if wings != null:
 			wings.visible = pass_i == 2
+		if motes != null:
+			motes.visible = pass_i == 2
 		_cam.position = focus + dir * dist
 		_cam.look_at(focus)
 		await RenderingServer.frame_post_draw
