@@ -273,9 +273,10 @@ func _work() -> void:
 	check(Array(files).all(func(n): return not n.ends_with(".done") or asked.has(n)), "all of them files the game asks for (%d)" % asked.size())
 	check(PieceCopies.is_made(FILE, 1) and not PieceCopies.is_made(FILE, 2), "the map has its mark, for these graphics")
 	check(PieceCopies._left.is_empty(), "nothing looked for yet")
-	PieceCopies._find([FILE, "res://maps/playground.json"], ["", "user://no such folder"], 1)
-	check(PieceCopies._left == ["res://maps/playground.json"], "only the other map is still to make (%s)" % [PieceCopies._left])
+	PieceCopies._find(1, [FILE, "res://maps/playground.json"])
+	check(PieceCopies._left == [FILE, "res://maps/playground.json"], "the other map is still to make, and of this one the list of its looks (%s)" % [PieceCopies._left])
 	PieceCopies._left = []
+	check("res://maps/playground.json" in PieceCopies.maps(), "all maps there are, the game's own with them")
 	# (known times: the dearest first)
 	MapCache._took = {}
 	var all: Array = PieceCopies.todo(MapData.load_file(FILE))
@@ -294,7 +295,33 @@ func _work() -> void:
 			said = FileAccess.get_file_as_string(PieceCopies._dir.path_join(n))
 	check(said.contains(", 0 of ") and said.contains(", 0 kept"), "...and finds nothing to do (%s)" % said)
 	PieceCopies.stop()
+	await _looks()
 	MapCache.enabled = false
+
+
+# A quiet copy lists the looks of a map whose pieces are there, and a stand-in for each is told to be the same look as the real thing (looks_ahead.gd).
+func _looks() -> void:
+	var LooksAhead = load("res://scripts/looks_ahead.gd")
+	check(PieceCopies.launch(1, {"maps": [FILE], "quality": 1, "cache": DIR, "looks": true}, HERE) == 1 and await _wait_for(func(): return PieceCopies.running() == 0, 120.0),
+			"a copy goes through the map's looks")
+	PieceCopies.stop()
+	PieceCopies._find(1, [FILE])
+	check(PieceCopies._left.is_empty(), "nothing is left to do for it")
+	var got = LooksAhead.read(PieceCopies.looks_file(FILE, 1))
+	check(got != null and got[0] == FILE and got[1].size() > 100, "its list is there (%d looks, %d shaders)" % ([0, 0] if got == null else [got[1].size(), got[2].size()]))
+	if got == null:
+		return
+	var shaders := {}
+	for t: String in got[2]:
+		shaders[t] = Shader.new()
+		shaders[t].code = got[2][t]
+	var other := []
+	for k: String in got[1]:
+		var n: GeometryInstance3D = LooksAhead.stand_in(got[1][k], shaders)
+		if load("res://scripts/first_draw.gd")._look(n, {}) != k:
+			other.append(k.left(120))
+		n.free()
+	check(other.is_empty(), "every stand-in is the same look (%d not: %s)" % [other.size(), other.slice(0, 3)])
 
 
 func _told_to_stop() -> void:

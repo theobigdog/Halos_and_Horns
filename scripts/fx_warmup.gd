@@ -471,6 +471,7 @@ static func _turn(quiet: int) -> void:
 # card that has to make everything: each on its own stood in line behind the map's.)
 const LOT := 12
 static var _lot: Array[Node3D] = []
+static var at_it := false          # a lot is being drawn just now
 static func _one(n: Node3D, quiet: int) -> void:
 	# (into the scene before any waiting: the game can close meanwhile, and a node left over then crashes it: main._free_unplaced)
 	if n.get_parent() == null:
@@ -485,6 +486,7 @@ static func _one(n: Node3D, quiet: int) -> void:
 static func _draw_lot(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	await _turn(quiet)
+	at_it = true
 	var t := Time.get_ticks_msec()
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 2:
@@ -510,6 +512,7 @@ static func _draw_lot(quiet: int) -> void:
 		n.queue_free()
 	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	at_it = false
 	if not under_screen:
 		await tree.create_timer(maxi(REST_MS, 4 * (Time.get_ticks_msec() - t)) / 1000.0).timeout
 

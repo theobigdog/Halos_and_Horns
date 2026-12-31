@@ -110,13 +110,23 @@ static func now_drawn(roots: Array) -> void:
 
 static func _note(n: int) -> void:
 	if not _looks().has(n):
+		_turn_lock.lock()   # (`turn` looks, on other threads)
 		_drawn[n] = true
+		_turn_lock.unlock()
 		_drawn_new = true
 
 
 static func _number(g: GeometryInstance3D, view: Viewport, mats: Dictionary) -> int:
+	return _number_of(_look(g, mats), view)
+
+
+static func _number_of(its: String, view: Viewport) -> int:
+	return (its + _set_up(view)).sha1_buffer().decode_s64(0)
+
+
+static func _set_up(view: Viewport) -> String:
 	var v := view if view != null else (Engine.get_main_loop() as SceneTree).root as Viewport
-	return ("%s|%d|%d|%s" % [_look(g, mats), preload("res://scripts/graphics.gd").quality, v.msaa_3d, how]).sha1_buffer().decode_s64(0)
+	return "|%d|%d|%s" % [preload("res://scripts/graphics.gd").quality, v.msaa_3d, how]
 
 
 static func _shown() -> PackedStringArray:
@@ -215,9 +225,10 @@ const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread tha
 
 static var hurry := false          # somebody waits behind a loading screen, where the physics rest: no thread to spare (main.gd _loading_up)
 static var spare := 3              # in the menu: threads left for the picture and all else
-static var deep := 2.0             # behind the loading screen: so many for every thread may stand in line
+static var deep := 4.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
+static var paced := false          # whoever makes nodes on a worker takes turns: nearly all is new to this PC
 static var _watching := false
 static var _lots := []             # [first number, one past the last, how many of them are pipelines, how many are done, the mark behind them, when that was through (msec), {number: done}]
 static var _mark := -1             # the mark of the frame before
@@ -228,13 +239,18 @@ static var _room := 0              # how many more may be asked for now
 static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
 static var _looked := 0            # when `_look_on` ran last (msec)
 static var _turns := {}            # looks that have had their turn
+static var _as_set := ""           # the settings, as a look's number has them (for `turn`, which can't ask the window)
+static var ready_texts := {}       # shaders all of whose looks were made ready before anybody asked for them (looks_ahead.gd): their names
 static var _turn_mats := {}
 static var _turn_lock := Mutex.new()
 
 
-# (cache_guard.gd, when this run begins without pipelines)
-static func watch() -> void:
-	if _watching or DisplayServer.get_name() == "headless":
+# (cache_guard.gd, when this run begins without pipelines: `turns`. And looks_ahead.gd, which only wants to know when its own are done)
+static func watch(turns := false) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	paced = paced or turns
+	if _watching:
 		return
 	_watching = true
 	_asked_before = _asked_now()
@@ -265,6 +281,7 @@ static func _look_on() -> void:
 	if BgTasks.stopping:
 		return
 	var now := Time.get_ticks_msec()
+	_as_set = _set_up(null)
 	var n := _asked_now()
 	var id := BgTasks.mark()
 	if n > _asked_before and _mark >= 0:
@@ -312,13 +329,31 @@ static func _look_on() -> void:
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
 # (One whose shader is still being read has its turn as it gets it: shader_ahead.gd.)
 static func turn(g: GeometryInstance3D) -> void:
-	if not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if not paced or OS.get_thread_caller_id() == OS.get_main_thread_id():
 		return
 	var k := _look(g, _turn_mats)
 	if _turns.has(k) or NAKED in k:
 		return
 	_turns[k] = true
-	wait_for_room()
+	var number := (k + _as_set).sha1_buffer().decode_s64(0)
+	_turn_lock.lock()
+	var had := _drawn.has(number)
+	_turn_lock.unlock()
+	if not had:   # (its pipelines come off the disk)
+		wait_for_room()
+
+
+# The same for a shader that is about to be given to its materials.
+static func turn_of(text: String) -> void:
+	_turn_lock.lock()
+	var had := ready_texts.has(name_of(text))
+	_turn_lock.unlock()
+	if not had:
+		wait_for_room()
+
+
+static func name_of(text: String) -> String:
+	return "%x.%d" % [text.hash(), text.length()]
 
 
 # On a worker: something new is about to ask for pipelines. Waits till there is room for them.
@@ -339,7 +374,7 @@ static func wait_for_room() -> void:
 
 # The same for a whole thing that its own script has made.
 static func turns(root: Node) -> void:
-	if _watching and root != null:
+	if paced and root != null:
 		for g: GeometryInstance3D in parts(root):
 			turn(g)
 
@@ -474,8 +509,7 @@ static func _mat(m: Material, mats: Dictionary) -> String:
 		s = _switches(m)
 	elif m.shader != null:
 		if not mats.has(m.shader):
-			var code: String = m.shader.code
-			mats[m.shader] = "%x.%d" % [code.hash(), code.length()]
+			mats[m.shader] = name_of(m.shader.code)
 		s = mats[m.shader]
 	else:
 		s = NAKED

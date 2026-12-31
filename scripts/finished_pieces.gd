@@ -342,7 +342,7 @@ static func read(data: Array, live := Ahead.live, later := false) -> Node:
 		got[i] = r
 	var made: Array[Node] = []
 	made.resize((data[0] as Array).size())
-	var new_here := FirstDraw.watching()   # (a graphics card that has to make everything: a little at a time)
+	var new_here := FirstDraw.paced   # (a graphics card that has to make everything: a little at a time)
 	for i in made.size():
 		var e: Array = data[0][i]
 		var n: Node = ClassDB.instantiate(e[N_CLASS])

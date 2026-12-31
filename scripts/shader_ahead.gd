@@ -148,7 +148,7 @@ static func _make() -> void:
 			_lock.unlock()
 			return
 		var at := _left.size() - 1
-		if FirstDraw.watching():   # (the longest text first: the driver may be at it for ten seconds, and has the others made beside it)
+		if FirstDraw.paced:   # (the longest text first: the driver may be at it for ten seconds, and has the others made beside it)
 			for i in _left.size():
 				if _left[i].length() > _left[at].length():
 					at = i
@@ -180,8 +180,8 @@ static func _make() -> void:
 		if not _noting and theirs.is_empty():
 			_made.erase(t)
 		_lock.unlock()
-		if not theirs.is_empty() and FirstDraw.watching():
-			FirstDraw.wait_for_room()   # (as they get it, the engine asks for their pipelines)
+		if not theirs.is_empty() and FirstDraw.paced:
+			FirstDraw.turn_of(t)   # (as they get it, the engine asks for their pipelines)
 		for m: ShaderMaterial in theirs:
 			m.shader = sh
 		_lock.lock()

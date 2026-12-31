@@ -87,7 +87,7 @@ static func _fresh() -> void:
 		FirstDraw.forget_shown()
 	if FirstDraw.bare:
 		FirstDraw.forget_looks()
-		FirstDraw.watch()
+		FirstDraw.watch(true)
 
 
 # Returns what it did, for the log and the tests: "" (nothing), "rotated <name> <MB>", "fresh <name>".

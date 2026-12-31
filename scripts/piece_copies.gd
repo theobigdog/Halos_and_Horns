@@ -110,6 +110,11 @@ static func packed_mark(path: String, quality: int) -> String:
 	return ("%s %d" % [path, quality]).sha1_text() + ".made"
 
 
+# The list of a map's looks (looks_ahead.gd), beside its mark.
+static func looks_file(path: String, quality: int) -> String:
+	return Ahead.dir + mark(path, quality).get_basename() + ".looks"
+
+
 # As the game starts, before any of its scripts are read. (A new player has no settings yet: the game's first map, then.)
 static func start() -> void:
 	if not _may():
@@ -164,31 +169,34 @@ static func tick(quiet: bool) -> void:
 	if now - _quiet_since < QUIET_AFTER or not _may() or how_many() == 0:
 		return
 	if _asked == -1:   # (on a task: a shared folder may lie on a drive that takes its time)
-		var MapData = load("res://scripts/map_data.gd")
 		_left.clear()
-		_asked = BgTasks.add(_find.bind(MapData.BUILT_IN, [MapData.USER_DIR, MapData.shared_dir], load("res://scripts/graphics.gd").quality), "maps still to make")
+		_asked = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality), "maps still to make")
 	elif WorkerThreadPool.is_task_completed(_asked) and not _left.is_empty():
 		var todo_now := _left.filter(func(p): return _tries.get(p, 0) < 2)
 		_left.clear()
 		if todo_now.is_empty():
 			return
 		_tries[todo_now[0]] = int(_tries.get(todo_now[0], 0)) + 1
-		if launch(clampi(how_many(), 0, mini(QUIET_MOST, OS.get_processor_count() >> 3)), {"maps": todo_now, "quality": load("res://scripts/graphics.gd").quality, "longest": LONGEST_QUIET}) > 0:
+		if launch(clampi(how_many(), 0, mini(QUIET_MOST, OS.get_processor_count() >> 3)), {"maps": todo_now, "quality": load("res://scripts/graphics.gd").quality, "longest": LONGEST_QUIET, "looks": true}) > 0:
 			_quiet = true
 
 
-# The maps with no mark, those last changed first and the game's own last.
-static func _find(own: Array, folders: Array, quality: int) -> void:
+# The maps with no mark or no list of looks.
+static func _find(quality: int, among := maps()) -> void:
+	_left = among.filter(func(p): return not is_made(p, quality) or not FileAccess.file_exists(looks_file(p, quality)))
+
+
+# All maps there are, those last changed first and the game's own last.
+static func maps() -> Array:
+	var MapData = load("res://scripts/map_data.gd")
 	var out := []
-	for d: String in folders:
+	for d: String in [MapData.USER_DIR, MapData.shared_dir]:
 		if d != "" and DirAccess.dir_exists_absolute(d):
 			for n in DirAccess.get_files_at(d):
 				if n.ends_with(".json"):
 					out.append([FileAccess.get_modified_time(d.path_join(n)), d.path_join(n)])
 	out.sort_custom(func(a, b): return a[0] > b[0])
-	out = out.map(func(e): return e[1])
-	out.append_array(own)
-	_left = out.filter(func(p): return not is_made(p, quality))
+	return out.map(func(e): return e[1]) + MapData.BUILT_IN
 
 
 # Starts them. Gives back how many run. `job`: what the settings on disk don't say ("maps": their files, "quality", "longest"; for tests "cache").
@@ -364,10 +372,8 @@ static func _make_all(told: Dictionary) -> void:
 	var MapCache = load("res://scripts/map_cache.gd")
 	var MapData = load("res://scripts/map_data.gd")
 	var MultiFill = load("res://scripts/multi_fill.gd")
-	var PropsAhead = load("res://scripts/props_ahead.gd")
-	var Models = load("res://scripts/models.gd")
-	var Main = load("res://scripts/main.gd")
-	var Title = load("res://scripts/title_stage.gd")
+	for s in ["props_ahead", "models", "main", "title_stage"]:
+		load("res://scripts/%s.gd" % s)
 	var read := Time.get_ticks_msec()
 	var quality := _settings(told)
 	MapCache.enabled = true
@@ -387,22 +393,12 @@ static func _make_all(told: Dictionary) -> void:
 			if Ahead.is_there(e[1]) or not _claim(e[1]):
 				continue
 			made += 1
-			Models.festive = e[2]
-			if e[3] is String:
-				for n: Node in PropsAhead.make([e[3]], 1):
-					n.free()
-			elif e[3] is Dictionary:
-				var node: Node = Main._piece_node(e[3], land)
-				if node != null:
-					node.free()
-			elif e[3][0] == "title":
-				Title.part(e[3][1]).free()
-			else:
-				for n: Node in Main._round_about(m):
-					if n != null:
-						n.free()
+			for n: Node in _nodes(e, m, land):
+				n.free()
 		if list.all(func(e): return Ahead.is_there(e[1])):   # (else somebody is still at one: the last to look sees them all)
 			Ahead.store_file(Ahead.dir + mark(path, quality), [path, [], {}, 1])
+			if told.get("looks", false) and not MultiFill.lost and not FileAccess.file_exists(looks_file(path, quality)) and _claim(looks_file(path, quality).get_file()):
+				_list_looks(list, m, land, path, quality)
 		if made >= ENOUGH or MultiFill.lost:
 			break
 	var f := FileAccess.open(_dir + "said%d.txt" % OS.get_process_id(), FileAccess.WRITE)
@@ -411,6 +407,39 @@ static func _make_all(told: Dictionary) -> void:
 	f.store_string("scripts read by %d ms, %d of %d made by %d ms, %d kept%s%s" % [read, made, of, Time.get_ticks_msec(), load("res://scripts/finished_pieces.gd").written,
 			", %d writes tried again" % Ahead.tried_again if Ahead.tried_again > 0 else "", ", PLACES LOST" if MultiFill.lost else ""])
 	f.close()
+
+
+# What one line of `todo` stands for, made or put back from its file.
+static func _nodes(e: Array, m: Dictionary, land: Dictionary) -> Array:
+	load("res://scripts/models.gd").festive = e[2]
+	var out := []
+	if e[3] is String:
+		out = load("res://scripts/props_ahead.gd").make([e[3]], 1)
+	elif e[3] is Dictionary:
+		out = [load("res://scripts/main.gd")._piece_node(e[3], land)]
+	elif e[3][0] == "title":
+		out = [load("res://scripts/title_stage.gd").part(e[3][1])]
+	else:
+		out = load("res://scripts/main.gd")._round_about(m)
+	return out.filter(func(n): return n != null)
+
+
+# All the looks of a map whose pieces are all there, in one file (looks_ahead.gd).
+static func _list_looks(list: Array, m: Dictionary, land: Dictionary, path: String, quality: int) -> void:
+	var LooksAhead = load("res://scripts/looks_ahead.gd")
+	var looks := {}
+	var texts := {}
+	var mats := {}
+	var about := false
+	for e: Array in list:
+		if e[3] is Array and e[3][0] != "title":
+			if about:
+				continue   # (_round_about makes all of it at once)
+			about = true
+		for n: Node in _nodes(e, m, land):
+			LooksAhead.of(n, looks, texts, mats)
+			n.free()
+	LooksAhead.write(looks_file(path, quality), path, looks, texts)
 
 
 static func _told() -> Dictionary:
