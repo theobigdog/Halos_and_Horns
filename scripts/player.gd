@@ -26,6 +26,7 @@ signal door_pressed(at)                   # E on a door, online: main passes it 
 const GameRules = preload("res://scripts/game_rules.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
@@ -3699,9 +3700,13 @@ func _warm_ghost() -> void:
 # their own, and the end of the invisibility put back what was there before E (audit, Dec 22). Every tick while it lasts,
 # for the parts E adds or changes.
 func _ghostly(on: bool) -> void:
+	if on != visual_root.has_meta(PlainFirst.GHOST):
+		visual_root.set_meta(PlainFirst.GHOST, true if on else null)
 	if not on and not _ghost_on:
 		return
 	_ghost_on = on
+	if not on:
+		PlainFirst.again(visual_root, 1000)   # (what this PC never drew may still be waiting for its own look: plain_first.gd)
 	for g: GeometryInstance3D in visual_root.find_children("*", "GeometryInstance3D", true, false):
 		var m: Material = ghost_material() if on else g.material_override
 		RenderingServer.instance_geometry_set_material_override(g.get_instance(), m.get_rid() if m != null else RID())

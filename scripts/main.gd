@@ -478,10 +478,11 @@ func _loading_up(on: bool) -> void:
 	_rest_physics()
 
 
-# (Also in the menu, on a graphics card that has to make everything first.)
+# (Also in the menu, on a graphics card that has to make everything first: as long as that goes on. A picture asks for a whole lot at once, and the very next thing the engine does is a step of
+# the physics. To rest only once something was on its way was a step too late: 1 to 2 s each time, Dec 31.)
 var _resting := false
 func _rest_physics() -> void:
-	var rest := _still or mode == "menu" and state == State.LOBBY and FirstDraw.on_the_way() > 0 and not watching()
+	var rest := _still or mode == "menu" and state == State.LOBBY and not watching() and (FirstDraw.on_the_way() > 0 or FirstDraw.paced and FirstDraw.watching())
 	if rest != _resting:
 		_resting = rest
 		PhysicsServer3D.set_active(not rest)
@@ -2140,6 +2141,7 @@ func warm_map(m: Dictionary) -> Dictionary:
 	for p in m["pieces"]:
 		if p["type"] == "prop":
 			editor._prop_look(p)   # (a prop of its own size or color is put in prop_library.gd's table: not while a worker reads it)
+	await OffMain.run(Finished.look_forward.bind(m, editor.AS_IN_A_ROUND), "Creative's map", true)
 	var n := 0
 	while n < m["pieces"].size() and not _closing and editor.active():
 		_map_screen.step(0.9 * n / m["pieces"].size(), "map", 0.2)
@@ -2150,6 +2152,8 @@ func warm_map(m: Dictionary) -> Dictionary:
 
 func warm_done(made: Dictionary) -> void:
 	_free_made(made)
+	if not map_pending():
+		Finished.settle(false)   # (what was read for it is let go)
 	OffMain.serve_ms = 3.0
 	set_process_unhandled_input(true)
 	for i in 2:
@@ -3395,24 +3399,30 @@ func set_setting(id: String, value: Variant) -> void:
 var _graphics_later := -1        # (-1: none waits)
 
 func graphics_wait() -> bool:
-	return _graphics_later >= 0
+	return _graphics_later >= 0 and _in_online_round()
 
 
 func _pick_graphics(i: int) -> void:
 	_graphics_later = -1
 	if i == Graphics.preset_index():
 		load("res://scripts/perf.gd").preset_applied(i, true)
-	elif mode == "online" and state in [State.HIDING, State.HUNTING]:
+		FirstDraw.halted = false
+	elif _in_online_round() or not FirstDraw.halt():   # (or till the driver is through with what it is at: a second or two)
 		_graphics_later = i
 		load("res://scripts/perf.gd").preset_applied(i, true)
 	else:
+		FirstDraw.halted = false
 		Standstill.did("graphics set to %s" % Graphics.PRESET_NAMES[clampi(i, 0, Graphics.PRESET_NAMES.size() - 1)])
 		graphics.apply_preset(i, true)
 		PlainFirst.other_settings(self)
 
 
+func _in_online_round() -> bool:
+	return mode == "online" and state in [State.HIDING, State.HUNTING]
+
+
 func _tick_graphics() -> void:
-	if _graphics_later >= 0 and not (mode == "online" and state in [State.HIDING, State.HUNTING]):
+	if _graphics_later >= 0 and not _in_online_round() and FirstDraw.halt():
 		_pick_graphics(_graphics_later)
 		settings_told()
 
@@ -3881,6 +3891,7 @@ func close_game() -> void:
 			OS.kill(OS.get_process_id())
 			return
 		await get_tree().process_frame
+	FirstDraw.keep_looks()   # (the engine saves the pipelines themselves as it goes, and nothing waits for one any more)
 	ClosingLog.step("quitting: the nodes leave (the music and a relay line wait for their own threads)")
 	get_tree().quit()
 
@@ -4970,6 +4981,8 @@ func _process(delta: float) -> void:
 	else:
 		_rest_physics()
 	CacheGuard.tick()
+	if state != State.LOBBY:
+		PlainFirst.for_effects(self)
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not (editor != null and (editor.active() or editor.testing))

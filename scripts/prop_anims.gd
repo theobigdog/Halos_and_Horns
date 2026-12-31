@@ -14,6 +14,7 @@
 extends RefCounted
 
 const Models = preload("res://scripts/models.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 # (read when first asked for, not before the menu: it only makes shapes. Dec 25)
 static var Animator: GDScript:
 	get:
@@ -305,6 +306,7 @@ static func state_name(type_name: String, n: int) -> String:
 static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 	if n <= 0 or not has_state(type_name) or not is_instance_valid(visual):
 		return
+	PlainFirst.again(visual, 1000)
 	var a := _animator(visual, type_name)
 	a.quiet = true
 	a.press(n)
@@ -316,6 +318,7 @@ static func set_state(visual: Node3D, type_name: String, n: int) -> void:
 static func put_back(visual: Node3D, type_name: String, n: int) -> void:
 	if state_count(type_name) != 2 or not is_instance_valid(visual):
 		return
+	PlainFirst.again(visual, 1000)
 	var a := _animator(visual, type_name)
 	a.quiet = true
 	a.press(maxi(n, 0))
@@ -383,6 +386,7 @@ static func back(_visual: Node3D, type_name: String) -> void:
 static func press(visual: Node3D, type_name: String, n: int) -> void:
 	if not is_instance_valid(visual) or not can_animate(type_name):
 		return
+	PlainFirst.again(visual)
 	_animator(visual, type_name).press(n)
 
 

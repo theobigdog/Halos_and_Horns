@@ -84,8 +84,7 @@ func build_stage() -> void:
 	stage.covered = _held
 	stage.waits = paused
 	GroundMix.title_view = _vp   # (its ground is not the map's)
-	_vp.msaa_3d = Graphics.msaa(Graphics.quality)   # (as the game is drawn: the engine makes ready for one kind only)
-	_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if Graphics.quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	Graphics.as_the_game(_vp)   # (the engine makes ready for one kind only)
 	_vp.add_child(stage)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # (drawing before anything is in it: first_draw.gd)
 	_refresh_bodies()   # (bodies build in the background meanwhile: body_builder.gd)

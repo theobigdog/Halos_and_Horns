@@ -226,13 +226,14 @@ static func _look_for(k: String) -> void:
 		there += 1
 
 
-# Another copy of the piece of that key, or null.
-static func copy(k: String, later := false) -> Node3D:
+# Another copy of the piece of that key, or null. (`noted`: it is for the map that is played on.)
+static func copy(k: String, later := false, noted := true) -> Node3D:
 	_hold()
 	var n: Node3D = null
 	_look_for(k)
 	if _open[k] is Array:
-		_used[path(k)] = true
+		if noted:
+			_used[path(k)] = true
 		var broken := Ahead.broken
 		n = read(_open[k], Ahead.live, later)
 		if Ahead.broken != broken:   # (a part of it is damaged: made by its script, as ever)
@@ -250,6 +251,14 @@ static func expect(m: Dictionary, types: Array) -> float:
 	_lock.unlock()
 	if not MapCache.enabled or not Ahead.may():
 		return 0.0
+	var files := _files_of(m, types)
+	var got := files.keys().filter(Ahead.is_there)
+	Ahead.want(got)
+	missing = files.size() - got.size()
+	return float(got.size()) / maxi(files.size(), 1)
+
+
+static func _files_of(m: Dictionary, types: Array) -> Dictionary:
 	var land: Dictionary = m.get("terrain", {})
 	var was := Models.festive
 	Models.festive = m["weather"] == "snow"
@@ -258,10 +267,13 @@ static func expect(m: Dictionary, types: Array) -> float:
 		if p["type"] in types:
 			files[path(key(p, land))] = true
 	Models.festive = was
-	var got := files.keys().filter(Ahead.is_there)
-	Ahead.want(got)
-	missing = files.size() - got.size()
-	return float(got.size()) / maxi(files.size(), 1)
+	return files
+
+
+# Creative opens that map (editor.gd made_kept): the same pieces are asked for there, and nothing is noted for the next start.
+static func look_forward(m: Dictionary, types: Array) -> void:
+	if MapCache.enabled and Ahead.may():
+		Ahead.want(_files_of(m, types).keys().filter(Ahead.is_there))
 
 
 # These props' looks are asked for next.

@@ -199,6 +199,35 @@ static func look_round(out: Array) -> void:
 		out[1] = maxi(busy, 0)
 
 
+# (On a worker of that pool.) Which of these tasks are still waiting or at work? `is_task_completed` says no as well of a number the engine doesn't know: a pipeline's that a picture
+# has waited for, a group's. But who wants to wait, from a task of the pool, for an OLDER one that is still at it is turned away at once and told why. `out`: the numbers of those.
+static func who_is_at_it(ids: Array, out: Array) -> void:
+	hush(true)
+	for id: int in ids:
+		if not WorkerThreadPool.is_task_completed(id) and WorkerThreadPool.wait_for_task_completion(id) == ERR_BUSY:
+			out.append(id)
+	hush(false)
+
+
+static func who_since(from: int, till: int, out: Array) -> void:
+	who_is_at_it(range(from, till), out)
+
+
+# (Such a number is an error to the engine.) No errors are printed till `hush(false)`; on any thread.
+static var _hushed := 0
+static var _said := true
+
+static func hush(on: bool) -> void:
+	_lock.lock()
+	if on and _hushed == 0:
+		_said = Engine.print_error_messages
+		Engine.print_error_messages = false
+	_hushed += 1 if on else -1
+	if _hushed == 0:
+		Engine.print_error_messages = _said
+	_lock.unlock()
+
+
 # Waits on the main thread while `busy` says another thread is still at work, answering that thread's questions to the
 # RenderingServer meanwhile. (Dec 17, RL: the update screen's "Restarting..." froze for good and only Task Manager
 # closed it. A thread's RenderingServer calls that return something are answered by the main thread between frames;

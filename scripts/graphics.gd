@@ -780,6 +780,17 @@ static func msaa(level: int) -> Viewport.MSAA:
 	return [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(level, 0, 2)]
 
 
+# Views that are drawn just as the game is: the title's set, and where a round's effects are drawn ahead. (Dec 31: after another setting they went on with the
+# old one, and all that is in them was made as it was drawn, the menu standing still for 2 to 8 s.)
+const DRAWN_ALIKE := &"drawn_as_the_game_is"
+
+static func as_the_game(v: Viewport) -> void:
+	v.msaa_3d = msaa(quality)
+	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	if not v is Window:
+		v.add_to_group(DRAWN_ALIKE)
+
+
 # As something comes into the world, Godot makes ready (its pipelines) what it will be drawn with, in the background. For that it has to know how the
 # edges are smoothed, and it takes that from the project's settings, not from the view. If they say anything else, all of it is made for nothing, and made
 # again as each thing is first drawn, the picture standing still for every one: on Medium, which most players begin with, 690 times on one map (Dec 30).
@@ -866,8 +877,10 @@ func apply(level: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][quality])
 	if vp:
-		vp.msaa_3d = msaa(quality)
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+		as_the_game(vp)
+		if vp.is_inside_tree():
+			for v: Viewport in vp.get_tree().get_nodes_in_group(DRAWN_ALIKE):
+				as_the_game(v)
 	# Potato (Dec 14): Low, and also no sun shadows (the shadow pass draws the map a second time) and no glow.
 	# Measured on an integrated Radeon: see perf.gd's header.
 	var lite := potato and quality == 0

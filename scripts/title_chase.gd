@@ -556,6 +556,9 @@ func _warm_slowly() -> void:
 	for alpha: float in [0.5, 1.0]:
 		_unseen = true
 		_warm_things(alpha)
+		for b in [angel, demon]:
+			for g: GeometryInstance3D in _geo[b]:
+				FirstDraw.anew(g)
 		await get_tree().create_timer(1.5).timeout
 		await FirstDraw.settle(null, 20000, true)
 		_unseen = false

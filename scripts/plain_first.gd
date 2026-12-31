@@ -11,9 +11,11 @@
 #   at_once(main)   the same with no loading screen: whoever comes in the middle of a round
 #   other_settings(main)   ...and whoever picks another graphics setting: the engine drops all it has then, and what this PC never drew with that one stood still for 12 to 23 s
 #   busy            some of it is still plain. What comes into the world meanwhile (props, effects) is met before it is first drawn
+#   again(root)     somebody gives its nodes other materials meanwhile (E on a prop), which goes over the cover: it is met anew before every picture from here on
 #   stop()          everything gets its own back now, there or not
 #
 # Bodies are never plain: those that are there already are waited for behind the loading screen, and one that is built later keeps its stand-in till it is all there (`body_there`).
+# Nor is what hides somebody without being solid (`_hides`). On a PC that never drew an effect either, those of a round are asked for between the map's own looks (fx_warmup.gd).
 #
 # A PC that has drawn it all before never gets here. (ON false: every new map is waited for, as before.)
 extends RefCounted
@@ -39,6 +41,9 @@ const NEVER_MS := 30000        # nothing is given back on a guess before that
 const LONG_MS := 10000         # one shader alone. Of what pictures ask for some are never seen to end: once nothing more has come for so long, the rest is there...
 const QUIET_MS := 2500         # ...and sooner if that picture took long: it has waited for them
 const BODIES_MS := 2500        # so long the loading screen waits for bodies that are being built
+const EFFECT := 0.15           # an effect of a round comes in its turn as something would that fills so much of the eye: a house 30 m away, more or less
+const PROBE_MS := 250          # what hasn't been seen to end for so long: is it still at it?
+const LATELY := 6000           # tasks of the engine's pool: whoever is still at it as a map is covered is among the last so many
 const SAVES := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
 
 enum {NODES, PLACES, STATE, STAND_IN, PICTURE, HIDDEN_PARTS, TEXTS, BITS, FIRST, NAMES}   # what is known of a look
@@ -58,6 +63,7 @@ static var _looks := {}           # its name (first_draw.gd) -> [as above]
 static var _of := {}              # a covered node's id -> its look's name
 static var _new: Array = []       # came into the world since the last picture
 static var _titles := {}          # covered ones in the title's set, a world of its own: the engine asks for all that is in any world. They come last, and that set isn't drawn meanwhile
+static var _restless := {}        # `again`: their ids -> [them, till when]
 static var _outside := {}         # bodies' parts whose look is there, but they aren't in the world yet: out there the engine would take them for something without bones, and ask for all of it once more
 static var _mats := {}            # first_draw.gd `_look`: the materials looked at so far
 static var _texts := {}           # material -> the text of its shader, while it waits for that
@@ -111,8 +117,9 @@ static func _hold(main: Node) -> void:
 	main.get_viewport().disable_3d = begun or in_menu
 	if title != null:
 		title._vp.disable_3d = begun or busy and not in_menu
-	if is_instance_valid(main.FxWarmup._view):
-		main.FxWarmup._view.disable_3d = begun
+	for view in [main.FxWarmup._view, FirstDraw._eye]:
+		if is_instance_valid(view):
+			view.disable_3d = begun
 
 
 # True: it is on its way. False: there is next to nothing new here.
@@ -121,13 +128,15 @@ static func cover(main: Node) -> bool:
 	var t0 := Time.get_ticks_msec()
 	_start(main)
 	_new.clear()
-	var says := [false, 0]
-	var round := BgTasks.add(BgTasks.look_round.bind(says), "is anybody at it")
+	# (first_draw.gd gives one up after some seconds. The first map's ground was asked for as the game started, and can take ten)
+	var till := _own_mark()
+	var at_it := []
+	var round := BgTasks.add(BgTasks.who_since.bind(maxi(till - LATELY, 1), till, at_it), "who is at it", true)
 	var all := []
 	for c in main.get_children():
 		if c != main._map_screen:
 			for g in FirstDraw.parts(c):
-				if c == main.world_root or c == main.title_screen or not _of_a_body(g):
+				if c == main.title_screen or not (_hides(g) if c == main.world_root else _of_a_body(g)):
 					all.append(g)
 				else:
 					_ask_for_body(g)
@@ -151,10 +160,12 @@ static func cover(main: Node) -> bool:
 		body_there(rig)
 	while not WorkerThreadPool.is_task_completed(round):
 		await tree.process_frame
-	for lot: Array in _others:
-		says[1] -= lot[LEFT]
-	if says[1] > 0:   # (first_draw.gd gives one up after some seconds. The first map's ground was asked for as the game started, and can take ten)
-		_others.append([{}, says[1], Time.get_ticks_msec(), -1, LONG_MS, false])
+	var ids := {}
+	for id: int in at_it:
+		if not _open.has(id) and not BgTasks.ours(id) and not _others.any(func(lot): return lot[IDS].has(id)):
+			ids[id] = true
+	if not ids.is_empty():
+		_others.append([ids, ids.size(), Time.get_ticks_msec(), -1, LONG_MS, false])
 	report["covered"] = Time.get_ticks_msec() - t0
 	if _left < FEW and not _effects_to_come() or not is_instance_valid(main):
 		_end()
@@ -208,11 +219,20 @@ static func at_once(main: Node) -> void:
 		_new.append_array(FirstDraw.parts(c))
 
 
+# A round begins on a map this PC has drawn, but it is new and still at the effects (fx_warmup.gd, in the menu). There each lot of them was asked for at once and then shown, and the round stood
+# still for it, 1.3 s at a time. Now they come in their turn, as they do on a new map.
+static func for_effects(main: Node) -> void:
+	if FirstDraw.bare and main.FxWarmup.busy and not busy:
+		at_once(main)
+
+
 # Another graphics setting (main._pick_graphics, perf.gd _step_down), with a world standing there: before the next picture.
 static func other_settings(main: Node) -> void:
 	if begun or not may(main) or busy and FirstDraw._set_up(null) == _set:
 		return
 	stop()
+	FirstDraw.watch()
+	FirstDraw._as_set = FirstDraw._set_up(null)   # (else `new_here` still goes by the old ones)
 	at_once(main)
 
 
@@ -281,17 +301,27 @@ static func _came(n: Node) -> void:
 # Just before a picture is drawn: what came since the last one is met.
 static func _before_picture() -> void:
 	_drawing_since = Time.get_ticks_msec()
-	if _new.is_empty() or not is_instance_valid(_main):
+	if _new.is_empty() and _restless.is_empty() or not is_instance_valid(_main):
 		return
 	var t := Time.get_ticks_usec()
+	for id: int in _restless.keys():
+		var r = _restless[id][0]
+		if not is_instance_valid(r) or _drawing_since > int(_restless[id][1]):
+			_restless.erase(id)
+		elif r.is_inside_tree() and not r.has_meta(GHOST) and not r.get_parent().has_meta(GHOST):   # (drawn in something else altogether: player.gd)
+			for g in FirstDraw.parts(r):
+				_meet_again(g)
 	var these := _new
 	_new = []
 	var root := _main.get_viewport()
 	if not _naked_ones.is_empty():
 		_texts = ShaderAhead.wait_for()
 	for g in these:
-		if is_instance_valid(g) and g.is_inside_tree() and (g.get_viewport() == root or _in_title(g)):
-			_meet(g)
+		if is_instance_valid(g) and g.is_inside_tree():
+			if g.get_viewport() == root or _in_title(g) or _is_effect(g):
+				_meet(g)
+			elif _outside.erase(g.get_instance_id()):   # (a body in a view of its own: the Wardrobe's, a picture of an outfit)
+				_take_off(g)
 	_drawing_since = Time.get_ticks_msec()
 	t = Time.get_ticks_usec() - t
 	if t > 20000:
@@ -308,7 +338,7 @@ static func body_there(rig: Node) -> bool:
 		rig.set_meta("met", true)
 		for g in FirstDraw.parts(rig):
 			_meet(g)
-	return not FirstDraw.parts(rig).any(func(g): return _of.has(g.get_instance_id()))
+	return not is_plain(rig)
 
 
 # One that is there already as somebody waits behind the loading screen: he waits for this too.
@@ -325,8 +355,49 @@ static func _ask_for_body(g: GeometryInstance3D) -> void:
 
 # ---------------- plain ----------------
 
+# Somebody is about to give parts of it other materials, or another mesh, or puts back its own: E on a prop (prop_animator.gd), the end of one's own invisibility (player.gd). The node
+# passes that on to the engine, in the place of the cover, and there it stood in its real look beside plain ones just like it: whoever pressed E there and back was found by it (Dec 31).
+# (`ms`: for so long, by then whatever moves about it has come to rest. One that is in no world yet is met as it comes.)
+const GHOST := &"ghost"
+static func again(root: Node, ms := 20000) -> void:
+	if busy and root != null and root.is_inside_tree():
+		var id := root.get_instance_id()
+		_restless[id] = [root, maxi(Time.get_ticks_msec() + ms, _restless[id][1] if _restless.has(id) else 0)]
+
+
+static func _meet_again(g: GeometryInstance3D) -> void:
+	var same := _known(g)
+	var was: String = _of.get(g.get_instance_id(), "")
+	if was != "" and (was != same[0] or same[1].is_empty()):   # (it looks different now)
+		_leave(g, was)
+		was = ""
+	if was != "":
+		_take_off(g)   # (another mesh can have other surfaces)
+		_put_on(g, same[1])
+	elif not same[1].is_empty() and (not _looks.has(same[0]) or _looks[same[0]][STATE] != THERE):
+		_meet(g)
+
+
+static func _leave(g: GeometryInstance3D, k: String) -> void:
+	_of.erase(g.get_instance_id())
+	_titles.erase(g.get_instance_id())
+	_take_off(g)
+	var its: Array = _looks.get(k, [])
+	var at: int = its[NODES].find(g) if not its.is_empty() else -1
+	if at >= 0:
+		its[NODES].remove_at(at)
+		its[PLACES].remove_at(at)
+
+
+# Still plain, or some of it?
+static func is_plain(root: Node) -> bool:
+	return FirstDraw.parts(root).any(func(g): return _of.has(g.get_instance_id()))
+
+
 # One thing of the world. If this PC never drew its look, it is covered.
 static func _meet(g: GeometryInstance3D) -> void:
+	if _outside.erase(g.get_instance_id()):
+		_take_off(g)
 	var same := _known(g)
 	var k: String = same[0]
 	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED and (g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0) \
@@ -343,8 +414,6 @@ static func _meet(g: GeometryInstance3D) -> void:
 		_looks[k] = its
 		_left += 1
 	elif its[STATE] == THERE:
-		if _outside.erase(g.get_instance_id()):
-			_take_off(g)
 		return
 	elif its[FIRST] < 0:
 		its[FIRST] = _rank(g)
@@ -356,7 +425,7 @@ static func _meet(g: GeometryInstance3D) -> void:
 	its[NODES].append(g)
 	its[NAMES][same[2]] = true
 	var box := g.global_transform * g.get_aabb() if g.is_inside_tree() else g.get_aabb()
-	its[PLACES].append(Vector4(box.get_center().x, box.get_center().y, box.get_center().z, box.size.length() * 0.5))
+	its[PLACES].append(Vector4(box.get_center().x, box.get_center().y, box.get_center().z, -1.0 if _is_effect(g) else box.size.length() * 0.5))
 	_put_on(g, same[1])
 
 
@@ -380,6 +449,16 @@ static func _in_title(g: Node) -> bool:
 	return g.is_inside_tree() and _main.title_screen != null and g.get_viewport() == _main.title_screen._vp
 
 
+# (fx_warmup.gd's own view, which nobody sees)
+static func _is_effect(g: Node) -> bool:
+	return is_instance_valid(_main.FxWarmup._view) and g.is_inside_tree() and g.get_viewport() == _main.FxWarmup._view
+
+
+# The dark round a tower that drinks the daylight (darkhouse_gloom.gd): with nothing drawn of it one would see who stands in there.
+static func _hides(g: Node) -> bool:
+	return g.is_in_group("darkhouse_gloom")
+
+
 static func _titles_left() -> bool:
 	for id: int in _titles.keys():
 		if is_instance_id_valid(id):
@@ -392,7 +471,9 @@ static func _titles_left() -> bool:
 static func _rank(g: GeometryInstance3D) -> int:
 	if _in_title(g):
 		return -1
-	return BODY if _of_a_body(g) else int(g is Label3D or began > 0 and Time.get_ticks_msec() - began > LATE_MS)
+	if _is_effect(g):
+		return 0
+	return BODY if _of_a_body(g) or _hides(g) else int(g is Label3D or began > 0 and Time.get_ticks_msec() - began > LATE_MS)
 
 
 static func _of_a_body(g: GeometryInstance3D) -> bool:
@@ -801,7 +882,10 @@ static func _tick() -> void:
 	var title = _main.title_screen
 	if title != null:
 		title._vp.disable_3d = not title.showing() or _titles_left()   # (its set may still be on its way: it goes on in the menu)
-	_no_saves()
+	FirstDraw.plain = title == null or not title.showing()   # (what is made for a map in the menu meanwhile is in no world yet, so nothing covers it: it takes turns, as ever)
+	if _left > 0:
+		_no_saves()
+		_some_left_at = now
 	_set_pace(now)
 	_hand_over(frame)
 	if not report.has("all there") and (_left == 0 or _left < 100 and not _looks.values().any(func(its): return its[STATE] != THERE and its[FIRST] >= 0)):
@@ -811,8 +895,13 @@ static func _tick() -> void:
 			var these := _fading
 			_fading = []
 			_let_fade(these)
-		if not _at_the_fading and not _effects_to_come():
-			_end()
+		if not _at_the_fading:
+			if not _effects_to_come():
+				_end()
+			elif now - _some_left_at > QUIET_MS:   # (they have to wait for the menu after all: whoever closes the game in this very round has the map at the next start)
+				rest()
+		return
+	if FirstDraw.halted:   # (another graphics setting is about to come: what is asked for now would be for nothing)
 		return
 	_try_out(frame)
 	var playing: bool = _main.state != _main.State.LOBBY
@@ -879,6 +968,7 @@ static func _try_out(frame: int) -> void:
 		_tried.append(k)
 
 
+static var _some_left_at := 0
 static var _asking := ""          # the look the driver is being asked for...
 static var _to_ask := {}          # ...and what of it is still to be asked for
 static var _bits := {}            # all that was asked for: shader and layout -> the numbers of the tasks it has to wait for
@@ -927,10 +1017,9 @@ static func _after_picture() -> void:
 	_asked_before = a
 
 
-# (Some of the numbers may be somebody else's, and a number that is no task's is an error to the engine. One that a picture waited for is never seen to end.)
+# (Some of the numbers may be somebody else's, and a number that is no task's is an error to the engine. One that a picture waited for is never seen to end: `_probe_them`.)
 static func _see_who_is_done(now: int) -> void:
-	var says := Engine.print_error_messages
-	Engine.print_error_messages = false
+	BgTasks.hush(true)
 	for lots: Array in [_asks, _others]:
 		for i in range(lots.size() - 1, -1, -1):
 			var lot: Array = lots[i]
@@ -946,7 +1035,44 @@ static func _see_who_is_done(now: int) -> void:
 				for id: int in lot[IDS]:
 					_open.erase(id)
 				lots.remove_at(i)
-	Engine.print_error_messages = says
+	BgTasks.hush(false)
+	_probe_them(now)
+
+
+# Those that haven't been seen to end for a while: the engine is asked, on a worker, which of them it is still at. The rest are done, or never were anybody's. (Till Dec 31 every look
+# that could have something to do with one of them was held back for 2.5 or 10 s.)
+static var _probe := -1           # the task...
+static var _probe_says := []      # ...the numbers of those...
+static var _probe_of := []        # ...and the lots it was asked about
+static var _probe_at := 0
+
+static func _probe_them(now: int) -> void:
+	if _probe >= 0:
+		if not WorkerThreadPool.is_task_completed(_probe):
+			return
+		_probe = -1
+		_probe_at = now
+		var at_it := {}
+		for id: int in _probe_says:
+			at_it[id] = true
+		for lot: Array in _probe_of:
+			for id: int in lot[IDS].keys():
+				if not at_it.has(id):
+					lot[IDS].erase(id)
+					_open.erase(id)
+					report["asked about"] = int(report.get("asked about", 0)) + 1
+			lot[LEFT] = mini(lot[LEFT], lot[IDS].size())
+		_probe_of = []
+	elif now - _probe_at > PROBE_MS:
+		var ids := []
+		for lots: Array in [_asks, _others]:
+			for lot: Array in lots:
+				if now - int(lot[WHEN]) > PROBE_MS and not lot[IDS].is_empty():
+					_probe_of.append(lot)
+					ids.append_array(lot[IDS].keys())
+		if not ids.is_empty():
+			_probe_says = []
+			_probe = BgTasks.add(BgTasks.who_is_at_it.bind(ids, _probe_says), "who is still at it", true)
 
 
 # More at once as long as the game runs well, fewer when it doesn't.
@@ -1128,6 +1254,9 @@ static func _next() -> String:
 				continue
 			var big := 1e6 * (int(its[FIRST]) if its[FIRST] >= 0 or not in_menu else 1)
 			for p: Vector4 in its[PLACES]:
+				if p.w < 0.0:
+					big += EFFECT
+					continue
 				var to := Vector3(p.x, p.y, p.z) - eye
 				var far := to.length()
 				var d := maxf(far - p.w * 0.5, 1.0)
@@ -1251,7 +1380,8 @@ static func _end() -> void:
 			BgTasks._numbers.erase(id)
 			BgTasks._lock.unlock()
 			_marks.erase(id)
-	for d in [_looks, _of, _new, _titles, _outside, _faded, _mats, _kinds, _paint, _tried, _asked, _order, _bits, _open, _of_text, _shadows, _shadowed, _naked_ones, _asks, _others, _doubt]:
+	_probe = -1
+	for d in [_looks, _of, _new, _titles, _outside, _restless, _probe_of, _faded, _mats, _kinds, _paint, _tried, _asked, _order, _bits, _open, _of_text, _shadows, _shadowed, _naked_ones, _asks, _others, _doubt]:
 		d.clear()
 	_texts = {}
 	_asking = ""

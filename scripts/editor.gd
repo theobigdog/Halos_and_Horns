@@ -623,12 +623,25 @@ func ahead_of(p: Dictionary) -> bool:
 	return p["type"] == "prop" or p["type"] in main.MADE_AHEAD
 
 
-# A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it.
+# A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it. (Dec 31: a building or a piece of ground that was made for a round is
+# taken from there whole, finished_pieces.gd. Till then the first opening after each update made all of them anew: 20 s to a minute for a big map.)
+const Finished = preload("res://scripts/finished_pieces.gd")
+const AS_IN_A_ROUND := ["building", "ground"]
+
+# (the gloom of that tower is another here, and a palm still has its coconuts: in a round they are props)
+func _its_own_way(p: Dictionary) -> bool:
+	return p["type"] == "building" and (p["kind"] == "darkhouse" or HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]))
+
+
 func made_kept(p: Dictionary, land: Dictionary) -> Node3D:
 	if not ahead_of(p):
 		return _made_node(p, land)
 	if p["type"] == "prop":
 		return MapCache.piece({"type": "prop", "kind": _prop_look(p)}, _made_node.bind(p, land))
+	if p["type"] in AS_IN_A_ROUND and not _its_own_way(p):
+		var whole: Node3D = Finished.copy(Finished.key(p, land), false, false)
+		if whole != null:
+			return _made_node(p, land, "", whole)
 	return MapCache.piece(p, _made_node.bind(p, land, MapCache.key(p, land) if MapCache.enabled and p["type"] == "ground" else ""), land)
 
 
@@ -641,7 +654,8 @@ func _prop_look(p: Dictionary) -> String:
 
 # The piece itself, not in the scene yet: for the kinds in `ahead_of` a worker may do it (main.warm_map). `land`: the hills under it.
 # `key`: a ground piece's bend over them is kept under it (drape.gd); one being edited is bent anew each time.
-func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
+# `whole`: a round's own copy of the building or the ground piece, finished: only what Creative adds to it is left to do.
+func _made_node(p: Dictionary, land: Dictionary, key := "", whole: Node3D = null) -> Node3D:
 	var n := Node3D.new()
 	var t: String = p["type"]
 	match t:
@@ -699,16 +713,25 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 			n.add_child(main.make_ice(p))
 		"water":
 			n.add_child(main.make_water(p))
+		"ground" when whole != null:
+			whole.transform = Transform3D.IDENTITY   # (it stands where `n` does)
+			n.add_child(whole)
 		"ground":
 			var gbn := GroundBlock.from_piece(p, not land.is_empty())
 			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), land, key)
 			n.add_child(gbn)
+		"building" when whole != null:
+			whole.transform = Transform3D.IDENTITY
+			HollowBuildings.Plants.pickable(whole)
+			_note_unit_size(p, whole)
+			if p.has("size"):
+				whole.scale = MapData.vec(p["size"])
+			n.add_child(whole)
+			_more_sections(n, p, whole)
 		"building":
 			var hbn := HollowBuildings.make(p["kind"], int(p.get("look", 0)), p.get("sign"))   # (the shop's own name)
 			HollowBuildings.Plants.pickable(hbn)   # (walk-through plants can still be clicked here)
-			var ukey := "%s|%d" % [p["kind"], int(p.get("look", 0))]
-			if not _unit_sizes.has(ukey):
-				_unit_sizes[ukey] = _box_in(hbn).size   # (before it's resized: its size in meters at scale 1)
+			_note_unit_size(p, hbn)
 			if p.has("size"):
 				hbn.scale = MapData.vec(p["size"])   # (gates, trees and signs can be resized)
 			if p.has("color") and p["kind"] in HollowBuildings.CURBS:
@@ -742,12 +765,7 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 				load("res://scripts/resort_hotel_pool.gd").set_up(hbn, p)   # (its two boxes: Dec 25)
 			LightDim.apply_piece(hbn, p)   # (a lamp's Brightness: Dec 21)
 			n.add_child(hbn)
-			if p["kind"] == "lava_moat":   # (pulled longer: sections end to end, as main.gd builds them: Dec 15)
-				for k in range(1, int(p.get("repeat", 1))):
-					var more := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
-					more.scale = hbn.scale
-					more.position = Vector3(HollowBuildings.BoneBridge.SEC * hbn.scale.x * k, 0, 0)
-					n.add_child(more)
+			_more_sections(n, p, hbn)
 		"sidewalk":
 			n.add_child(GroundBlock.make("sidewalk", MapData.vec(p["size"])))
 		"window":
@@ -787,6 +805,22 @@ func _made_node(p: Dictionary, land: Dictionary, key := "") -> Node3D:
 	if t in ["building", "model"] and not _felt(n):
 		_add_feel(n)
 	return n
+
+
+# Its size in meters at scale 1 (asked before it is resized).
+func _note_unit_size(p: Dictionary, hbn: Node3D) -> void:
+	var ukey := "%s|%d" % [p["kind"], int(p.get("look", 0))]
+	if not _unit_sizes.has(ukey):
+		_unit_sizes[ukey] = _box_in(hbn).size
+
+
+# A lava moat pulled longer: sections end to end, as main.gd builds them (Dec 15).
+func _more_sections(n: Node3D, p: Dictionary, first: Node3D) -> void:
+	for k in range(1, int(p.get("repeat", 1)) if p["kind"] == "lava_moat" else 1):
+		var more := HollowBuildings.make(p["kind"], int(p.get("look", 0)))
+		more.scale = first.scale
+		more.position = Vector3(HollowBuildings.BoneBridge.SEC * first.scale.x * k, 0, 0)
+		n.add_child(more)
 
 
 # Has it anything the mouse can feel? A poster, a museum label, a carpet and a table tennis net are nothing solid in a game, and once

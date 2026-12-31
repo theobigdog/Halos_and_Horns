@@ -677,6 +677,19 @@ func _mesh(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return mi
 
 
+# Its flames and sparks have a mesh of their own kind, unlike all the rest of it: both once, tiny (fx_warmup.gd).
+static func warm_node() -> Node3D:
+	var n := Node3D.new()
+	for e: Array in [["tongues5", 5, "tongue", TONGUE_SHADER], ["embers10", 10, "ember", EMBER_SHADER]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _quads(e[0], e[1], 4242 if e[1] == 5 else 777, AABB(Vector3(-1.4, -0.2, -1.4), Vector3(2.8, 2.8, 2.8)) if e[1] == 5 else AABB(Vector3(-1.4, 0.0, -1.4), Vector3(2.8, 3.4, 2.8)))
+		mi.material_override = _shader(e[2], e[3])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	n.scale = Vector3.ONE * 0.002
+	return n
+
+
 # --- life ------------------------------------------------------------------------------------
 
 func _ready() -> void:

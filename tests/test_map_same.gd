@@ -173,8 +173,11 @@ func _run() -> void:
 	var how := ""
 	var into := ""
 	var files := []
+	var only := PackedStringArray()   # (`--only=creative once,copied,creative copied`: just those ways, for a look at many big maps. The test itself goes through all of them)
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--dump="):
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=").split(",")
+		elif a.begins_with("--dump="):
 			how = a.get_slice("=", 1)
 		elif a.begins_with("--dir="):
 			DIR = a.trim_prefix("--dir=")
@@ -195,13 +198,15 @@ func _run() -> void:
 	if "--all" in files:
 		files.erase("--all")
 		files.append_array(load("res://tools/every_piece.gd").files(main, ProjectSettings.globalize_path("user://catalog_%d_" % OS.get_process_id())))
-	for file in [own] + files:
+	for file in ([own] if only.is_empty() else []) + files:
 		var got := {}
 		var kept := false
 		var lost := {}          # way -> did the engine say that it lost a mesh, in this way's game or in one whose files it read?
 		var lost_kept := false  # ...in a game whose files are on disk now
 		_empty(DIR)
-		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied"]:
+		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied", "creative copied"]:
+			if not only.is_empty() and not w in only:
+				continue
 			if w in ["creative write", "damaged"]:   # (nothing on disk that is read)
 				lost_kept = false
 			if w == "creative write":
@@ -239,20 +244,25 @@ func _run() -> void:
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
 			elif w == "copied" and kept:
 				check(not cache.begins_with("0 "), "%s: the copies' files are read (%s)" % [str(file).get_file(), cache])
+			elif w == "creative copied":
+				check(int(text.get_slice("whole: ", 1)) > 0, "%s: Creative takes what the copies made for a round (%d kinds)" % [str(file).get_file(), int(text.get_slice("whole: ", 1))])
 			elif w == "damaged":
 				check(cache.begins_with("0 "), "%s: damaged files are not read (%s)" % [str(file).get_file(), cache])
 			if w == "read" and file == own:
 				check("unworn: []" in text, "%s: every substance of the rebuilt sets is on it (%s)" % [str(file).get_file(), text.get_slice("unworn: ", 1).get_slice("\n", 0)])
 			got[w] = FileAccess.get_file_as_string(to).split("\n", false)
 			DirAccess.remove_absolute(to)
-		check(got["once"].size() > 20, "%s: built" % str(file).get_file())
+		if only.is_empty():
+			check(got["once"].size() > 20, "%s: built" % str(file).get_file())
 		if file.get_file().begins_with("catalog_"):
 			DirAccess.remove_absolute(file)
-		for w in ["worker", "write", "read", "half", "damaged", "copied"]:
+		for w in ["worker", "write", "read", "half", "damaged", "copied"].filter(func(x: String) -> bool: return got.has(x) and got.has("once")):
 			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w], lost["once"], lost[w])
+		if not got.has("creative once"):
+			continue
 		check(got["creative once"].size() > 20, "%s: opened in Creative" % str(file).get_file())
-		for w in ["round", "worker", "write", "read"]:
-			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), "from a round's files" if w == "round" else w],
+		for w in ["round", "worker", "write", "read", "copied"].filter(func(x: String) -> bool: return got.has("creative " + x)):
+			_same(got["creative once"], got["creative " + w], "%s (Creative, %s)" % [str(file).get_file(), {"round": "from a round's files", "copied": "from a round's finished pieces"}.get(w, w)],
 					lost["creative once"], lost["creative " + w])
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
@@ -276,7 +286,7 @@ func _copies(file: String) -> bool:
 
 # In a game of its own: the map built `how`, written down line by line.
 func _dump(how: String, into: String, file: String) -> void:
-	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied"]
+	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied", "creative_copied"]
 	MapCache.dir = DIR
 	load("res://scripts/finished_ahead.gd").use_pack("")   # (what a release has ready made may be here: this is about how pieces are made)
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
@@ -311,6 +321,7 @@ func _dump(how: String, into: String, file: String) -> void:
 	f.store_string("\n".join(_creative() if how.begins_with("creative") else _world()))
 	f.close()
 	print("cache: %d read, %d written" % [MapCache.hits, MapCache.misses])
+	print("whole: %d" % main.Finished.there)
 	var unworn := []
 	for s in ["fine_kit", "finish_home", "finish_street", "finish_switches"]:
 		var g: GDScript = load("res://scripts/%s.gd" % s)

@@ -116,8 +116,17 @@ func _looks() -> void:
 	b.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	check(not FirstDraw.drawn(b), "...nor one that fades with distance")
 	b.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	var ball := b.mesh
 	b.mesh = QuadMesh.new()
+	check(FirstDraw.drawn(b), "...but a square instead of a ball needs nothing new: the engine lays them out alike")
+	var own := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	b.mesh = own
 	check(not FirstDraw.drawn(b), "...nor another kind of mesh")
+	b.mesh = ball
 	var was := Graphics.quality
 	Graphics.quality = (was + 1) % 3
 	check(not FirstDraw.drawn(a), "...nor with other graphics settings")

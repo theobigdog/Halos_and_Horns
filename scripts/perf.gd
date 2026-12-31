@@ -210,8 +210,9 @@ func _process(delta: float) -> void:
 		return
 	var hunting: bool = int(main.state) == HUNTING and main.mode != "menu" and main.mode != "editor"
 	if _auto_step >= 0:
-		if not hunting and int(main.state) != HIDING:
+		if not hunting and int(main.state) != HIDING and main.FirstDraw.halt():
 			_step_down(main)
+			main.FirstDraw.halted = false
 		return
 	if not hunting or not get_window().has_focus() or main.PlainFirst.at_it():   # (the graphics driver is at it: that says nothing about this PC)
 		_auto_clock = 0.0

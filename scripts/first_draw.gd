@@ -212,14 +212,12 @@ static func settle(view: SubViewport, most_ms := 0, done := false) -> bool:
 		var till := _mark
 		if view != null:
 			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		var were := _given_up
 		while not _done_till(till) and not BgTasks.stopping and (most_ms == 0 or Time.get_ticks_msec() - began < most_ms):
 			await tree.process_frame
-		if done and _given_up > were:
-			await _all_made(began + (most_ms if most_ms > 0 else MADE_MS))
+		var sure := not done or await _none_at_it(till, began + (most_ms if most_ms > 0 else MADE_MS))
 		if is_instance_valid(view):
 			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		return _done_till(till)
+		return sure and _done_till(till)
 	var id := BgTasks.add(func(): pass, "pipelines caught up", true)   # (which waits for it as the game closes: not here as well)
 	if view != null:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -252,6 +250,30 @@ static func _all_made(until: int) -> void:
 			return
 		_cold = true
 		await tree.create_timer(0.1).timeout
+
+
+# The same where it is counted what is on its way. That only says how many: anything else the engine had done in its pool meanwhile, a file read for one, passed for a pipeline,
+# and a new player's title set was shown while its ground was still being made: 7 s without a picture, in the first minute (Dec 31). So the engine is asked about each number
+# before `till` whether anybody is still at it (BgTasks.who_is_at_it).
+static var _nobody_till := 0        # (of those before this one it is known)
+
+static func _none_at_it(till: int, until: int) -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var ids := range(_nobody_till, till)
+	while not BgTasks.stopping:
+		var out := []
+		var id := BgTasks.add(BgTasks.who_is_at_it.bind(ids, out), "who is still at it", true)
+		while not WorkerThreadPool.is_task_completed(id):
+			await tree.process_frame
+		ids = out.filter(func(n: int) -> bool: return not BgTasks.ours(n))
+		if ids.is_empty():
+			_nobody_till = maxi(_nobody_till, till)
+			return true
+		if Time.get_ticks_msec() > until:
+			return false
+		_cold = true
+		await tree.create_timer(0.1).timeout
+	return false
 
 
 # ---- how many pipelines are being made (Dec 30) ----
@@ -293,7 +315,6 @@ static var _round := -1            # a look round the pool: its task...
 static var _round_says := []       # ...what it found (bg_tasks.gd look_round)...
 static var _round_at := 0          # ...and when it began, or may begin next
 static var _lost := 0              # so many more than `ready` must be done: there aren't enough threads at work for them
-static var _given_up := 0          # lots that were given up, not known to be done
 static var _turns := {}            # looks that have had their turn
 static var _as_set := ""           # the settings, as a look's number has them (for `turn`, which can't ask the window)
 static var _turn_mats := {}
@@ -348,15 +369,37 @@ static func _asked_now() -> int:
 			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH)
 
 
+# The engine hears of what was made on a worker only as it draws something in 3D, and asks for all their pipelines then. While the title's set waited for its own (`settle`) nothing was drawn, and with
+# the next picture came whatever had been made for the map meanwhile: 380 at once, and the physics stood behind them for 9 s, in a new player's first minute (Dec 31).
+# So on such a PC a view of a few pixels with nothing in it is drawn in every frame: what was made since the last one is asked for now, and `turn` can count it.
+static var _eye: SubViewport
+
+static func _keep_eye(open: bool) -> void:
+	if open and not is_instance_valid(_eye):
+		_eye = SubViewport.new()
+		_eye.size = Vector2i(4, 4)
+		_eye.own_world_3d = true
+		_eye.positional_shadow_atlas_size = 0
+		var cam := Camera3D.new()
+		_eye.add_child(cam)
+		preload("res://scripts/graphics.gd").as_the_game(_eye)
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_eye)
+	if is_instance_valid(_eye):
+		_eye.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED
+
+
 # Every frame, on the main thread.
 static func _look_on() -> void:
 	if BgTasks.stopping:
 		return
+	_keep_eye(paced and not plain)
+	halted = halted and Engine.get_process_frames() - _halt_asked < 4
 	var now := Time.get_ticks_msec()
 	if not _lots.is_empty() or hurry or _asked_now() != _asked_before:
 		_idle_since = now
 	elif now - _idle_since > IDLE_MS:
 		_watching = false
+		_keep_eye(false)
 		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_look_on)
 		for m: int in _marks:
 			BgTasks.unmark(m)
@@ -375,8 +418,7 @@ static func _look_on() -> void:
 	_mark = id
 	_marks.append(id)
 	# (asking for a number that was never a task of its own, a share of the physics' for one, is an error to the engine)
-	var says := Engine.print_error_messages
-	Engine.print_error_messages = false
+	BgTasks.hush(true)
 	_in_line = 0
 	for i in range(_lots.size() - 1, -1, -1):
 		var lot: Array = _lots[i]
@@ -390,13 +432,12 @@ static func _look_on() -> void:
 			lot[5] = now
 		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
 			if lot[3] < lot[2]:
-				_given_up += 1
 				_lost = 0
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
 		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
 			_in_line += lot[2] - lot[3]
-	Engine.print_error_messages = says
+	BgTasks.hush(false)
 	_ask_round(now)
 	if _lots.is_empty() and not _met.is_empty():   # (what was given to its materials some frames ago has been asked for, and is done)
 		var frame := pictures()
@@ -419,7 +460,7 @@ static func _look_on() -> void:
 	var threads := BgTasks.pool_size()
 	var room := int(threads * deep) - _in_line if hurry else maxi(threads - spare, 2) - on_the_way()
 	_turn_lock.lock()
-	_room = room - _taken[0] - _taken[1]
+	_room = 0 if halted else room - _taken[0] - _taken[1]
 	_taken = [0, _taken[0]]
 	_looked = now
 	_turn_lock.unlock()
@@ -505,7 +546,7 @@ static func wait_for_room() -> void:
 	while not BgTasks.stopping and not BgTasks.main_waits and BgTasks.may_wait():
 		_turn_lock.lock()
 		var now := Time.get_ticks_msec()
-		var go := plain or _room > 0 or now - maxi(_looked, since) > NO_LOOK_MS or now - _moved > STUCK_MS
+		var go := plain and not halted or _room > 0 or now - maxi(_looked, since) > NO_LOOK_MS or now - _moved > STUCK_MS
 		_turn_lock.unlock()
 		if go:
 			break
@@ -514,13 +555,13 @@ static func wait_for_room() -> void:
 
 
 static func has_room() -> bool:
-	return not _watching or _room > 0
+	return not halted and (not _watching or _room > 0)
 
 
 # The same for somebody who can come again later: takes it if there is some.
 static func take_room() -> bool:
-	if not _watching:
-		return true
+	if halted or not _watching:
+		return not halted
 	_turn_lock.lock()
 	var go := _room > 0
 	if go:
@@ -528,6 +569,35 @@ static func take_room() -> bool:
 		_taken[0] += A_LOOK
 	_turn_lock.unlock()
 	return go
+
+
+# Another graphics setting (main._pick_graphics): the engine throws away every pipeline it has then, and stands still till the last of those it is at is made: 5.2 s in one
+# frame (Dec 31). So from here on nobody asks for more, and once none is being made any longer: true. (Or after so long.) To be asked every frame till then: else it is off again.
+const HALT_MS := 8000
+static var halted := false
+static var _halted_at := 0
+static var _halt_asked := 0        # the frame
+static var _halt_round := -1
+static var _halt_says := []
+
+static func halt() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	var now := Time.get_ticks_msec()
+	watch()
+	_halt_asked = Engine.get_process_frames()
+	if not halted:
+		halted = true
+		_halted_at = now
+		_halt_round = -1
+	if _halt_round >= 0 and WorkerThreadPool.is_task_completed(_halt_round):
+		_halt_round = -1
+		if _halt_says[0]:
+			return true
+	if _halt_round < 0:
+		_halt_says = [false, 0]
+		_halt_round = BgTasks.add(BgTasks.look_round.bind(_halt_says), "is anybody at it")
+	return now - _halted_at > HALT_MS
 
 
 # The same for a whole thing that its own script has made.
@@ -630,6 +700,12 @@ static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST, had :=
 			await settle(view, most_ms)
 
 
+# How far something is see-through is no news to the engine: what it draws that with was made as somebody first saw it so, seconds without a picture on a new PC. (The menu's chase: 3 s, half a
+# minute after the start. Dec 31.) Told once more what it wears, it asks for all that is needed as the thing is now.
+static func anew(g: GeometryInstance3D) -> void:
+	RenderingServer.instance_geometry_set_material_override(g.get_instance(), g.material_override.get_rid() if g.material_override != null else RID())
+
+
 static func _show(g: GeometryInstance3D) -> void:
 	if g.is_inside_tree():
 		RenderingServer.instance_set_visible(g.get_instance(), g.is_visible_in_tree())
@@ -637,6 +713,9 @@ static func _show(g: GeometryInstance3D) -> void:
 
 # What decides the pipelines: the shaders and the vertex layouts (not the textures or colours), and whether it fades. By what is in them, not by which
 # object it is: the same tomorrow. `mats`: the materials and shaders looked at so far.
+# (the engine lays these out alike: a box needs no other pipelines than a ball. What fx_warmup.gd draws on a little square is there for all of them)
+const SIMPLE := ["BoxMesh", "SphereMesh", "CylinderMesh", "CapsuleMesh", "PlaneMesh", "QuadMesh", "PrismMesh", "TorusMesh"]
+
 static func _look(g: GeometryInstance3D, mats: Dictionary) -> String:
 	var k := PackedStringArray([g.get_class(), str(g.cast_shadow), _mat(g.material_override, mats), _mat(g.material_overlay, mats)])
 	if g.transparency > 0.0 or g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:
@@ -650,7 +729,7 @@ static func _look(g: GeometryInstance3D, mats: Dictionary) -> String:
 	elif g is SpriteBase3D or g is Label3D:   # (they make their material themselves)
 		k.append(_switches(g))
 	if mesh != null:
-		k.append(mesh.get_class())
+		k.append(mesh.get_class() if not mesh.get_class() in SIMPLE else "simple%s" % ["", "2"][int(mesh.add_uv2)])
 		for i in mesh.get_surface_count():
 			var m: Material = g.get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
 			k.append("%d %s" % [mesh.surface_get_format(i) if mesh is ArrayMesh else 0, _mat(m, mats)])

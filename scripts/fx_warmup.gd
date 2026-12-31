@@ -414,14 +414,14 @@ static func shaders(camera: Camera3D) -> void:
 	_main = main
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and (_not_now() or not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused())):
+	while main != null and not _with_the_map() and (_not_now() or not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused())):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"
 	_view.size = Vector2i(16, 16)
 	_view.own_world_3d = true
-	_view.msaa_3d = tree.root.msaa_3d
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	load("res://scripts/graphics.gd").as_the_game(_view)
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED if _with_the_map() else SubViewport.UPDATE_ALWAYS
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35, -30, 0)
 	sun.shadow_enabled = true
@@ -464,11 +464,17 @@ static func _not_now() -> bool:
 	return is_instance_valid(_main) and (_main.PlainFirst.begun or _main.PlainFirst.busy)
 
 
-# Waits till nobody minds (not at all behind a loading screen).
+# ...on a PC that has none of the effects either, in a round: what a round draws is put into the view all the same, and plain_first.gd asks for it in its turn, between the map's own looks. In
+# the menu it was too late: a demon's fire can come at any moment, and wasn't to be seen for the first two seconds.
+static func _with_the_map() -> bool:
+	return busy and FirstDraw.bare and is_instance_valid(_main) and _main.PlainFirst.busy and not _main.PlainFirst.begun and _main.state != _main.State.LOBBY
+
+
+# Waits till nobody minds (not at all behind a loading screen, nor with a map's own).
 static func _turn(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var bb: GDScript = load("res://scripts/body_builder.gd")
-	while BgTasks.stopping or _held() or not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0):
+	while BgTasks.stopping or not _with_the_map() and (_held() or not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0)):
 		await tree.process_frame
 
 
@@ -485,6 +491,9 @@ static func _one(n: Node3D, quiet: int) -> void:
 		n.position = Vector3(0, 0, -0.3)
 	FirstDraw.hide(n)
 	_lot.append(n)
+	if _with_the_map():
+		await (Engine.get_main_loop() as SceneTree).process_frame   # (one a frame)
+		return
 	if FirstDraw.bare:
 		FirstDraw.watch()
 	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
@@ -495,6 +504,14 @@ static func _one(n: Node3D, quiet: int) -> void:
 
 static func _draw_lot(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
+	while _with_the_map():
+		if not _lot.any(func(n): return is_instance_valid(n) and _main.PlainFirst.is_plain(n)):   # (all of it is there)
+			for n in _lot:
+				if is_instance_valid(n):
+					n.queue_free()
+			_lot.clear()
+			return
+		await tree.process_frame
 	await _turn(quiet)
 	at_it = true
 	var t := Time.get_ticks_msec()
@@ -507,6 +524,14 @@ static func _draw_lot(quiet: int) -> void:
 		var id := BgTasks.add(func(): pass, "pipelines caught up")
 		while not WorkerThreadPool.is_task_completed(id):
 			await tree.process_frame
+	if _with_the_map():   # (a round has begun: all of these were asked for, and need not be shown)
+		for n in _lot:
+			if is_instance_valid(n):
+				n.queue_free()
+		_lot.clear()
+		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		at_it = false
+		return
 	if _held():
 		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		await _turn(quiet)
@@ -615,7 +640,7 @@ static func _draw_round() -> void:
 		await _one(_many(fire, Effects._mat(key)), QUIET_MS)
 	# (Dec 13: the demon's transformation poof; Dec 14: the Hatred Neutralizer's pulse and quench; Dec 16: the fire extinguisher's foam;
 	# Dec 18: the demons' two newer skills; Dec 24: the power-ups on the field; all on their MultiMeshes as in a game)
-	for path in ["res://scripts/transform_fx.gd", "res://scripts/neutralize_fx.gd", "res://scripts/foam_spray.gd", "res://scripts/liquid_fire.gd",
+	for path in ["res://scripts/fire.gd", "res://scripts/transform_fx.gd", "res://scripts/neutralize_fx.gd", "res://scripts/foam_spray.gd", "res://scripts/liquid_fire.gd",
 			"res://scripts/blind_powder.gd", "res://scripts/powerup_looks.gd"]:
 		await _turn(QUIET_MS)
 		var w: Node3D = await OffMain.run(func(): return load(path).warm_node(), "effect")

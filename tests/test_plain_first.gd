@@ -6,7 +6,15 @@ extends SceneTree
 const PlainFirst = preload("res://scripts/plain_first.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 var failures := 0
+
+# As much of the game as plain_first.gd asks after.
+class Game extends Node:
+	enum State {LOBBY, HIDING, HUNTING, ENDED}
+	var title_screen = null
+	var state := State.HUNTING
+	var FxWarmup = preload("res://scripts/fx_warmup.gd")
 
 
 func check(cond: bool, what: String) -> void:
@@ -35,6 +43,73 @@ func _box(size: Vector3, tone: Color, wind := 0.0) -> Array:
 	m.set_shader_parameter("tone", tone)
 	m.set_shader_parameter("wind", wind)
 	return [tool.commit(), m]
+
+
+# What gets other materials while it is still plain: E on a prop, the end of one's own invisibility.
+func _changes(one: Array) -> void:
+	var game := Game.new()
+	root.add_child(game)
+	PlainFirst._main = game
+	PlainFirst._set = FirstDraw._set_up(null)
+	PlainFirst.busy = true
+	var lamp := MeshInstance3D.new()
+	lamp.mesh = one[0]
+	lamp.material_override = one[1]
+	game.add_child(lamp)
+	var look := func() -> String:
+		PlainFirst._before_picture()
+		return PlainFirst._of.get(lamp.get_instance_id(), "")
+	PlainFirst._new = [lamp]
+	var dark: String = look.call()
+	PlainFirst.again(lamp)
+	lamp.material_override = _material("void fragment() { EMISSION = vec3(1.0); }")
+	var lit: String = look.call()
+	var had := [PlainFirst._looks[dark][PlainFirst.NODES].size(), PlainFirst._looks[lit][PlainFirst.NODES].size()] if dark != "" and lit != "" else []
+	lamp.material_override = one[1]
+	check(dark != "" and lit != "" and lit != dark and had == [0, 1], "a plain lamp that is lit goes on being plain, among those that look like it now")
+	check(look.call() == dark and PlainFirst._looks[dark][PlainFirst.NODES] == [lamp] and PlainFirst._looks[lit][PlainFirst.NODES].is_empty() and PlainFirst.is_plain(game), "...and put out again it is among the first ones")
+	lamp.set_meta(PlainFirst.GHOST, true)
+	lamp.material_override = _material("void fragment() { EMISSION = vec3(1.0); }")
+	check(look.call() == dark, "...but not while it is drawn as a ghost")
+	PlainFirst._restless.clear()
+	# a body whose look is there, but that was in no world yet, comes into a view of its own
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	root.add_child(view)
+	var arm := MeshInstance3D.new()
+	view.add_child(arm)
+	PlainFirst._outside[arm.get_instance_id()] = arm
+	PlainFirst._new = [arm]
+	PlainFirst._before_picture()
+	check(PlainFirst._outside.is_empty() and not PlainFirst._of.has(arm.get_instance_id()), "a body that is shown somewhere else (the Wardrobe, a picture of an outfit) has its own look there")
+	PlainFirst.busy = false
+	for d in [PlainFirst._looks, PlainFirst._of, PlainFirst._kinds, PlainFirst._mats, PlainFirst._paint]:
+		d.clear()
+	PlainFirst._left = 0
+	PlainFirst._main = null
+	game.free()
+	view.free()
+
+
+# Which of these tasks is the engine still at? (One whose end somebody has waited for is unknown to it, and "not completed".)
+func _who_is_at_it() -> void:
+	var go := [false]
+	var slow := WorkerThreadPool.add_task(func() -> void:
+		while not go[0]:
+			OS.delay_msec(2))
+	var over := WorkerThreadPool.add_task(func() -> void: pass)
+	WorkerThreadPool.wait_for_task_completion(over)
+	var done := WorkerThreadPool.add_task(func() -> void: pass)
+	while not WorkerThreadPool.is_task_completed(done):
+		OS.delay_msec(1)
+	var says := []
+	var id := BgTasks.add(BgTasks.who_is_at_it.bind([slow, over, done], says), "", true)
+	while not WorkerThreadPool.is_task_completed(id):
+		OS.delay_msec(1)
+	check(says == [slow] and Engine.print_error_messages, "of three tasks, one at work, one over and one waited for, only the first is still at it")
+	go[0] = true
+	WorkerThreadPool.wait_for_task_completion(slow)
+	WorkerThreadPool.wait_for_task_completion(done)
 
 
 func _run() -> void:
@@ -94,5 +169,8 @@ func _run() -> void:
 	check(right == sorts.size() and PlainFirst._sort(StandardMaterial3D.new()) == PlainFirst.SOLID, "solid, cut out, seen through and only light are told apart (%d of %d)" % [right, sorts.size()])
 	check(PlainFirst._paint_of(Color(0.5, 0.2, 0.1)) == PlainFirst._paint_of(Color(0.5, 0.2, 0.1)) and PlainFirst._paint_of(Color(0.5, 0.2, 0.1)) != PlainFirst._paint_of(Color(0.5, 0.2, 0.9)), "one paint for each color")
 	check(PlainFirst.hidden().get_shader_parameter("size") == 0.0, "...and one in which nothing is to be seen")
+	_changes(one)
+	_who_is_at_it()
+	BgTasks.finish_all()
 	print("ALL PASSED" if failures == 0 else "FAILURES: %d failure(s)" % failures)
 	quit(mini(failures, 1))
