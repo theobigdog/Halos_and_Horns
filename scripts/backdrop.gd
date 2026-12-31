@@ -987,7 +987,7 @@ static func _valley_fall(height: Callable, a: Vector2, side: Vector2) -> MeshIns
 	var mi := MeshInstance3D.new()
 	mi.name = "ValleyFall"
 	mi.mesh = st.commit()
-	var m: ShaderMaterial = load("res://scripts/waterfall.gd")._water_mat(0, 1)
+	var m: ShaderMaterial = load("res://scripts/waterfall.gd")._water_mat(0, 1).duplicate()   # (its own: the waterfalls on the map were as slow as this one)
 	m.set_shader_parameter("speed", 0.35)
 	mi.material_override = m
 	return mi

@@ -287,15 +287,18 @@ static func piece(p: Dictionary, make: Callable, land := {}) -> Variant:
 	return node
 
 
-# A piece's name in every build (its file's is another in each).
+# A piece's name in every build (its file's is another in each; so is what finished_pieces.gd `key` puts after a line's end).
 static func short(k: String) -> String:
-	return k.sha1_text().left(12)
+	return k.get_slice("\n", 0).sha1_text().left(12)
+
+
+const UNSEEN := ["id", "group", "power", "power_start", "by", "locked"]   # (what a map says of a piece that is nothing to see)
 
 
 # What the piece is, wherever it stands; a ground piece on hills with where it stands and the hills themselves (drape.gd).
 static func key(p: Dictionary, land := {}) -> String:
 	var q := p.duplicate()
-	for n in ["id", "group", "power", "by"]:
+	for n in UNSEEN:
 		q.erase(n)
 	if land.is_empty() or p.get("type", "") != "ground":
 		q.erase("pos")
