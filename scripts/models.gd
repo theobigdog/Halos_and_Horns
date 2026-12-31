@@ -1200,7 +1200,11 @@ static func faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
 		var out := PackedVector3Array()
 		# (the bare model: the same solid shape on every screen whatever the graphics setting, and none of the
 		# trimmings instance() adds, like Christmas lights or painted crosswalk stripes)
+		var style: int = Refined.style
+		if key == id:
+			Refined.style = 0   # (or it would be that of whichever style is asked for first: lantern posts have frames of four shapes, and only the first has a plain solid)
 		var node := _raw(id)
+		Refined.style = style
 		_collect(node, Transform3D.IDENTITY, out)
 		node.free()
 		out = TownFronts.solid_faces(id, out)   # (the town buildings' back bars and patches are cut away: nothing to bump)
@@ -1219,9 +1223,9 @@ static func faces(id: String, extra_scale := Vector3.ONE) -> PackedVector3Array:
 
 
 # What a model's solid shape is kept under: the style is part of it where a style is another shape (a crosswalk's
-# curbs, Dec 24). Every other style is only paint.
+# curbs, Dec 24; a water tower's tank). Every other style is only paint, or a lantern's frame.
 static func _solid_key(id: String) -> String:
-	return "%s#%d" % [id, Refined.style] if Refined.style > 0 and id.begins_with("city/road_") and not styles(id).is_empty() else id
+	return "%s#%d" % [id, Refined.style] if Refined.style > 0 and (id.begins_with("city/road_") or id == "city/watertower") and not styles(id).is_empty() else id
 
 
 # The road's painted lines stand 2 cm proud of the asphalt (0.33 vs 0.31), enough for a prop or a disguised

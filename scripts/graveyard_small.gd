@@ -761,7 +761,7 @@ static func _stalk(m: Mk, p: Pk, sp: Array, rng: RandomNumberGenerator, lid_drop
 static func _jack(root: Node3D, id: String) -> void:
 	var key := id.get_slice("/", 1)
 	var made: Dictionary = _jack_made(key)
-	material("flesh_lit").set_shader_parameter("candle", made["flame_at"] + Vector3(0, 0.04, 0))
+	material("flesh_lit").set_shader_parameter("candle", (made["flame_at"] + Vector3(0, 0.04, 0)).snappedf(0.02))   # (rounded, it is the same place in both jacks: they share the material)
 	_add(root, "Rind", made["rind"], "rind")
 	_add(root, "Stalk", made["stalk"], "stalk")
 	var flesh := _add(root, "Flesh", made["flesh"], "flesh_lit")
