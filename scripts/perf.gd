@@ -263,6 +263,7 @@ static func _step_down(main: Node) -> void:
 	render_scale = _auto_scale
 	_cfg.set_value("options", "render_scale", render_scale)
 	main.graphics.apply_preset(to)
+	main.PlainFirst.other_settings(main)
 	if main.has_method("settings_told"):
 		main.settings_told()
 	if main.has_method("_save_settings"):

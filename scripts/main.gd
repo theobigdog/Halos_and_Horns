@@ -3408,6 +3408,7 @@ func _pick_graphics(i: int) -> void:
 	else:
 		Standstill.did("graphics set to %s" % Graphics.PRESET_NAMES[clampi(i, 0, Graphics.PRESET_NAMES.size() - 1)])
 		graphics.apply_preset(i, true)
+		PlainFirst.other_settings(self)
 
 
 func _tick_graphics() -> void:

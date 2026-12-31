@@ -447,6 +447,9 @@ static func check(main: Node) -> void:
 	var tree := main.get_tree()
 	tree.root.disable_3d = true
 	tree.node_added.connect(func(n): if n is SubViewport: n.disable_3d = true)
+	var plain: GDScript = main.PlainFirst
+	plain.on = false   # (it would switch the views on again, and wait for looks that never come...)
+	var its := [plain.hidden(), plain.thin()]   # (...but its own two shaders have to be in the pack)
 	if not main.booted:
 		await main.boot_done
 	var there := [false]
@@ -460,6 +463,7 @@ static func check(main: Node) -> void:
 		for e in b[3]:
 			ours[e[0]] = true
 	var made := on_disk().filter(func(f): return not ours.has(f) and not _engines.has(f))
+	its.clear()
 	print("[shaders] %d came along, %d written here, %d still made here: %s" % [ours.size(), written, made.size(),
 			"every shader comes ready made" if made.is_empty() and written > 0 else "STALE or MISSING (run tools/make_shader_pack.gd)"])
 	main.close_game()

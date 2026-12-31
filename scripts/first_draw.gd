@@ -575,7 +575,7 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 		var n := [lot[1]]
 		var at := 0
 		while at < lot[0].size():
-			while is_instance_valid(view) and view.disable_3d and not BgTasks.stopping:   # (plain_first.gd holds it: nothing in it is drawn just now)
+			while plain and is_instance_valid(view) and view.disable_3d and not BgTasks.stopping:   # (plain_first.gd holds it: nothing in it is drawn just now)
 				await (Engine.get_main_loop() as SceneTree).process_frame
 			if not none and not is_instance_valid(view):
 				return   # (its window was closed meanwhile)
@@ -590,7 +590,7 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 				await (Engine.get_main_loop() as SceneTree).process_frame
 			else:
 				await pace(n, view, most_ms, lot[2], all_there or is_same(lot[0], olds))
-			if pictures() > before and not (is_instance_valid(view) and view.disable_3d):   # (not if the window was put away meanwhile)
+			if pictures() > before and not (plain and is_instance_valid(view) and view.disable_3d):   # (not if the window was put away meanwhile)
 				for e in now:
 					_note(e[1])
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)

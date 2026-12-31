@@ -9,6 +9,7 @@
 #   begin(main)     somebody waits for a map with much in it that is new to this PC: from here on nobody asks the driver for anything but the plain shader
 #   cover(main)     its pieces stand, and no view has drawn any of them yet
 #   at_once(main)   the same with no loading screen: whoever comes in the middle of a round
+#   other_settings(main)   ...and whoever picks another graphics setting: the engine drops all it has then, and what this PC never drew with that one stood still for 12 to 23 s
 #   busy            some of it is still plain. What comes into the world meanwhile (props, effects) is met before it is first drawn
 #   stop()          everything gets its own back now, there or not
 #
@@ -205,6 +206,14 @@ static func at_once(main: Node) -> void:
 	_ask_plain()
 	for c in main.get_children():
 		_new.append_array(FirstDraw.parts(c))
+
+
+# Another graphics setting (main._pick_graphics, perf.gd _step_down), with a world standing there: before the next picture.
+static func other_settings(main: Node) -> void:
+	if begun or not may(main) or busy and FirstDraw._set_up(null) == _set:
+		return
+	stop()
+	at_once(main)
 
 
 static func _start(main: Node) -> void:
