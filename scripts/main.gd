@@ -639,6 +639,7 @@ func _map_work(want := "") -> void:
 	var path: String = read[1]
 	if m.is_empty() or path == map_path:   # (already here)
 		_map_later = ""
+		_map_first = false
 		MapCache.drop()
 		ShaderAhead.note()
 		_read_editor()
