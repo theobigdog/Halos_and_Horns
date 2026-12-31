@@ -44,10 +44,14 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 	var number := _count
 	_made[number] = out
 	_lock.unlock()
+	var asked := Time.get_ticks_msec()
 	BgTasks.thread(func():
 		_one.lock()
+		var began := Time.get_ticks_msec()
 		var got = work.call()
 		_one.unlock()
+		if FrameProbe.on and Time.get_ticks_msec() - asked > 250:
+			print("frames: job    %s: waited %d ms for its turn, took %d ms, done at %d" % [what, began - asked, Time.get_ticks_msec() - began, Time.get_ticks_msec()])
 		_lock.lock()
 		out.append(got)
 		_busy -= 1

@@ -13,7 +13,8 @@
 #               save, no port, no updater, and starts no copies.
 #
 # Shares: all copies go through one list, the dearest first, and whoever makes a folder of that piece's name first has it. (Making a folder
-# either works or fails, for one process at a time.)
+# either works or fails, for one process at a time.) What the game took for itself the copies make as well, when there is nothing else left: the game
+# writes nothing down. (Till Dec 31 they went home then: the second start after an update had a hundred pieces to make again, and took longer than the first.)
 # Done: a map all of whose pieces are there gets a mark (`mark`), a file named after the build, the map's file as it is now, and the settings.
 # The end: a copy's input is a pipe from the game, which the system closes when the game is gone, however it went. The copy
 # reads it on a thread and ends itself there and then. Else when the list is done, or after LONGEST.
@@ -45,6 +46,8 @@ const FEW := 24                     # fewer pieces than this that nobody has mad
 const ENOUGH := 60                  # a copy that has made so many ends with the map it is at: what the scripts remember of each adds up
 const QUIET_AFTER := 8000           # msec with nothing going on before the other maps' turn (a first guess)
 const QUIET_MOST := 3
+const OURS := ".game"               # a claim's name goes on like this where the game took the piece...
+const TOO := ".too"                 # ...and so where a copy makes that one as well
 
 static var _pids := []
 static var _pipes := []             # their ends of the pipes, held: a copy whose pipe is closed ends itself
@@ -323,8 +326,8 @@ static func _sweep() -> void:
 
 
 # This piece is mine to make, unless somebody else has said so first.
-static func _claim(file: String) -> bool:
-	return DirAccess.make_dir_absolute(_dir.path_join(file.left(20))) == OK
+static func _claim(file: String, how := "") -> bool:
+	return DirAccess.make_dir_absolute(_dir.path_join(file.left(20) + how)) == OK
 
 
 # Is a copy at this piece, with nothing to show for it yet? If none is, and it has no file, it's this game's from here on.
@@ -342,6 +345,7 @@ static func taken_file(file: String) -> bool:
 		at_it = not _claim(file)
 		if not at_it:
 			_mine[file] = true
+			_claim(file, OURS)   # (so that a copy writes it down when it has time: `_make_all`)
 	_lock.unlock()
 	return at_it
 
@@ -411,14 +415,15 @@ static func _make_all(told: Dictionary) -> void:
 		var land: Dictionary = m.get("terrain", {})
 		var list := todo(m)
 		of += list.size()
-		for e: Array in list:
-			if MultiFill.lost:
-				break   # (it went wrong without a window: nothing it makes from here on is kept)
-			if Ahead.is_there(e[1]) or not _claim(e[1]):
-				continue
-			made += 1
-			for n: Node in _nodes(e, m, land):
-				n.free()
+		for turn in 2:   # (first what nobody is at, then what the game took)
+			for e: Array in list:
+				if MultiFill.lost:
+					break   # (it went wrong without a window: nothing it makes from here on is kept)
+				if Ahead.is_there(e[1]) or not (_claim(e[1]) if turn == 0 else DirAccess.dir_exists_absolute(_dir.path_join(e[1].left(20) + OURS)) and _claim(e[1], TOO)):
+					continue
+				made += 1
+				for n: Node in _nodes(e, m, land):
+					n.free()
 		if list.all(func(e): return Ahead.is_there(e[1])):   # (else somebody is still at one: the last to look sees them all)
 			Ahead.store_file(Ahead.dir + mark(path, quality), [path, [], {}, 1])
 			if told.get("looks", false) and not MultiFill.lost and not FileAccess.file_exists(looks_file(path, quality)) and _claim(looks_file(path, quality).get_file()):

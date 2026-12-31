@@ -296,6 +296,17 @@ func _work() -> void:
 			said = FileAccess.get_file_as_string(PieceCopies._dir.path_join(n))
 	check(said.contains(", 0 of ") and said.contains(", 0 kept"), "...and finds nothing to do (%s)" % said)
 	PieceCopies.stop()
+	# what the game took for itself is written down as well: it does not do that, and at the next start all of it would be to make again
+	var gone_now: Array = all.filter(func(e): return e[3] is Dictionary).slice(-6)
+	DirAccess.remove_absolute(DIR + PieceCopies.mark(FILE, 1))
+	for e: Array in gone_now:
+		DirAccess.remove_absolute(DIR + e[1])
+	check(not PieceCopies.is_made(FILE, 1) and not gone_now.any(func(e): return Ahead.is_there(e[1])), "six pieces and the mark are gone")
+	check(PieceCopies.launch(1, {"maps": [FILE], "quality": 1, "cache": DIR}, HERE) == 1, "a copy for them")
+	check(gone_now.slice(0, 4).all(func(e): return not PieceCopies.taken_file(e[1])), "the game has begun with four of them")
+	check(await _wait_for(func(): return PieceCopies.running() == 0, 60.0) and gone_now.all(func(e): return Ahead.is_there(e[1])) and PieceCopies.is_made(FILE, 1),
+			"the copy has written down all six, and the map has its mark again (%d there)" % gone_now.filter(func(e): return Ahead.is_there(e[1])).size())
+	PieceCopies.stop()
 	await _looks()
 	MapCache.enabled = false
 
