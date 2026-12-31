@@ -53,6 +53,9 @@ static var _out := []           # with the driver: [the stand-in, its number, th
 static var _through := []       # lists that are done
 static var _shaders := {}
 static var _saves := 0.0        # (the setting as it was)
+static var _began := 0          # this list: since when (msec)...
+static var _waited := 0         # ...how long nothing more was asked for because the driver had enough...
+static var _took := 0           # ...and how long it took to make the stand-ins (usec)
 static var _lock := Mutex.new() # for _go, _todo, _out
 
 
@@ -249,6 +252,9 @@ static func tick(quiet: bool) -> void:
 	if _now != "":
 		if _read_in.is_empty():   # (it is through, or couldn't be read)
 			_through.append(_now)
+			if _began > 0:
+				print("boot: %s is ready after %.1f s (%.1f s of it with enough to do for the driver, %.1f s to make its looks)" % [_now.get_file(), (now - _began) / 1000.0, _waited / 1e6, _took / 1e6])
+			_began = 0
 			_now = ""
 			FirstDraw.now_known_texts(_names.keys())
 			_names = {}
@@ -372,6 +378,9 @@ static func _begin() -> void:
 	new.sort_custom(func(a, b): return a[3] < b[3] or a[3] == b[3] and a[1] < b[1])
 	all += new.size()
 	_todo = new
+	_began = Time.get_ticks_msec()
+	_waited = 0
+	_took = 0
 	print("boot: getting the graphics card ready: %d of the %d looks of %s are new here" % [new.size(), looks.size(), _now.get_file()])
 
 
@@ -383,7 +392,9 @@ static func _make() -> void:
 		_lock.unlock()
 		if e == null:
 			return
+		var since := Time.get_ticks_usec()
 		FirstDraw.wait_for_room()
+		_waited += Time.get_ticks_usec() - since
 		var frame := Engine.get_process_frames()
 		var began := Time.get_ticks_msec()
 		var there := true
@@ -404,6 +415,7 @@ static func _make() -> void:
 		_out.append([n, e[0], frame, -1])
 		_lock.unlock()
 		n = null
+		_took += (Time.get_ticks_msec() - began) * 1000
 		# (the engine holds the graphics card while it reads one: shader_ahead.gd)
 		var till := Time.get_ticks_msec() + maxi(Time.get_ticks_msec() - began, 8)
 		while Engine.get_process_frames() < frame + 2 and Time.get_ticks_msec() < till:
