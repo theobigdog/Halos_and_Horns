@@ -138,6 +138,7 @@ static func pool_size() -> int:
 
 # (On a worker.) The engine tells nobody when a pipeline is done, only that its pool makes it (first_draw.gd). So: is every thread of that
 # pool free, or at work for us? A job for each of them at the same time, each holding its thread for a moment: as many as answer are free.
+# `out`: [whether they all are, how many aren't]
 static func look_round(out: Array) -> void:
 	var n := pool_size()
 	var free := {}
@@ -149,7 +150,10 @@ static func look_round(out: Array) -> void:
 		lock.unlock()
 		OS.delay_msec(10), n, n, true, "a look round the pool")
 	WorkerThreadPool.wait_for_group_task_completion(all)
-	out[0] = free.size() + mini(ours, running) >= n
+	var busy := n - free.size() - mini(ours, running)
+	out[0] = busy <= 0
+	if out.size() > 1:
+		out[1] = maxi(busy, 0)
 
 
 # Waits on the main thread while `busy` says another thread is still at work, answering that thread's questions to the

@@ -204,8 +204,11 @@ static func settle(view: SubViewport, most_ms := 0, done := false) -> bool:
 		var till := _mark
 		if view != null:
 			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		var were := _given_up
 		while not _done_till(till) and not BgTasks.stopping and (most_ms == 0 or Time.get_ticks_msec() - began < most_ms):
 			await tree.process_frame
+		if done and _given_up > were:
+			await _all_made(began + (most_ms if most_ms > 0 else MADE_MS))
 		if is_instance_valid(view):
 			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		return _done_till(till)
@@ -228,7 +231,7 @@ static func settle(view: SubViewport, most_ms := 0, done := false) -> bool:
 
 # Waits till no pipeline is being made any more (till `until`, msec, at most). One of the ground's takes 8 to 13 s on a PC whose graphics
 # driver never had it, and shown while it was still on its way the menu stood still for all that time (Dec 25 and 26: the 12 s freeze).
-const MADE_MS := 30000
+const MADE_MS := 60000
 
 static func _all_made(until: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -252,8 +255,7 @@ static func _all_made(until: int) -> void:
 # wait for it: between two marks of our own (bg_tasks.gd) lie the numbers of all that was asked for meanwhile, and Godot says how many of them were pipelines.
 const A_LOOK := 4          # pipelines a new look asks for, more or less, until the next frame tells
 const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end...
-const STOOD_MS := 250      # ...and while it waited no frame came for so long. With none that long since then it is still being made: the ground's took
-const NEVER_MS := 60000    # 16 s, and shown after GIVE_UP_MS it held the menu still for the other ten (Dec 31)
+const LOOK_MS := 400       # ...so if some have been out for so long, the pool itself is asked whether anybody is still at it (Dec 31)
 const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread that is busy with something else
 const IDLE_MS := 20000     # (the marks are a task a frame)
 
@@ -277,7 +279,11 @@ static var _in_line := 0              # asked for, and no thread has begun with 
 static var _room := 0              # how many more may be asked for now
 static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
 static var _looked := 0            # when `_look_on` ran last (msec)
-static var _stood := 0             # ...and when it last had to wait for STOOD_MS
+static var _round := -1            # a look round the pool: its task...
+static var _round_says := []       # ...what it found (bg_tasks.gd look_round)...
+static var _round_at := 0          # ...and when it began, or may begin next
+static var _lost := 0              # so many more than `ready` must be done: there aren't enough threads at work for them
+static var _given_up := 0          # lots that were given up, not known to be done
 static var _turns := {}            # looks that have had their turn
 static var _as_set := ""           # the settings, as a look's number has them (for `turn`, which can't ask the window)
 static var _turn_mats := {}
@@ -315,7 +321,7 @@ static func watching() -> bool:
 
 # How many are being made or wait for it.
 static func on_the_way() -> int:
-	return asked - ready
+	return maxi(asked - ready - _lost, 0)
 
 
 # How much of it is done, 0..1. `to_come`: shaders whose pipelines nobody has asked for yet.
@@ -342,8 +348,6 @@ static func _look_on() -> void:
 			BgTasks.unmark(m)
 		_marks.clear()
 		return
-	if now - _looked > STOOD_MS:
-		_stood = now
 	_as_set = _set_up(null)
 	var n := _asked_now()
 	var id := BgTasks.mark()
@@ -367,12 +371,16 @@ static func _look_on() -> void:
 					ready += 1
 		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
 			lot[5] = now
-		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > (GIVE_UP_MS if _stood >= int(lot[5]) else NEVER_MS):
+		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
+			if lot[3] < lot[2]:
+				_given_up += 1
+				_lost = 0
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
 		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
 			_in_line += lot[2] - lot[3]
 	Engine.print_error_messages = says
+	_ask_round(now)
 	if _lots.is_empty() and not _met.is_empty():   # (what was given to its materials some frames ago has been asked for, and is done)
 		var frame := Engine.get_process_frames()
 		for its: String in _met.keys():
@@ -395,6 +403,35 @@ static func _look_on() -> void:
 	_taken = [0, _taken[0]]
 	_looked = now
 	_turn_lock.unlock()
+
+
+# Pipelines that were begun a while ago and haven't been seen to end: is any thread still at work for the engine? If none is, they are all done.
+static func _ask_round(now: int) -> void:
+	var left := 0
+	var since := now
+	for lot: Array in _lots:
+		if lot[5] > 0:
+			left += lot[2] - lot[3]
+			since = mini(since, lot[5])
+	if _round >= 0:
+		if not WorkerThreadPool.is_task_completed(_round):
+			return
+		_round = -1
+		_lost = maxi(left - int(_round_says[1]), 0)
+		if _round_says[0]:
+			_lost = 0
+			for i in range(_lots.size() - 1, -1, -1):
+				var lot: Array = _lots[i]
+				if lot[5] > 0 and lot[5] <= _round_at:
+					ready += lot[2] - lot[3]
+					_lots.remove_at(i)
+		_round_at = now + LOOK_MS
+	elif left == 0:
+		_lost = 0
+	elif now - since > LOOK_MS and now >= _round_at:
+		_round_says = [false, 0]
+		_round_at = now
+		_round = BgTasks.add(BgTasks.look_round.bind(_round_says), "is anybody at it")
 
 
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
