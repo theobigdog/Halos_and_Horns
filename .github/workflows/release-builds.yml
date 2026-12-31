@@ -128,7 +128,7 @@ jobs:
       # reads every one of them back.
       - name: Make the map pieces
         run: |
-          timeout 3600 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --jobs="$(nproc)"
+          timeout 5400 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --jobs="$(nproc)"
           timeout 900 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --check
 
       # And so do the shaders, turned into what graphics cards take: a new
