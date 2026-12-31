@@ -546,7 +546,8 @@ var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
 var _map_light := false         # only the worker is at it, on a PC that has drawn the game before: it goes on while the mouse moves, as the title's set does
 var _map_done := 0.0            # how far it is, 0..1
-var _first_visit := false       # the graphics card has to make most of it first: this PC never drew it, and it wasn't made ready in the menu either
+var _first_visit := false       # the graphics card has to make a good part of it first: this PC never drew it, and it wasn't made ready in the menu either
+const FIRST_VISIT := 20         # ...so many of its shaders are new here (a first guess: some two seconds' work)
 var _map_first := false        # (at a start) its pieces are nearly all on the disk, a moment's work: the title's set and the effects take their turn at the worker after them
 var _map_may_in := true         # it may go into the world (at a start: once the menu is up)
 var _map_slice := 0             # when this frame's slice started (usec)
@@ -618,6 +619,7 @@ func _map_work(want := "") -> void:
 	_map_later = "on its way"
 	_map_done = 0.0
 	_map_light = false
+	FirstDraw.begin()
 	var times := [Time.get_ticks_msec()]
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
@@ -658,11 +660,11 @@ func _map_work(want := "") -> void:
 		return
 	times.append(Time.get_ticks_msec())
 	MapCache.PieceCopies.look(path, Finished.missing)   # (a map with pieces nobody has made here: copies of the game make a share, piece_copies.gd)
-	_first_visit = FirstDraw.bare and not LooksAhead.is_ready(path)
+	_first_visit = false
 	var made := {}
 	_made_lots.append(made)
 	# The land, the scenery and the pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
-	_map_light = not _first_visit
+	_map_light = not FirstDraw.bare or LooksAhead.is_ready(path)
 	var far = await OffMain.run(_round_about.bind(m, true), "land and scenery", true)
 	if far is Array:
 		for i in 2:
@@ -693,7 +695,7 @@ func _map_work(want := "") -> void:
 	times.append(Time.get_ticks_msec())
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
-	_map_light = not _first_visit
+	_map_light = not FirstDraw.bare or LooksAhead.is_ready(path)
 	_next_seed = 0
 	var sure := _next_props()   # (a guest's seed comes from the host: the map's own only)
 	for scatter in [false, true]:
@@ -895,6 +897,7 @@ func _when_map_ready(go: Callable) -> void:
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		while _map_later != "" and mode == was:
 			# (a graphics card that has to make everything first: that takes most of the time, and how far it is can be told)
+			_first_visit = _first_visit or FirstDraw.new_texts >= FIRST_VISIT
 			var far := _map_done * (0.2 + 0.75 * FirstDraw.progress(ShaderAhead.waiting())) if _first_visit else _map_done
 			_map_screen.step(far, "first" if _first_visit else "map", maxf(far, 0.05) if _first_visit else 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
@@ -4948,7 +4951,7 @@ func _process(delta: float) -> void:
 		PropsAhead.tick(_next_props())
 	# (and the graphics card gets ready for maps nobody has opened here: also while somebody looks round in the menus, it leaves them enough threads)
 	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
-			and (title_screen == null or title_screen.built()) and not FxWarmup.at_it)
+			and (title_screen == null or title_screen.built()))
 	MapCache.PieceCopies.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and not _busy_menu())   # (his other maps, made quietly)
 	_tick_views()

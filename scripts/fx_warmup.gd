@@ -467,9 +467,10 @@ static func _turn(quiet: int) -> void:
 		await tree.process_frame
 
 
-# One thing: in the view but not shown while its pipelines are made, then drawn, then gone. (Dec 30: behind a loading screen some of them at once, on a graphics
-# card that has to make everything: each on its own stood in line behind the map's.)
+# One thing: in the view but not shown while its pipelines are made, then drawn, then gone. (Dec 30: on a graphics card that has to make everything some of them
+# at once. Behind a loading screen each on its own stood in line behind the map's; in the menu it was one a second for minutes, the processor idle.)
 const LOT := 12
+const LOT_IN_MENU := 32
 static var _lot: Array[Node3D] = []
 static var at_it := false          # a lot is being drawn just now
 static func _one(n: Node3D, quiet: int) -> void:
@@ -479,7 +480,9 @@ static func _one(n: Node3D, quiet: int) -> void:
 		n.position = Vector3(0, 0, -0.3)
 	FirstDraw.hide(n)
 	_lot.append(n)
-	if _lot.size() >= LOT or not (under_screen and FirstDraw.watching()):
+	if FirstDraw.bare:
+		FirstDraw.watch()
+	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
 		await _draw_lot(quiet)
 
 
@@ -513,7 +516,7 @@ static func _draw_lot(quiet: int) -> void:
 	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	at_it = false
-	if not under_screen:
+	if not under_screen and not FirstDraw.bare:
 		await tree.create_timer(maxi(REST_MS, 4 * (Time.get_ticks_msec() - t)) / 1000.0).timeout
 
 
@@ -634,6 +637,8 @@ static func _draw_rest() -> void:
 		await _turn(LONG_QUIET_MS)
 		var w: Node3D = await OffMain.run(func(): return load(path).warm_node(), "effect")   # (the auras' takes 0.8 s)
 		await _one(w, LONG_QUIET_MS)
+	if not _lot.is_empty():
+		await _draw_lot(LONG_QUIET_MS)
 
 
 # The realm map's lettering and its lighthouse (realm_art.gd), drawn once the same way. Its pictures stay on the disk.

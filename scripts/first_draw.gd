@@ -106,6 +106,37 @@ static func now_drawn(roots: Array) -> void:
 		if is_instance_valid(root):
 			for g: GeometryInstance3D in parts(root):
 				_note(_number(g, null, mats))
+	for m in mats:
+		if m is Shader:
+			_note(_text_number(mats[m], _set_up(null)))
+
+
+# A shader's text is remembered as a look is: the first thing with it is what the driver takes long over.
+static func _text_number(its: String, as_set: String) -> int:
+	return ("text " + its + as_set).sha1_buffer().decode_s64(0)
+
+
+# Has this PC drawn anything with that shader before? (On any thread, while somebody looks on: `watch`.)
+static func knows(text: String) -> bool:
+	var number := _text_number(name_of(text), _as_set)
+	_turn_lock.lock()
+	var had := _drawn.has(number)
+	_turn_lock.unlock()
+	return had
+
+
+# (looks_ahead.gd) All that is drawn with these was made ready: nobody has to wait for them.
+static func now_known_texts(names: Array) -> void:
+	for its: String in names:
+		_note(_text_number(its, _set_up(null)))
+
+
+# A shader is wanted that the engine hasn't read in this run (shader_ahead.gd): one that is new to this PC?
+static func met(text: String) -> void:
+	if _as_set != "" and not knows(text):
+		_turn_lock.lock()
+		new_texts += 1
+		_turn_lock.unlock()
 
 
 static func _note(n: int) -> void:
@@ -220,15 +251,22 @@ static func _all_made(until: int) -> void:
 # How many are on their way can be told to the last one. Every task of that pool has a number, counted up by one, and the engine forgets a pipeline's only if a picture had to
 # wait for it: between two marks of our own (bg_tasks.gd) lie the numbers of all that was asked for meanwhile, and Godot says how many of them were pipelines.
 const A_LOOK := 4          # pipelines a new look asks for, more or less, until the next frame tells
-const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end
+const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end...
+const STOOD_MS := 250      # ...and while it waited no frame came for so long. With none that long since then it is still being made: the ground's took
+const NEVER_MS := 60000    # 16 s, and shown after GIVE_UP_MS it held the menu still for the other ten (Dec 31)
 const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread that is busy with something else
+const IDLE_MS := 20000     # (the marks are a task a frame)
 
 static var hurry := false          # somebody waits behind a loading screen, where the physics rest: no thread to spare (main.gd _loading_up)
 static var spare := 3              # in the menu: threads left for the picture and all else
 static var deep := 4.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
-static var paced := false          # whoever makes nodes on a worker takes turns: nearly all is new to this PC
+static var paced := false          # nearly all is new to this PC: whoever makes nodes on a worker looks at each, whether it has to take its turn
+static var new_texts := 0          # shaders wanted for this map that this PC has never drawn with...
+static var _met := {}              # ...and those of them that were given to their materials: name -> the frame
+static var _base := 0              # how many had been asked for when this map began
+static var _idle_since := 0        # nothing is on its way, and nobody waits for anything
 static var _watching := false
 static var _lots := []             # [first number, one past the last, how many of them are pipelines, how many are done, the mark behind them, when that was through (msec), {number: done}]
 static var _mark := -1             # the mark of the frame before
@@ -238,23 +276,36 @@ static var _in_line := 0              # asked for, and no thread has begun with 
 static var _room := 0              # how many more may be asked for now
 static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
 static var _looked := 0            # when `_look_on` ran last (msec)
+static var _stood := 0             # ...and when it last had to wait for STOOD_MS
 static var _turns := {}            # looks that have had their turn
 static var _as_set := ""           # the settings, as a look's number has them (for `turn`, which can't ask the window)
-static var ready_texts := {}       # shaders all of whose looks were made ready before anybody asked for them (looks_ahead.gd): their names
 static var _turn_mats := {}
 static var _turn_lock := Mutex.new()
 
 
-# (cache_guard.gd, when this run begins without pipelines: `turns`. And looks_ahead.gd, which only wants to know when its own are done)
-static func watch(turns := false) -> void:
+# From here on it is known what the driver is at, and new shaders take turns: main.gd as a map begins, looks_ahead.gd with its own; and cache_guard.gd when this
+# run begins without pipelines (`all_new`). Till nothing has been on its way for a while.
+static func watch(all_new := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	paced = paced or turns
+	paced = paced or all_new
+	_idle_since = Time.get_ticks_msec()
 	if _watching:
 		return
 	_watching = true
+	_looks()   # (off the disk, for the workers)
+	_as_set = _set_up(null)
 	_asked_before = _asked_now()
+	_mark = -1
+	_looked = _idle_since
 	(Engine.get_main_loop() as SceneTree).process_frame.connect(_look_on)
+
+
+# A map begins: what is new from here on is its own.
+static func begin() -> void:
+	watch()
+	_base = asked
+	new_texts = 0
 
 
 static func watching() -> bool:
@@ -268,7 +319,7 @@ static func on_the_way() -> int:
 
 # How much of it is done, 0..1. `to_come`: shaders whose pipelines nobody has asked for yet.
 static func progress(to_come: int) -> float:
-	return float(ready) / maxi(asked + to_come * A_LOOK, 1)
+	return clampf(float(ready - _base) / maxi(asked - _base + to_come * A_LOOK, 1), 0.0, 1.0)
 
 
 static func _asked_now() -> int:
@@ -281,6 +332,17 @@ static func _look_on() -> void:
 	if BgTasks.stopping:
 		return
 	var now := Time.get_ticks_msec()
+	if not _lots.is_empty() or hurry or _asked_now() != _asked_before:
+		_idle_since = now
+	elif now - _idle_since > IDLE_MS:
+		_watching = false
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_look_on)
+		for m: int in _marks:
+			BgTasks.unmark(m)
+		_marks.clear()
+		return
+	if now - _looked > STOOD_MS:
+		_stood = now
 	_as_set = _set_up(null)
 	var n := _asked_now()
 	var id := BgTasks.mark()
@@ -304,12 +366,20 @@ static func _look_on() -> void:
 					ready += 1
 		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
 			lot[5] = now
-		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
+		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > (GIVE_UP_MS if _stood >= int(lot[5]) else NEVER_MS):
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
 		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
 			_in_line += lot[2] - lot[3]
 	Engine.print_error_messages = says
+	if _lots.is_empty() and not _met.is_empty():   # (what was given to its materials some frames ago has been asked for, and is done)
+		var frame := Engine.get_process_frames()
+		for its: String in _met.keys():
+			if frame > int(_met[its]) + 3:
+				_note(_text_number(its, _as_set))
+				_turn_lock.lock()
+				_met.erase(its)
+				_turn_lock.unlock()
 	for i in range(_marks.size() - 1, -1, -1):   # (the lots look at theirs until they are gone)
 		var m: int = _marks[i]
 		if m != _mark and WorkerThreadPool.is_task_completed(m) and not _lots.any(func(l): return l[4] == m):
@@ -329,7 +399,7 @@ static func _look_on() -> void:
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
 # (One whose shader is still being read has its turn as it gets it: shader_ahead.gd.)
 static func turn(g: GeometryInstance3D) -> void:
-	if not paced or OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if not paced or not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
 		return
 	var k := _look(g, _turn_mats)
 	if _turns.has(k) or NAKED in k:
@@ -350,11 +420,12 @@ static func has_drawn(its: String, as_set: String) -> bool:
 
 # The same for a shader that is about to be given to its materials.
 static func turn_of(text: String) -> void:
+	if not _watching or knows(text):
+		return
+	wait_for_room()
 	_turn_lock.lock()
-	var had := ready_texts.has(name_of(text))
+	_met[name_of(text)] = Engine.get_process_frames()
 	_turn_lock.unlock()
-	if not had:
-		wait_for_room()
 
 
 static func name_of(text: String) -> String:
@@ -363,6 +434,8 @@ static func name_of(text: String) -> String:
 
 # On a worker: something new is about to ask for pipelines. Waits till there is room for them.
 static func wait_for_room() -> void:
+	if not _watching:
+		return
 	_turn_lock.lock()
 	_room -= A_LOOK
 	_taken[0] += A_LOOK

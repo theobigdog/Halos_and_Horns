@@ -49,8 +49,7 @@ static var _todo := []          # [its number, its name, how to make it], the ne
 static var _texts := {}
 static var _names := {}         # those of them this list's looks have
 static var _out := []           # with the driver: [the stand-in, its number, the frame it was made in, the mark behind its pipelines or -1]
-static var _through := []       # lists that are done...
-static var _noted := 0          # ...and how many of them the next start knows of: once the engine has saved the pipelines
+static var _through := []       # lists that are done
 static var _shaders := {}
 static var _saves := 0.0        # (the setting as it was)
 static var _lock := Mutex.new() # for _go, _todo, _out
@@ -215,13 +214,10 @@ static func far() -> float:
 	return 1.0 if done >= of else float(done) / of
 
 
-# Has it gone through all of that map's looks, now or at an earlier start?
+# Has it gone through all of that map's looks? (In this run: at the next start they are among those this PC has drawn.)
 static func is_ready(map: String) -> bool:
 	var quality: int = load("res://scripts/graphics.gd").quality
-	for l: String in [load("res://scripts/piece_copies.gd").looks_file(map, quality), "%s %d" % [map, quality]]:
-		if l in _through or FirstDraw.known("looks " + l):
-			return true
-	return false
+	return load("res://scripts/piece_copies.gd").looks_file(map, quality) in _through or "%s %d" % [map, quality] in _through
 
 
 # `quiet`: the menu or the lobby is up, and nobody waits for anything.
@@ -244,6 +240,7 @@ static func tick(quiet: bool) -> void:
 	if _set != "" and _set != FirstDraw._set_up(null):   # (other graphics settings: other looks, and other pipelines)
 		_start_over()
 	if not _todo.is_empty():
+		FirstDraw.watch()
 		_task = BgTasks.add(_make, "looks made ready")
 		return
 	if not _out.is_empty():
@@ -252,28 +249,20 @@ static func tick(quiet: bool) -> void:
 		if _read_in.is_empty():   # (it is through, or couldn't be read)
 			_through.append(_now)
 			_now = ""
-			FirstDraw._turn_lock.lock()
-			for t: String in _names:
-				FirstDraw.ready_texts[t] = true
-			FirstDraw._turn_lock.unlock()
+			FirstDraw.now_known_texts(_names.keys())
+			_names = {}
 			_texts = {}
 			_shaders.clear()
 		else:
 			_begin()
 			return
-	if _noted < _through.size() and not FirstDraw._drawn_new:   # (saved: the next start needn't look at these)
-		for f: String in _through.slice(_noted):
-			FirstDraw.now_known("looks " + f)
-		_noted = _through.size()
 	if not _lists.is_empty():
 		_now = _lists.pop_back()
 		_read_in = []
-		if FirstDraw.known("looks " + _now):
-			_now = ""
-			return
 		_task = BgTasks.add(_fetch.bind(_now), "looks read")
 	elif now - _asked > LOOK_AGAIN:
 		_asked = now
+		FirstDraw._looks()   # (off the disk)
 		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality, FirstDraw._set_up(null)), "lists of looks")
 
 
@@ -291,7 +280,6 @@ static func _start_over() -> void:
 	_lists.clear()
 	_listed.clear()
 	_through.clear()
-	_noted = 0
 	_asked = -100000
 
 
@@ -381,7 +369,6 @@ static func _begin() -> void:
 	if new.is_empty():
 		return
 	new.sort_custom(func(a, b): return a[3] < b[3] or a[3] == b[3] and a[1] < b[1])
-	FirstDraw.watch()
 	all += new.size()
 	_todo = new
 	print("boot: getting the graphics card ready: %d of the %d looks of %s are new here" % [new.size(), looks.size(), _now.get_file()])
@@ -455,6 +442,8 @@ static func _put_away() -> void:
 # While it is at it the engine saves its pipelines less often, and once more as it is through.
 static func _saving(at_it: bool) -> void:
 	const SETTING := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
+	if BgTasks.stopping:   # (cache_guard.gd `closing` has set it)
+		return
 	if at_it and _saves == 0.0:
 		_saves = float(ProjectSettings.get_setting(SETTING, 32.0))
 		ProjectSettings.set_setting(SETTING, SAVE_MB)
