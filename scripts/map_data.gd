@@ -110,13 +110,21 @@ static func _spare(path: String) -> String:
 	return "%s_saving/%s.json" % [USER_DIR, path.md5_text()]
 
 
+# (One that was checked before comes off the disk as it came out then: Dec 30. The checking itself is 0.05 s, but to ask what a hot tub's
+# lights may be, or how many looks a sign has, it reads up to 70 building scripts, which were 3 to 4 s of every start.)
 static func from_text(text: String) -> Dictionary:
 	if text == "" or text.length() > MAX_BYTES:
 		return {}
+	var MapCache: GDScript = load("res://scripts/map_cache.gd")
+	var kept: Dictionary = MapCache.checked(text)
+	if not kept.is_empty():
+		return kept
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {}
-	return clean(parsed)
+	var m := clean(parsed)
+	MapCache.keep_checked(text, m)
+	return m
 
 
 static func to_text(map: Dictionary) -> String:

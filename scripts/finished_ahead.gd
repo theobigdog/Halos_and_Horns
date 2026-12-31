@@ -1,0 +1,332 @@
+# The files of finished_pieces.gd read ahead of time, and what is in them made ready, on threads of their own (Dec 30).
+#
+# A finished piece needs none of the building scripts, so it does not have to wait for the one worker they share (off_main.gd). While that
+# one builds the title's set, or while the game's scripts are still being read at a start, three threads here read the files of the map to come,
+# unpack them, and make the meshes, pictures, solids and materials. What is left for the worker is to put the nodes together: 0.3 s for a map
+# whose pieces took 40 to build. The shaders go through a lane of their own (shader_ahead.gd `dress`): the engine reads them one at a time whoever asks.
+#
+#   start()       boot.gd: the files the last start's map took (`note`)
+#   want(files)   a map somebody has picked
+#   take(file)    finished_pieces.gd: what is in it, read here if no thread has got to it. Nothing hangs on any of this.
+#
+# Not here: a script (two threads that read scripts can wait for each other for good), and whatever has its home in one (finished_pieces.gd `_at_home`).
+# (Only small scripts may be preloaded here: this one runs before the game's own are read.)
+extends RefCounted
+
+const BgTasks = preload("res://scripts/bg_tasks.gd")
+const ShaderAhead = preload("res://scripts/shader_ahead.gd")
+const NOTE := "user://map_cache/finished.ahead"
+const LANES := 3               # threads at the most
+
+# A resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it]
+enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
+
+static var live := {}          # a resource's name -> it, for every piece that has it
+static var _making := {}       # names somebody is making just now
+static var _names := Mutex.new()   # for these two
+
+static var _todo := []         # files to read, the next one last
+static var _state := {}        # file -> 0: still to read, 1: a thread is at it, else what is in it (false: nothing that can be used)
+static var _at := 0            # threads at it
+static var _lock := Mutex.new()    # for these three
+
+
+# As the game starts, never without a window.
+static func start() -> void:
+	if not may():
+		return
+	var data = read_file(NOTE)
+	if data is Array and data[0] is PackedStringArray:
+		want(Array(data[0]).map(func(n): return "user://map_cache/" + n))
+
+
+# (The engine's stand-in renderer of a run without a window loses meshes made on two threads at once.)
+static func may() -> bool:
+	return DisplayServer.get_name() != "headless" and OS.get_processor_count() >= 4
+
+
+static func want(files: Array) -> void:
+	if not may():
+		return
+	_lock.lock()
+	for i in range(files.size() - 1, -1, -1):
+		if not _state.has(files[i]):
+			_state[files[i]] = 0
+			_todo.append(files[i])
+	var more := clampi(mini(LANES, OS.get_processor_count() >> 2) - _at, 0, _todo.size())
+	_at += more
+	_lock.unlock()
+	for i in more:
+		BgTasks.add(_lane, "finished pieces")
+
+
+static func _lane() -> void:
+	while true:
+		_lock.lock()
+		if BgTasks.stopping or _todo.is_empty():
+			_at -= 1
+			_lock.unlock()
+			return
+		var p: String = _todo.pop_back()
+		var mine: bool = _state.has(p) and typeof(_state[p]) == TYPE_INT and _state[p] == 0   # (not dropped, not read by whoever needed it)
+		if mine:
+			_state[p] = 1
+		_lock.unlock()
+		if not mine:
+			continue
+		var data = read_file(p)
+		if data != null and not data[0].is_empty():
+			_make_ready(data)
+		_lock.lock()
+		if _state.has(p):
+			_state[p] = data if data != null else false
+		_lock.unlock()
+
+
+# What is in it, or null: it isn't there, or it is damaged. Whoever takes it has it alone.
+static func take(p: String) -> Variant:
+	while true:
+		_lock.lock()
+		var s = _state.get(p, 0)
+		if not (s is int and s == 1):
+			_state.erase(p)
+		_lock.unlock()
+		if s is Array:
+			return s
+		if s is int and s == 0:
+			return read_file(p)
+		if s is bool:
+			return null
+		pause()
+	return null
+
+
+# Nobody will ask for the rest.
+static func drop() -> void:
+	_lock.lock()
+	_todo.clear()
+	_state.clear()
+	_lock.unlock()
+
+
+# How much of it is there, 0..1 (the loading screen's bar).
+static func done(files: Array) -> float:
+	_lock.lock()
+	var left := 0
+	for p in files:
+		var s = _state.get(p)
+		left += 1 if s is int else 0
+	_lock.unlock()
+	return 1.0 - float(left) / maxi(files.size(), 1)
+
+
+# The files the next start begins with.
+static func note(files: Array) -> void:
+	var names := PackedStringArray(files.map(func(p): return str(p).get_file()))
+	var was = read_file(NOTE)
+	if not (was is Array and was[0] is PackedStringArray and was[0] == names):
+		store_file(NOTE, [names, [], {}, 1])
+
+
+# (A moment for whoever this one waits for. The main thread may be the very one that has to answer them.)
+static func pause() -> void:
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		RenderingServer.force_sync()
+	OS.delay_usec(100)
+
+
+# What nobody has any more but this list goes. (A mesh holds its materials, those their shaders: a few times round.)
+static func let_go() -> void:
+	for i in 4:
+		var gone := []
+		_names.lock()
+		for n in live.keys():
+			if (live[n] as RefCounted).get_reference_count() == 1:
+				gone.append(live[n])
+				live.erase(n)
+		_names.unlock()
+		if gone.is_empty():
+			return
+
+
+# ---------------- a file: a list of four, packed, with its checksum ----------------
+
+static func read_file(p: String) -> Variant:
+	var f := FileAccess.open(p, FileAccess.READ)
+	if f == null or f.get_length() < 32:
+		return null
+	var size := f.get_64()
+	var packed_size := f.get_64()
+	if packed_size != f.get_length() - 32 or size <= 0 or size > 1 << 30:
+		return null
+	var packed := f.get_buffer(packed_size)
+	if f.get_buffer(16) != sum(packed):
+		return null
+	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
+	if not data is Array or data.size() != 4:
+		return null
+	data.append(size)
+	return data
+
+
+# Whole or not at all.
+static func store_file(p: String, data: Array) -> bool:
+	var dir := p.get_base_dir()
+	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
+		return false
+	var body := var_to_bytes(data)
+	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
+	var tmp := p + ".part%d" % OS.get_process_id()
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_64(body.size())
+	f.store_64(packed.size())
+	f.store_buffer(packed)
+	f.store_buffer(sum(packed))
+	var ok := f.get_error() == OK
+	f.close()
+	if ok and DirAccess.rename_absolute(tmp, p) == OK:
+		return true
+	DirAccess.remove_absolute(tmp)
+	return false
+
+
+static func sum(b: PackedByteArray) -> PackedByteArray:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_MD5)
+	h.update(b)
+	return h.finish()
+
+
+# ---------------- what is in it ----------------
+
+# Everything in it that all copies share and that needs no script.
+static func _make_ready(data: Array) -> void:
+	var res: Array = data[1]
+	var got := []
+	got.resize(res.size())
+	for i in res.size():
+		var r: Array = res[i]
+		if r[0] == HOME:   # (its shader is the first it waits for)
+			for w in r[3]:
+				if got[w] is Shader:
+					ShaderAhead.dress(null, got[w])
+			continue
+		if r[1] or (r[0] == FILE and str(r[4]).ends_with(".gd")):
+			continue
+		var whole := true
+		for w in r[3]:
+			whole = whole and got[w] != null
+		if whole:
+			got[i] = shared(r, got, live, true)
+			res[i] = got[i]   # (what it was made from goes: a big map's is 260 MB)
+
+
+# The one of that name: the one there is, or made now. (Two that come at once: the second waits for the first's.)
+static func shared(r: Array, got: Array, among: Dictionary, ahead := false) -> Resource:
+	var name = r[2]
+	while true:
+		_names.lock()
+		var o = among.get(name)
+		var busy := _making.has(name)
+		if o == null and not busy:
+			_making[name] = true
+		_names.unlock()
+		if o != null:
+			return o
+		if not busy:
+			break
+		pause()
+	var made := make(r, got, ahead)
+	_names.lock()
+	if made != null:
+		among[name] = made
+	_making.erase(name)
+	_names.unlock()
+	return made
+
+
+# `ahead`: on one of the threads above. A material gets its shader when that is there (shader_ahead.gd); whoever shows it waits for ShaderAhead.dressed().
+static func make(r: Array, got: Array, ahead := false) -> Resource:
+	var with: PackedInt32Array = r[3]
+	var e = r[4]
+	match r[0]:
+		FILE:
+			return load(e)
+		SHADER:
+			return named(ShaderAhead.of(e[0]), e[1], e[2])
+		PAINT:
+			var m := ShaderMaterial.new()
+			if e[0] >= 0 and not ahead:
+				m.shader = got[with[e[0]]]
+			for i in range(0, e[1].size(), 2):
+				m.set_shader_parameter(e[1][i], e[1][i + 1])
+			for i in range(0, e[2].size(), 2):
+				var v = e[2][i + 1]
+				m.set_shader_parameter(e[2][i], got[with[v]] if v is int else (v as Array).map(func(x): return got[with[x]] if x >= 0 else null))
+			if e[3] >= 0:
+				m.next_pass = got[with[e[3]]]
+			if e[4] != 0:
+				m.render_priority = e[4]
+			if e[0] >= 0 and ahead:
+				ShaderAhead.dress(m, got[with[e[0]]])
+			return named(m, e[5], e[6])
+		MESH:
+			var surfaces := []
+			for i in e[0].size():
+				var s: Dictionary = e[0][i]
+				if r[1]:
+					s = s.duplicate()
+				if e[1][i] >= 0:
+					s["material"] = got[with[e[1][i]]]
+				surfaces.append(s)
+			var am := ArrayMesh.new()
+			if e[3] != null:   # (before the surfaces: they are read by how many there are)
+				am.set(&"_blend_shape_names", e[3])
+				am.blend_shape_mode = e[4]
+			if not surfaces.is_empty():
+				am.set(&"_surfaces", surfaces)
+			if e[2] != AABB():
+				am.custom_aabb = e[2]
+			if e[7] >= 0:
+				am.shadow_mesh = got[with[e[7]]]
+			return named(am, e[5], e[6])
+		MULTI:
+			var mm := MultiMesh.new()
+			mm.transform_format = e[0]
+			mm.use_colors = e[1]
+			mm.use_custom_data = e[2]
+			if e[7] >= 0:
+				mm.mesh = got[with[e[7]]]
+			mm.instance_count = e[3]
+			mm.visible_instance_count = e[4]
+			if e[5] != AABB():
+				mm.custom_aabb = e[5]
+			if e[3] > 0:
+				mm.buffer = e[6]
+			return named(mm, e[8], e[9])
+		IMAGE:
+			return named(ImageTexture.create_from_image(Image.create_from_data(e[0], e[1], e[2], e[3], e[4])), e[5], e[6])
+		IMAGE3D:
+			var layers: Array[Image] = []
+			for x: Array in e[5]:
+				layers.append(Image.create_from_data(x[0], x[1], x[2], e[0], x[3]))
+			var t3 := ImageTexture3D.new()
+			t3.create(e[0], e[1], e[2], e[3], e[4], layers)
+			return named(t3, e[6], e[7])
+	var o: Resource = ClassDB.instantiate(e[0])
+	for i in range(0, e[1].size(), 2):
+		o.set(e[1][i], e[1][i + 1])
+	for i in range(0, e[2].size(), 2):
+		o.set(e[2][i], got[with[e[2][i + 1]]])
+	return named(o, e[3], e[4])
+
+
+static func named(o: Resource, name: String, notes: Dictionary) -> Resource:
+	if name != "":
+		o.resource_name = name
+	for k: StringName in notes:
+		var v = notes[k]
+		o.set_meta(k, v.duplicate(true) if v is Array or v is Dictionary else v)
+	return o

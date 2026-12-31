@@ -146,6 +146,8 @@ func _ready() -> void:
 # main thread, so the loading screen keeps moving while it is built (main's "title" startup step awaits this). (Dec 20:
 # built here, the chapel and the Den held the loading screen still for 0.4 and 0.8 s each.)
 func build_set() -> void:
+	while waits.is_valid() and waits.call():
+		await get_tree().process_frame
 	_beat_ms = Time.get_ticks_msec()
 	var ground: Node3D = await OffMain.run(_make_ground, "title ground")
 	add_child(ground)

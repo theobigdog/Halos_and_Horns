@@ -7,6 +7,7 @@ extends Node
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")   # (last round's shaders, made while the scripts are being read)
+const FinishedAhead = preload("res://scripts/finished_ahead.gd")   # (the last start's map: its finished pieces read, and what is in them made)
 const MemoryMark = preload("res://scripts/memory_mark.gd")   # (Linux: out of memory, the game goes before anything else that is open)
 const ShaderPack = preload("res://scripts/shader_pack.gd")   # (the shaders that come ready made with the game: a first start only has to write them out)
 const PieceCopies = preload("res://scripts/piece_copies.gd")   # (after an update: copies of the game that make the map's pieces side by side)
@@ -34,6 +35,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await ShaderPack.start(get_tree())   # (before anything asks for one)
 	ShaderAhead.start()
+	FinishedAhead.start()
 	PieceCopies.start()
 	var t := Time.get_ticks_msec()
 	var asked := ResourceLoader.load_threaded_request(GAME)

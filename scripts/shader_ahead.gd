@@ -8,6 +8,9 @@
 # Whoever asks for the same text gets the same shader (Dec 30: it was read through once for everybody who asked). So never change the
 # `code` of one that comes from here: ask for the text as it is to be. A text that isn't there (another map, an update, a first start) is
 # made on the spot, as before.
+#
+# And for what is made on threads (finished_ahead.gd): `dress(material, shader)` hands the material its shader once the engine has read that, so the
+# threads don't stand in a row behind it (eight threads get no more shaders read than one). Before such a material is shown: `dressed()`.
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
@@ -15,13 +18,18 @@ const FILE := "user://map_cache/shaders.ahead"
 const MOST := 600              # texts kept, at the most
 
 static var _left := []         # texts whose shader is still to be made, the last one first
-static var _made := {}         # text -> its shader, not asked for yet
+static var _made := {}         # text -> its shader, not asked for yet (or being read just now)
 static var _given := {}        # text -> its shader, asked for (kept for good, as kept_shaders.gd keeps all that were drawn)
+static var _seen := {}         # texts the engine has read here
+static var _naked := {}        # text -> the materials that wait for it
+static var _dressing := 0      # ...and those that are getting theirs just now
+static var _later := []        # texts with a game-wide value in them, till those are there (`globals`): the engine refuses them before
+static var _globals := false
 static var _asked := {}        # texts asked for in this run, till `note`
 static var _noting := false
 static var _at := false        # a task is at it
 static var _go := true         # not while the menu is up: it came to 7 frames a second
-static var _quick := false     # behind the loading screen somebody waits at
+static var _quick := true      # behind a loading screen somebody waits at
 static var _lock := Mutex.new()   # for all of these
 
 
@@ -55,7 +63,57 @@ static func go(on: bool) -> void:
 	_lock.lock()
 	_go = on
 	_quick = on
-	var again := on and not _at and not _left.is_empty()
+	_lock.unlock()
+	_on()
+
+
+# The game-wide values some shaders look at are there (main.gd).
+static func globals() -> void:
+	_lock.lock()
+	_globals = true
+	_left.append_array(_later)
+	_later.clear()
+	_lock.unlock()
+	_on()
+
+
+# A material made on a thread: it gets its shader now if the engine has read it, else once it has. (No material: the shader is wanted soon, that's all.)
+static func dress(m: ShaderMaterial, sh: Shader) -> void:
+	var t := sh.code
+	_lock.lock()
+	var there := _seen.has(t)
+	if not there:
+		if not _naked.has(t):
+			_naked[t] = []
+			_left.append(t)   # (next: somebody needs it)
+		if m != null:
+			_naked[t].append(m)
+	_lock.unlock()
+	if not there:
+		_on()
+	elif m != null:
+		m.shader = sh
+
+
+static func dressed() -> bool:
+	_lock.lock()
+	var yes := _naked.is_empty() and _dressing == 0
+	_lock.unlock()
+	return yes
+
+
+# How many texts somebody is waiting for.
+static func waiting() -> int:
+	_lock.lock()
+	var n := _naked.size()
+	_lock.unlock()
+	return n
+
+
+# A task is at it if there is something to do.
+static func _on() -> void:
+	_lock.lock()
+	var again := not _at and not _left.is_empty() and (_go or not _naked.is_empty())
 	_at = _at or again
 	_lock.unlock()
 	if again:
@@ -63,36 +121,58 @@ static func go(on: bool) -> void:
 
 
 static func _make() -> void:
-	if _left.is_empty():
+	if not _started:
+		_started = true
 		_read()
 	while true:
 		_lock.lock()
-		if BgTasks.stopping or not _go or _left.is_empty():
+		if BgTasks.stopping or _left.is_empty() or not (_go or not _naked.is_empty()):
 			_at = false
 			_lock.unlock()
 			return
 		var t: String = _left.pop_back()
-		var had := _given.has(t) or _made.has(t)   # (somebody was quicker)
-		_lock.unlock()
-		if had:
+		if not _globals and "global uniform" in t:
+			_later.append(t)
+			_lock.unlock()
 			continue
+		if _seen.has(t) and not _naked.has(t):
+			_lock.unlock()
+			continue
+		var sh: Shader = _given.get(t)
+		if sh == null:
+			sh = _made.get(t)
+		if sh == null:
+			sh = Shader.new()
+			sh.code = t
+			_made[t] = sh   # (whoever asks for it from here on gets this one, and waits for it rather than have it read twice)
+		_lock.unlock()
 		var frame := Engine.get_process_frames()
 		var began := Time.get_ticks_msec()
-		var sh := Shader.new()
-		sh.code = t
 		sh.get_rid()   # (this is when the engine reads it)
 		var now := Time.get_ticks_msec()
 		_lock.lock()
-		if _noting and not _given.has(t):
-			_made[t] = sh
+		_seen[t] = true
+		var theirs: Array = _naked.get(t, [])
+		_naked.erase(t)
+		_dressing += theirs.size()
+		if not _noting and theirs.is_empty():
+			_made.erase(t)
 		_lock.unlock()
+		for m: ShaderMaterial in theirs:
+			m.shader = sh
+		_lock.lock()
+		_dressing -= theirs.size()
+		_lock.unlock()
+		theirs = []
 		# (The engine holds its lock on the graphics card for most of that, and drawing needs it too: without a rest the loading screen
-		# went from 45 frames a second to 14. So the next one waits till two more are drawn, or, while the main thread stands
-		# still, as long again as this one took. First guesses.)
+		# went from 45 frames a second to 14. So the next one waits till another is drawn (with the menu up: two more), or, while the main
+		# thread stands still, a moment. First guesses.)
 		var till := now + (12 if _quick else maxi(now - began, 8))
 		while Engine.get_process_frames() < frame + (1 if _quick else 3) and Time.get_ticks_msec() < till:
 			OS.delay_msec(1)
 
+
+static var _started := false
 
 static func _read() -> void:
 	var f := FileAccess.open(FILE, FileAccess.READ)
@@ -106,7 +186,8 @@ static func _read() -> void:
 	if texts is PackedStringArray:
 		texts.reverse()
 		_lock.lock()
-		_left = Array(texts) if _noting else []   # (not if nobody wants them any more)
+		if _noting:   # (not if nobody wants them any more)
+			_left = Array(texts) + _left
 		_lock.unlock()
 
 
@@ -133,9 +214,13 @@ static func drop() -> void:
 	_lock.lock()
 	_noting = false
 	_asked.clear()
-	_left.clear()
+	_left = _naked.keys()
+	_later.clear()
 	var rest := _made
 	_made = {}
+	for t in _naked:
+		if rest.has(t):
+			_made[t] = rest[t]
 	_lock.unlock()
 	rest.clear()
 

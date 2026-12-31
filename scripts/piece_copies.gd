@@ -279,6 +279,7 @@ static func _make_all(told: Dictionary) -> void:
 	var job := _job(told)
 	if not job.is_empty():
 		MapCache.enabled = true
+		load("res://scripts/finished_pieces.gd").writes = true
 		var land: Dictionary = job["map"].get("terrain", {})
 		var list := todo(job["map"])
 		var made := 0

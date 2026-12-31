@@ -400,6 +400,9 @@ func _ready() -> void:
 	hud_layer.add_child(vote_bar)
 	await _boot_step(0.63, 0.7, "settings")
 	_load_settings()
+	GroundBlock._globals()
+	load("res://scripts/cloud_bank.gd").globals()
+	ShaderAhead.globals()   # (all the game-wide values shaders look at are there)
 	if DisplayServer.get_name() != "headless":
 		_use_steam_name()
 	report = load("res://scripts/report.gd").new()
@@ -410,8 +413,13 @@ func _ready() -> void:
 	watch.name = "Standstill"
 	add_child(watch)
 	if _map_can_wait():
-		_map_later = "waiting"   # (built once the menu is up: _map_work, below)
+		_map_later = "waiting"   # (made from here on, on a worker, and put into the world once the menu is up: _map_work, below)
 		MapCache.read_ahead()
+		if loading != null:
+			_map_may_in = false
+			_map_first = true
+			get_tree().process_frame.connect(_tick_map_later)   # (_process stands still till then)
+			_map_work()
 	else:
 		_open_remembered_map()
 	_show_menu("")
@@ -483,6 +491,8 @@ func _boot_step(done: float, until: float, what: String) -> void:
 # sounds made in the background (taunts, effects) carry on behind the menu (Dec 18: this used to wait up to 8 s for them).
 func _finish_loading() -> void:
 	print("boot: ready at %d ms" % (Time.get_ticks_msec() - _boot_ms))
+	if get_tree().process_frame.is_connected(_tick_map_later):
+		get_tree().process_frame.disconnect(_tick_map_later)
 	var screen := loading
 	if loading != null:
 		loading.finish()
@@ -497,12 +507,13 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	while is_instance_valid(screen) and not _map_hurry:   # (the fade first)
 		await get_tree().process_frame
+	_map_may_in = true
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
 		_offer_tutorial()
 		_tell_of_kept_save()
 		if not report.crashed.is_empty():
 			offer_report()
-	if _map_later != "" and token == _map_token:
+	if _map_later == "waiting" and token == _map_token:   # (not begun yet: no loading screen at this start)
 		_map_work()
 
 
@@ -524,6 +535,8 @@ var _map_hurry := false         # somebody is waiting for it
 var _map_go := false            # its worker may make another piece (_tick_map_later, every frame)
 var _map_light := false         # only the worker is at it, on a PC that has drawn the game before: it goes on while the mouse moves, as the title's set does
 var _map_done := 0.0            # how far it is, 0..1
+var _map_first := false        # (at a start) its pieces are nearly all on the disk, a moment's work: the title's set and the effects take their turn at the worker after them
+var _map_may_in := true         # it may go into the world (at a start: once the menu is up)
 var _map_slice := 0             # when this frame's slice started (usec)
 var _map_rest := 0              # no slice before this (usec)
 
@@ -550,7 +563,7 @@ func _busy_menu() -> bool:
 
 func _tick_map_later() -> void:
 	# (the worker reads it: set once a frame, not cleared and set again)
-	_map_go = _map_later != "" and not _closing and (_map_hurry or (mode == "menu" and not menus.at("wardrobe")
+	_map_go = _map_later != "" and not _closing and (_map_hurry or not _map_may_in or (mode == "menu" and not menus.at("wardrobe")
 			and not watching() and not menus.has_page("settings") and (_map_light or Time.get_ticks_msec() - Bodies.BodyBuilder.last_input_ms >= MAP_QUIET_MS)))
 	if not _map_go:
 		return
@@ -573,6 +586,7 @@ func _map_slice_over() -> bool:
 
 func _drop_map_later() -> void:
 	MapCache.PieceCopies.stop(booted)   # (they are at the map that was remembered)
+	_map_first = false
 	if _map_later == "":
 		return
 	_map_later = ""
@@ -589,8 +603,10 @@ func _drop_map_later() -> void:
 func _map_work(want := "") -> void:
 	var token := _map_token
 	var given: Dictionary = _host_map if want == HOST_MAP else {}
+	_map_later = "on its way"
 	_map_done = 0.0
 	_map_light = false
+	var times := [Time.get_ticks_msec()]
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
 	var texts := []
@@ -603,12 +619,20 @@ func _map_work(want := "") -> void:
 			return
 	Models.entry("")   # (its catalog, read here first: the worker reads it too)
 	var stay := want != "" and map_path != ""   # (one that won't open: the lobby stays on the map it has, which its guests have too)
+	var here := map_path
 	var read: Array = await OffMain.run(func() -> Array:
+		var got := []
 		for i in paths.size():
-			var got: Dictionary = given if not given.is_empty() else MapData.from_text(texts[i])
-			if not got.is_empty():
-				return [got, paths[i]]
-		return [{}, ""] if stay else [MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0]], "remembered map", true)   # (none, or it is gone)
+			var m: Dictionary = given if not given.is_empty() else MapData.from_text(texts[i])
+			if got.is_empty() and not m.is_empty():
+				got = [m, paths[i]]
+		if got.is_empty():   # (none, or it is gone)
+			got = [{}, ""] if stay else [MapData.load_file(MapData.BUILT_IN[0]), MapData.BUILT_IN[0]]
+		got.append(1.0)
+		if not got[0].is_empty() and got[1] != here:
+			got[2] = Finished.expect(got[0], MADE_AHEAD)   # (what is on the disk of it is read, and its meshes and materials made, on threads of their own)
+		return got, "remembered map", true)
+	_map_first = _map_first and read[2] > 0.9
 	if token != _map_token:
 		return
 	var m: Dictionary = read[0]
@@ -619,31 +643,40 @@ func _map_work(want := "") -> void:
 		ShaderAhead.note()
 		_read_editor()
 		return
-	var t := Time.get_ticks_msec()
+	times.append(Time.get_ticks_msec())
 	MapCache.PieceCopies.look(m, path)   # (a map this build has never made: copies of the game make a share, piece_copies.gd)
 	var made := {}
 	_made_lots.append(made)
-	# The pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
+	# The land, the scenery and the pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
 	_map_light = not FirstDraw.fresh
+	var far = await OffMain.run(_round_about.bind(m), "land and scenery", true)
+	if far is Array:
+		for i in 2:
+			made[-i] = [null, far[i]]
+	times.append(Time.get_ticks_msec())
 	var n := 0
-	while n < m["pieces"].size():
+	while n < m["pieces"].size() and token == _map_token:
 		if not _map_go:
 			await _map_tick   # (the menu is quiet, or somebody waits for the map)
 		if token == _map_token:
 			var got = await OffMain.run(_warm_pieces.bind(m["pieces"], m.get("terrain", {}), m["weather"] == "snow", n, token, made), "map pieces", true)
 			n = got if got is int else m["pieces"].size()   # (a script error there: the build below makes the rest)
 			_map_done = 0.85 * n / m["pieces"].size()
-		if token != _map_token:
-			_free_made(made)
-			return
+	times.append(Time.get_ticks_msec())
+	while token == _map_token and not _map_may_in:   # (the menu first)
+		await get_tree().process_frame
+	if token != _map_token:
+		_free_made(made)
+		return
 	_map_light = false
-	var t2 := Time.get_ticks_msec()
+	times.append(Time.get_ticks_msec())
 	_premade = made
 	_map_in = token
 	await load_map(m, path if given.is_empty() else "", true)   # (a guest has no file of it to play on or to build on)
 	_free_made(made)   # (none left, unless the build was dropped)
 	if token != _map_token:
 		return
+	times.append(Time.get_ticks_msec())
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
 	_map_light = not FirstDraw.fresh
@@ -651,6 +684,7 @@ func _map_work(want := "") -> void:
 	var sure := _next_props()   # (a guest's seed comes from the host: the map's own only)
 	for scatter in [false, true]:
 		var kinds := PropsAhead.left(sure, scatter)
+		Finished.expect_looks(kinds)
 		while not kinds.is_empty() and not (scatter and _map_hurry):
 			if not _map_go:
 				await _map_tick
@@ -660,11 +694,21 @@ func _map_work(want := "") -> void:
 			if token != _map_token:
 				_free_ahead()
 				return
+		if not scatter:
+			_map_first = false
+			times.append(Time.get_ticks_msec())
+	while not ShaderAhead.dressed():   # (the last of its shaders)
+		await get_tree().process_frame
+		if token != _map_token:
+			_free_ahead()
+			return
+	times.append(Time.get_ticks_msec())
 	# Drawn once with the map as well (_draw_ahead) if this PC may not have their shaders yet: a new version, or a map
 	# mostly new to it. With them that takes a second behind the screen to save 0.07 s in the round.
 	if _map_screen == null or _map_known():
 		_free_ahead()
 	_map_later = ""
+	Finished.settle(given.is_empty())
 	if given.is_empty():
 		MapCache.note()
 		ShaderAhead.note()
@@ -672,8 +716,27 @@ func _map_work(want := "") -> void:
 		MapCache.drop()
 		ShaderAhead.drop()
 	_show_map_names()
-	print("boot: map \"%s\" ready behind the menu (pieces %d ms, build %d ms; %d kinds from disk, %d kept there)" % [map_data["name"], t2 - t, Time.get_ticks_msec() - t2, MapCache.hits, MapCache.misses])
+	print("boot: map \"%s\" ready behind the menu: its file %d ms, scenery %d, pieces %d, (the menu %d), into the world %d, props %d, the rest %d; %d kinds off the disk, %d kept there" % ([map_data["name"]]
+			+ range(1, times.size()).map(func(i): return times[i] - times[i - 1]) + [Finished.there, Finished.written]))
 	_read_editor()
+
+
+# The hills of a map that has any (else null) and the scenery round it, not in the tree: made on a worker as its pieces are.
+static func _round_about(m: Dictionary) -> Array:
+	var was := Models.festive
+	Models.festive = m["weather"] == "snow"
+	var half: float = m["size"]
+	var hills: Node3D = null
+	if not m.get("terrain", {}).is_empty():
+		hills = Terrain.make(m["terrain"], m["weather"] == "snow")
+	var far := Backdrop.make(m["backdrop"], half, str(m.get("name", "")), 0.0 if hills == null else half + 1.5, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false), m["pieces"])
+	Models.festive = was
+	return [hills, far]
+
+
+static func _ground_color(m: Dictionary) -> Color:
+	var c := Color(m["ground_color"])
+	return c.lerp(Color(0.92, 0.94, 0.98), 0.75) if m["weather"] == "snow" else c   # (snow on the ground)
 
 
 # Creative's script, ready for when it's opened: read once nobody waits for anything (it takes half a second).
@@ -793,7 +856,7 @@ func _when_map_ready(go: Callable) -> void:
 		_map_hurry = true
 		_loading_up(true)
 		ShaderAhead.go(true)
-		FxWarmup.under_screen = true
+		FxWarmup.under_screen = FirstDraw.fresh   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
@@ -1678,8 +1741,11 @@ func _fresh_map() -> void:
 func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if not sliced:
 		_drop_map_later()
+	FrameProbe.note("load: the worker's last" if sliced else "")
 	OffMain.wait()   # (the title set still being built on a worker at start-up shares the building scripts' caches)
 	var token := _map_token
+	if sliced:
+		FrameProbe.note("load: what is where")
 	if player != null:
 		player.held = true   # (the old world goes first, and the new one comes a piece at a time: nobody falls meanwhile)
 	map_data = map if sliced else MapData.clean(map)   # (_map_work's is clean already: MapData.from_text)
@@ -1734,6 +1800,8 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	if token != _map_token:
 		return   # (another map was loaded meanwhile)
 	_map_built_at = Engine.get_physics_frames()
+	if sliced:
+		FrameProbe.note("load: sky and weather")
 	_onto_new_map()
 	PowerLinks.built(self)   # (powerables: power_links.gd wires the map's triggers to what they switch)
 	graphics.mood = map_data.get("mood", "")
@@ -2087,18 +2155,14 @@ func _build_map(sliced := false) -> void:
 	shrine = null
 	var half: float = MAP_HALF
 	# Ground and boundary walls
-	var ground := Color(map_data["ground_color"])
-	if map_data["weather"] == "snow":
-		ground = ground.lerp(Color(0.92, 0.94, 0.98), 0.75)   # snow on the ground
+	var ground := _ground_color(map_data)
+	var about: Array = [_premade[0][1], _premade[-1][1]] if sliced and _premade.has(-1) else _round_about(map_data)   # (its hills, its scenery)
+	_premade.erase(0)
+	_premade.erase(-1)
 	_terrain_h = PackedFloat32Array()
-	if not map_data.get("terrain", {}).is_empty():
+	if about[0] != null:
 		# hills (Ted, Dec 2: map templates): the terrain is the floor; a flat block well under it stops a fall
-		var land := Terrain.make.bind(map_data["terrain"], map_data["weather"] == "snow")
-		var hills: Node3D = await OffMain.run(land, "land", true) if sliced else land.call()
-		if token != _map_token:
-			hills.free()
-			return
-		world_root.add_child(hills)
+		world_root.add_child(about[0])
 		_terrain_h = Terrain.unpack(map_data["terrain"])
 		_add_block(Vector3(0, -3.5, 0), Vector3(half * 2 + 2, 1, half * 2 + 2), ground, Vector3.ZERO, false, false, "ground")
 	else:
@@ -2153,12 +2217,7 @@ func _build_map(sliced := false) -> void:
 		past.uv1_world_triplanar = true   # (the floor is centred on the origin, so its pattern carries on unbroken)
 		world_root.add_child(MapBarrier.ground_past(half, past))
 	# Scenery past the walls (hills, the sea, mountains, a city)
-	var scenery := Backdrop.make.bind(map_data["backdrop"], half, str(map_data.get("name", "")), 0.0 if _terrain_h.is_empty() else half + 1.5, ground, EDGE, map_data.get("snowed", false), map_data["pieces"])
-	var far: Node3D = await OffMain.run(scenery, "scenery", true) if sliced else scenery.call()
-	if token != _map_token:
-		far.free()
-		return
-	world_root.add_child(far)
+	world_root.add_child(about[1])
 	# The map's own pieces
 	var permanent_bouncies := 0
 	for p in map_data["pieces"]:

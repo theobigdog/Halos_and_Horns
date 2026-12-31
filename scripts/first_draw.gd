@@ -170,7 +170,7 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 	for i in rest.size():
 		if is_instance_valid(rest[i]):
 			_show(rest[i])
-		if i % 64 == 63:
+		if i % (4096 if known and not _cold else 64) == 63:   # (Dec 30: 64 a frame was a second of a big map that this PC had drawn before)
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	if _cold and (none or is_instance_valid(view)):
 		await settle(view, most_ms)

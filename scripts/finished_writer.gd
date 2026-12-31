@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Finished = preload("res://scripts/finished_pieces.gd")
+const Ahead = preload("res://scripts/finished_ahead.gd")
 
 const NODES := ["Node3D", "MeshInstance3D", "MultiMeshInstance3D", "StaticBody3D", "CollisionShape3D", "Area3D", "AnimatableBody3D", "OmniLight3D", "SpotLight3D", "Label3D",
 		"Marker3D", "Node", "Sprite3D", "Decal", "AudioStreamPlayer3D", "ReflectionProbe", "VisibleOnScreenNotifier3D"]
@@ -487,8 +488,8 @@ func number(o: Resource) -> int:
 			return -1
 		var h := HashingContext.new()
 		h.start(HashingContext.HASH_MD5)
-		h.update(var_to_bytes([e[0], e[1].slice(0, 4) if e[0] == Finished.HOME else e[1]]))   # (one with a home is known by that)
-		for r in with if e[0] != Finished.HOME else []:
+		h.update(var_to_bytes([e[0], e[1].slice(0, 4) if e[0] == Ahead.HOME else e[1]]))   # (one with a home is known by that)
+		for r in with if e[0] != Ahead.HOME else []:
 			if not known.has(r):
 				return -1
 			h.update(known[r][1].to_ascii_buffer())
@@ -511,17 +512,17 @@ func _with(o: Resource, with: Array) -> int:
 # [what it is, what is in it]
 func _resource(o: Resource, with: Array) -> Variant:
 	if _homes.has(o) and not o is Material:
-		return [Finished.HOME, _homes[o] + [-1, null]]
+		return [Ahead.HOME, _homes[o] + [-1, null]]
 	if _homes.has(o):
 		var e = _bare(o, with)
-		return null if e == null else [Finished.HOME, _homes[o] + e]
+		return null if e == null else [Ahead.HOME, _homes[o] + e]
 	return _bare(o, with)
 
 func _bare(o: Resource, with: Array) -> Variant:
 	if o.get_script() != null:
 		return null
 	if o.resource_path.begins_with("res://") and not "::" in o.resource_path:
-		return [Finished.FILE, o.resource_path]
+		return [Ahead.FILE, o.resource_path]
 	var notes := {}
 	for m: StringName in o.get_meta_list():
 		if _has_objects(o.get_meta(m)):
@@ -530,7 +531,7 @@ func _bare(o: Resource, with: Array) -> Variant:
 		notes[m] = o.get_meta(m)
 	var cls := o.get_class()
 	if cls == "Shader":
-		return [Finished.SHADER, [o.code, o.resource_name, notes]]
+		return [Ahead.SHADER, [o.code, o.resource_name, notes]]
 	if cls == "ShaderMaterial":
 		return _paint(o, with, notes)
 	if cls == "ArrayMesh":
@@ -540,17 +541,17 @@ func _bare(o: Resource, with: Array) -> Variant:
 		if o.instance_count > 0 and buf.is_empty():
 			_not("a MultiMesh whose places are lost")
 			return null
-		return [Finished.MULTI, [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, buf, _with(o.mesh, with), o.resource_name, notes]]
+		return [Ahead.MULTI, [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, buf, _with(o.mesh, with), o.resource_name, notes]]
 	if cls == "ImageTexture":
 		var im: Image = o.get_image()
 		if im == null or im.is_empty():
 			return null
-		return [Finished.IMAGE, [im.get_width(), im.get_height(), im.has_mipmaps(), im.get_format(), im.get_data(), o.resource_name, notes]]
+		return [Ahead.IMAGE, [im.get_width(), im.get_height(), im.has_mipmaps(), im.get_format(), im.get_data(), o.resource_name, notes]]
 	if cls == "ImageTexture3D":
 		var layers: Array = o.get_data()
 		if layers.is_empty() or layers.any(func(x): return x == null or x.is_empty()):
 			return null
-		return [Finished.IMAGE3D, [o.get_format(), o.get_width(), o.get_height(), o.get_depth(), o.has_mipmaps(), layers.map(func(x): return [x.get_width(), x.get_height(), x.has_mipmaps(), x.get_data()]), o.resource_name, notes]]
+		return [Ahead.IMAGE3D, [o.get_format(), o.get_width(), o.get_height(), o.get_depth(), o.has_mipmaps(), layers.map(func(x): return [x.get_width(), x.get_height(), x.has_mipmaps(), x.get_data()]), o.resource_name, notes]]
 	if not cls in PLAINS:
 		return null
 	var plain := []
@@ -567,7 +568,7 @@ func _bare(o: Resource, with: Array) -> Variant:
 		else:
 			plain.append(p[0])
 			plain.append(v)
-	return [Finished.PLAIN, [StringName(cls), plain, made_with, o.resource_name, notes]]
+	return [Ahead.PLAIN, [StringName(cls), plain, made_with, o.resource_name, notes]]
 
 func _paint(o: ShaderMaterial, with: Array, notes: Dictionary) -> Variant:
 	var plain := []
@@ -590,7 +591,7 @@ func _paint(o: ShaderMaterial, with: Array, notes: Dictionary) -> Variant:
 				plain.append(u)
 				plain.append(v)
 	var next: Material = o.next_pass if not _snowed.has(o) else null
-	return [Finished.PAINT, [_with(o.shader, with), plain, made_with, _with(next, with), o.render_priority, o.resource_name, notes]]
+	return [Ahead.PAINT, [_with(o.shader, with), plain, made_with, _with(next, with), o.render_priority, o.resource_name, notes]]
 
 func _mesh(o: ArrayMesh, with: Array, notes: Dictionary) -> Variant:
 	var surfaces := []
@@ -603,4 +604,4 @@ func _mesh(o: ArrayMesh, with: Array, notes: Dictionary) -> Variant:
 		paints.append(_with(c.get("material"), with))
 		c.erase("material")
 		surfaces.append(c)
-	return [Finished.MESH, [surfaces, paints, o.custom_aabb, o.get("_blend_shape_names") if o.get_blend_shape_count() > 0 else null, o.blend_shape_mode if o.get_blend_shape_count() > 0 else 1, o.resource_name, notes, _with(o.shadow_mesh, with)]]
+	return [Ahead.MESH, [surfaces, paints, o.custom_aabb, o.get("_blend_shape_names") if o.get_blend_shape_count() > 0 else null, o.blend_shape_mode if o.get_blend_shape_count() > 0 else 1, o.resource_name, notes, _with(o.shadow_mesh, with)]]

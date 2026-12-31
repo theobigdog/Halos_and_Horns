@@ -22,6 +22,7 @@ const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const MultiFill = preload("res://scripts/multi_fill.gd")
 const PieceCopies = preload("res://scripts/piece_copies.gd")
+const Ahead = preload("res://scripts/finished_ahead.gd")
 
 const FORMAT := 4
 const SLOW_MS := 8.0          # a piece made quicker than this isn't worth a file
@@ -408,37 +409,33 @@ static func _keep(k: String, was: Dictionary, ms: float) -> void:
 					w["no"][_name(n, v, x)] = true
 	if entries.is_empty() and w["no"].is_empty() or w.has("lost"):
 		return
-	if _store(_path(k), [entries, w["res"], w["no"], ms]):
+	if Ahead.store_file(_path(k), [entries, w["res"], w["no"], ms]):
 		misses += 1
 
 
-# Whole or not at all. (finished_pieces.gd's files are the same: a list of four, packed, with its checksum.)
-static func _store(p: String, data: Array) -> bool:
-	if not DirAccess.dir_exists_absolute(dir) and DirAccess.make_dir_recursive_absolute(dir) != OK:
-		return false
-	var body := var_to_bytes(data)
-	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
-	var tmp := p + ".part%d" % OS.get_process_id()
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_64(body.size())
-	f.store_64(packed.size())
-	f.store_buffer(packed)
-	f.store_buffer(_sum(packed))
-	var ok := f.get_error() == OK
-	f.close()
-	if ok and DirAccess.rename_absolute(tmp, p) == OK:
-		return true
-	DirAccess.remove_absolute(tmp)
-	return false
+# ---------------- maps, as checked (map_data.gd from_text) ----------------
+
+static func _checked_path(text: String) -> String:
+	return dir + ("map %s %s" % [version(), text.sha1_text()]).sha1_text() + ".map"
 
 
-static func _sum(b: PackedByteArray) -> PackedByteArray:
-	var h := HashingContext.new()
-	h.start(HashingContext.HASH_MD5)
-	h.update(b)
-	return h.finish()
+# The map of that text as `clean` once gave it, or {}. A copy of its own for everybody who asks.
+static func checked(text: String) -> Dictionary:
+	if not enabled:
+		return {}
+	var p := _checked_path(text)
+	if not FileAccess.file_exists(p):
+		return {}
+	var data = Ahead.read_file(p)
+	if data == null:
+		DirAccess.remove_absolute(p)   # (damaged: checked again)
+		return {}
+	return data[0]
+
+
+static func keep_checked(text: String, m: Dictionary) -> void:
+	if enabled:
+		Ahead.store_file(_checked_path(text), [m, [], {}, FORMAT])
 
 
 static func _entry(n: String, v: String, x, d: Dictionary, w: Dictionary, entries: Array) -> bool:
@@ -755,7 +752,7 @@ static func _read(k: String) -> Dictionary:
 	if data == null:
 		if not FileAccess.file_exists(p):
 			return {}
-		data = _load(p)
+		data = Ahead.read_file(p)
 		if data == null:
 			DirAccess.remove_absolute(p)   # (damaged: made again)
 			return {}
@@ -782,24 +779,6 @@ static func _read(k: String) -> Dictionary:
 			continue
 		d[x] = v
 	return data[2]
-
-
-static func _load(p: String):
-	var f := FileAccess.open(p, FileAccess.READ)
-	if f == null or f.get_length() < 32:
-		return null
-	var size := f.get_64()
-	var packed_size := f.get_64()
-	if packed_size != f.get_length() - 32 or size <= 0 or size > 1 << 30:
-		return null
-	var packed := f.get_buffer(packed_size)
-	if f.get_buffer(16) != _sum(packed):
-		return null
-	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	if not data is Array or data.size() != 4:
-		return null
-	data.append(size)
-	return data
 
 
 # ---------------- ahead of time (Dec 25) ----------------
@@ -856,7 +835,7 @@ static func _reader() -> void:
 		var p: String = _todo.pop_front()
 		_ahead[p] = null
 		_ahead_lock.unlock()
-		var data = _load(p)
+		var data = Ahead.read_file(p)
 		_ahead_lock.lock()
 		if data == null:
 			_ahead.erase(p)   # (gone, or damaged: whoever asks for it finds out)

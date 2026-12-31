@@ -45,17 +45,25 @@ static func make(kinds: Array, ms: int) -> Array:
 	while not kinds.is_empty() and Time.get_ticks_msec() < until:
 		var k: String = kinds.pop_front()
 		_made[_key(k)] = true
-		out.append(MapCache.piece({"type": "prop", "kind": k}, _one.bind(k)))   # (its meshes are kept on disk as a map piece's are: Dec 25)
+		if load("res://scripts/finished_pieces.gd").has_look(k):
+			out.append(PropLib.make_visual(k))
+			_rest(k)
+		else:
+			out.append(MapCache.piece({"type": "prop", "kind": k}, _one.bind(k)))   # (its meshes are kept on disk as a map piece's are: Dec 25)
 	return out
 
 
 static func _one(k: String) -> Node3D:
 	var look := PropLib.make_visual(k)
 	load("res://scripts/finished_pieces.gd").keep_look(k, PropLib.made_visual)
+	_rest(k)
+	return look
+
+
+static func _rest(k: String) -> void:
 	PropLib.make_shape(k)
 	PropLib.height(k)
 	Settle.kind(k)   # (what it comes to rest with: the round's first look at its props needs them all at once)
-	return look
 
 
 static func tick(placed: Array) -> void:

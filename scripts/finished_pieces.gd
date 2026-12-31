@@ -6,14 +6,15 @@
 #
 #   piece(p, land, make)   main._piece_node: a map's piece, off the disk if it is there, else made as ever and written down for the next time
 #   look(kind)             prop_library.gd make_visual: a prop's look, if it is there (keep_look writes it down: props_ahead.gd)
-#   read(data)             a copy of a piece. Resources are known by what is in them (`_live`), so two pieces with the same mesh, material or shader share it.
+#   read(data)             a copy of a piece. Resources are known by what is in them (finished_ahead.gd `live`), so two pieces with the same mesh, material or
+#                          shader share it.
+#   expect(map)            a map is coming: its files are read, and what is in them made, on threads of their own (finished_ahead.gd)
 #
-# The files lie beside map_cache.gd's and are named, checked, read ahead and thrown away as those are; a piece that can't be kept whole has one
-# that says so, and goes the old way.
+# The files lie beside map_cache.gd's; a piece that can't be kept whole has one that says so, and goes the old way.
 extends RefCounted
 
 const GroundMix = preload("res://scripts/ground_mix.gd")
-const ShaderAhead = preload("res://scripts/shader_ahead.gd")
+const Ahead = preload("res://scripts/finished_ahead.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
@@ -24,14 +25,15 @@ static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find(
 # What a written piece is: [nodes, resources].
 # a node: [class, its parent's number, name, place, plain values [name, value, ...], values with something in them [name, value, ...], notes, notes with something in
 #          them, groups, more {}]
-# a resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it]
-enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
+# a resource: finished_ahead.gd
 enum {N_CLASS, N_UP, N_NAME, N_PLACE, N_PLAIN, N_WITH, N_NOTES, N_NOTES_WITH, N_GROUPS, N_MORE}
 
-static var _live := {}        # a resource's name -> it, for every piece that has it
 static var _open := {}        # a piece's key -> its data, once read: the next copy comes from there. null: it has no file, {}: it can't be kept whole
 static var _facts := {}       # a building's kind -> how big it is (hollow_buildings.gd `size`, asked as it goes in)
+static var _used := {}        # the files the map that goes in took, and the round's props (note)
 static var _lock := Mutex.new()   # for all three: a round's props are put back on the main thread, maybe while a worker is at the next map
+static var writes := false    # Only a copy of the game without a window, or a tool, writes any (piece_copies.gd): everything there is on one thread. In the game itself the
+                              # pieces are made on a worker, and the throwaway ones freed there while the main thread was still told about them: a crash (Dec 30).
 static var there := 0         # (this run) kinds put back from disk...
 static var written := 0       # ...and written to it
 
@@ -42,9 +44,8 @@ static var written := 0       # ...and written to it
 static func piece(p: Dictionary, land: Dictionary, make: Callable) -> Node3D:
 	if not MapCache.enabled:
 		return make.call(p, land)
-	var k := MapCache.key(p, land)
+	var k := key(p, land)
 	var stays: bool = p["type"] == "ground" and not land.is_empty()   # (one that lies on hills: its place is part of what it is)
-	k += _place_in(p)
 	var n := copy(k)
 	if n != null:
 		if not stays:
@@ -73,6 +74,10 @@ static func piece(p: Dictionary, land: Dictionary, make: Callable) -> Node3D:
 		if not stays:
 			_place(n, p)
 	return n
+
+
+static func key(p: Dictionary, land: Dictionary) -> String:
+	return MapCache.key(p, land) + _place_in(p)
 
 
 # The few whose look goes by where they stand: a town building's rooms (which are lit, which windows are broken: town_windows.gd `seed_of`),
@@ -106,6 +111,21 @@ static func look(kind: String) -> Node3D:
 	return copy(look_key(kind)) if MapCache.enabled else null
 
 
+# Is it there? (Then the next `look` takes it.)
+static func has_look(kind: String) -> bool:
+	if not MapCache.enabled:
+		return false
+	var k := look_key(kind)
+	_hold()
+	if not _open.has(k):
+		_open[k] = _file(path(k))
+		if _open[k] is Array:
+			there += 1
+	var yes: bool = _open[k] is Array
+	_lock.unlock()
+	return yes
+
+
 static func look_key(kind: String) -> String:
 	return MapCache.key({"type": "prop", "kind": kind.trim_suffix("!")})   # (fixed in place: looks the same)
 
@@ -113,7 +133,7 @@ static func look_key(kind: String) -> String:
 # Is it still to be written down? (`copy` has looked for it.)
 static func wanted(k: String) -> bool:
 	_hold()
-	var yes: bool = MapCache.enabled and _open.has(k) and _open[k] == null and not MapCache.MultiFill.lost
+	var yes: bool = writes and MapCache.enabled and _open.has(k) and _open[k] == null and not MapCache.MultiFill.lost
 	_lock.unlock()
 	return yes
 
@@ -126,25 +146,71 @@ static func path(k: String) -> String:
 static func copy(k: String) -> Node3D:
 	_hold()
 	var n: Node3D = null
+	var p := path(k)
 	if not _open.has(k):
-		_open[k] = _file(path(k))
+		_open[k] = _file(p)
 		if _open[k] is Array:
 			there += 1
 	if _open[k] is Array:
+		_used[p] = true
 		n = read(_open[k])
 	_lock.unlock()
 	return n
 
 
+# A map is coming (its pieces of these types; the land's festive lights are part of what they are: Models.festive). How much of it is on the disk, 0..1.
+static func expect(m: Dictionary, types: Array) -> float:
+	_hold()
+	_used.clear()
+	_lock.unlock()
+	if not MapCache.enabled or not Ahead.may():
+		return 0.0
+	var land: Dictionary = m.get("terrain", {})
+	var was := Models.festive
+	Models.festive = m["weather"] == "snow"
+	var files := {}
+	for p: Dictionary in m["pieces"]:
+		if p["type"] in types:
+			files[path(key(p, land))] = true
+	Models.festive = was
+	Ahead.want(files.keys())
+	return float(files.keys().filter(func(f): return FileAccess.file_exists(f)).size()) / maxi(files.size(), 1)
+
+
+# These props' looks are asked for next.
+static func expect_looks(kinds: Array) -> void:
+	if MapCache.enabled and Ahead.may():
+		_hold()
+		var keys := kinds.map(look_key).filter(func(k): return not _open.has(k))
+		_lock.unlock()
+		Ahead.want(keys.map(path))
+
+
+# The map is in, and the round's props are there: what they took is where the next start begins (finished_ahead.gd `start`). And what only this map's
+# pieces had is let go: the looks of props stay, any of them may be put down again.
+static func settle(noted: bool) -> void:
+	Ahead.drop()
+	_hold()
+	var files := _used.keys()
+	var gone := []
+	for k: String in _open.keys():
+		if _open[k] is Array and not "\"type\":\"prop\"" in k:
+			gone.append(_open[k])
+			_open.erase(k)
+	_lock.unlock()
+	BgTasks.add(func():
+		gone.clear()
+		Ahead.let_go()
+		if noted and MapCache.enabled and not files.is_empty():
+			Ahead.note(files), "finished pieces put away")
+
+
 static func _file(p: String) -> Variant:
-	var data = MapCache._take(p)
+	var data = Ahead.take(p)
 	if data == null:
-		if not FileAccess.file_exists(p):
-			return null
-		data = MapCache._load(p)
-		if data == null:
+		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)   # (damaged: made again)
-			return null
+		return null
 	if data[0].is_empty():
 		return {}
 	var facts: Dictionary = data[2]
@@ -158,7 +224,7 @@ static func keep(k: String, a: Node, b: Node, facts := {}) -> void:
 	var data = load("res://scripts/finished_writer.gd").of(a, b)
 	if MapCache.MultiFill.lost:
 		return   # (what is wrong without a window isn't kept: multi_fill.gd)
-	if MapCache._store(path(k), [[], [], {}, FORMAT] if data == null else [data[0], data[1], facts, FORMAT]) and data != null:
+	if Ahead.store_file(path(k), [[], [], {}, FORMAT] if data == null else [data[0], data[1], facts, FORMAT]) and data != null:
 		written += 1
 	_hold()
 	_open[k] = {}   # (this run goes on with its script's: both are there)
@@ -188,27 +254,29 @@ static func _hold() -> void:
 		_lock.lock()
 		return
 	while not _lock.try_lock():
-		RenderingServer.force_sync()
-		OS.delay_usec(100)
+		Ahead.pause()
 
 
 # ---------------- reading ----------------
 
-# A copy of what finished_writer.gd wrote down. (What the copies share stays in `data` once it is made: read the same `data` again for another copy.)
-static func read(data: Array, live := _live) -> Node:
+# A copy of what finished_writer.gd wrote down. (What the copies share stays in `data` once it is made, in the place of what it was made from: read the
+# same `data` again for another copy.)
+static func read(data: Array, live := Ahead.live) -> Node:
 	var res: Array = data[1]
 	var got := []          # its resources, by number
 	got.resize(res.size())
 	for i in res.size():
-		var r: Array = res[i]
-		if r[1]:
-			got[i] = _make(r, got)
-			continue
-		var o = live.get(r[2])
-		if o == null:
-			o = _make(r, got)
-			live[r[2]] = o
-		got[i] = o
+		var r = res[i]
+		if r is Array:
+			if r[0] == Ahead.HOME:
+				got[i] = _at_home(r, got, live)   # (asked for each time: whoever keeps it may have another by now)
+				continue
+			if r[1]:
+				got[i] = Ahead.make(r, got)
+				continue
+			r = Ahead.shared(r, got, live)
+			res[i] = r
+		got[i] = r
 	var made: Array[Node] = []
 	made.resize((data[0] as Array).size())
 	for i in made.size():
@@ -313,93 +381,18 @@ static func _back(e: Array, got: Array, made: Array) -> Variant:
 	return e[1].duplicate(true) if e[1] is Array or e[1] is Dictionary else e[1]
 
 
-static func _make(r: Array, got: Array) -> Resource:
-	var with: PackedInt32Array = r[3]
-	var e = r[4]
-	match r[0]:
-		FILE:
-			return load(e)
-		SHADER:
-			var sh := ShaderAhead.of(e[0])
-			return _named(sh, e[1], e[2])
-		PAINT:
-			var m := ShaderMaterial.new()
-			if e[0] >= 0:
-				m.shader = got[with[e[0]]]
-			for i in range(0, e[1].size(), 2):
-				m.set_shader_parameter(e[1][i], e[1][i + 1])
-			for i in range(0, e[2].size(), 2):
-				var v = e[2][i + 1]
-				m.set_shader_parameter(e[2][i], got[with[v]] if v is int else (v as Array).map(func(x): return got[with[x]] if x >= 0 else null))
-			if e[3] >= 0:
-				m.next_pass = got[with[e[3]]]
-			if e[4] != 0:
-				m.render_priority = e[4]
-			return _named(m, e[5], e[6])
-		MESH:
-			var surfaces := []
-			for i in e[0].size():
-				var s: Dictionary = e[0][i]
-				if r[1]:
-					s = s.duplicate()
-				if e[1][i] >= 0:
-					s["material"] = got[with[e[1][i]]]
-				surfaces.append(s)
-			var am := ArrayMesh.new()
-			if e[3] != null:   # (before the surfaces: they are read by how many there are)
-				am.set(&"_blend_shape_names", e[3])
-				am.blend_shape_mode = e[4]
-			if not surfaces.is_empty():
-				am.set(&"_surfaces", surfaces)
-			if e[2] != AABB():
-				am.custom_aabb = e[2]
-			if e[7] >= 0:
-				am.shadow_mesh = got[with[e[7]]]
-			return _named(am, e[5], e[6])
-		MULTI:
-			var mm := MultiMesh.new()
-			mm.transform_format = e[0]
-			mm.use_colors = e[1]
-			mm.use_custom_data = e[2]
-			if e[7] >= 0:
-				mm.mesh = got[with[e[7]]]
-			mm.instance_count = e[3]
-			mm.visible_instance_count = e[4]
-			if e[5] != AABB():
-				mm.custom_aabb = e[5]
-			if e[3] > 0:
-				mm.buffer = e[6]
-			return _named(mm, e[8], e[9])
-		IMAGE:
-			return _named(ImageTexture.create_from_image(Image.create_from_data(e[0], e[1], e[2], e[3], e[4])), e[5], e[6])
-		IMAGE3D:
-			var layers: Array[Image] = []
-			for x: Array in e[5]:
-				layers.append(Image.create_from_data(x[0], x[1], x[2], e[0], x[3]))
-			var t3 := ImageTexture3D.new()
-			t3.create(e[0], e[1], e[2], e[3], e[4], layers)
-			return _named(t3, e[6], e[7])
-		HOME:
-			return _at_home(r, got)
-	var o: Resource = ClassDB.instantiate(e[0])
-	for i in range(0, e[1].size(), 2):
-		o.set(e[1][i], e[1][i + 1])
-	for i in range(0, e[2].size(), 2):
-		o.set(e[2][i], got[with[e[2][i + 1]]])
-	return _named(o, e[3], e[4])
-
-
 # What changes for every piece at once while the game runs (finished_writer.gd HOMES), by a list in its script: the one there, else this one is put
 # there, as it should be right now. (Not the bakery's: a big script, not read for this alone. graphics.gd tells those by `detail`.)
-static func _at_home(r: Array, got: Array) -> Resource:
+static func _at_home(r: Array, got: Array, live: Dictionary) -> Resource:
 	var h: Array = r[4]   # [script, variable, key, which of its passes, what it is otherwise, what is in it]
 	if h[4] == -1:   # (a picture: its script gives it out)
 		return load("res://scripts/" + h[0]).call(h[1])
 	var bare := [h[4], r[1], r[2], r[3], h[5]]
 	if h[0] == "bakery.gd" and not ResourceLoader.has_cached("res://scripts/bakery.gd"):
-		var b: Resource = _make(bare, got)
-		_bakery.append(b)
-		detail(load("res://scripts/graphics.gd").quality >= 1)
+		var b: Resource = Ahead.shared(bare, got, live)
+		if not b in _bakery:
+			_bakery.append(b)
+			detail(load("res://scripts/graphics.gd").quality >= 1)
 		return b
 	var s: Script = load("res://scripts/" + h[0])
 	var there_now = s.get(h[1])
@@ -418,7 +411,7 @@ static func _at_home(r: Array, got: Array) -> Resource:
 		for i in h[3]:
 			m = m.next_pass
 		return m
-	m = _make(bare, got)
+	m = Ahead.make(bare, got)
 	if h[3] > 0:   # (a later pass of one that is made next, and put there)
 		return m
 	if there_now is Dictionary:
@@ -451,12 +444,3 @@ static func detail(on: bool) -> void:
 	for m: Material in _bakery:
 		if m is ShaderMaterial:
 			m.set_shader_parameter("detail", on)
-
-
-static func _named(o: Resource, name: String, notes: Dictionary) -> Resource:
-	if name != "":
-		o.resource_name = name
-	for k: StringName in notes:
-		var v = notes[k]
-		o.set_meta(k, v.duplicate(true) if v is Array or v is Dictionary else v)
-	return o
