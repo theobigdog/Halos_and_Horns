@@ -205,7 +205,7 @@ const MATERIALS := [
 	["bone_bridge", "_mats", "lava_material", "lava"],
 	["chapel_dress", "_mats", "material", "low"],
 	["demon_den", "_mats", "part_material", "part low"],
-	["bakery", "_mats", "_mat"],
+	["bakery", "_mats", "_mat"], ["kitchen_light", "_mats", "material"],
 	["music_store", "_mats", "_mat", "with kglass"], ["music_store", "_mats", "door_paint", "after door_paint_"],
 	["music_store_parts", "_mats", "mat"],
 	["butcher_shop", "_mats", "material"], ["laundromat", "_mats", "material"], ["halo_cafe", "_mats", "material"],

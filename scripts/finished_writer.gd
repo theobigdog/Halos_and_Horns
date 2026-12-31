@@ -39,6 +39,7 @@ const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"]
 		"decor.gd": [["_room_mats"], ["night"]], "flora.gd": [["_sun_mat"], ["to_sun", "night"]], "peepers.gd": [["_mat"], ["night"]], "bakery.gd": [["_mats"], ["detail"]],
 		"demon_school_chase.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor_lit.gd": [["_mats"], ["clock"]],
 		"cloud_houses_night.gd": [["_mats"], ["night"]], "finish2_b12_mats.gd": [["_mats"], ["night"]],
+		"kitchen_light.gd": [["_mats"], ["kit_on", "detail", "kit_to_sun", "kit_sun", "kit_to_fill", "kit_fill", "kit_sky"]],
 		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}
 # What isn't a node or a resource, but may be told about among notes and variables: its class, its variables.
 const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub_running.gd/Plan", "resort_hotel_pool_basin.gd/Plan", "well_done_train_running.gd/Line"]

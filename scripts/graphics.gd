@@ -702,6 +702,7 @@ func _tint_lean() -> void:
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25) * lerpf(1.0, m["ambient"], s)
 	env.fog_light_color = t["fog"] * Color.WHITE.lerp(m["fog"], s)
 	env.fog_density = 0.0045 * w["fog"] * lerpf(1.0, m["haze"], s)
+	load("res://scripts/kitchen_light.gd").set_light(sun, fill, sky_mat, env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY)   # (what the bakery's steel shows)
 
 
 func _make_fall(kind: String) -> void:
@@ -834,6 +835,7 @@ func apply(level: int) -> void:
 	if ResourceLoader.has_cached("res://scripts/bakery.gd"):   # (a big script: not read for this alone)
 		load("res://scripts/bakery.gd").set_detail(quality >= 1)
 	load("res://scripts/finished_pieces.gd").detail(quality >= 1)   # (one that came off the disk)
+	load("res://scripts/kitchen_light.gd").set_detail()
 	var vp := get_viewport()
 	if _fall:
 		_make_fall(WEATHER[weather]["fall"])   # (more drops on higher settings)

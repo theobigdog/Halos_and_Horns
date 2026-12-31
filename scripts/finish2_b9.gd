@@ -577,7 +577,7 @@ static func _make(id, low: bool) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if _shader == null:
-		_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("NOISE", FS.NOISE).replace("STONE", Stone.LIB))
+		_shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/kitchen_light.gd").into(SHADER.replace("NOISE", FS.NOISE).replace("STONE", Stone.LIB)))
 	var e: Array = MATS[id]
 	var m := ShaderMaterial.new()
 	m.shader = _shader
