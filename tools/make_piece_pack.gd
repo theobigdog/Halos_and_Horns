@@ -4,8 +4,9 @@
 #                 nothing else (scripts/finished_ids.gd).
 #   pieces.pack   the finished pieces, props' looks, scenery, hills and title set of the maps that come with the game (scripts/finished_ahead.gd PACK), so
 #                 that a new player has them at once, and everybody after an update.
-#   <godot console exe> --headless -s res://tools/make_piece_pack.gd                  both, the maps at Medium (what a new player starts with)
-#   ... -- --quality=0,1      the maps at these settings: 0 Low, 1 Medium, 2 High. What is the same in two of them is in there once
+#   <godot console exe> --headless -s res://tools/make_piece_pack.gd                  both, the maps at every graphics setting
+#   ... -- --quality=1        the maps at these settings only: 0 Low, 1 Medium, 2 High. (Medium is what a new player starts with, Low with a laptop's own
+#                             graphics. What is the same in two of them is in there once: all three are 208 MB, Medium alone 171)
 #   ... -- --maps=0           the ids alone
 #   ... -- --ids=0            the maps alone, with the ids that are there
 #   ... -- --shuffle=7        the kinds in another order: every id has to come out as before (what the scripts remember from kind to kind must not count)
@@ -46,7 +47,7 @@ const ON_HILLS := [["res://maps/battleground_polished.json", [7, 0, -9], 0], ["r
 
 var _t0 := 0
 var _jobs := 1
-var _qualities := [1]       # the maps are made at (--quality)
+var _qualities := [0, 1, 2] # the maps are made at (--quality)
 var _wait := []             # workers still to start: [what they do, at which setting]
 var _pids := []
 var _then := Callable()     # what comes when all of them are done
