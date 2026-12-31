@@ -611,6 +611,10 @@ static func hidden() -> ShaderMaterial:
 	return _paint_of(Color.BLACK, Vector3.ZERO, 0.0)
 
 
+static func thin() -> ShaderMaterial:
+	return _paint_of(Color.GRAY, Vector3.ZERO, 0.5)
+
+
 # (5 bits a channel for the color, 4 for the glow's, and half stops for how bright that is)
 static func _paint_of(tone: Color, glow := Vector3.ZERO, full := 1.0) -> ShaderMaterial:
 	var bright := maxf(glow.x, maxf(glow.y, glow.z))
@@ -683,7 +687,9 @@ static func paint_name(mesh: Mesh, i: int, m: Material) -> int:
 		s.append("%d %d" % [mesh.surface_get_array_len(i), mesh.surface_get_array_index_len(i)])
 	if m is ShaderMaterial:
 		var t := _text(m)
-		s.append(FirstDraw.name_of(t))
+		if not _text_names.has(t):
+			_text_names[t] = FirstDraw.name_of(t.replace("\r", ""))
+		s.append(_text_names[t])
 		for n: String in _values_of(t):
 			var v = m.get_shader_parameter(n)
 			if v != null and not v is float:
@@ -707,6 +713,7 @@ static func _say(v: Variant) -> String:
 	return str(v) if not v is Array else str(v.size())
 
 
+static var _text_names := {}   # a text -> its name in the table: the ends of lines are left out, a checkout on Windows has others than the PC that builds a release
 static var _uniform: RegEx
 static func _values_of(t: String) -> PackedStringArray:
 	if not _uniforms.has(t):
@@ -1008,7 +1015,7 @@ const PLAIN_READS := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.
 static var _layouts := {Vector2i(7, Mesh.PRIMITIVE_TRIANGLES): true, Vector2i(0xc07, Mesh.PRIMITIVE_TRIANGLES): true}   # [what of it, what it is made of]
 static var _first: Array = []     # the numbers of those tasks
 static func _ask_plain() -> void:
-	for paint: ShaderMaterial in [hidden(), _paint_of(Color.GRAY, Vector3.ZERO, 0.5)]:
+	for paint: ShaderMaterial in [hidden(), thin()]:
 		for l: Vector2i in _layouts:
 			var s := LooksAhead._surface(l.x | RenderingServer.ARRAY_FLAG_FORMAT_CURRENT_VERSION, l.y, null)
 			s["material"] = paint.get_rid()

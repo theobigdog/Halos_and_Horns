@@ -18,6 +18,7 @@ const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const BodyPack = preload("res://scripts/body_pack.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const LooksAhead = preload("res://scripts/looks_ahead.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 const EveryPiece = preload("res://tools/every_piece.gd")
 const WORK := "user://shader_pack/"
 const BLOCK := 32 * 1024 * 1024   # (unpacked: the game unpacks one at a time)
@@ -131,6 +132,7 @@ func _go() -> void:
 	root.disable_3d = true
 	node_added.connect(func(n): if n is SubViewport: n.disable_3d = true)
 	AudioServer.set_bus_mute(0, true)
+	PlainFirst.on = false   # (nothing is ever drawn here, so it would wait for looks that never come)
 	main = load("res://main.tscn").instantiate()
 	main.set_script(Main)
 	root.add_child(main)
@@ -140,6 +142,10 @@ func _go() -> void:
 	while main.map_pending() or main.title_screen != null and not main.title_screen.built() and Time.get_ticks_msec() - t < MOST_MS:
 		await process_frame
 	await _note("the menu")
+	if part == 0:   # (a new player's first map is covered in these two: plain_first.gd)
+		await _looked_at(_in(PlainFirst.hidden()))
+		await _looked_at(_in(PlainFirst.thin()))
+		await _note("what stands in for looks that are still coming")
 	var maps: Array = main.MapData.BUILT_IN.duplicate()
 	if not only.is_empty():
 		maps = maps.filter(func(m): return m == main.MapData.BUILT_IN[0] or m.get_file().get_basename() in only)
@@ -193,6 +199,13 @@ func _looked_at(n: Node3D) -> void:
 		await process_frame
 		await process_frame
 		n.free()
+
+
+func _in(m: Material) -> Node3D:
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.material_override = m
+	return box
 
 
 # `every`: one of those with every piece.
