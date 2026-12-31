@@ -133,7 +133,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends xvfb mesa-vulkan-drivers
           mkdir -p "$RUNNER_TEMP/shaders"
-          XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 3000 xvfb-run -a "$GODOT" --headless -s res://tools/make_shader_pack.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 4800 xvfb-run -a "$GODOT" --headless -s res://tools/make_shader_pack.gd
           test -s assets/shaders/shaders.pack
           test -s assets/shaders/looks.pack
 

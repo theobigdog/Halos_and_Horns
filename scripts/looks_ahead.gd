@@ -18,6 +18,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
 const PACK := "res://assets/shaders/looks.pack"   # [{"<map> <quality>": numbers of its looks}, [[name, how], ...], texts, 1]
+const EVERY := "every piece"    # one more list in it: what a map somebody built themselves may have. It comes last
 const QUIET_AFTER := 3000       # msec with nothing going on before it begins (a first guess)
 const LOOK_AGAIN := 5000        # msec: copies of the game may have written another list
 const AT_ONCE := 6              # stand-ins put away in one frame
@@ -221,7 +222,7 @@ static func far() -> float:
 # Has it gone through all of that map's looks? (In this run: at the next start they are among those this PC has drawn.)
 static func is_ready(map: String) -> bool:
 	var quality: int = load("res://scripts/graphics.gd").quality
-	return load("res://scripts/piece_copies.gd").looks_file(map, quality) in _through or "%s %d" % [map, quality] in _through
+	return load("res://scripts/piece_copies.gd").looks_file(map, quality) in _through or "%s %d" % [map, quality] in _through or "%s %d" % [EVERY, quality] in _through
 
 
 # `quiet`: the menu or the lobby is up, and nobody waits for anything.
@@ -300,7 +301,7 @@ static func _find(quality: int, as_set := "") -> void:
 	if _packed.is_empty() and _pack.is_empty():
 		_open_pack()
 	var out := []
-	for m: String in maps:
+	for m: String in maps + [EVERY]:
 		var its := "%s %d" % [m, quality]
 		if not _packed.has(its):
 			its = PieceCopies.looks_file(m, quality)

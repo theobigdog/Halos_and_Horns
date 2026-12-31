@@ -107,7 +107,7 @@ light_solids 33 34
 lobby_floor 35 38
 lobby_ready 76 47
 locks 51 16
-looks_ahead 44 2
+looks_ahead 48 2
 lore 42 24
 low_ceiling 43 32
 map_cost 36 51

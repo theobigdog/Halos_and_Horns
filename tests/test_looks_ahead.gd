@@ -114,7 +114,8 @@ func _run() -> void:
 # The list of the game's own maps.
 func _pack(looks: Dictionary, texts: Dictionary) -> void:
 	var every := looks.keys().map(func(k): return [k, looks[k]])
-	Ahead.store_file(PACK, [{"res://maps/one.json 1": PackedInt32Array([0, 2])}, every, texts, 1])
+	var first: String = load("res://scripts/map_data.gd").BUILT_IN[0]
+	Ahead.store_file(PACK, [{"res://maps/one.json 1": PackedInt32Array([0, 2]), "%s 1" % first: PackedInt32Array([1]), "%s 1" % LooksAhead.EVERY: PackedInt32Array([0, 1, 2])}, every, texts, 1])
 	LooksAhead.pack = PACK
 	check(LooksAhead.comes_along("res://maps/one.json", 1), "a map of the pack's")
 	check(not LooksAhead.comes_along("res://maps/one.json", 2) and not LooksAhead.comes_along("res://maps/two.json", 1), "not on another setting, and no other map")
@@ -124,6 +125,20 @@ func _pack(looks: Dictionary, texts: Dictionary) -> void:
 	LooksAhead._read_in = []
 	LooksAhead._fetch("res://maps/one.json 1")
 	check(LooksAhead._read_in.size() == 3 and LooksAhead._read_in[1].size() == 2, "read again when it is needed again")
+	# (what one of every piece draws is for the maps players build themselves, and comes after all the maps)
+	LooksAhead._find(1, "no such settings")
+	check(LooksAhead._lists.has("%s 1" % first) and LooksAhead._lists[0] == "%s 1" % LooksAhead.EVERY and LooksAhead._lists.size() > 1, "the list of every piece is gone through last")
+	check(LooksAhead._to_come == 3, "...and what is in two lists counts once (%d)" % LooksAhead._to_come)
+	var quality: int = load("res://scripts/graphics.gd").quality
+	var own := "user://looks_test_mine.json"
+	FileAccess.open(own, FileAccess.WRITE).store_string("{}")
+	check(not LooksAhead.is_ready(own), "a map nobody has a list of is not ready")
+	LooksAhead._through.append("%s %d" % [LooksAhead.EVERY, quality])
+	check(LooksAhead.is_ready(own), "...and is once every piece was gone through")
+	DirAccess.remove_absolute(own)
+	LooksAhead._start_over()
+	LooksAhead._pack = []
+	LooksAhead._fetch("res://maps/one.json 1")
 
 
 # A shader this PC has drawn with before is known by its text, and nobody waits for it or counts it.
