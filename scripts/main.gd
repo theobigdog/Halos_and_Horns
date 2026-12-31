@@ -894,7 +894,7 @@ func _when_map_ready(go: Callable) -> void:
 		_map_hurry = true
 		_loading_up(true)
 		ShaderAhead.go(true)
-		FxWarmup.under_screen = FirstDraw.bare and not PlainFirst.on   # (else they come off the disk as they are needed, and here they would only take turns with the map)
+		FxWarmup.under_screen = FirstDraw.bare and not PlainFirst.may(self)   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)

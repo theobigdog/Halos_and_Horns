@@ -95,6 +95,17 @@ func _run() -> void:
 	BgTasks.stopping = false
 	check(Time.get_ticks_msec() - t < 3000, "BgTasks.finish_all answers its tasks' RenderingServer calls (%d ms)" % (Time.get_ticks_msec() - t))
 
+	# ...and what has a thread of its own because it makes meshes (Dec 31: in the engine's pool a map waited for itself, for good)
+	for i in 3:
+		BgTasks.thread(_ask.bind(10))
+	check(BgTasks.pending() > 0, "work with a thread of its own counts as still at it")
+	t = Time.get_ticks_msec()
+	BgTasks.finish_all()
+	BgTasks.stopping = false
+	check(BgTasks.pending() == 0 and BgTasks._threads.is_empty() and Time.get_ticks_msec() - t < 3000, "...and is answered and waited for as well (%d ms)" % (Time.get_ticks_msec() - t))
+	var pool = await OffMain.run(func(): return WorkerThreadPool.get_caller_task_id(), "", true)
+	check(pool == -1, "a map's pieces aren't made in the engine's pool, where whoever waits is given other work meanwhile (%s)" % pool)
+
 	# an effect waiting for its quiet moment to be drawn ahead is in the scene already (Dec 25: closing meanwhile left it over)
 	var fx: GDScript = load("res://scripts/fx_warmup.gd")
 	fx._view = SubViewport.new()

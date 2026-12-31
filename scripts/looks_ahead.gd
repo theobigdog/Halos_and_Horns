@@ -294,8 +294,8 @@ static func tick(quiet: bool) -> void:
 		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality, FirstDraw._set_up(null)), "lists of looks")
 
 
-# The engine makes ready for the smoothing of edges that was set as the game started (graphics.gd tell_engine). With another picked since, whatever was made here
-# would be made for nothing, and the next start would take it for done.
+# The engine makes ready for the smoothing of edges it was told of (graphics.gd tell_engine; a game run from its project isn't told). For any other, whatever was made
+# here would be made for nothing, and the next start would take it for done.
 static func _as_begun() -> bool:
 	return int(ProjectSettings.get_setting_with_override("rendering/anti_aliasing/quality/msaa_3d")) == (Engine.get_main_loop() as SceneTree).root.msaa_3d
 
