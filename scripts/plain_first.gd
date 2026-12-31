@@ -293,12 +293,16 @@ static func _effects_to_come() -> bool:
 	return FirstDraw.bare and _main.FxWarmup.busy and _main.state != _main.State.LOBBY
 
 
+static var _had_new := false       # something was new to this PC since then
+
 # Nobody is playing, or all of it is there (`_end`: whoever closes the game in this very round has it at the next start): what the driver has made is saved.
 static func rest() -> void:
 	if _saves > 0.0 and not BgTasks.stopping:
 		ProjectSettings.set_setting(SAVES, _saves)
 		_saves = 0.0
-		CacheGuard.save_soon()
+		if _had_new or not _looks.is_empty():   # (writing it all down is a picture that takes 0.2 s)
+			CacheGuard.save_soon()
+		_had_new = false
 
 
 static func _came(n: Node) -> void:
@@ -1194,9 +1198,6 @@ static func _tasks_of(surface: Dictionary) -> Array:
 # (first_draw.gd must not take these for pipelines)
 static func _own_mark() -> int:
 	var id := BgTasks.mark()
-	BgTasks._lock.lock()
-	BgTasks._numbers[id] = -1
-	BgTasks._lock.unlock()
 	_marks.append(id)
 	return id
 
@@ -1362,6 +1363,7 @@ static func stop() -> void:
 
 
 static func _end() -> void:
+	_had_new = _had_new or not _looks.is_empty()
 	for k: String in _looks.keys():   # (too few to begin with)
 		if _looks[k][STATE] != THERE:
 			_give_back(k, _looks[k], false)
@@ -1384,9 +1386,6 @@ static func _end() -> void:
 	for id: int in _marks.duplicate():
 		if WorkerThreadPool.is_task_completed(id):   # (else it is still in line: the next time)
 			BgTasks.unmark(id)
-			BgTasks._lock.lock()
-			BgTasks._numbers.erase(id)
-			BgTasks._lock.unlock()
 			_marks.erase(id)
 	_probe = -1
 	for d in [_looks, _of, _new, _titles, _outside, _restless, _probe_of, _faded, _mats, _kinds, _paint, _tried, _asked, _order, _bits, _open, _of_text, _shadows, _shadowed, _naked_ones, _asks, _others, _doubt]:
@@ -1414,6 +1413,8 @@ static func _let_fade(all: Array) -> void:
 	for g in all:
 		if BgTasks.stopping:
 			return
+		if FirstDraw._set_up(null) != for_set:   # (another graphics setting: all of it begins anew)
+			break
 		var kind := _kind(g) if is_instance_valid(g) else ""
 		if not is_instance_valid(g) or kind != "" and _faded.has(kind):
 			continue
@@ -1445,8 +1446,11 @@ static func _let_fade(all: Array) -> void:
 		await tree.process_frame
 	if BgTasks.stopping:
 		return
+	var again := {}
+	for g in _fading:   # (what has been covered once more meanwhile gets its fading when that is over)
+		again[g] = true
 	for g in all:
-		if is_instance_valid(g):
+		if is_instance_valid(g) and not again.has(g):
 			_set_fade(g, g.visibility_range_fade_mode)
 	if FirstDraw._set_up(null) == for_set:
 		for n: String in names:

@@ -3404,15 +3404,19 @@ func graphics_wait() -> bool:
 
 
 func _pick_graphics(i: int) -> void:
-	_graphics_later = -1
-	if i == Graphics.preset_index():
-		load("res://scripts/perf.gd").preset_applied(i, true)
-		FirstDraw.halted = false
-	elif _in_online_round() or not FirstDraw.halt():   # (or till the driver is through with what it is at: a second or two)
+	if i != Graphics.preset_index() and (_in_online_round() or not FirstDraw.halt()):   # (or till the driver is through with what it is at: a second or two)
 		_graphics_later = i
 		load("res://scripts/perf.gd").preset_applied(i, true)
 	else:
-		FirstDraw.halted = false
+		_set_graphics(i)
+
+
+func _set_graphics(i: int) -> void:
+	_graphics_later = -1
+	FirstDraw.halted = false
+	if i == Graphics.preset_index():
+		load("res://scripts/perf.gd").preset_applied(i, true)
+	else:
 		Standstill.did("graphics set to %s" % Graphics.PRESET_NAMES[clampi(i, 0, Graphics.PRESET_NAMES.size() - 1)])
 		graphics.apply_preset(i, true)
 		PlainFirst.other_settings(self)
@@ -3424,7 +3428,7 @@ func _in_online_round() -> bool:
 
 func _tick_graphics() -> void:
 	if _graphics_later >= 0 and not _in_online_round() and FirstDraw.halt():
-		_pick_graphics(_graphics_later)
+		_set_graphics(_graphics_later)   # (asked a second time in the same frame, the driver is looked at anew: that was 8 s without a click counting on that page. Dec 31)
 		settings_told()
 
 

@@ -722,12 +722,12 @@ func _made_node(p: Dictionary, land: Dictionary, key := "", whole: Node3D = null
 			Drape.ground(gbn, Transform3D(Basis.from_euler(MapData.rot_rad(p)), MapData.vec(p["pos"])), land, key)
 			n.add_child(gbn)
 		"building" when whole != null:
-			whole.transform = Transform3D.IDENTITY
+			var big := MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
+			var fits: bool = "made_at" in whole   # (made anew by its script whenever it gets another size (fitted.gd), so it never stands here in any but its own)
+			whole.transform = Transform3D(Basis.from_scale(big), Vector3.ZERO)
 			HollowBuildings.Plants.pickable(whole)
-			if p.keys().all(func(k: String) -> bool: return k in PLAIN_KEYS or k in main.MapCache.UNSEEN):   # (with a sign or its flames switched off already it is smaller: `unit_size` makes one if it is asked)
+			if (not fits or big == Vector3.ONE) and p.keys().all(func(k: String) -> bool: return k in PLAIN_KEYS or k in main.MapCache.UNSEEN):   # (with a sign or its flames switched off already it is smaller: `unit_size` makes one if it is asked)
 				_note_unit_size(p, whole)
-			if p.has("size"):
-				whole.scale = MapData.vec(p["size"])
 			n.add_child(whole)
 			_more_sections(n, p, whole)
 		"building":

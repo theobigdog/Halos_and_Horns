@@ -90,6 +90,7 @@ static func mark() -> int:
 	var id := WorkerThreadPool.add_task(_nothing, true)
 	_lock.lock()
 	_ids.append(id)
+	_numbers[id] = -1
 	_lock.unlock()
 	return id
 
@@ -98,6 +99,7 @@ static func unmark(id: int) -> void:
 	WorkerThreadPool.wait_for_task_completion(id)
 	_lock.lock()
 	_ids.erase(id)
+	_numbers.erase(id)
 	_lock.unlock()
 
 
@@ -201,10 +203,11 @@ static func look_round(out: Array) -> void:
 
 # (On a worker of that pool.) Which of these tasks are still waiting or at work? `is_task_completed` says no as well of a number the engine doesn't know: a pipeline's that a picture
 # has waited for, a group's. But who wants to wait, from a task of the pool, for an OLDER one that is still at it is turned away at once and told why. `out`: the numbers of those.
+# (Of ours only the first is asked: one that ends between the two would be waited for, and so gone for good, and whoever looks every frame whether it is done would do so for ever. Dec 31)
 static func who_is_at_it(ids: Array, out: Array) -> void:
 	hush(true)
 	for id: int in ids:
-		if not WorkerThreadPool.is_task_completed(id) and WorkerThreadPool.wait_for_task_completion(id) == ERR_BUSY:
+		if not WorkerThreadPool.is_task_completed(id) and (ours(id) or WorkerThreadPool.wait_for_task_completion(id) == ERR_BUSY):
 			out.append(id)
 	hush(false)
 

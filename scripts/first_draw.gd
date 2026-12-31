@@ -101,14 +101,22 @@ static func drawn(root: Node, view: Viewport = null, mats := {}) -> bool:
 
 # All under these was in a world that was drawn for a while, without `reveal`: a round was played there.
 static func now_drawn(roots: Array) -> void:
+	for n: int in numbers_of(roots):
+		_note(n)
+
+
+# What is remembered of whatever is under these: their looks, and the texts of their shaders.
+static func numbers_of(roots: Array) -> Array:
+	var out := []
 	var mats := {}
 	for root in roots:
 		if is_instance_valid(root):
 			for g: GeometryInstance3D in parts(root):
-				_note(_number(g, null, mats))
+				out.append(_number(g, null, mats))
 	for m in mats:
 		if m is Shader:
-			_note(_text_number(mats[m], _set_up(null)))
+			out.append(_text_number(mats[m], _set_up(null)))
+	return out
 
 
 # A shader's text is remembered as a look is: the first thing with it is what the driver takes long over.
@@ -481,10 +489,10 @@ static func _look_on() -> void:
 
 
 # What had its turn (`turn`) is known as soon as its pipelines are there, not only once somebody has seen it: who pressed Practice after half a minute in his first menu got a map all plain for six
-# seconds more, and all of it was there (Dec 31). The picture that follows asks for them, so their numbers lie between this frame's mark and the next one's; and whether anybody is
-# still at one of those the engine itself is asked.
+# seconds more, and all of it was there (Dec 31). The picture that follows asks for them at the latest, as a rule one from before their turn: so they are there once nobody is at any
+# number from before that picture's end, and that the engine itself is asked.
 static var _turned := []           # looks since the last frame (any thread: _turn_lock)
-static var _heard := []            # [the mark before that picture, the one after it (0: still to come), their names]
+static var _heard := []            # [the mark before that picture, the one after it (0: still to come), their names]   (_nobody_till: above)
 static var _heard_at := -1         # that picture's number
 static var _heard_round := -1
 static var _heard_says := []
@@ -496,15 +504,20 @@ static func _hear(mark: int, open: bool, now: int) -> void:
 	if _heard_round >= 0 and WorkerThreadPool.is_task_completed(_heard_round):
 		_heard_round = -1
 		_heard_next = now + LOOK_MS
+		var first := int(_heard_says[0])   # (the oldest somebody is still at)
+		for n: int in _heard_says[1]:
+			if n < first and not BgTasks.ours(n):
+				first = n
+		_nobody_till = maxi(_nobody_till, first)
 		for i in range(_heard.size() - 1, -1, -1):
 			var lot: Array = _heard[i]
-			if lot[1] > 0 and lot[1] <= int(_heard_says[0]) and not _heard_says[1].any(func(n: int) -> bool: return n > lot[0] and n < lot[1]):
+			if lot[1] > 0 and lot[1] <= first:
 				for its: String in lot[2]:
 					_note(_number_of(its, null))
 				_heard.remove_at(i)
 	elif _heard_round < 0 and now >= _heard_next and not _heard.is_empty() and _heard[0][1] > 0:
 		_heard_says = [_heard[-1][1] if _heard[-1][1] > 0 else _heard[-1][0], []]
-		_heard_round = BgTasks.add(BgTasks.who_since.bind(int(_heard[0][0]) + 1, int(_heard_says[0]), _heard_says[1]), "is it there")
+		_heard_round = BgTasks.add(BgTasks.who_since.bind(_nobody_till, int(_heard_says[0]), _heard_says[1]), "is it there")
 	if not open or not is_instance_valid(_eye) or not _eye.is_inside_tree() or _eye.disable_3d or not _heard.is_empty() and _heard[-1][1] == 0:
 		return
 	_turn_lock.lock()

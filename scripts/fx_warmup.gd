@@ -504,7 +504,7 @@ static func _one(n: Node3D, quiet: int) -> void:
 		FirstDraw.watch()
 	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
 		await _draw_lot(quiet)
-	while _not_now() or _in_round() and not _with_the_map():
+	while not _with_the_map() and (_not_now() or _in_round()):   # (once a round is on these come with its map after all, and `_not_now` stays true till they are through)
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
@@ -534,6 +534,8 @@ static func _draw_lot(quiet: int) -> void:
 	for n in _lot:
 		if is_instance_valid(n):
 			parts.append_array(FirstDraw.parts(n))
+	var as_set := FirstDraw._set_up(null)
+	var drawn := FirstDraw.numbers_of(parts)
 	for g in parts:
 		if _held() or _in_round():
 			_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -548,6 +550,9 @@ static func _draw_lot(quiet: int) -> void:
 			await tree.process_frame
 	for i in 0 if _with_the_map() else 2:
 		await tree.process_frame
+	if not _with_the_map() and FirstDraw._set_up(null) == as_set:   # (this PC has them now. Till Dec 31 nobody said so, and every round's start was taken for one on a new PC)
+		for its: int in drawn:
+			FirstDraw._note(its)
 	for n in _lot:
 		if is_instance_valid(n):
 			n.queue_free()

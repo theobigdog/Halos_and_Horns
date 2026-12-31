@@ -195,6 +195,8 @@ func _run() -> void:
 	var f := FileAccess.open(own, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_own_map()))
 	f.close()
+	if "--own" in files:   # (with --only: the map of its own, too)
+		files[files.find("--own")] = own
 	if "--all" in files:
 		files.erase("--all")
 		files.append_array(load("res://tools/every_piece.gd").files(main, ProjectSettings.globalize_path("user://catalog_%d_" % OS.get_process_id())))
@@ -318,6 +320,8 @@ func _dump(how: String, into: String, file: String) -> void:
 			n.free()
 	for i in 5:   # (the sky settles: the scenery takes its light from it)
 		await process_frame
+	for n in main.find_children("*", "", true, false).filter(func(x: Node) -> bool: return "_last" in x and "mats" in x and x.has_method("_process")):
+		n._process(0.0)   # (how dark it is they tell their materials with the next picture, and nothing here moves any more: cloud_houses_night.gd)
 	var f := FileAccess.open(into, FileAccess.WRITE)
 	f.store_string("\n".join(_creative() if how.begins_with("creative") else _world()))
 	f.close()
