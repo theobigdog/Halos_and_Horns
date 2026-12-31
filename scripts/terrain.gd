@@ -255,6 +255,11 @@ static func height_at(t: Dictionary, h: PackedFloat32Array, x: float, z: float, 
 
 static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) -> Node3D:
 	var h := heights if heights.size() == int(t["n"]) * int(t["n"]) else unpack(t)
+	return listen(bare(t, snow, h), t, h)
+
+
+# The same with nobody told when it's the map's (kept on the disk so, finished_pieces.gd; `listen` after that).
+static func bare(t: Dictionary, snow: bool, h: PackedFloat32Array) -> Node3D:
 	var n := int(t["n"])
 	var step := float(t["step"])
 	var o := -(n - 1) * step * 0.5
@@ -295,7 +300,13 @@ static func make(t: Dictionary, snow := false, heights := PackedFloat32Array()) 
 	_collide(root, t, h)
 	if t.has("water"):
 		root.add_child(_water(float(t["water"]), (n - 1) * step) if t["biome"] != "swamp" else _lava(float(t["water"]), (n - 1) * step))
-	# the land the ground blocks blend into (ground_mix.gd), while this one is the map's
+	return root
+
+
+# It is the land the ground blocks blend into (ground_mix.gd), while it's the map's.
+static func listen(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> Node3D:
+	if root.has_meta("no_holes") and not _holes.is_empty():   # (off the disk, and the map has holes)
+		_collide(root, t, h)
 	var biome_id: int = _BIOME_ID.get(str(t["biome"]), 0)
 	var wat := float(t.get("water", -999.0))
 	root.tree_entered.connect(func():

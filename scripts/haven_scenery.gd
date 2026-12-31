@@ -30,6 +30,7 @@ const SIZE := 52.0             # the half-size of the map it was drawn for
 const RING := 48.0             # the hedge and the gates, this far past the map's edge
 const NEAR_Y := 0.27           # the land inside the ring: a little under the map's own grass (0.32), over its thinnest strips (0.24)
 const Roads = preload("res://scripts/haven_roads.gd")   # (which roads leave the map, and the walks beside them)
+const MultiFill = preload("res://scripts/multi_fill.gd")
 const TILE := 9.0              # one road tile
 const SILL := 1.7              # half as deep as a gate's threshold, which covers the last of the asphalt and the first of the gold
 const CITY := Vector2(-16.0, -306.0)
@@ -834,8 +835,10 @@ static func _roads(n: Node3D, land: Land) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = City._road_mesh(0)
 		mm.instance_count = tiles.size()
+		var put_in := MultiFill.of(mm)
 		for i in tiles.size():
-			mm.set_instance_transform(i, tiles[i])
+			put_in.set_instance_transform(i, tiles[i])
+		put_in.done()
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Roads" if tint == tints.keys()[0] else "Roads%d" % tints.keys().find(tint)
 		mmi.multimesh = mm
@@ -1678,12 +1681,14 @@ static func _plant(n: Node3D, nm: String, kind: String, spots: Array, low: bool,
 	mm.mesh = _tree(kind, low)
 	mm.instance_count = spots.size()
 	var put := []
+	var put_in := MultiFill.of(mm)
 	for i in spots.size():
 		var s: Array = spots[i]   # [foot, size, turn, how tall for it, colour, (how thick for it)]
 		var thick: float = float(s[1]) * (float(s[5]) if s.size() > 5 else 1.0)
 		put.append(Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3(thick, float(s[1]) * float(s[3]), thick)), s[0]))
-		mm.set_instance_transform(i, put[i])
-		mm.set_instance_color(i, s[4])
+		put_in.set_instance_transform(i, put[i])
+		put_in.set_instance_color(i, s[4])
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = nm
 	mmi.multimesh = mm

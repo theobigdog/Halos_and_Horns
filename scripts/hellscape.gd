@@ -15,6 +15,7 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 const FlameFX = preload("res://scripts/flame_fx.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 const LAVA_DROP := 4.0      # m from the floor down to the lava
 const EDGE := 3.2           # about where the platform's edge is, past half (the moat and banks are measured from here)
@@ -858,6 +859,7 @@ static func _moat_bubbles(n: Node3D, rng: RandomNumberGenerator, half: float, ed
 	mm.mesh = mesh
 	mm.instance_count = count
 	var per := edge * 8.0
+	var put_in := MultiFill.of(mm)
 	for i in count:
 		# round the square's outline, evenly with a little jitter, out into the moat
 		var t := (float(i) + rng.randf_range(0.0, 0.8)) / count * per
@@ -872,8 +874,9 @@ static func _moat_bubbles(n: Node3D, rng: RandomNumberGenerator, half: float, ed
 		var ri: float = rim[posmod(roundi(atan2(p.y, p.x) / TAU * rim.size()), rim.size())]
 		if p.length() < ri + 3.0:   # (a headland of the rim reaches out here: further out, the same share of the way to the bank)
 			p = p.normalized() * lerpf(ri + 3.0, edge + MOAT - 3.0, (out - edge - 3.2) / (MOAT - 6.7))
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(p.x, -LAVA_DROP, p.y)))
-		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(5.0, 10.0), rng.randf_range(0.5, 1.0), rng.randf()))
+		put_in.set_instance_transform(i, Transform3D(Basis(), Vector3(p.x, -LAVA_DROP, p.y)))
+		put_in.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(5.0, 10.0), rng.randf_range(0.5, 1.0), rng.randf()))
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "LavaBubbles"
 	mmi.multimesh = mm

@@ -485,6 +485,8 @@ static func _at_home(r: Array, got: Array, live: Dictionary) -> Resource:
 		"bakery.gd":
 			detail(load("res://scripts/graphics.gd").quality >= 1)
 			s.set_detail(load("res://scripts/graphics.gd").quality >= 1)
+		"terrain.gd":
+			s._hole_params(m)
 		"water_deep.gd":
 			if m.next_pass != null:
 				m.set_shader_parameter("haze", s._haze)

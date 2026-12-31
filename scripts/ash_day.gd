@@ -14,6 +14,7 @@ const FlameFX = preload("res://scripts/flame_fx.gd")
 const AshRock = preload("res://scripts/ash_rock.gd")
 const AshGround = preload("res://scripts/ash_ground.gd")
 const FlameGrass = preload("res://scripts/flame_grass.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 # ---- where things are (metres past the walls' outer faces, half + 1.5) ----
 const WALL := 1.5                 # the walls' outer faces are this far past half
@@ -1076,8 +1077,10 @@ static func _trees(n: Node3D, rng: RandomNumberGenerator, land: Land, taken: Arr
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = g.mesh()
 		mm.instance_count = spots[k].size()
+		var put_in := MultiFill.of(mm)
 		for i in spots[k].size():
-			mm.set_instance_transform(i, spots[k][i])
+			put_in.set_instance_transform(i, spots[k][i])
+		put_in.done()
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Trees%d" % k
 		mmi.multimesh = mm
@@ -1131,9 +1134,11 @@ static func tufts(n: Node3D, called: String, xf: Array, rng: RandomNumberGenerat
 	mm.use_custom_data = true
 	mm.mesh = g.mesh()
 	mm.instance_count = xf.size()
+	var put_in := MultiFill.of(mm)
 	for i in xf.size():
-		mm.set_instance_transform(i, xf[i][0])
-		mm.set_instance_custom_data(i, xf[i][1])
+		put_in.set_instance_transform(i, xf[i][0])
+		put_in.set_instance_custom_data(i, xf[i][1])
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = called
 	mmi.multimesh = mm

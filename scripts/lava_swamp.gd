@@ -13,6 +13,7 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Hellscape = preload("res://scripts/hellscape.gd")
 const Pieces = preload("res://scripts/swamp_pieces.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 const LAVA_Y := -0.55         # the lava's level, here and on a swamp map's own land
 const GROUND_OUT := 190.0     # m from the middle where the last of the mud has sunk
@@ -311,8 +312,10 @@ static func _many(n: Node3D, name: String, mesh: Mesh, at: Array, mat: Material)
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = at.size()
+	var put_in := MultiFill.of(mm)
 	for i in at.size():
-		mm.set_instance_transform(i, at[i])
+		put_in.set_instance_transform(i, at[i])
+	put_in.done()
 	var mi := MultiMeshInstance3D.new()
 	mi.name = name
 	mi.multimesh = mm
@@ -510,9 +513,11 @@ static func _bubbles(n: Node3D, sq: float, rng: RandomNumberGenerator, height: C
 	mm.use_custom_data = true
 	mm.mesh = Hellscape._dome_mesh()
 	mm.instance_count = spots.size()
+	var put_in := MultiFill.of(mm)
 	for i in spots.size():
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(spots[i].x, LAVA_Y, spots[i].y)))
-		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(6.0, 12.0), rng.randf_range(0.35, 0.8), rng.randf()))
+		put_in.set_instance_transform(i, Transform3D(Basis(), Vector3(spots[i].x, LAVA_Y, spots[i].y)))
+		put_in.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(6.0, 12.0), rng.randf_range(0.35, 0.8), rng.randf()))
+	put_in.done()
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "LavaBubbles"
 	mi.multimesh = mm
@@ -787,10 +792,12 @@ static func _plumes(n: Node3D, plumes: Array, rng: RandomNumberGenerator, haze) 
 	mm.use_custom_data = true
 	mm.mesh = st.commit()
 	mm.instance_count = plumes.size()
+	var put_in := MultiFill.of(mm)
 	for i in plumes.size():      # (the far ones first: they're drawn in this order)
 		var p: Array = plumes[i]
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(p[1], p[1], p[1])), p[0]))
-		mm.set_instance_custom_data(i, Color(rng.randf(), p[2], p[3], p[4]))
+		put_in.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(p[1], p[1], p[1])), p[0]))
+		put_in.set_instance_custom_data(i, Color(rng.randf(), p[2], p[3], p[4]))
+	put_in.done()
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "Smoke"
 	mi.multimesh = mm

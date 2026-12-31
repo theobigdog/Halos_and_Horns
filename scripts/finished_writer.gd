@@ -31,14 +31,15 @@ const SCRIPTS := {
 	"office_pieces.gd/Fitted": [], "well_done_pieces.gd/Fitted": [], "playground.gd/Sway": [],
 	"parasol_fold.gd": [], "office_numbers.gd": [], "choir_works.gd": [], "darkhouse.gd": [], "funfair_striker.gd": [], "horn_mill.gd": [], "museum_alarm.gd": [], "demon_school_swarm.gd": [],
 	"halo_works_press.gd": [], "cloud_sort.gd": [], "water_deep.gd": [], "music_store.gd/DJSquirrel": ["_rng"], "cloud_houses.gd/NightSync": [], "marble_garden.gd/Dusk": [], "well_done_train.gd/Train": [], "sticker_props.gd/Sticker": [],
-	"blanket_props.gd/Cloth": [],
+	"blanket_props.gd/Cloth": [], "backdrop.gd/Haze": [],
 }
 # What changes while the game runs for every piece at once (snow, night, the sun, the setting...), by a list in its script: script -> [variables, what of it changes].
 # A piece put back takes it from there, as it is now, or puts its own there (finished_pieces.gd `_at_home`).
 const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"], []], "town_windows.gd": [["_lit_mat", "_inside_mat"], ["night", "night_no"]],
 		"decor.gd": [["_room_mats"], ["night"]], "flora.gd": [["_sun_mat"], ["to_sun", "night"]], "peepers.gd": [["_mat"], ["night"]], "bakery.gd": [["_mats"], ["detail"]],
 		"demon_school_extras.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor.gd": [["_mats"], ["clock"]],
-		"cloud_houses.gd": [["_mats"], ["night"]], "finish2_b12.gd": [["_mats"], ["night"]]}
+		"cloud_houses.gd": [["_mats"], ["night"]], "finish2_b12.gd": [["_mats"], ["night"]],
+		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}
 # What isn't a node or a resource, but may be told about among notes and variables: its class, its variables.
 const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub.gd/Plan", "resort_hotel_pool.gd/Plan", "well_done_train.gd/Line"]
 # Pictures that can't be read back without a window: script -> [the variable it is in, who gives it out].

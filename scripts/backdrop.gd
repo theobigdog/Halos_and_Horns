@@ -13,6 +13,7 @@ extends RefCounted
 
 const Surfaces = preload("res://scripts/surfaces.gd")
 const Graphics = preload("res://scripts/graphics.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 # (Dec 9 night, frame cost: the backdrop was 185k-316k triangles, nearly all distant trees. On Low it's plainer:
 # every other tree, each about half the triangles, and a coarser ring of ground. The same layout otherwise.)
@@ -359,10 +360,12 @@ static func _forest(n: Node3D, spots: Array, pine: bool, tints: Array) -> void:
 	mm.use_colors = true
 	mm.mesh = _tree_mesh(pine)
 	mm.instance_count = (spots.size() + step - 1) / step
+	var put_in := MultiFill.of(mm)
 	for i in range(0, spots.size(), step):
 		var s: Array = spots[i]
-		mm.set_instance_transform(i / step, Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * float(s[1])), s[0]))
-		mm.set_instance_color(i / step, tints[i % tints.size()])
+		put_in.set_instance_transform(i / step, Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * float(s[1])), s[0]))
+		put_in.set_instance_color(i / step, tints[i % tints.size()])
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	var m := StandardMaterial3D.new()
@@ -716,8 +719,10 @@ static func _city(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 		dm.size = Vector3(0.22, 0.04, 2.4)
 		dashes.mesh = dm
 		dashes.instance_count = 55
+		var put_in := MultiFill.of(dashes)
 		for i in 55:
-			dashes.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw), dir * (half + 3.0 + i * 4.4) + Vector3(0, 0.32, 0)))
+			put_in.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw), dir * (half + 3.0 + i * 4.4) + Vector3(0, 0.32, 0)))
+		put_in.done()
 		var dmi := MultiMeshInstance3D.new()
 		dmi.multimesh = dashes
 		dmi.material_override = paint
@@ -1314,11 +1319,13 @@ static func _billow_field(n: Node3D, name: String, puffs: Array, haze: Haze, haz
 	mm.use_colors = true
 	mm.mesh = _quad
 	mm.instance_count = puffs.size()
+	var put_in := MultiFill.of(mm)
 	for i in puffs.size():
 		var pf: Array = puffs[i]   # [centre, scale (Vector3: x is the radius), yaw (unused), tint (alpha: how open)]
 		var rr: float = (pf[1] as Vector3).x
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rr, rr, rr)), pf[0]))
-		mm.set_instance_color(i, pf[3])
+		put_in.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(rr, rr, rr)), pf[0]))
+		put_in.set_instance_color(i, pf[3])
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = name
 	mmi.multimesh = mm

@@ -23,6 +23,7 @@ const Graphics = preload("res://scripts/graphics.gd")
 const HS = preload("res://scripts/hellscape.gd")
 const BB = preload("res://scripts/bone_bridge.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const MultiFill = preload("res://scripts/multi_fill.gd")
 
 const SEED := 1222
 const SIZE := 32.0             # the half-size of the map it was drawn for
@@ -1185,11 +1186,13 @@ static func _plant(n: Node3D, nm: String, kind: String, spots: Array, low: bool,
 	mm.mesh = _tree(kind, low)
 	mm.instance_count = spots.size()
 	var put := []
+	var put_in := MultiFill.of(mm)
 	for i in spots.size():
 		var s: Array = spots[i]
 		put.append(Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3(s[1], float(s[1]) * float(s[3]), s[1])), s[0]))
-		mm.set_instance_transform(i, put[i])
-		mm.set_instance_color(i, s[4])
+		put_in.set_instance_transform(i, put[i])
+		put_in.set_instance_color(i, s[4])
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = nm
 	mmi.multimesh = mm
@@ -1298,6 +1301,7 @@ static func _embers(n: Node3D, land: Land, rng: RandomNumberGenerator) -> void:
 	mm.mesh = q
 	mm.instance_count = count
 	var put := []
+	var put_in := MultiFill.of(mm)
 	for i in count:
 		var t := lerpf(10.0, land.river_len(), rng.randf())
 		var at := Vector3(land.river_x(t) + rng.randf_range(-1, 1) * land.river_w(t), land.river_y(t), -(land.half + EDGE) - t)
@@ -1305,8 +1309,9 @@ static func _embers(n: Node3D, land: Land, rng: RandomNumberGenerator) -> void:
 			var f: Array = land.flats[(i / 4) % 2]
 			at = Vector3((f[0] as Vector2).x + rng.randf_range(-9, 9), 2.0, (f[0] as Vector2).y + rng.randf_range(-9, 9))
 		put.append(Transform3D(Basis(), at))
-		mm.set_instance_transform(i, put[i])
-		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(7.0, 14.0), rng.randf_range(14.0, 34.0), rng.randf_range(0.16, 0.36)))
+		put_in.set_instance_transform(i, put[i])
+		put_in.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(7.0, 14.0), rng.randf_range(14.0, 34.0), rng.randf_range(0.16, 0.36)))
+	put_in.done()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Embers"
 	mmi.set_meta("spots", put)

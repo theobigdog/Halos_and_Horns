@@ -729,13 +729,21 @@ static func _round_about(m: Dictionary, later := false) -> Array:
 	var half: float = m["size"]
 	var hills: Node3D = null
 	if not m.get("terrain", {}).is_empty():
-		hills = Terrain.make(m["terrain"], m["weather"] == "snow")
+		var h := Terrain.unpack(m["terrain"])
+		hills = Finished.thing(["hills", JSON.stringify(m["terrain"]).sha1_text()], func(): return _bare_hills(m, h), later)
+		Terrain.listen(hills, m["terrain"], h)
 	var hole := 0.0 if hills == null else half + 1.5
 	var far := Finished.thing(["scenery", m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m).to_html(), m.get("outline", []), m.get("snowed", false),
 			hash(JSON.stringify(m["pieces"])) if m["backdrop"] == "haven" else 0],
 			func(): return Backdrop.make(m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false), m["pieces"]), later)
 	Models.festive = was
 	return [hills, far]
+
+
+static func _bare_hills(m: Dictionary, h: PackedFloat32Array) -> Node3D:
+	var n := Terrain.bare(m["terrain"], m["weather"] == "snow", h)
+	n.set_meta("no_holes", true)
+	return n
 
 
 static func _ground_color(m: Dictionary) -> Color:
