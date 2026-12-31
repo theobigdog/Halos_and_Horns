@@ -57,7 +57,7 @@ static func on_start() -> void:
 
 
 # Did this run start with the last one's pipelines? Not if Godot found no file, or one it wouldn't take, or if every shader is put into the driver's words in
-# another way than last time (another Godot, shader_pack.gd): first_draw.gd goes carefully then. If only the game is another version (`fresh`), most
+# another way than last time (another Godot, shader_pack.gd), or if the graphics card has another driver now: first_draw.gd goes carefully then. If only the game is another version (`fresh`), most
 # of what it draws is what the last one drew, and first_draw.gd knows which.
 static func _fresh() -> void:
 	var game := "%s %d" % [ProjectSettings.get_setting("application/config/version", ""), FileAccess.get_modified_time(OS.get_executable_path())]
@@ -76,7 +76,8 @@ static func _fresh() -> void:
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
 	var FirstDraw := preload("res://scripts/first_draw.gd")
 	FirstDraw.how = preload("res://scripts/shader_pack.gd").how()
-	var made := ("%s %s" % [Engine.get_version_info()["string"], FirstDraw.how]).strip_edges()
+	var card := RenderingServer.get_rendering_device()
+	var made := ("%s %s %s" % [Engine.get_version_info()["string"], FirstDraw.how, card.get_device_pipeline_cache_uuid() if card != null else ""]).strip_edges()
 	if str(cfg.get_value("game", "shaders", "")) != made:
 		cfg.set_value("game", "shaders", made)
 		cfg.save(STAMP)
@@ -185,9 +186,13 @@ static func _count(now: int) -> void:
 # Did Godot save the pipeline cache in the last so many seconds? (All of it is copied out of the driver for that, 820 MB after one
 # evening, and nothing can be drawn meanwhile: standstill.gd says so.)
 static func saved_within(secs: float) -> bool:
+	return saved_since(Time.get_unix_time_from_system() - secs)
+
+
+static func saved_since(at: float) -> bool:
 	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
 	for n in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
-		if _is_pipeline_cache(n) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(dir.path_join(n)) <= secs:
+		if _is_pipeline_cache(n) and FileAccess.get_modified_time(dir.path_join(n)) >= at:
 			return true
 	return false
 
@@ -214,7 +219,9 @@ static func closing() -> int:
 		return 0
 	var now := Time.get_ticks_msec()
 	_count(now)
-	preload("res://scripts/first_draw.gd").keep_looks()   # (the engine saves the pipelines as it goes)
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	if saved_since(FirstDraw.noted_at):   # (else what was drawn since would be taken for known at the next start, with its pipelines lost)
+		FirstDraw.keep_looks()
 	ProjectSettings.set_setting(SAVE_SETTING, 1000000.0)
 	RenderingServer.render_loop_enabled = false   # (nothing more is drawn, so no more pipelines are asked for: drained)
 	return 1500 if now - _asked_ms < 20000 else 0

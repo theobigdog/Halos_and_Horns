@@ -10,7 +10,7 @@
 #   Windows:  tools\make_shader_pack.ps1     (hidden, in a user folder of its own)
 #   ... -- --maps=last_resort,last_call      (only these: a trial)
 # And beside it assets/shaders/looks.pack: what each map draws, by its shaders and the layouts of its meshes (looks_ahead.gd: a new player's graphics card
-# gets ready for all of them in the menu).
+# gets ready for all of them in the menu), and what one of every kind of piece does (every_piece.gd), for the maps players build themselves.
 extends SceneTree
 
 const ShaderPack = preload("res://scripts/shader_pack.gd")
@@ -18,6 +18,7 @@ const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const BodyPack = preload("res://scripts/body_pack.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const LooksAhead = preload("res://scripts/looks_ahead.gd")
+const EveryPiece = preload("res://tools/every_piece.gd")
 const WORK := "user://shader_pack/"
 const BLOCK := 32 * 1024 * 1024   # (unpacked: the game unpacks one at a time)
 const LEVEL := 19
@@ -151,10 +152,16 @@ func _go() -> void:
 			await process_frame
 		await _note("what every round draws")
 		first_steps = steps.size()
+	# (one of each piece: on Medium only, the other settings hardly have a shader of their own; it takes a few seconds a map)
+	var every := EveryPiece.files(main, WORK + "every/", true) if only.is_empty() else []
+	maps.append_array(every)
 	var from := 1 + part * MAPS
 	for p in PRESETS:
 		for m in maps.slice(from, from + MAPS):
-			await _map(m, p)
+			if not m in every:
+				await _map(m, p)
+			elif p == PRESETS[0]:
+				await _map(m, p, true)
 	var maps_done := from + MAPS >= maps.size()
 	var last := maps_done and not only.is_empty() or from >= maps.size()
 	if last and only.is_empty():
@@ -188,7 +195,8 @@ func _looked_at(n: Node3D) -> void:
 		n.free()
 
 
-func _map(path: String, preset: int) -> void:
+# `every`: one of those with every piece.
+func _map(path: String, preset: int, every := false) -> void:
 	if main.Graphics.preset_index() != preset:
 		main.graphics.apply_preset(preset)
 	var there := [false]
@@ -200,6 +208,9 @@ func _map(path: String, preset: int) -> void:
 		await process_frame
 	if not there[0]:
 		_say("GAVE UP on " + path)
+	elif every:
+		for q in 3:
+			_list("%s %d" % [LooksAhead.EVERY, q])
 	else:
 		_list("%s %d" % [path, main.Graphics.quality])
 	await _note("%s, %s" % [path.get_file().get_basename(), main.Graphics.PRESET_NAMES[preset]])

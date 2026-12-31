@@ -622,10 +622,6 @@ func _map_work(want := "") -> void:
 	_map_done = 0.0
 	_map_light = false
 	FirstDraw.begin()
-	if PlainFirst.on:
-		await PlainFirst.prepare(self)
-		if token != _map_token:
-			return
 	var times := [Time.get_ticks_msec()]
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
@@ -719,7 +715,7 @@ func _map_work(want := "") -> void:
 		if not scatter:
 			_map_first = false
 			times.append(Time.get_ticks_msec())
-	while not ShaderAhead.dressed() and not (PlainFirst.on and _map_hurry):   # (the last of its shaders)
+	while not ShaderAhead.dressed() and not PlainFirst.begun:   # (the last of its shaders)
 		await get_tree().process_frame
 		if token != _map_token:
 			_free_ahead()
@@ -896,26 +892,25 @@ func _when_map_ready(go: Callable) -> void:
 		_map_hurry = true
 		_loading_up(true)
 		ShaderAhead.go(true)
-		FxWarmup.under_screen = FirstDraw.bare   # (else they come off the disk as they are needed, and here they would only take turns with the map)
+		FxWarmup.under_screen = FirstDraw.bare and not PlainFirst.on   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
-		PlainFirst.hold(self, true)
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		var saved := false
 		while _map_later != "" and mode == was:
 			# (a graphics card that has to make everything first: that takes most of the time, and how far it is can be told)
 			_first_visit = _first_visit or FirstDraw.new_texts >= FIRST_VISIT
+			if _first_visit or FirstDraw.bare:
+				PlainFirst.begin(self)   # (what this PC never drew comes while one plays: nobody waits for the graphics card)
+				_first_visit = _first_visit and not PlainFirst.begun
 			var far := _map_done * (0.2 + 0.75 * FirstDraw.progress(ShaderAhead.waiting())) if _first_visit else _map_done
-			if _first_visit and not saved and not PlainFirst.on and _map_done > 0.9 and ShaderAhead.waiting() == 0 and FirstDraw.on_the_way() < 12:
+			if _first_visit and not saved and _map_done > 0.9 and ShaderAhead.waiting() == 0 and FirstDraw.on_the_way() < 12:
 				saved = true
 				CacheGuard.save_soon()   # (the last ones are on their way)
 			_map_screen.step(far, "first" if _first_visit else "map", maxf(far, 0.05) if _first_visit else 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		var plain := false
-		if PlainFirst.on and mode == was and state == State.LOBBY:   # (what this PC never drew comes while one plays)
-			_free_ahead()
-			plain = await PlainFirst.cover(self)
+		var plain: bool = PlainFirst.begun and mode == was and await PlainFirst.cover(self)
 		if mode == was and state == State.LOBBY and not plain:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
@@ -928,7 +923,7 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = false
 		if title_screen != null:
 			title_screen.hold(false)
-		PlainFirst.hold(self, false)
+		PlainFirst.go_on(self)
 		_map_screen.finish()
 		_map_screen = null
 		if mode != was:
@@ -1190,6 +1185,7 @@ func take_map(m: Dictionary, text: String, then: Callable) -> void:
 func _host_map_now() -> void:
 	if _map_later == FROM_HOST:
 		load_map(_host_map)
+		PlainFirst.at_once(self)
 
 
 func _make_home(path: String) -> void:
@@ -2094,6 +2090,8 @@ var _made_lots := []   # each _map_work's `made`: empty once its pieces are on t
 # signs them off itself and only warns, so no test ever crashed. tests/test_quit.gd counts the nodes left over instead.
 func _free_unplaced() -> void:
 	OffMain.let_go()
+	LooksAhead.let_go()
+	PlainFirst.let_go()
 	ShaderAhead.drop()
 	for made in _made_lots:
 		_free_made(made)
@@ -4656,6 +4654,7 @@ func _end_round(message: String) -> void:
 	if is_instance_valid(player.minion):
 		player.minion.pop()   # (as online: net_game.gd _end_round)
 	state = State.ENDED
+	PlainFirst.rest()
 	_hush_cherubs()
 	_round_sting(message)
 	_toast(message + "\n%s to play again   %s to switch sides" % [Keybinds.key_name("restart"), Keybinds.key_name("switch_role")], 9999.0)
@@ -4965,18 +4964,19 @@ func _process(delta: float) -> void:
 	_tick_graphics()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
-	elif FirstDraw.bare:
+	else:
 		_rest_physics()
 	CacheGuard.tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not watching() and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not (editor != null and (editor.active() or editor.testing))
 	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	# (and the graphics card gets ready for maps nobody has opened here: also while somebody looks round in the menus, it leaves them enough threads)
-	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
+	FirstDraw.spare = FirstDraw.SPARE + MapCache.PieceCopies.at_work()
+	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and (title_screen == null or title_screen.built()))
 	MapCache.PieceCopies.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and not _busy_menu())   # (his other maps, made quietly)
@@ -5267,6 +5267,7 @@ func online_caught_fx(pos: Vector3) -> void:
 func online_round_end(message: String) -> void:
 	_host_map_now()
 	state = State.ENDED
+	PlainFirst.rest()
 	if player.linger_left > 0.0:
 		player.linger_go = false   # (the last demon, blown up: the round is over, but the look at it isn't cut short)
 	else:

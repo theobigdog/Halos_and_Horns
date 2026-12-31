@@ -39,11 +39,16 @@ const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"]
 		"decor.gd": [["_room_mats"], ["night"]], "flora.gd": [["_sun_mat"], ["to_sun", "night"]], "peepers.gd": [["_mat"], ["night"]], "bakery.gd": [["_mats"], ["detail"]],
 		"demon_school_chase.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor_lit.gd": [["_mats"], ["clock"]],
 		"cloud_houses_night.gd": [["_mats"], ["night"]], "finish2_b12_mats.gd": [["_mats"], ["night"]],
+		"kitchen_light.gd": [["_mats"], ["kit_on", "detail", "kit_to_sun", "kit_sun", "kit_to_fill", "kit_fill", "kit_sky"]],
 		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}
 # What isn't a node or a resource, but may be told about among notes and variables: its class, its variables.
 const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub_running.gd/Plan", "resort_hotel_pool_basin.gd/Plan", "well_done_train_running.gd/Line"]
 # Pictures that can't be read back without a window: script -> [the variable it is in, who gives it out].
 const PICTURES := {"cloud_bank.gd": ["_puffs", "puffs"], "cumulus.gd": ["_puffs", "billows"]}
+# Pictures made of an image that is a file of the game, just as it is: the file is named, and what is in it not kept (a fifth of all that the game's own maps
+# come to). The scripts whose list `_res` has both: the image by its name, the picture by that and "_tex".
+const OF_FILES := ["ash_rock.gd", "swamp_field.gd"]
+const COUNTED := 1000000.0      # (_count_anew)
 
 static var why := {}          # (this run) why pieces weren't kept -> how many
 static var _stored := {}      # class -> [[property, what it is unless told], ...]
@@ -62,6 +67,7 @@ var res := []          # its resources, those another is made with before it
 var at := {}           # resource -> its place in there
 var known: Dictionary  # resource -> [what it is, name, those it is made with, what is in it]; the same for both copies, so what they share is written once
 var no := ""           # why it can't be
+var whole := false     # only for a hash of it all (state)
 var _tree := {}        # node -> its number
 
 
@@ -109,6 +115,27 @@ static func of(a: Node, b: Node) -> Variant:
 	return out
 
 
+# A hash of all there is to one copy of a piece, for its id (finished_ids.gd: is it still what the code makes?). Nothing is kept of it, so no second copy and
+# no proof. What has its home in a script is looked into here: its name alone would not tell that it has changed. `facts`: a building's.
+static func state(n: Node, facts := {}) -> String:
+	if n == null:
+		return "nothing"
+	_look_for_homes()
+	var one := new({})
+	one.whole = true
+	if not one.take(n):
+		_no(one.no)
+		return "can't be kept: " + one.no
+	if not facts.is_empty():   # (how big it stands there is the map's to say)
+		one.nodes[0][Finished.N_PLACE] = null
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_MD5)
+	h.update(var_to_bytes([one.nodes, facts]))
+	for r in one.res:
+		h.update(one.known[r][1].to_ascii_buffer())
+	return h.finish().hex_encode()
+
+
 static func _look_for_homes() -> void:
 	_homes.clear()
 	_snowed.clear()
@@ -130,6 +157,11 @@ static func _look_for_homes() -> void:
 	for f: String in PICTURES:
 		if ResourceLoader.has_cached("res://scripts/" + f) and load("res://scripts/" + f).get(PICTURES[f][0]) != null:
 			_homes[load("res://scripts/" + f).get(PICTURES[f][0])] = [f, PICTURES[f][1], null, 0]
+	for f: String in OF_FILES:
+		var d: Dictionary = load("res://scripts/" + f)._res if ResourceLoader.has_cached("res://scripts/" + f) else {}
+		for k: String in d:
+			if k.ends_with("_tex"):
+				d[k].set_meta(&"file", d[k.trim_suffix("_tex")].resource_path)   # (a note: one put back has it as well)
 	for m: Resource in _homes.keys().filter(func(x): return x is Material):   # (what is drawn after one of those is that very one's too)
 		var e: Array = _homes[m]
 		var n := 1
@@ -407,7 +439,7 @@ func _put(plain: Array, with: Array, key: StringName, v) -> bool:
 
 func _note(plain: Dictionary, with: Dictionary, key: StringName, v) -> bool:
 	if not _has_objects(v):
-		plain[key] = v
+		plain[key] = v if not whole or not v is String and not v is StringName or not v.begins_with("@") else v.get_slice("@", 1)   # (a name the engine gave has a number that goes on)
 		return true
 	var e = _told(v)
 	with[key] = e
@@ -515,7 +547,7 @@ func _with(o: Resource, with: Array) -> int:
 func _resource(o: Resource, with: Array) -> Variant:
 	if _homes.has(o) and not o is Material:
 		return [Ahead.HOME, _homes[o] + [-1, null]]
-	if _homes.has(o):
+	if _homes.has(o) and not whole:   # (`whole`: which list has it may hang on what was made before it)
 		var e = _bare(o, with)
 		return null if e == null else [Ahead.HOME, _homes[o] + e]
 	return _bare(o, with)
@@ -544,6 +576,8 @@ func _bare(o: Resource, with: Array) -> Variant:
 			_not("a MultiMesh whose places are lost")
 			return null
 		return [Ahead.MULTI, [o.transform_format, o.use_colors, o.use_custom_data, o.instance_count, o.visible_instance_count, o.custom_aabb, buf, _with(o.mesh, with), o.resource_name, notes]]
+	if cls == "ImageTexture" and notes.has(&"file"):
+		return [Ahead.PICTURE, [o.resource_name, notes]]
 	if cls == "ImageTexture":
 		var im: Image = o.get_image()
 		if im == null or im.is_empty():
@@ -579,6 +613,8 @@ func _paint(o: ShaderMaterial, with: Array, notes: Dictionary) -> Variant:
 	if o.shader != null:
 		for u in _uniforms_of(o.shader.code):
 			var v = o.get_shader_parameter(u)
+			if u in changes and whole:   # (that it changes, not what it is just now)
+				plain.append_array([u, _homes[o][0]])
 			if v == null or u in changes:
 				continue
 			if v is Resource:
@@ -595,6 +631,27 @@ func _paint(o: ShaderMaterial, with: Array, notes: Dictionary) -> Variant:
 	var next: Material = o.next_pass if not _snowed.has(o) else null
 	return [Ahead.PAINT, [_with(o.shader, with), plain, made_with, _with(next, with), o.render_priority, o.resource_name, notes]]
 
+# The building kits count their smoothing groups on from piece to piece, and the count stays in UV2 (kitchen_parts.gd and fine_kit.gd `grp`). The same mesh made
+# in two games would be two that way: each surface has its own count in here. (COUNTED: where they start in a game that writes, finished_pieces.gd `writes`, so
+# that they can be told from whatever else may stand in UV2.)
+static func _count_anew(s: Dictionary) -> void:
+	var format: int = s["format"]
+	if format & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES:
+		return
+	var n: int = s["vertex_count"]
+	var all := (s["attribute_data"] as PackedByteArray).to_float32_array()
+	var step := RenderingServer.mesh_surface_get_format_attribute_stride(format, n) >> 2
+	var anew := {}
+	for i in range(RenderingServer.mesh_surface_get_format_offset(format, n, Mesh.ARRAY_TEX_UV2) >> 2, all.size(), step):
+		var g := all[i]
+		if g >= COUNTED:
+			if not anew.has(g):
+				anew[g] = anew.size() + 1.0
+			all[i] = anew[g]
+	if not anew.is_empty():
+		s["attribute_data"] = all.to_byte_array()
+
+
 func _mesh(o: ArrayMesh, with: Array, notes: Dictionary) -> Variant:
 	var surfaces := []
 	var paints := PackedInt32Array()
@@ -605,5 +662,7 @@ func _mesh(o: ArrayMesh, with: Array, notes: Dictionary) -> Variant:
 		var c := s.duplicate()
 		paints.append(_with(c.get("material"), with))
 		c.erase("material")
+		if int(c["format"]) & Mesh.ARRAY_FORMAT_TEX_UV2:
+			_count_anew(c)
 		surfaces.append(c)
 	return [Ahead.MESH, [surfaces, paints, o.custom_aabb, o.get("_blend_shape_names") if o.get_blend_shape_count() > 0 else null, o.blend_shape_mode if o.get_blend_shape_count() > 0 else 1, o.resource_name, notes, _with(o.shadow_mesh, with)]]

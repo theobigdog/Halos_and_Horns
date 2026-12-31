@@ -605,7 +605,7 @@ static func _shader(low: bool, swamp := false) -> Shader:
 	if not _shaders.has(k):
 		var src: String = GroundBlock.SHADER
 		var helpers := src.substr(0, src.find("void vertex()"))
-		helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\nuniform int biome = 0;\nuniform float water = -999.0;\nuniform float snowy = 0.0;\nvarying float slope;" + ("\n#define LOW" if low else ""))
+		helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\nuniform int biome = 0;\nuniform float water = -999.0;\nuniform float snowy = 0.0;\nvarying float slope;" + GroundBlock.part(0) + ("\n#define LOW" if low else ""))   # (part 0: what can lie beside the land and blend into it)
 		var code: String = helpers + _TERRAIN_MAIN
 		if swamp:   # (Dec 22: the ground the lava swamp's scenery has, so the two run together)
 			code = helpers + LavaSwamp().GROUND + _TERRAIN_MAIN.replace("land_top(biome, water, p, y, slope, c, h, em);", "sw_ground(p, y - water, slope, pxm, c, h, em);")

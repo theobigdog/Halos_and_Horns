@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _warm >= 0 and _built(angel) and _built(demon):
 		if _unseen:
-			FirstDraw.hide(self)   # (and whatever the fire and the dust have brought since)
+			pass
 		elif _warm == 0 and DisplayServer.get_name() != "headless" and not FirstDraw.known("title chase"):
 			_warm_slowly()
 		elif not _slow:
@@ -552,18 +552,26 @@ var _unseen := false
 func _warm_slowly() -> void:
 	_warm = 1
 	_slow = true
+	RenderingServer.frame_pre_draw.connect(_keep_unseen)
 	for alpha: float in [0.5, 1.0]:
 		_unseen = true
 		_warm_things(alpha)
-		FirstDraw.hide(self)
 		await get_tree().create_timer(1.5).timeout
 		await FirstDraw.settle(null, 20000, true)
 		_unseen = false
 		await FirstDraw.reveal([angel, demon, _flame_holder], null)
+	RenderingServer.frame_pre_draw.disconnect(_keep_unseen)
 	_slow = false
 	if can_process() and _menu_up():
 		FirstDraw.now_known("title chase")
 	_warm_done()
+
+
+# Last thing before each picture: the fire bursts and the dust rises a moment after they went in, and what they bring then was in the very next
+# picture, which stood still till the driver had made it (3.3 s, twice, half a minute after a new player's first start: Dec 31).
+func _keep_unseen() -> void:
+	if _unseen:
+		FirstDraw.hide(self)
 
 
 func _warm_done() -> void:

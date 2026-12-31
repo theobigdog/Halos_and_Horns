@@ -12,6 +12,7 @@ extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 
 const SPARES := 1          # finished bodies kept ready per look
 const KEEP := 40           # ...and in all (the longest unused go first)
@@ -98,7 +99,7 @@ static func body(role: String, outfit: Dictionary, height: float, stand_in: Call
 	outfit = Characters.clean_outfit(outfit, role)
 	var k := key(role, outfit, height)
 	_touch(k)
-	var rig := _take(k) if _seen.has(k) or _settled(k) else null
+	var rig := _take(k) if _seen.has(k) and not PlainFirst.busy or _settled(k) else null
 	if rig != null:
 		if Characters.finish(rig, false):
 			_seen[k] = true
@@ -193,6 +194,16 @@ static func set_paused(on: bool) -> void:
 static func idle() -> bool:
 	_mx.lock()
 	var out := _building == ""
+	_mx.unlock()
+	return out
+
+
+# The finished ones that nobody wears yet.
+static func unworn() -> Array:
+	_mx.lock()
+	var out := []
+	for k in _done:
+		out.append_array(_done[k])
 	_mx.unlock()
 	return out
 
@@ -326,6 +337,11 @@ static func _run() -> void:
 				job = _jobs.pop_at(i)
 				break
 		if job == null and not _jobs.is_empty():
+			if PlainFirst.at_it() and not PlainFirst.begun:   # (nobody waits for these, and each would have the graphics driver make all it needs at once, in the middle of a round: later)
+				_mx.unlock()
+				_sem.post()
+				OS.delay_msec(100)
+				continue
 			job = _jobs.pop_front()
 		var warm_one = null
 		if job == null and not _in_round and not _warm.is_empty() and _predraw.size() < PREDRAW_MAX:
@@ -599,7 +615,7 @@ static func _settled(k: String) -> bool:
 	_mx.unlock()
 	if at < 0:
 		return false
-	return Time.get_ticks_msec() - at >= settle_ms or _all_drawn(d)
+	return (Time.get_ticks_msec() - at >= settle_ms or _all_drawn(d)) and PlainFirst.body_there(first)
 
 
 # The shaders a body draws (hashes of their code): worked out by the worker as it builds.
@@ -688,7 +704,7 @@ static func _tick_inner() -> void:
 				_cancel_one()
 			continue
 		var k: String = p.pending
-		var rig := _take(k) if _seen.has(k) or _settled(k) else null
+		var rig := _take(k) if _seen.has(k) and not PlainFirst.busy or _settled(k) else null
 		if rig == null:
 			i += 1
 			continue

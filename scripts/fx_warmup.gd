@@ -414,7 +414,7 @@ static func shaders(camera: Camera3D) -> void:
 	_main = main
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and (main.PlainFirst.busy or main.PlainFirst.on and main._map_screen != null) or main != null and not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused()):
+	while main != null and (_not_now() or not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused())):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"
@@ -456,7 +456,12 @@ static func shaders(camera: Camera3D) -> void:
 # view, however small, first asks for the pipelines of everything new in every world, and the one effect in it then waited behind the
 # whole map's: 16 to 22 s in one frame, the loading screen with it (Last Call on a new PC, Dec 29).
 static func _held() -> bool:
-	return is_instance_valid(_main) and _main.map_going_in()
+	return is_instance_valid(_main) and _main.map_going_in() or _not_now()
+
+
+# ...or it is still coming, look by look, while somebody plays (plain_first.gd). An effect he sees meanwhile is met there. Then nothing new is even made here: the engine would ask at once.
+static func _not_now() -> bool:
+	return is_instance_valid(_main) and (_main.PlainFirst.begun or _main.PlainFirst.busy)
 
 
 # Waits till nobody minds (not at all behind a loading screen).
@@ -484,6 +489,8 @@ static func _one(n: Node3D, quiet: int) -> void:
 		FirstDraw.watch()
 	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
 		await _draw_lot(quiet)
+	while _not_now():
+		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
 static func _draw_lot(quiet: int) -> void:
@@ -505,14 +512,16 @@ static func _draw_lot(quiet: int) -> void:
 		await _turn(quiet)
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for n in _lot:
-		for g in FirstDraw.parts(n):
-			FirstDraw._show(g)
+		for g in FirstDraw.parts(n) if is_instance_valid(n) else []:
+			if is_instance_valid(g):   # (a short effect may be over by now: the error ended all of this for good, and nothing after it was drawn ahead. Dec 31)
+				FirstDraw._show(g)
 			if not under_screen:
 				await tree.process_frame
 	for i in 2:
 		await tree.process_frame
 	for n in _lot:
-		n.queue_free()
+		if is_instance_valid(n):
+			n.queue_free()
 	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	at_it = false

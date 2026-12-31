@@ -18,10 +18,13 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
 const PACK := "res://assets/shaders/looks.pack"   # [{"<map> <quality>": numbers of its looks}, [[name, how], ...], texts, 1]
+const EVERY := "every piece"    # one more list in it: what a map somebody built themselves may have. It comes last
 const QUIET_AFTER := 3000       # msec with nothing going on before it begins (a first guess)
 const LOOK_AGAIN := 5000        # msec: copies of the game may have written another list
 const AT_ONCE := 6              # stand-ins put away in one frame
+const SLICE_MS := 200           # a task makes stand-ins for so long, then the next one does: with few processors the engine's pool has one place for all of ours
 const LAST_FEW := 6             # (they are saved while so many are still on their way: the engine looks as one gets done)
+const ROOM_MB := 1500           # of the PC's memory must be free: the driver takes up to 2 GB more while it is at it (Dec 31)
 const SAVE_MB := 96.0           # the engine saves its pipelines each time so much is new, and nothing can be drawn meanwhile (cache_guard.gd)
 
 # How to make a stand-in: [class, casts shadows, how far it can be seen through, how it fades, a crowd's [colours, own values] or null, its mesh's class,
@@ -53,7 +56,16 @@ static var _out := []           # with the driver: [the stand-in, its number, th
 static var _through := []       # lists that are done
 static var _shaders := {}
 static var _saves := 0.0        # (the setting as it was)
+static var short := false       # too little memory is free: nothing is made ready till there is more
+static var _room_at := 0
+static var _no_use := false     # what the engine makes ready now would be the wrong thing (_as_begun)
+static var _pictures := 0       # drawn when this looked last
+static var _ticked := 0
+static var _began := 0          # this list: since when (msec)...
+static var _waited := 0         # ...how long nothing more was asked for because the driver had enough (usec)...
+static var _took := 0           # ...and how long it took to make the stand-ins (usec)
 static var _lock := Mutex.new() # for _go, _todo, _out
+static var _pack_lock := Mutex.new()
 
 
 # ---------------- a list ----------------
@@ -212,13 +224,13 @@ static func _needs(how: Array) -> Array:
 # How far it is, 0..1; 1: there is nothing to do, as far as anybody knows.
 static func far() -> float:
 	var of := maxi(all, _to_come)
-	return 1.0 if done >= of else float(done) / of
+	return 1.0 if done >= of or short or _no_use else float(done) / of
 
 
 # Has it gone through all of that map's looks? (In this run: at the next start they are among those this PC has drawn.)
 static func is_ready(map: String) -> bool:
 	var quality: int = load("res://scripts/graphics.gd").quality
-	return load("res://scripts/piece_copies.gd").looks_file(map, quality) in _through or "%s %d" % [map, quality] in _through
+	return load("res://scripts/piece_copies.gd").looks_file(map, quality) in _through or "%s %d" % [map, quality] in _through or "%s %d" % [EVERY, quality] in _through
 
 
 # `quiet`: the menu or the lobby is up, and nobody waits for anything.
@@ -229,26 +241,41 @@ static func tick(quiet: bool) -> void:
 	var now := Time.get_ticks_msec()
 	if not quiet:
 		_quiet_since = now
+	if now >= _room_at:
+		_room_at = now + 1000
+		_look_for_room(load("res://scripts/piece_copies.gd").free_mb())
+		_no_use = not _as_begun()
+	var pictures := FirstDraw.pictures()
 	_lock.lock()
-	_go = quiet and now - _quiet_since >= QUIET_AFTER and not BgTasks.stopping
+	_go = quiet and not short and not _no_use and pictures > _pictures and now - _quiet_since >= QUIET_AFTER and not BgTasks.stopping
 	_lock.unlock()
-	_saving(_go and all > done + LAST_FEW)
-	if not _go or now < _look_at:
+	_pictures = pictures
+	var since := now - _ticked
+	_ticked = now
+	if quiet:   # (all that is new is saved in one go then, and nothing can be drawn meanwhile: not as a round begins)
+		_saving(_go and all > done + LAST_FEW)
+	if not _go or _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
 		return
-	_look_at = now + 250
-	if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
-		return
-	if _set != "" and _set != FirstDraw._set_up(null):   # (other graphics settings: other looks, and other pipelines)
+	if now >= _look_at and _set != "" and _set != FirstDraw._set_up(null):   # (other graphics settings: other looks, and other pipelines)
 		_start_over()
 	if not _todo.is_empty():
 		FirstDraw.watch()
-		_task = BgTasks.add(_make, "looks made ready")
+		if FirstDraw.has_room():
+			_task = BgTasks.add(_make, "looks made ready")
+		else:
+			_waited += since * 1000
 		return
+	if now < _look_at:
+		return
+	_look_at = now + 250
 	if not _out.is_empty():
 		return
 	if _now != "":
 		if _read_in.is_empty():   # (it is through, or couldn't be read)
 			_through.append(_now)
+			if _began > 0:
+				print("boot: %s is ready after %.1f s (%.1f s of it with enough to do for the driver, %.1f s to make its looks)" % [_now.get_file(), (now - _began) / 1000.0, _waited / 1e6, _took / 1e6])
+			_began = 0
 			_now = ""
 			FirstDraw.now_known_texts(_names.keys())
 			_names = {}
@@ -265,6 +292,30 @@ static func tick(quiet: bool) -> void:
 		_asked = now
 		FirstDraw._looks()   # (off the disk)
 		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality, FirstDraw._set_up(null)), "lists of looks")
+
+
+# The engine makes ready for the smoothing of edges that was set as the game started (graphics.gd tell_engine). With another picked since, whatever was made here
+# would be made for nothing, and the next start would take it for done.
+static func _as_begun() -> bool:
+	return int(ProjectSettings.get_setting_with_override("rendering/anti_aliasing/quality/msaa_3d")) == (Engine.get_main_loop() as SceneTree).root.msaa_3d
+
+
+# The game is closing and every task is done (main._free_unplaced): these are in no scene.
+static func let_go() -> void:
+	_lock.lock()
+	for o: Array in _out:
+		if is_instance_valid(o[0]):
+			o[0].free()
+	_out.clear()
+	_todo.clear()
+	_lock.unlock()
+
+
+static func _look_for_room(free_mb: int) -> void:
+	var was := short
+	short = free_mb > 0 and free_mb < (ROOM_MB * 3 / 2 if was else ROOM_MB)
+	if short and not was and not _todo.is_empty():
+		print("boot: %d MB of memory left: getting the graphics card ready waits" % free_mb)
 
 
 static func _start_over() -> void:
@@ -291,10 +342,9 @@ static func _find(quality: int, as_set := "") -> void:
 	if PieceCopies.map in maps:
 		maps.erase(PieceCopies.map)
 		maps.push_front(PieceCopies.map)
-	if _packed.is_empty() and _pack.is_empty():
-		_open_pack()
+	_open_pack()
 	var out := []
-	for m: String in maps:
+	for m: String in maps + [EVERY]:
 		var its := "%s %d" % [m, quality]
 		if not _packed.has(its):
 			its = PieceCopies.looks_file(m, quality)
@@ -317,20 +367,24 @@ static func _find(quality: int, as_set := "") -> void:
 	_lists = out
 
 
-static func _open_pack() -> void:
-	_pack = [{}, [], {}]
-	if FileAccess.file_exists(pack):
-		var got = Ahead.read_file(pack)
-		if got is Array and got[0] is Dictionary and got[1] is Array and got[2] is Dictionary:
-			_pack = got.slice(0, 3)
-	for k in _pack[0]:
-		_packed[k] = true
+# `again`: what is in it is wanted, not only which maps are.
+static func _open_pack(again := false) -> void:
+	_pack_lock.lock()   # (asked for on the main thread, and by a task)
+	if _pack.is_empty() and (again or _packed.is_empty()):
+		var in_it := [{}, [], {}]
+		if FileAccess.file_exists(pack):
+			var got = Ahead.read_file(pack)
+			if got is Array and got[0] is Dictionary and got[1] is Array and got[2] is Dictionary:
+				in_it = got.slice(0, 3)
+		for k in in_it[0]:
+			_packed[k] = true
+		_pack = in_it
+	_pack_lock.unlock()
 
 
 # Does the list of that map's looks come with the game?
 static func comes_along(map: String, quality: int) -> bool:
-	if _packed.is_empty() and _pack.is_empty():
-		_open_pack()
+	_open_pack()
 	return _packed.has("%s %d" % [map, quality])
 
 
@@ -339,8 +393,7 @@ static func _fetch(its: String) -> void:
 		var got = read(its)
 		_read_in = got if got != null else []
 		return
-	if _pack.is_empty():
-		_open_pack()
+	_open_pack(true)
 	var looks := {}
 	for i: int in _pack[0].get(its, []):
 		looks[_pack[1][i][0]] = _pack[1][i][1]
@@ -372,19 +425,23 @@ static func _begin() -> void:
 	new.sort_custom(func(a, b): return a[3] < b[3] or a[3] == b[3] and a[1] < b[1])
 	all += new.size()
 	_todo = new
+	_began = Time.get_ticks_msec()
+	_waited = 0
+	_took = 0
 	print("boot: getting the graphics card ready: %d of the %d looks of %s are new here" % [new.size(), looks.size(), _now.get_file()])
 
 
 # On a worker.
 static func _make() -> void:
-	while true:
+	var till_then := Time.get_ticks_msec() + SLICE_MS
+	while Time.get_ticks_msec() < till_then and FirstDraw.take_room():
 		_lock.lock()
 		var e = _todo.pop_back() if _go and not BgTasks.stopping and not _todo.is_empty() else null
 		_lock.unlock()
 		if e == null:
 			return
-		FirstDraw.wait_for_room()
 		var frame := Engine.get_process_frames()
+		var picture := FirstDraw.pictures()
 		var began := Time.get_ticks_msec()
 		var there := true
 		for t in _needs(e[2]):
@@ -401,9 +458,10 @@ static func _make() -> void:
 		if there and _needs(e[2]).all(func(t): return _shaders.has(t)):
 			n = stand_in(e[2], _shaders)
 		_lock.lock()
-		_out.append([n, e[0], frame, -1])
+		_out.append([n, e[0], picture, -1])
 		_lock.unlock()
 		n = null
+		_took += (Time.get_ticks_msec() - began) * 1000
 		# (the engine holds the graphics card while it reads one: shader_ahead.gd)
 		var till := Time.get_ticks_msec() + maxi(Time.get_ticks_msec() - began, 8)
 		while Engine.get_process_frames() < frame + 2 and Time.get_ticks_msec() < till:
@@ -417,13 +475,13 @@ static func _put_away() -> void:
 	_lock.lock()
 	var out := _out.duplicate()
 	_lock.unlock()
-	var frame := Engine.get_process_frames()
+	var picture := FirstDraw.pictures()
 	var gone := []
 	for o: Array in out:
 		if gone.size() >= AT_ONCE:
 			break
 		if o[3] < 0:
-			if frame > int(o[2]) + 3:   # (asked for as the next frame was drawn)
+			if picture > int(o[2]) + 3:   # (asked for as the next picture was drawn)
 				o[3] = FirstDraw._mark
 		elif FirstDraw._done_till(o[3]):
 			if o[0] != null:

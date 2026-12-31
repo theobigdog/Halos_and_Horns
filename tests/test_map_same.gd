@@ -8,7 +8,7 @@
 # whole run once made, so each way is built in a game of its own (this script again, with --dump=).
 #   godot --headless -s res://tests/test_map_same.gd                    (a map of its own, hills and all)
 #   godot --headless -s res://tests/test_map_same.gd -- <map.json> ...  (these too)
-#   godot --headless -s res://tests/test_map_same.gd -- --all           (every building kind and look, every model: ~10 min)
+#   godot --headless -s res://tests/test_map_same.gd -- --all           (every building kind and look, every model: tools/every_piece.gd)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -194,7 +194,7 @@ func _run() -> void:
 	f.close()
 	if "--all" in files:
 		files.erase("--all")
-		files.append_array(_catalog_maps())
+		files.append_array(load("res://tools/every_piece.gd").files(main, ProjectSettings.globalize_path("user://catalog_%d_" % OS.get_process_id())))
 	for file in [own] + files:
 		var got := {}
 		var kept := false
@@ -278,6 +278,7 @@ func _copies(file: String) -> bool:
 func _dump(how: String, into: String, file: String) -> void:
 	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied"]
 	MapCache.dir = DIR
+	load("res://scripts/finished_ahead.gd").use_pack("")   # (what a release has ready made may be here: this is about how pieces are made)
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
 	load("res://scripts/rides.gd").preview_time = 20.0   # (nor what goes by the round's clock: Take a Number's boards say 7 or 6 by it)
 	if how.begins_with("creative"):
@@ -353,31 +354,6 @@ func _damage(d: String) -> void:
 		f.store_buffer(b)
 		f.close()
 		i += 1
-
-
-# Every building kind in every look, every model in a few, on flat land: maps of 150 pieces.
-func _catalog_maps() -> Array:
-	var pieces := []
-	for k in main.HollowBuildings.KINDS:
-		for look in 4:
-			pieces.append({"type": "building", "kind": k, "look": look, "size": [1, 1, 1]})
-	for id in main.Models.ids():
-		for look in [0, 3]:
-			pieces.append({"type": "model", "model": id, "look": look, "size": [1, 1, 1]})
-	var out := []
-	while not pieces.is_empty():
-		var m := MapData.empty_map("Catalog %d" % out.size())
-		for i in mini(150, pieces.size()):
-			var p: Dictionary = pieces.pop_back()
-			p["pos"] = [(i % 13) * 4.0 - 24.0, 0.0, (i / 13) * 4.0 - 24.0]
-			p["rot"] = [0, 0, 0]
-			m["pieces"].append(p)
-		var to := ProjectSettings.globalize_path("user://catalog_%d_%d.json" % [OS.get_process_id(), out.size()])
-		var f := FileAccess.open(to, FileAccess.WRITE)
-		f.store_string(JSON.stringify(m))
-		f.close()
-		out.append(to)
-	return out
 
 
 # (Without a window the engine's list of MultiMeshes isn't made for two threads: when the worker makes one in the same instant as the

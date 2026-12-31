@@ -702,6 +702,7 @@ func _tint_lean() -> void:
 	env.ambient_light_energy = t["ambient"] * (1.0 + w["overcast"] * 0.25) * lerpf(1.0, m["ambient"], s)
 	env.fog_light_color = t["fog"] * Color.WHITE.lerp(m["fog"], s)
 	env.fog_density = 0.0045 * w["fog"] * lerpf(1.0, m["haze"], s)
+	load("res://scripts/kitchen_light.gd").set_light(sun, fill, sky_mat, env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY)   # (what the bakery's steel shows)
 
 
 func _make_fall(kind: String) -> void:
@@ -797,6 +798,32 @@ static func tell_engine(level: int) -> void:
 		f.store_string(says)
 
 
+# And it makes ready only what it has seen in use so far. Two things of ours it learns late: lamps with shadows (from the first OmniLight3D there is) and
+# the ambient occlusion of Medium and High, for which every surface is drawn once more with the way it faces: that one from the first picture that has it,
+# and the title's set has none. So a map that stood ready behind the menu was gone through a second time as the player walked in, 900 pipelines at once,
+# and the game stood still for 4 s (Dec 31). A tiny view of its own, drawn once and thrown away, tells it as the game starts.
+static var _told := false
+
+func tell_engine_uses() -> void:
+	if _told or not env.ssao_enabled or not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	_told = true
+	OmniLight3D.new().free()
+	var view := SubViewport.new()
+	view.size = Vector2i(64, 64)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var eye := Camera3D.new()
+	eye.environment = Environment.new()
+	eye.environment.ssao_enabled = true
+	eye.current = true
+	view.add_child(eye)
+	add_child(view)
+	for i in 3:
+		await get_tree().process_frame
+	view.queue_free()
+
+
 # Low: no ambient occlusion, sharper/cheaper shadows, FXAA, fewer
 # particles. Medium: soft shadows, ambient occlusion, 2x MSAA. High: adds bounce
 # light, light shafts in the haze and 4x MSAA.
@@ -808,6 +835,7 @@ func apply(level: int) -> void:
 	if ResourceLoader.has_cached("res://scripts/bakery.gd"):   # (a big script: not read for this alone)
 		load("res://scripts/bakery.gd").set_detail(quality >= 1)
 	load("res://scripts/finished_pieces.gd").detail(quality >= 1)   # (one that came off the disk)
+	load("res://scripts/kitchen_light.gd").set_detail()
 	var vp := get_viewport()
 	if _fall:
 		_make_fall(WEATHER[weather]["fall"])   # (more drops on higher settings)
@@ -861,6 +889,7 @@ func apply_preset(i: int, by_hand := false) -> void:
 	i = clampi(i, 0, PRESET_NAMES.size() - 1)
 	potato = i == 0
 	apply(maxi(i - 1, 0))
+	tell_engine_uses()   # (here, not in `apply`: that one runs first with Medium, before the player's own setting is read)
 	if bare_sun < 1.0:   # (Potato's sun is weaker in a hall it would shine right into)
 		_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	load("res://scripts/perf.gd").preset_applied(i, by_hand)

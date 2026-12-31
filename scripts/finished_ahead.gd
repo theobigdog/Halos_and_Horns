@@ -10,8 +10,8 @@
 #   take(file)    finished_pieces.gd: what is in it, read here if no thread has got to it. Nothing hangs on any of this.
 #
 # A piece's file has its nodes and the small things. A mesh, a picture, anything big has a file of its own named after what is in it (`.bulk`), once for
-# all the pieces that have it: the maps that come with the game are a third of the size so. Both are looked for in the player's folder (`dir`), then
-# in what came with the game (PACK).
+# all the pieces that have it: the maps that come with the game are a third of the size so. Both are looked for in what came with the game (`pack`: one file
+# with everything in it, tools/make_piece_pack.gd), then in the player's folder (`dir`).
 #
 # Not here: a script (two threads that read scripts can wait for each other for good), and whatever has its home in one (finished_pieces.gd `_at_home`).
 # (Only small scripts may be preloaded here: this one runs before the game's own are read.)
@@ -19,15 +19,16 @@ extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
+const Ids = preload("res://scripts/finished_ids.gd")
 const NOTE := "finished.ahead"
-const PACK := "res://assets/pieces/"
+const PACK := "res://assets/pieces/pieces.pack"
 const BIG := 4096              # bytes: more than this has a file of its own
 const LANES := 3               # threads at the most
 
 # A resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it,
 #              and if that has a file of its own: null in its place, and the file's name here,
 #              and a mesh some thread has made of it, but for the materials that aren't there yet: [it, which material on which surface]]
-enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
+enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME, PICTURE}   # (PICTURE: made of an image that is a file of the game)
 
 static var dir := "user://map_cache/"   # (map_cache.gd `dir`)
 static var broken := 0         # parts that weren't there, or were damaged
@@ -41,11 +42,22 @@ static var _state := {}        # file -> 0: still to read, 1: a thread is at it,
 static var _at := 0            # threads at it
 static var _lock := Mutex.new()    # for these three
 
+# What came with the game: a file that begins with where its list starts, then every piece and part as it would be in a file of its own, then the list. (Single
+# files, some ten thousand, would take the engine longer to list at every start than all this takes to read.)
+static var pack := PACK
+static var _names_in := PackedInt64Array()    # the first 15 digits of each name, sorted...
+static var _starts := PackedInt64Array()      # ...where it is, and how long: 0 for a mark, a name that only has to be there (piece_copies.gd `packed_mark`)
+static var _sizes := PackedInt32Array()
+static var _listed := false
+static var _handles := {}                     # a thread that reads many -> the file, open. (Never for longer: an open game file can't be updated)
+static var _pack_lock := Mutex.new()          # for all of these
+
 
 # As the game starts, never without a window.
 static func start() -> void:
 	if not may():
 		return
+	BgTasks.add(Ids.read, "the pieces' ids")
 	var data = read_file(dir + NOTE)
 	if data is Array and data[0] is PackedStringArray:
 		want(Array(data[0]))
@@ -72,11 +84,13 @@ static func want(files: Array) -> void:
 
 
 static func _lane() -> void:
+	_hold_pack(true)
 	while true:
 		_lock.lock()
 		if BgTasks.stopping or _todo.is_empty():
 			_at -= 1
 			_lock.unlock()
+			_hold_pack(false)
 			return
 		var p: String = _todo.pop_back()
 		var mine: bool = _state.has(p) and typeof(_state[p]) == TYPE_INT and _state[p] == 0   # (not dropped, not read by whoever needed it)
@@ -164,19 +178,20 @@ static func let_go() -> void:
 
 # A piece's file, all its parts there; null: it isn't, or something of it is missing or damaged.
 static func piece_file(name: String) -> Variant:
-	var data = read_file(dir + name)
+	var data = _packed(name)
 	if data == null:
-		data = read_file(PACK + name)
+		data = read_file(dir + name)
 	if data == null:
 		return null
 	for r: Array in data[1]:
-		if r.size() > 5 and not FileAccess.file_exists(dir + r[5]) and not FileAccess.file_exists(PACK + r[5]):
+		if r.size() > 5 and not is_there(r[5]):
 			return null
 	return data
 
 
+# (Right from the first moment on: whoever asks first reads the pack's list, anybody else waits for that. It takes a millisecond or two.)
 static func is_there(name: String) -> bool:
-	return FileAccess.file_exists(dir + name) or FileAccess.file_exists(PACK + name)
+	return _place_in_pack(name) >= 0 or FileAccess.file_exists(dir + name)
 
 
 # `data`: [nodes, resources, facts, format]. What is big in it goes to files of its own.
@@ -195,26 +210,89 @@ static func store_piece(name: String, data: Array) -> bool:
 
 
 static func _part(name: String) -> Variant:
-	var data = read_file(dir + name)
+	var data = _packed(name)
 	if data == null:
-		if FileAccess.file_exists(dir + name):
+		data = read_file(dir + name)
+		if data == null and FileAccess.file_exists(dir + name):
 			DirAccess.remove_absolute(dir + name)   # (damaged: made again)
-		data = read_file(PACK + name)
 	if data == null:
 		broken += 1
 		return null
 	return data[0]
 
 
+# Which one in the pack it is, or -1.
+static func _place_in_pack(name: String) -> int:
+	if not _listed:
+		_list_pack()
+	var n := name.left(15).hex_to_int()
+	var i := _names_in.bsearch(n)
+	return i if i < _names_in.size() and _names_in[i] == n else -1
+
+
+static func _list_pack() -> void:
+	_pack_lock.lock()
+	var f := FileAccess.open(pack, FileAccess.READ) if not _listed else null
+	if f != null and f.get_length() > 8:
+		f.seek(f.get_64())
+		var data = _read(f, f.get_length() - f.get_position())
+		if data != null:
+			_names_in = data[0]
+			_starts = data[1]
+			_sizes = data[2]
+	_listed = true
+	_pack_lock.unlock()
+
+
+# (Another pack from here on: the tests.)
+static func use_pack(p: String) -> void:
+	_pack_lock.lock()
+	pack = p
+	_names_in = PackedInt64Array()
+	_listed = false
+	_pack_lock.unlock()
+
+
+static func _packed(name: String) -> Variant:
+	var i := _place_in_pack(name)
+	if i < 0 or _sizes[i] == 0:
+		return null
+	_pack_lock.lock()
+	var f: FileAccess = _handles.get(OS.get_thread_caller_id())
+	_pack_lock.unlock()
+	if f == null:
+		f = FileAccess.open(pack, FileAccess.READ)
+	if f == null:
+		return null
+	f.seek(_starts[i])
+	return _read(f, _sizes[i])
+
+
+static func _hold_pack(yes: bool) -> void:
+	if not _listed:
+		_list_pack()
+	var f := FileAccess.open(pack, FileAccess.READ) if yes and not _names_in.is_empty() else null
+	_pack_lock.lock()
+	if f != null:
+		_handles[OS.get_thread_caller_id()] = f
+	else:
+		_handles.erase(OS.get_thread_caller_id())
+	_pack_lock.unlock()
+
+
 # A file: a list of four, packed, with its checksum.
 
 static func read_file(p: String) -> Variant:
 	var f := FileAccess.open(p, FileAccess.READ)
-	if f == null or f.get_length() < 32:
+	return _read(f, f.get_length()) if f != null else null
+
+
+static func _read(f: FileAccess, length: int) -> Variant:
+	if length < 32:
 		return null
 	var size := f.get_64()
 	var packed_size := f.get_64()
-	if packed_size != f.get_length() - 32 or size <= 0 or size > 1 << 30:
+	if packed_size != length - 32 or size <= 0 or size > 1 << 30:
 		return null
 	var packed := f.get_buffer(packed_size)
 	if f.get_buffer(16) != sum(packed):
@@ -382,6 +460,8 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 			return named(mm, e[8], e[9])
 		IMAGE:
 			return named(ImageTexture.create_from_image(Image.create_from_data(e[0], e[1], e[2], e[3], e[4])), e[5], e[6])
+		PICTURE:
+			return named(ImageTexture.create_from_image(load(e[1][&"file"])), e[0], e[1])
 		IMAGE3D:
 			var layers: Array[Image] = []
 			for x: Array in e[5]:
@@ -403,6 +483,12 @@ static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> Ar
 	var plain := ShaderAhead.FirstDraw.plain   # (a mesh made with its materials waits for their pipelines, on whatever thread it is)
 	for i in e[0].size():
 		var s: Dictionary = e[0][i]
+		if s.has("turned"):   # (out of the pack: its triangles' numbers lie in columns, which packs them half as big. tools/squeeze_pieces.gd)
+			var b: PackedByteArray = s["index_data"]
+			var im := Image.create_from_data(b.size() / s["turned"], s["turned"], false, Image.FORMAT_L8, b)
+			im.rotate_90(COUNTERCLOCKWISE)
+			s["index_data"] = im.get_data()
+			s.erase("turned")
 		if own:
 			s = s.duplicate()
 		if e[1][i] >= 0 and got[with[e[1][i]]] != null and not plain:

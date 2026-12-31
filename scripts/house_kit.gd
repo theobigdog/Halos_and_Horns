@@ -595,7 +595,7 @@ static func dmat(m: String) -> Material:
 		"brass": out = RM._paint(Color.WHITE, 0.3, 0.6)
 		"bulb": out = RM._glow(Color(1.0, 0.86, 0.6), 2.2)
 		"cloth":
-			var c := RM._paint(Color.WHITE, 0.92, 0.0)
+			var c: StandardMaterial3D = RM._paint(Color.WHITE, 0.92, 0.0).duplicate()   # (its own: others have that very paint, and theirs has a back)
 			c.cull_mode = BaseMaterial3D.CULL_DISABLED
 			out = c
 		"gilt":
