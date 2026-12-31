@@ -335,12 +335,17 @@ static func turn(g: GeometryInstance3D) -> void:
 	if _turns.has(k) or NAKED in k:
 		return
 	_turns[k] = true
-	var number := (k + _as_set).sha1_buffer().decode_s64(0)
+	if not has_drawn(k, _as_set):   # (else its pipelines come off the disk)
+		wait_for_room()
+
+
+# On any thread. `as_set`: _set_up, asked for on the main one.
+static func has_drawn(its: String, as_set: String) -> bool:
+	var number := (its + as_set).sha1_buffer().decode_s64(0)
 	_turn_lock.lock()
 	var had := _drawn.has(number)
 	_turn_lock.unlock()
-	if not had:   # (its pipelines come off the disk)
-		wait_for_room()
+	return had
 
 
 # The same for a shader that is about to be given to its materials.

@@ -31,6 +31,7 @@ enum {CLASS, SHADOWS, SEEN_THROUGH, FADES, CROWD, MESH, SURFACES, OVER, ON_TOP}
 static var enabled := true      # (a test's or tool's doing)
 static var all := 0             # looks this PC had never drawn, in the lists gone through so far in this run...
 static var done := 0            # ...and those that are ready now
+static var _to_come := 0        # looks there will be in all, as far as the pack's lists tell
 static var _go := false
 static var _quiet_since := 0
 static var _look_at := 0
@@ -210,7 +211,8 @@ static func _needs(how: Array) -> Array:
 
 # How far it is, 0..1; 1: there is nothing to do, as far as anybody knows.
 static func far() -> float:
-	return 1.0 if done >= all else float(done) / all
+	var of := maxi(all, _to_come)
+	return 1.0 if done >= of else float(done) / of
 
 
 # Has it gone through all of that map's looks, now or at an earlier start?
@@ -272,7 +274,7 @@ static func tick(quiet: bool) -> void:
 		_task = BgTasks.add(_fetch.bind(_now), "looks read")
 	elif now - _asked > LOOK_AGAIN:
 		_asked = now
-		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality), "lists of looks")
+		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality, FirstDraw._set_up(null)), "lists of looks")
 
 
 static func _start_over() -> void:
@@ -282,6 +284,7 @@ static func _start_over() -> void:
 		o[1] = 0   # (not known by any number)
 	_lock.unlock()
 	all = done + _out.size()
+	_to_come = 0
 	_set = ""
 	_now = ""
 	_read_in = []
@@ -293,7 +296,7 @@ static func _start_over() -> void:
 
 
 # The lists there are: this map's first, then the player's own, those last changed first, and the game's.
-static func _find(quality: int) -> void:
+static func _find(quality: int, as_set := "") -> void:
 	var PieceCopies = load("res://scripts/piece_copies.gd")
 	var maps: Array = PieceCopies.maps()
 	if PieceCopies.map in maps:
@@ -313,6 +316,15 @@ static func _find(quality: int) -> void:
 			out.push_front(its)
 	if out.is_empty():
 		_pack = []   # (all of it was gone through)
+	var every := {}
+	for its: String in out:
+		if _packed.has(its):
+			for i: int in _pack[0][its]:
+				every[i] = true
+	var new := 0
+	for i: int in every:
+		new += 0 if FirstDraw.has_drawn(_pack[1][i][0], as_set) else 1
+	_to_come = done + new
 	_lists = out
 
 

@@ -6,6 +6,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
+const LooksAhead = preload("res://scripts/looks_ahead.gd")
 
 var m           # menu_frame.gd
 var main
@@ -41,6 +42,15 @@ func _main(ui: Control, _arg) -> void:
 			version.text = words
 			Kit.dress(version, "go" if news else "dark", 12.0, Vector2(18, 12))
 			version.reset_size())
+	# On a PC that is new to the game, or to this version of it: how far the graphics card is with the maps nobody has opened yet.
+	var ahead := Kit.label("", 22.0, Kit.DIM)
+	ahead.name = "Ahead"
+	m.put(ui, ahead, m._edge(), m.high() - 60, 900, 34)
+	m.live.append(func():
+		var far: float = LooksAhead.far()
+		var says := "" if far >= 1.0 else "Getting your graphics card ready for every map, just this once: %d%%" % int(far * 100.0)
+		if says != ahead.text:
+			ahead.text = says)
 	if main.report_offered:
 		# The last game ended by itself: one quiet line, never a pop-up. Gone once it was clicked, or something was played.
 		m.put(ui, Kit.link("The game closed unexpectedly last time. Save a report?", func():
