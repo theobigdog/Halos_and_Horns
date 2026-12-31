@@ -452,6 +452,7 @@ func _ready() -> void:
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
 const Standstill = preload("res://scripts/standstill.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 const TitleScreen = preload("res://scripts/title_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
@@ -621,6 +622,10 @@ func _map_work(want := "") -> void:
 	_map_done = 0.0
 	_map_light = false
 	FirstDraw.begin()
+	if PlainFirst.on:
+		await PlainFirst.prepare(self)
+		if token != _map_token:
+			return
 	var times := [Time.get_ticks_msec()]
 	# The file first, on a background task: a shared map is on Google Drive, which may have to fetch it.
 	var paths := [want] if want != "" else [str(_settings.get_value("maps", "last", "")), str(_settings.get_value("maps", "home", ""))]
@@ -714,7 +719,7 @@ func _map_work(want := "") -> void:
 		if not scatter:
 			_map_first = false
 			times.append(Time.get_ticks_msec())
-	while not ShaderAhead.dressed():   # (the last of its shaders)
+	while not ShaderAhead.dressed() and not (PlainFirst.on and _map_hurry):   # (the last of its shaders)
 		await get_tree().process_frame
 		if token != _map_token:
 			_free_ahead()
@@ -894,6 +899,7 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = FirstDraw.bare   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
+		PlainFirst.hold(self, true)
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		var saved := false
@@ -901,15 +907,19 @@ func _when_map_ready(go: Callable) -> void:
 			# (a graphics card that has to make everything first: that takes most of the time, and how far it is can be told)
 			_first_visit = _first_visit or FirstDraw.new_texts >= FIRST_VISIT
 			var far := _map_done * (0.2 + 0.75 * FirstDraw.progress(ShaderAhead.waiting())) if _first_visit else _map_done
-			if _first_visit and not saved and _map_done > 0.9 and ShaderAhead.waiting() == 0 and FirstDraw.on_the_way() < 12:
+			if _first_visit and not saved and not PlainFirst.on and _map_done > 0.9 and ShaderAhead.waiting() == 0 and FirstDraw.on_the_way() < 12:
 				saved = true
 				CacheGuard.save_soon()   # (the last ones are on their way)
 			_map_screen.step(far, "first" if _first_visit else "map", maxf(far, 0.05) if _first_visit else 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
-		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
+		var plain := false
+		if PlainFirst.on and mode == was and state == State.LOBBY:   # (what this PC never drew comes while one plays)
+			_free_ahead()
+			plain = await PlainFirst.cover(self)
+		if mode == was and state == State.LOBBY and not plain:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
-		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and Time.get_ticks_msec() < effects_till and mode == was:
+		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and not plain and Time.get_ticks_msec() < effects_till and mode == was:
 			_map_screen.step(_map_done, "first", 0.2)   # (the effects had to wait for the map)
 			await get_tree().process_frame
 		_free_ahead()
@@ -918,6 +928,7 @@ func _when_map_ready(go: Callable) -> void:
 		FxWarmup.under_screen = false
 		if title_screen != null:
 			title_screen.hold(false)
+		PlainFirst.hold(self, false)
 		_map_screen.finish()
 		_map_screen = null
 		if mode != was:
@@ -3923,7 +3934,8 @@ func _show_menu(message: String, way: Array = []) -> void:
 		way = menus.stack.slice(0, menus.floor_at)
 	joining = ""
 	waiting_for = 0
-	if booted and mode != "editor" and state != State.LOBBY and not _map_drawn and DisplayServer.get_name() != "headless":
+	PlainFirst.rest()
+	if booted and mode != "editor" and state != State.LOBBY and not _map_drawn and DisplayServer.get_name() != "headless" and not PlainFirst.busy:
 		_map_drawn = true
 		FirstDraw.now_drawn(get_children().filter(func(c): return c != title_screen))   # (just played on)
 	var a_guest: bool = net != null and not net.is_host

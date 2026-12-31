@@ -262,12 +262,14 @@ static var spare := 3              # in the menu: threads left for the picture a
 static var deep := 4.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
+static var plain := OS.get_environment("HH_PLAIN_FIRST") == "1"   # (plain_first.gd, a trial) what is new is covered till it is there: nobody waits for it, and the quicker versions count as well
 static var paced := false          # nearly all is new to this PC: whoever makes nodes on a worker looks at each, whether it has to take its turn
 static var new_texts := 0          # shaders wanted for this map that this PC has never drawn with...
 static var _met := {}              # ...and those of them that were given to their materials: name -> the frame
 static var _base := 0              # how many had been asked for when this map began
 static var _idle_since := 0        # nothing is on its way, and nobody waits for anything
 static var _watching := false
+static var stand_in_at := -9       # (plain_first.gd) the frame it made one in: no picture waits for that one's, they are done when they are seen to be
 static var _lots := []             # [first number, one past the last, how many of them are pipelines, how many are done, the mark behind them, when that was through (msec), {number: done}]
 static var _mark := -1             # the mark of the frame before
 static var _marks := []            # those that are not through yet
@@ -324,7 +326,8 @@ static func progress(to_come: int) -> float:
 
 static func _asked_now() -> int:
 	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) \
-			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH)
+			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH) \
+			+ (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION) if plain else 0)
 
 
 # Every frame, on the main thread.
@@ -347,7 +350,7 @@ static func _look_on() -> void:
 	var n := _asked_now()
 	var id := BgTasks.mark()
 	if n > _asked_before and _mark >= 0:
-		_lots.append([_mark + 1, id, n - _asked_before, 0, id, 0, {}])
+		_lots.append([_mark + 1, id, n - _asked_before, 0, id, 0, {}, Engine.get_process_frames() - stand_in_at <= 1])
 		asked += n - _asked_before
 	_asked_before = n
 	_mark = id
@@ -366,7 +369,7 @@ static func _look_on() -> void:
 					ready += 1
 		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
 			lot[5] = now
-		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > (GIVE_UP_MS if _stood >= int(lot[5]) else NEVER_MS):
+		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > (GIVE_UP_MS if _stood >= int(lot[5]) and not lot[7] else NEVER_MS):
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
 		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
@@ -399,7 +402,7 @@ static func _look_on() -> void:
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
 # (One whose shader is still being read has its turn as it gets it: shader_ahead.gd.)
 static func turn(g: GeometryInstance3D) -> void:
-	if not paced or not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if plain or not paced or not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
 		return
 	var k := _look(g, _turn_mats)
 	if _turns.has(k) or NAKED in k:
@@ -420,7 +423,7 @@ static func has_drawn(its: String, as_set: String) -> bool:
 
 # The same for a shader that is about to be given to its materials.
 static func turn_of(text: String) -> void:
-	if not _watching or knows(text):
+	if plain or not _watching or knows(text):
 		return
 	wait_for_room()
 	_turn_lock.lock()
