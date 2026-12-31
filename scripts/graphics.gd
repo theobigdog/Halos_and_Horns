@@ -781,15 +781,17 @@ static func msaa(level: int) -> Viewport.MSAA:
 
 
 # As something comes into the world, Godot makes ready (its pipelines) what it will be drawn with, in the background. For that it has to know how the
-# edges are smoothed, and it reads that once, from the project's settings, before our first line runs. Set to anything else later, all of it is made for
-# nothing, and made again as each thing is first drawn, the picture standing still for every one: on Medium, which most players begin with, 690 times on
-# one map (Dec 30). So the player's own goes into a file that Godot reads with the project's settings, and is right from the next start on. The first
-# start has what Medium wants (project.godot).
+# edges are smoothed, and it takes that from the project's settings, not from the view. If they say anything else, all of it is made for nothing, and made
+# again as each thing is first drawn, the picture standing still for every one: on Medium, which most players begin with, 690 times on one map (Dec 30).
+# So the player's own goes in there as soon as it is known (the engine looks again whenever one of them changes, Dec 31: a first start on Low, as laptops
+# have it, was made ready for Medium), and into a file that Godot reads with them, for what is made before our first line runs at the next start.
 const ENGINE_FILE := "user://engine.cfg"   # (project.godot: application/config/project_settings_override)
 
 static func tell_engine(level: int) -> void:
 	if not OS.has_feature("template") or DisplayServer.get_name() == "headless":
 		return
+	if int(ProjectSettings.get_setting_with_override("rendering/anti_aliasing/quality/msaa_3d")) != msaa(level):
+		ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d.template", msaa(level))
 	var says := "[rendering]\n\nanti_aliasing/quality/msaa_3d.template=%d\n" % msaa(level)
 	if FileAccess.file_exists(ENGINE_FILE) and FileAccess.get_file_as_string(ENGINE_FILE) == says:
 		return
@@ -865,7 +867,6 @@ func apply(level: int) -> void:
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][quality])
 	if vp:
 		vp.msaa_3d = msaa(quality)
-		tell_engine(quality)
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	# Potato (Dec 14): Low, and also no sun shadows (the shadow pass draws the map a second time) and no glow.
 	# Measured on an integrated Radeon: see perf.gd's header.
@@ -889,7 +890,8 @@ func apply_preset(i: int, by_hand := false) -> void:
 	i = clampi(i, 0, PRESET_NAMES.size() - 1)
 	potato = i == 0
 	apply(maxi(i - 1, 0))
-	tell_engine_uses()   # (here, not in `apply`: that one runs first with Medium, before the player's own setting is read)
+	tell_engine(quality)   # (here, not in `apply`: that one runs first with Medium, before the player's own setting is read)
+	tell_engine_uses()
 	if bare_sun < 1.0:   # (Potato's sun is weaker in a hall it would shine right into)
 		_apply_look(_cycle_look() if day_cycle > 0.0 else TIMES[time_of_day])
 	load("res://scripts/perf.gd").preset_applied(i, by_hand)

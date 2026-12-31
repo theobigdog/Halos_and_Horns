@@ -127,6 +127,28 @@ static func dressed() -> bool:
 	return yes
 
 
+# material -> the text of the shader it waits for (plain_first.gd).
+static func wait_for() -> Dictionary:
+	var out := {}
+	_lock.lock()
+	for t: String in _naked:
+		for m: ShaderMaterial in _naked[t]:
+			out[m] = t
+	if not _giving.is_empty():   # (just now)
+		for m: ShaderMaterial in _giving[1]:
+			out[m] = _giving[0].code
+	_lock.unlock()
+	return out
+
+
+# How many of the texts asked for in this run has this PC never drawn with? (first_draw.gd watches)
+static func new_here() -> int:
+	_lock.lock()
+	var texts := _given.keys()
+	_lock.unlock()
+	return texts.filter(func(t: String): return not FirstDraw.knows(t)).size()
+
+
 # How many texts somebody is waiting for.
 static func waiting() -> int:
 	_lock.lock()

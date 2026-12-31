@@ -80,7 +80,7 @@ static func want(files: Array) -> void:
 	_at += more
 	_lock.unlock()
 	for i in more:
-		BgTasks.add(_lane, "finished pieces")
+		BgTasks.thread(_lane)
 
 
 static func _lane() -> void:
@@ -484,6 +484,7 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 # (`own`: the next copy is made from the same `e`)
 static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> ArrayMesh:
 	var surfaces := []
+	var plain := ShaderAhead.FirstDraw.plain   # (a mesh made with its materials waits for their pipelines, on whatever thread it is)
 	for i in e[0].size():
 		var s: Dictionary = e[0][i]
 		if s.has("turned"):   # (out of the pack: its triangles' numbers lie in columns, which packs them half as big. tools/squeeze_pieces.gd)
@@ -494,7 +495,7 @@ static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> Ar
 			s.erase("turned")
 		if own:
 			s = s.duplicate()
-		if e[1][i] >= 0 and got[with[e[1][i]]] != null:
+		if e[1][i] >= 0 and got[with[e[1][i]]] != null and not plain:
 			s["material"] = got[with[e[1][i]]]
 		surfaces.append(s)
 	var am := ArrayMesh.new()
@@ -503,6 +504,9 @@ static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> Ar
 		am.blend_shape_mode = e[4]
 	if not surfaces.is_empty():
 		am.set(&"_surfaces", surfaces)
+	for i in surfaces.size() if plain else 0:
+		if e[1][i] >= 0 and got[with[e[1][i]]] != null:
+			am.surface_set_material(i, got[with[e[1][i]]])
 	if e[2] != AABB():
 		am.custom_aabb = e[2]
 	if e[7] >= 0:

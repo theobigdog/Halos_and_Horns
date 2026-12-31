@@ -274,6 +274,7 @@ static var spare := SPARE          # ...and one for each copy of the game that m
 static var deep := 4.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
+static var plain := false          # what is new is covered till it is there (plain_first.gd): nobody takes turns or waits for it
 static var paced := false          # nearly all is new to this PC: whoever makes nodes on a worker looks at each, whether it has to take its turn
 static var new_texts := 0          # shaders wanted for this map that this PC has never drawn with...
 static var _met := {}              # ...and those of them that were given to their materials: name -> the frame
@@ -456,7 +457,7 @@ static func _ask_round(now: int) -> void:
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
 # (One whose shader is still being read has its turn as it gets it: shader_ahead.gd.)
 static func turn(g: GeometryInstance3D) -> void:
-	if not paced or not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if plain or not paced or not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
 		return
 	_look_lock.lock()
 	var k := _look(g, _turn_mats)
@@ -479,7 +480,7 @@ static func has_drawn(its: String, as_set: String) -> bool:
 
 # The same for a shader that is about to be given to its materials.
 static func turn_of(text: String) -> void:
-	if not _watching or knows(text):
+	if plain or not _watching or knows(text):
 		return
 	wait_for_room()
 	_turn_lock.lock()
@@ -504,7 +505,7 @@ static func wait_for_room() -> void:
 	while not BgTasks.stopping and not BgTasks.main_waits and BgTasks.may_wait():
 		_turn_lock.lock()
 		var now := Time.get_ticks_msec()
-		var go := _room > 0 or now - maxi(_looked, since) > NO_LOOK_MS or now - _moved > STUCK_MS
+		var go := plain or _room > 0 or now - maxi(_looked, since) > NO_LOOK_MS or now - _moved > STUCK_MS
 		_turn_lock.unlock()
 		if go:
 			break
@@ -574,6 +575,8 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 		var n := [lot[1]]
 		var at := 0
 		while at < lot[0].size():
+			while is_instance_valid(view) and view.disable_3d and not BgTasks.stopping:   # (plain_first.gd holds it: nothing in it is drawn just now)
+				await (Engine.get_main_loop() as SceneTree).process_frame
 			if not none and not is_instance_valid(view):
 				return   # (its window was closed meanwhile)
 			var now: Array = lot[0].slice(at, at + n[0])
@@ -587,7 +590,7 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 				await (Engine.get_main_loop() as SceneTree).process_frame
 			else:
 				await pace(n, view, most_ms, lot[2], all_there or is_same(lot[0], olds))
-			if pictures() > before:   # (not if the window was put away meanwhile)
+			if pictures() > before and not (is_instance_valid(view) and view.disable_3d):   # (not if the window was put away meanwhile)
 				for e in now:
 					_note(e[1])
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)

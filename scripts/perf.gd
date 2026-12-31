@@ -213,7 +213,7 @@ func _process(delta: float) -> void:
 		if not hunting and int(main.state) != HIDING:
 			_step_down(main)
 		return
-	if not hunting or not get_window().has_focus():
+	if not hunting or not get_window().has_focus() or main.PlainFirst.at_it():   # (the graphics driver is at it: that says nothing about this PC)
 		_auto_clock = 0.0
 		return
 	_auto_clock += delta
