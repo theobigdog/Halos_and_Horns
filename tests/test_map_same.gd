@@ -507,6 +507,10 @@ func _node(n: Node, path: String, out: Array, moving := false) -> void:
 		line += " multi %s" % _res(n.multimesh)
 	if n is Light3D and not moving:
 		line += " light %s %.4f" % [n.light_color, n.light_energy]
+	if n is Label3D:
+		line += " says '%s'" % n.text.c_escape()
+	if n is AudioStreamPlayer3D:
+		line += " on %s %.1f %.2f" % [n.bus, n.volume_db, n.pitch_scale]
 	out.append(line)
 	if path != "" and n.get_children().any(func(c): return c.has_method("_process") or c.has_method("_physics_process")):
 		moving = true   # (moved by the one beside it: a swing's seat)

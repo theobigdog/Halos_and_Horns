@@ -78,8 +78,10 @@ static func make(_look := 0) -> Node3D:
 static var _calm := {}
 
 static func set_flowing(root: Node, on: bool) -> void:
-	if root == null or _built.is_empty():
+	if root == null:
 		return
+	if _built.is_empty():   # (this one came off the disk: finished_pieces.gd)
+		_built = _build()
 	for w: Array in _built["water"]:
 		var mi := root.get_node_or_null(NodePath(str(w[0]))) as MeshInstance3D
 		if mi == null:

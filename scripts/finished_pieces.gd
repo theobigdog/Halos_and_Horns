@@ -23,7 +23,7 @@ const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const Ids = preload("res://scripts/finished_ids.gd")
 
-const FORMAT := 3   # (another one whenever finished_ahead.gd comes to read them another way: files outlive an update, and an old one is told by nothing else)
+const FORMAT := 4   # (another one whenever finished_ahead.gd comes to read them another way: files outlive an update, and an old one is told by nothing else)
 static var _engine: int = Engine.get_version_info()["hex"]
 static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
 
@@ -145,7 +145,8 @@ static func _place(n: Node3D, p: Dictionary) -> void:
 	var at: Array = p["pos"]
 	var turn: Array = p.get("rot", [0, 0, 0])
 	n.position = Vector3(at[0], at[1], at[2])
-	n.rotation = Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))
+	if not p["type"] in ["bouncy", "bouncy_super", "shrine"]:   # (main._make_piece never turns those)
+		n.rotation = Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))
 	if p.has("size") and _any_size(p):
 		n.scale = Vector3(p["size"][0], p["size"][1], p["size"][2])
 

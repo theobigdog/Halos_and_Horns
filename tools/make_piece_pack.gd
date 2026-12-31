@@ -374,6 +374,7 @@ static func settings(q: int) -> void:
 	Models.smooth_on = q >= 1
 	Models.entry("")
 	load("res://scripts/ground_mix.gd").globals()
+	load("res://scripts/sfx.gd").setup_bus()   # (the splash of a fountain says which of the game's own channels it plays on: without them the engine makes that "Master")
 
 
 # What two makings of the same thing must not differ in: the clock that lights keep time with. (The rest: finished_writer.gd `state`.)
@@ -509,7 +510,7 @@ static func list_of(all: Array, got: Array, lost: Array) -> Dictionary:
 			if at[1] is String and at[1] == "size" and not sized:
 				into[kind] = 0
 			elif not (at[1] is Array and "size" in at[1] and not sized):
-				into[kind] = _numbers(slots[at][kind])
+				into[kind] = _numbers(slots[at][kind], _own(type, str(kind)))
 				_count += slots[at][kind].size()
 		if at[1] is String:
 			of[type][at[1]] = into
@@ -522,11 +523,24 @@ static func list_of(all: Array, got: Array, lost: Array) -> Dictionary:
 	return {"of": of, "two": two}
 
 
+# What is written in the script of a building that has one of its own goes into its ids as well: a change there may show in none of the samples (at another
+# size, or with three choices at once), and a player's old pieces would stay as they were without anybody noticing.
+static var _texts := {}
+
+static func _own(type: String, kind: String) -> String:
+	var part: String = load("res://scripts/building_owners.gd").OF.get(kind, "") if type == "building" else ""
+	if part == "":
+		return ""
+	if not _texts.has(part):
+		_texts[part] = FileAccess.get_file_as_string(load("res://scripts/hollow_buildings.gd")._part(part).resource_path).replace("\r", "").md5_text()
+	return _texts[part]
+
+
 # One kind's ids: a number; one for each look; one for each value; one for each look of each value.
-static func _numbers(of: Dictionary) -> Variant:
+static func _numbers(of: Dictionary, own := "") -> Variant:
 	var out = null
 	for one: Array in of:
-		var id := ",".join(of[one]).md5_buffer().decode_s64(0)
+		var id := (",".join(of[one]) + own).md5_buffer().decode_s64(0)
 		if "-" in of[one] and one[0] == null and of[one].count("-") == of[one].size():
 			id = 0   # (none was made)
 		if one[0] != null and out == null:

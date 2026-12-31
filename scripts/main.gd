@@ -617,7 +617,8 @@ func _drop_map_later() -> void:
 func _map_work(want := "") -> void:
 	var token := _map_token
 	var given: Dictionary = _host_map if want == HOST_MAP else {}
-	_map_later = "on its way"
+	if _map_later != FROM_HOST:   # (a round may begin before that one is all there: _host_map_now has to know)
+		_map_later = "on its way"
 	_map_done = 0.0
 	_map_light = false
 	FirstDraw.begin()

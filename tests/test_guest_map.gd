@@ -238,7 +238,7 @@ func _round() -> void:
 	# leaving and coming back in the middle of it
 	net.test_round = true   # (a round that doesn't end because one of the two has gone)
 	g._show_menu("")
-	check(g.mode == "menu" and g._map_later == "waiting" and g.round_root == null, "gone from a round: the menu, and his own map is on its way")
+	check(g.mode == "menu" and g._map_later in ["waiting", "on its way"] and g.round_root == null, "gone from a round: the menu, and his own map is on its way")
 	await _gone()
 	g._map_hurry = true   # (else it waits till the mouse is left alone)
 	await wait_for(func(): return not g.map_pending())

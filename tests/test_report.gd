@@ -267,7 +267,7 @@ func _filled(call: String) -> Array:
 	return [out, places]
 
 
-var _private := RegEx.create_from_string("(?i)name|sender|\\bwho\\b|\\brec\\b|peers|code|address|path|\\bdir\\b|target|text|\\bline\\b|\\bwhat\\b|message|news|\\blast\\b|stats|pings|\\bsaid\\b|author|reason|more|paths|chosen|\\bwhy\\b|\\bhow\\b|\\bform\\b|type_name")
+var _private := RegEx.create_from_string("(?i)name|get_file\\(|sender|\\bwho\\b|\\brec\\b|peers|code|address|path|\\bdir\\b|target|text|\\bline\\b|\\bwhat\\b|message|news|\\blast\\b|stats|pings|\\bsaid\\b|author|reason|more|paths|chosen|\\bwhy\\b|\\bhow\\b|\\bform\\b|type_name")
 
 func _stands(arg: String, places: Array) -> String:
 	if _private.search(arg) == null or arg.begins_with("_short("):
