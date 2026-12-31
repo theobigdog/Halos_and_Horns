@@ -80,7 +80,7 @@ static func want(files: Array) -> void:
 	_at += more
 	_lock.unlock()
 	for i in more:
-		BgTasks.add(_lane, "finished pieces")
+		BgTasks.thread(_lane)
 
 
 static func _lane() -> void:

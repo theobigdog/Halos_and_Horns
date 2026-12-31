@@ -130,17 +130,14 @@ static func dressed() -> bool:
 # material -> the text of the shader it waits for (plain_first.gd).
 static func wait_for() -> Dictionary:
 	var out := {}
-	while true:
-		_lock.lock()
-		var some := _dressing > 0   # (those are in neither list for a moment)
-		if not some:
-			for t: String in _naked:
-				for m: ShaderMaterial in _naked[t]:
-					out[m] = t
-		_lock.unlock()
-		if not some:
-			break
-		OS.delay_usec(200)
+	_lock.lock()
+	for t: String in _naked:
+		for m: ShaderMaterial in _naked[t]:
+			out[m] = t
+	if not _giving.is_empty():   # (just now)
+		for m: ShaderMaterial in _giving[1]:
+			out[m] = _giving[0].code
+	_lock.unlock()
 	return out
 
 

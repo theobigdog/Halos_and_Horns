@@ -2,7 +2,7 @@
 # screen... Right now, it's jittery").
 # Godot draws from the main thread, so a screen only moves while the main thread is free: the heavy building is what
 # goes elsewhere. `run` puts `work` (which builds and returns something NOT in the tree: a node, a dictionary of sounds)
-# on a worker through bg_tasks.gd, and the main thread waits for it a frame at a time, then gets what it returned:
+# on a thread of its own through bg_tasks.gd, and the main thread waits for it a frame at a time, then gets what it returned:
 #   var chapel: Node3D = await OffMain.run(func(): return HollowBuildings.make("chapel", 0), "title chapel")
 # Headless runs (the tests) and the -s tools build on the spot (so a headless _ready still runs in one go, as before).
 # Main-thread code that builds map pieces itself (main.load_map) calls `wait()` first, so the two never touch the
@@ -12,8 +12,8 @@
 # (measured Dec 20; a ground piece asks a thousand times). So while the main thread waits here it keeps answering, for
 # `serve_ms` of every frame. Built so, a piece takes as long as on the main thread, and the frames go on.
 # One piece of work at a time (`_one`): the building scripts share caches.
-# It goes first in the engine's thread pool: somebody always waits for it. After a new player's first map hundreds of quicker pipelines
-# are still queued there, and a round begun just then stood still for 3 to 7 s behind them (`wait`, Dec 30).
+# Not in the engine's thread pool: somebody always waits for it. After a new player's first map hundreds of quicker pipelines are still queued
+# there, and a round begun just then stood still for 3 to 7 s behind them (`wait`, Dec 30). And there it could wait for itself (bg_tasks.gd `thread`, Dec 31).
 # The game can close while something made here is still on its way to whoever asked: the waiting function is dropped with
 # the scene, and the node with it, freed by nobody. `let_go` (main._exit_tree) frees those. (Dec 23, the crash at the very
 # end of closing: main._free_unplaced says why a node left over crashes the engine.)
@@ -44,16 +44,14 @@ static func run(work: Callable, what := "", always := false) -> Variant:
 	var number := _count
 	_made[number] = out
 	_lock.unlock()
-	BgTasks.add(func():
-		BgTasks.hold(true)
+	BgTasks.thread(func():
 		_one.lock()
-		BgTasks.hold(false)
 		var got = work.call()
 		_one.unlock()
 		_lock.lock()
 		out.append(got)
 		_busy -= 1
-		_lock.unlock(), what, true)
+		_lock.unlock())
 	var tree := Engine.get_main_loop() as SceneTree
 	while true:
 		var until := Time.get_ticks_usec() + int(serve_ms * 1000.0)

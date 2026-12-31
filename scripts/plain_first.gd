@@ -78,8 +78,8 @@ static var _set := ""             # the graphics settings all this is for
 # ---------------- behind the loading screen ----------------
 
 static func begin(main: Node) -> void:
-	if begun or not on or DisplayServer.get_name() == "headless":
-		return
+	if begun or not on or DisplayServer.get_name() == "headless" or not main.LooksAhead._as_begun():
+		return   # (`_as_begun`: with another smoothing of edges than the engine makes ready for, every look would hold up the picture as it is given back. The map is waited for then)
 	begun = true
 	_main = main
 	if not busy:
@@ -190,7 +190,7 @@ static func cover(main: Node) -> bool:
 
 # A guest's map came in one go, with a round under way (main._host_map_now): the next picture shows it.
 static func at_once(main: Node) -> void:
-	if not on or busy or begun or DisplayServer.get_name() == "headless":
+	if not on or busy or begun or DisplayServer.get_name() == "headless" or not main.LooksAhead._as_begun():
 		return
 	FirstDraw.watch()
 	if not FirstDraw.bare and ShaderAhead.new_here() < FEW:

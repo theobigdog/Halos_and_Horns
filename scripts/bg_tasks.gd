@@ -11,6 +11,7 @@
 #
 #   BgTasks.add(callable, "what")   instead of WorkerThreadPool.add_task(callable, false, "what")
 #   BgTasks.stopping                true once the game is closing: long loops may check it and stop early
+#   BgTasks.thread(callable)        the same on a thread of its own, for whatever makes meshes (why: there)
 #   BgTasks.finish_all()            main._exit_tree: waits for every task added here (reclaims them)
 # A task whose owner waits for it itself (music.gd) must NOT come through here as well: a second wait on the same id
 # is an "Invalid Task ID" error.
@@ -61,6 +62,26 @@ static func add(work: Callable, description := "", first := false) -> int:
 	_numbers[id] = number
 	_lock.unlock()
 	return id
+
+
+# On a thread of its own, not one of the engine's pool: for whatever makes meshes. One that is made with its materials waits for their pipelines, and a thread
+# of the pool that waits is given other work to do meanwhile, as a rule the next of ours. So a map's pieces lay for seconds under something nobody waited
+# for, and when what had come on top wanted the very mesh that was being made below it, both stood still for good: the loading screen never ended (Dec 31, two
+# starts of three on another map than the last time, with a graphics driver that had nothing of it). A thread of its own just waits.
+static var _threads: Array[Thread] = []
+
+static func thread(work: Callable) -> void:
+	var t := Thread.new()
+	t.start(work)
+	var over: Array[Thread] = []
+	_lock.lock()
+	for i in range(_threads.size() - 1, -1, -1):
+		if not _threads[i].is_alive():
+			over.append(_threads.pop_at(i))
+	_threads.append(t)
+	_lock.unlock()
+	for o in over:
+		o.wait_to_finish()
 
 
 # A task that does nothing, among the engine's own. Tasks are numbered one after another, so two of these tell which numbers were given out between them
@@ -124,9 +145,14 @@ static func finish_all() -> void:
 		_lock.lock()
 		var ids := _ids.duplicate()
 		_ids.clear()
+		var threads := _threads.duplicate()
+		_threads.clear()
 		_lock.unlock()
-		if ids.is_empty():
+		if ids.is_empty() and threads.is_empty():
 			return
+		for t: Thread in threads:
+			serve_until(t.is_alive)
+			t.wait_to_finish()
 		for id in ids:
 			serve_until(func() -> bool: return not WorkerThreadPool.is_task_completed(id))   # (not a blind wait: below)
 			WorkerThreadPool.wait_for_task_completion(id)
@@ -139,6 +165,9 @@ static func pending() -> int:
 	var n := 0
 	for id in _ids:
 		if not WorkerThreadPool.is_task_completed(id):
+			n += 1
+	for t in _threads:
+		if t.is_alive():
 			n += 1
 	_lock.unlock()
 	return n
