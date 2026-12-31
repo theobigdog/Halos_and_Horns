@@ -19,6 +19,7 @@ const Dino = preload("res://scripts/museum_dino.gd")
 const Things = preload("res://scripts/museum_things.gd")
 const Alarm = preload("res://scripts/museum_alarm.gd")
 const Crates = preload("res://scripts/museum_crates.gd")
+const Fitted = preload("res://scripts/fitted.gd").Museum   # (the node of what is made again at its size)
 
 const KINDS := {
 	"mu_wall": "Museum wall facing", "mu_opening": "Museum doorway", "mu_hatch": "Museum staff hatch (both teams, crouching)",
@@ -45,19 +46,6 @@ const KEPT := 110                                                    # sizes oth
 static var _cache := {}
 static var _sized := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/museum_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:
@@ -148,7 +136,7 @@ static func _works(root: Node3D) -> void:
 		arm.add_child(mi)
 	root.add_child(arm)
 	var works := Node3D.new()
-	works.set_script(Alarm)
+	works.set_script(Alarm.Works)
 	works.name = "Alarm"
 	works.position = Alarm.GONG
 	root.add_child(works)

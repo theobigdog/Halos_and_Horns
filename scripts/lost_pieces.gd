@@ -18,6 +18,7 @@ const Mount = preload("res://scripts/lost_mount.gd")
 const Brolly = preload("res://scripts/lost_props_shapes.gd")
 const PS = preload("res://scripts/lost_props_shaders.gd")
 const ParasolFold = preload("res://scripts/parasol_fold.gd")   # (E: the umbrella's)
+const Fitted = preload("res://scripts/fitted.gd").Lost   # (the node of what is made again at its size)
 const COMES_BACK := 5.0      # s the hanging umbrella stays shut: nobody could reach it to open it again (first guess)
 
 const KINDS := {
@@ -41,20 +42,6 @@ const BROLLIES := ["Red", "Yellow", "Blue", "Green", "Pink"]
 static var _cache := {}
 static var _sized := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-	@export var color := ""   # (a sign's: choir_colors.gd)
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/lost_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

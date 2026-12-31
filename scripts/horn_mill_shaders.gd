@@ -199,12 +199,13 @@ static func material(b: String) -> Material:
 
 
 static func _code(b: String) -> String:
-	var mill: GDScript = load("res://scripts/horn_mill.gd")
 	match b:
 		"hm_steam":
-			return STEAM.replace("LIFTS", "%.3f" % (float(mill.RISE[0]) - float(mill.FALL[1])))
+			var works: GDScript = load("res://scripts/horn_mill_works.gd")
+			return STEAM.replace("LIFTS", "%.3f" % (float(works.RISE[0]) - float(works.FALL[1])))
 		"hm_heat":
 			return film()
+	var mill: GDScript = load("res://scripts/horn_mill.gd")
 	var at := []
 	var axis := []
 	var far := []

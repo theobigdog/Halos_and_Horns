@@ -2075,15 +2075,11 @@ static func _made(kind: String, look: int, sign) -> Node3D:
 # Returns [[where, material a, material b, overlap m2], ...].
 # A sports court's floor: how high its flat part lies (0: this kind has none), and whether a spot (x, z from its middle) is on it.
 static func court_floor(kind: String) -> float:
-	if is_of(kind, "NetCourts"):
-		return NetCourts.floor_y(kind)
-	return VolleyNet.floor_y(kind) if is_of(kind, "VolleyNet") else 0.0
+	return preload("res://scripts/court_floors.gd").floor_y(kind)
 
 
 static func on_court(kind: String, at: Vector2, s := Vector3.ONE) -> bool:
-	if is_of(kind, "NetCourts"):
-		return NetCourts.on_floor(kind, at, s)
-	return is_of(kind, "VolleyNet") and VolleyNet.on_floor(kind, at, s)
+	return preload("res://scripts/court_floors.gd").on_floor(kind, at, s)
 
 
 # Every window a walk-in kind draws open (Ted, Dec 7: "any slightly open window must let a demon run out"):

@@ -246,8 +246,8 @@ static func built(main: Node) -> void:
 				id = own
 				own -= 1
 			for nd in m[1]:
-				var bt: Node3D = HollowBuildings.HotTub.button(nd)
-				if bt != null:
+				var bt = nd.get(&"button") if _own_button(p) else null   # (the tub's own: hot_tub_running.gd)
+				if is_instance_valid(bt):
 					bt.link = id
 					_link(id)["triggers"].append(bt)
 			var t := {"p": p, "nodes": m[1], "start": _own_start(p)}
@@ -600,10 +600,8 @@ static func _flip(t: Dictionary, on: bool, doors: bool, moment := -1.0, count :=
 				_disco(nd, not on)
 			elif kind == "dance_floor":
 				_dance(nd, not on)
-			elif HollowBuildings.is_of(kind, "Firepit"):
-				HollowBuildings.Firepit.flip(nd, on)
-			elif HollowBuildings.is_of(kind, "HotTub"):
-				HollowBuildings.HotTub.flip(nd, on)
+			elif HollowBuildings.is_of(kind, "Firepit") or HollowBuildings.is_of(kind, "HotTub"):
+				nd.set(&"flipped", on)   # (firepit_burning.gd, hot_tub_running.gd: the scripts that build them needn't be read for this)
 			elif kind == "mu_bell":
 				nd.get_node("Alarm").set_on(on)
 			elif kind == "hw_press":

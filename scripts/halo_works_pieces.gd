@@ -18,6 +18,7 @@ const Walk = preload("res://scripts/halo_works_walk.gd")
 const Press = preload("res://scripts/halo_works_press.gd")
 const Things = preload("res://scripts/halo_works_things.gd")
 const Mill = preload("res://scripts/horn_mill.gd")
+const Fitted = preload("res://scripts/fitted.gd").HaloWorks   # (the node of what is made again at its size)
 const SHAPES := [Room, Walk, Press, Things, Mill]
 
 const KINDS := {
@@ -44,19 +45,6 @@ const KEPT := 140                                                # sizes other t
 static var _cache := {}
 static var _sized := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/halo_works_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:
@@ -139,7 +127,7 @@ static func make(kind: String, look := 0) -> Node3D:
 static func _works(root: Node3D) -> void:
 	_moving(root, "Ram", "hw_press_ram", Press.RAM_AT)
 	var works := Node3D.new()
-	works.set_script(Press)
+	works.set_script(Press.Works)
 	works.name = "Works"
 	works.position = Press.VOICE_AT
 	root.add_child(works)
@@ -150,7 +138,7 @@ static func _mill(root: Node3D) -> void:
 	_moving(root, "Table", "hw_mill_table", Vector3.ZERO)
 	_moving(root, "Ram", "hw_mill_ram", Mill.BELL_AT)
 	var works := Node3D.new()
-	works.set_script(Mill)
+	works.set_script(Mill.Works)
 	works.name = "Works"
 	works.position = Mill.VOICE_AT
 	root.add_child(works)

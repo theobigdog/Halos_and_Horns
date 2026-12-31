@@ -14,6 +14,8 @@ const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 const Play = preload("res://scripts/hoop_play.gd")
+const Floors = preload("res://scripts/court_floors.gd")   # (the courts' sizes, and how their floors lie)
+const Fitted = preload("res://scripts/fitted.gd").NetCourts   # (the node of what is made again at its size)
 
 const KINDS := {
 	"tennis_court": "Tennis court", "tennis_net": "Tennis net (on its own feet)",
@@ -35,12 +37,12 @@ const LOOKS := {
 # there down. post: from the sideline out to a post. line: how wide the lines are. cell: the net's squares. marks: what the
 # shader's lines need: half the singles court, the service line (from the net), the long doubles line (from the back).
 const RULES := {
-	"tennis": {"court": Vector2(10.97, 23.77), "out": Vector2(2.3, 3.2), "mid": 0.914, "side": 1.07, "deep": 0.0, "post": 0.914, "line": 0.05, "cell": 0.045, "marks": Vector3(4.115, 6.40, 0.0)},
-	"badminton": {"court": Vector2(6.10, 13.40), "out": Vector2(1.25, 1.5), "mid": 1.524, "side": 1.55, "deep": 0.76, "post": 0.03, "line": 0.04, "cell": 0.02, "marks": Vector3(2.59, 1.98, 0.76)},
-	"pickle": {"court": Vector2(6.10, 13.41), "out": Vector2(1.5, 2.1), "mid": 0.864, "side": 0.914, "deep": 0.76, "post": 0.305, "line": 0.05, "cell": 0.045, "marks": Vector3(0.0, 2.134, 0.0)},
+	"tennis": {"court": Floors.COURTS["tennis_court"][0], "out": Floors.COURTS["tennis_court"][1], "mid": 0.914, "side": 1.07, "deep": 0.0, "post": 0.914, "line": 0.05, "cell": 0.045, "marks": Vector3(4.115, 6.40, 0.0)},
+	"badminton": {"court": Floors.COURTS["badminton_court"][0], "out": Floors.COURTS["badminton_court"][1], "mid": 1.524, "side": 1.55, "deep": 0.76, "post": 0.03, "line": 0.04, "cell": 0.02, "marks": Vector3(2.59, 1.98, 0.76)},
+	"pickle": {"court": Floors.COURTS["pickle_court"][0], "out": Floors.COURTS["pickle_court"][1], "mid": 0.864, "side": 0.914, "deep": 0.76, "post": 0.305, "line": 0.05, "cell": 0.045, "marks": Vector3(0.0, 2.134, 0.0)},
 }
-const HIGH := 0.045       # a court's floor
-const SLOPE := 0.18       # how wide the slope at its edge is
+const HIGH := Floors.HIGH
+const SLOPE := Floors.SLOPE
 const SUNK := 0.05
 const HEAD := {"tennis": 0.05, "badminton": 0.03, "pickle": 0.045}    # how far a post stands over the net
 const FEET := {"tennis": Vector2(0.1, 0.62), "badminton": Vector2(0.33, 0.29), "pickle": Vector2(0.045, 0.46)}   # past the post's middle: x out, z fore and aft
@@ -56,19 +58,6 @@ static var _cache := {}
 static var _sized := []
 static var _mats := {}
 static var _shaders := {}
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/net_courts.gd").fit(self)
 
 
 static func has(kind: String) -> bool:
@@ -88,15 +77,12 @@ static func is_court(kind: String) -> bool:
 
 
 static func floor_y(kind: String) -> float:
-	return HIGH if is_court(kind) else 0.0
+	return Floors.floor_y(kind)
 
 
 # Is this spot (x, z from the court's middle, in meters) on its flat floor? `s`: the piece's size.
 static func on_floor(kind: String, at: Vector2, s := Vector3.ONE) -> bool:
-	if not is_court(kind):
-		return false
-	var h: Vector2 = dims(kind, s)["half"]
-	return absf(at.x) <= h.x and absf(at.y) <= h.y
+	return Floors.on_floor(kind, at, s)
 
 
 # Every measure of a court or net at size `s`, in meters (the table's: _table()).
@@ -110,11 +96,10 @@ static func dims(kind: String, s := Vector3.ONE) -> Dictionary:
 	var f: float = side / float(r["side"])
 	var d := {"f": f, "side": side, "mid": float(r["mid"]) * f, "slope": SLOPE, "foot": FEET[sp], "marks": r["marks"]}
 	if is_court(kind):
-		var full := (c * 0.5 + (r["out"] as Vector2) + Vector2.ONE * SLOPE) * Vector2(s.x, s.z)
-		var slope := minf(SLOPE, minf(full.x, full.y) * 0.3)
-		var half := full - Vector2.ONE * slope
+		var flat := Floors.flat(kind, s)
+		var half: Vector2 = flat[0]
 		var g: Vector2 = half / (c * 0.5 + (r["out"] as Vector2))
-		d["slope"] = slope
+		d["slope"] = flat[1]
 		d["half"] = half
 		d["court"] = c * g
 		d["marks"] = Vector3(r["marks"].x * g.x, r["marks"].y * g.y, r["marks"].z * g.y)

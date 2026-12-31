@@ -24,24 +24,24 @@ const SKIPPED := ["script", "resource_path", "resource_scene_unique_id", "resour
 # Scripts on nodes that have been looked at: theirs are kept, with what their variables hold. After each: the variables that are left as the
 # script itself starts them, because no copy's is like another's or nothing is in them till it runs. ("a.gd/B": the class B inside a.gd.)
 const SCRIPTS := {
-	"lamp.gd": [], "prop_animator.gd": ["_tw"], "traffic_signal.gd": [], "dance_floor.gd": [], "power_triggers.gd": ["_tw", "_snd", "_feel", "_face"], "bouncy.gd": ["on_used"], "shrine.gd": [],
+	"lamp.gd": [], "prop_animator.gd": ["_tw"], "traffic_signal.gd": [], "dance_floor_lit.gd": [], "power_triggers.gd": ["_tw", "_snd", "_feel", "_face"], "bouncy.gd": ["on_used"], "shrine.gd": [],
 	"disco.gd": [], "awning_piano.gd": [], "clock_hands.gd": [], "chapel_bell.gd": [], "swing_gate.gd": [], "door_leaf.gd": [], "angel_school_fliers.gd": ["_rng"], "office_speaker.gd": [],
-	"border_solids.gd/Guard": [], "firepit.gd/Pit": [], "hot_tub.gd/Tub": [], "resort_hotel_pool.gd/Basin": [], "volley_net.gd/Fitted": [], "net_courts.gd/Fitted": [],
-	"choir_pieces.gd/Fitted": [], "funfair_pieces.gd/Fitted": [], "halo_works_pieces.gd/Fitted": [], "lost_pieces.gd/Fitted": [], "museum_pieces.gd/Fitted": [],
-	"office_pieces.gd/Fitted": [], "well_done_pieces.gd/Fitted": [], "playground.gd/Sway": [],
-	"parasol_fold.gd": [], "office_numbers.gd": [], "choir_works.gd": [], "darkhouse.gd": [], "funfair_striker.gd": [], "horn_mill.gd": [], "museum_alarm.gd": [], "demon_school_swarm.gd": [],
-	"halo_works_press.gd": [], "cloud_sort.gd": [], "water_deep.gd": [], "music_store.gd/DJSquirrel": ["_rng"], "cloud_houses.gd/NightSync": [], "marble_garden.gd/Dusk": [], "well_done_train.gd/Train": [], "sticker_props.gd/Sticker": [],
-	"blanket_props.gd/Cloth": [], "backdrop.gd/Haze": [],
+	"border_solids.gd/Guard": [], "firepit_burning.gd": [], "hot_tub_running.gd": [], "resort_hotel_pool_basin.gd": [], "fitted.gd/Volley": [], "fitted.gd/NetCourts": [],
+	"fitted.gd/Choir": [], "fitted.gd/Funfair": [], "fitted.gd/HaloWorks": [], "fitted.gd/Lost": [], "fitted.gd/Museum": [],
+	"fitted.gd/Office": [], "fitted.gd/WellDone": [], "playground_sway.gd": [],
+	"parasol_fold.gd": [], "office_numbers.gd": [], "choir_works.gd": [], "darkhouse.gd": [], "funfair_striker.gd": [], "horn_mill_works.gd": [], "museum_alarm_works.gd": [], "demon_school_swarm.gd": [],
+	"halo_works_press_works.gd": [], "cloud_sort.gd": [], "water_deep.gd": [], "music_store_dj.gd": ["_rng"], "cloud_houses_night.gd": [], "marble_garden_dusk.gd": [], "well_done_train_running.gd": [], "fitted.gd/Sticker": [],
+	"blanket_props_cloth.gd": [], "backdrop.gd/Haze": [],
 }
 # What changes while the game runs for every piece at once (snow, night, the sun, the setting...), by a list in its script: script -> [variables, what of it changes].
 # A piece put back takes it from there, as it is now, or puts its own there (finished_pieces.gd `_at_home`).
 const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"], []], "town_windows.gd": [["_lit_mat", "_inside_mat"], ["night", "night_no"]],
 		"decor.gd": [["_room_mats"], ["night"]], "flora.gd": [["_sun_mat"], ["to_sun", "night"]], "peepers.gd": [["_mat"], ["night"]], "bakery.gd": [["_mats"], ["detail"]],
-		"demon_school_extras.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor.gd": [["_mats"], ["clock"]],
-		"cloud_houses.gd": [["_mats"], ["night"]], "finish2_b12.gd": [["_mats"], ["night"]],
+		"demon_school_chase.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor_lit.gd": [["_mats"], ["clock"]],
+		"cloud_houses_night.gd": [["_mats"], ["night"]], "finish2_b12_mats.gd": [["_mats"], ["night"]],
 		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}
 # What isn't a node or a resource, but may be told about among notes and variables: its class, its variables.
-const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub.gd/Plan", "resort_hotel_pool.gd/Plan", "well_done_train.gd/Line"]
+const THINGS := ["ground_outline.gd/Plan", "ground_outline.gd/Bend", "hot_tub_running.gd/Plan", "resort_hotel_pool_basin.gd/Plan", "well_done_train_running.gd/Line"]
 # Pictures that can't be read back without a window: script -> [the variable it is in, who gives it out].
 const PICTURES := {"cloud_bank.gd": ["_puffs", "puffs"], "cumulus.gd": ["_puffs", "billows"]}
 

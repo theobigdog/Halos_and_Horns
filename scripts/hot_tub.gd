@@ -21,6 +21,8 @@ const CP = preload("res://scripts/classic_props.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 const F = preload("res://scripts/finish_kitchen_fittings.gd")
 const Firepit = preload("res://scripts/firepit.gd")
+const Tub = preload("res://scripts/hot_tub_running.gd")   # (the one that stands on a map: its lights and jets)
+const Plan = Tub.Plan                                     # (its outline)
 
 const KINDS := {"hot_tub": "Hot tub (get in)"}
 const LOOKS := {"hot_tub": ["Cedar", "Gray fieldstone", "Dark wood", "Tan sandstone"]}
@@ -28,10 +30,10 @@ const LIGHTS := ["", "off", "dusk"]
 const LIGHT_NAMES := ["On", "Off", "Dusk to dawn"]
 const COLOR_KEYS := ["", "blue", "aqua", "green", "violet", "pink", "red", "amber", "white"]
 const COLOR_NAMES := ["Changing slowly", "Blue", "Aqua", "Green", "Violet", "Pink", "Red", "Amber", "Warm white"]
-const COLORS := {"blue": Color(0.12, 0.32, 1.0), "aqua": Color(0.08, 0.82, 0.95), "green": Color(0.12, 0.9, 0.35), "violet": Color(0.5, 0.18, 1.0), "pink": Color(1.0, 0.25, 0.65),
-		"red": Color(1.0, 0.1, 0.08), "amber": Color(1.0, 0.52, 0.1), "white": Color(1.0, 0.86, 0.68)}
-const ROUND := ["blue", "aqua", "green", "amber", "pink", "violet"]   # (what it changes through)
-const EACH := 9.0          # s a color, fading into the next all the while
+const COLORS := Tub.COLORS
+const ROUND := Tub.ROUND
+const EACH := Tub.EACH
+
 
 # m; all first guesses
 const ACROSS := 2.5        # the cabinet, square, at size 1
@@ -44,8 +46,6 @@ const FLOOR := 0.07        # the well's floor over the ground
 const DEEPEST := 2.35      # the most water (water_deep.gd MOST)
 const DROP := 0.53         # from the rim down to a seat
 const CORNER := 0.42
-const WAKES := 1.6         # s the lights and jets take to come up or go
-const ENERGY := 1.15       # the light it throws round it
 const RANGE := 4.2
 const SPOUTS := 14         # the most seats (the water's shader has room for as many)
 const KEPT := 12
@@ -131,136 +131,7 @@ static func fit(root: Tub) -> void:
 	root.settle()
 
 
-# ---------------------------------------------------------------- one that stands on a map
-
-class Tub extends Node3D:
-	const Lamps = preload("res://scripts/lamp.gd")
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-	var lights := ""
-	var color := ""
-	var jets := ""
-	var flipped := false
-	var glow := -1.0        # how far up the lights are, and the jets (0..1)
-	var boil := -1.0
-	var button: Node3D
-	var shell: ShaderMaterial
-	var water: ShaderMaterial
-	var swallow: ShaderMaterial
-	var bubbles: ShaderMaterial
-	var foam: MeshInstance3D
-	var light: OmniLight3D
-	var sound: AudioStreamPlayer3D
-	var _told := Vector2(-1, -1)
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/hot_tub.gd").fit(self)
-
-	# [are the lights on, do the jets run]
-	func wants() -> Array:
-		var dark: bool = Lamps.darkness >= Lamps.DUSK
-		var lit := lights == "" or (lights == "dusk" and dark)
-		var run := jets == ""
-		if flipped:   # (whatever of it goes is turned off; if nothing does, all of it on)
-			var any := lit or run
-			return [not any, not any]
-		return [lit, run]
-
-	func settle() -> void:   # (put as it should be, at once)
-		glow = -1.0
-		boil = -1.0
-		_told = Vector2(-1, -1)
-		_process(0.0)
-
-	static func color_now(which: String, t: float) -> Color:
-		var H = load("res://scripts/hot_tub.gd")
-		if H.COLORS.has(which):
-			return H.COLORS[which]
-		var u := fposmod(t / H.EACH, float(H.ROUND.size()))
-		var i := int(u)
-		return (H.COLORS[H.ROUND[i]] as Color).lerp(H.COLORS[H.ROUND[(i + 1) % H.ROUND.size()]], smoothstep(0.35, 1.0, u - i))
-
-	func _process(delta: float) -> void:
-		if shell == null:
-			return
-		var w := wants()
-		var g := 1.0 if w[0] else 0.0
-		var b := 1.0 if w[1] else 0.0
-		var step: float = delta / load("res://scripts/hot_tub.gd").WAKES
-		glow = g if glow < 0.0 else move_toward(glow, g, step)
-		boil = b if boil < 0.0 else move_toward(boil, b, step)
-		var haze: float = load("res://scripts/water_deep.gd")._haze
-		if swallow.get_shader_parameter("haze") != haze:
-			swallow.set_shader_parameter("haze", haze)
-		if boil != _told.y:
-			water.set_shader_parameter("jets", boil)
-			shell.set_shader_parameter("jets", boil)
-			bubbles.set_shader_parameter("jets", boil)
-			foam.visible = boil > 0.0
-			if sound != null:
-				sound.volume_db = lerpf(-42.0, -20.0, sqrt(boil))
-				if (boil > 0.0) != sound.playing and sound.is_inside_tree():
-					sound.playing = boil > 0.0
-		if glow != _told.x:
-			light.visible = glow > 0.0
-			light.light_energy = load("res://scripts/hot_tub.gd").ENERGY * glow
-			for m: ShaderMaterial in [water, shell, bubbles]:
-				m.set_shader_parameter("glow", glow)
-		if glow > 0.0 and (color == "" or glow != _told.x):
-			var c := color_now(color, Time.get_unix_time_from_system() if is_inside_tree() else 0.0)
-			light.light_color = c.lerp(Color.WHITE, 0.12)
-			for m: ShaderMaterial in [water, shell, bubbles]:
-				m.set_shader_parameter("glow_col", c)
-		_told = Vector2(glow, boil)
-
-	func _ready() -> void:
-		_told = Vector2(-1, -1)
-
-
-# ---------------------------------------------------------------- its outline
-
-# A rectangle with round corners, clockwise from above from its (-x, -z) corner, `inn` in from the cabinet's own; every ring has as
-# many points, so one can be drawn to the next.
-class Plan:
-	var h: Vector2      # half of it
-	var r: float
-	var long := 28      # points on a side
-	var bend := 8       # ...and round a corner
-	var poly := PackedVector2Array()
-	var rounded := true
-
-	func _init(half := Vector2.ONE, corner := 0.0, sides := 28) -> void:
-		h = half
-		r = minf(corner, minf(h.x, h.y) * 0.95)
-		long = sides
-
-	func ring(inn: float) -> PackedVector2Array:
-		var q := (h - Vector2.ONE * inn).max(Vector2.ONE * 0.02)
-		var c := clampf(r - inn * 0.55, minf(0.07, minf(q.x, q.y) * 0.5), minf(q.x, q.y))
-		var out := PackedVector2Array()
-		for i in 4:
-			var m: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][i] * (q - Vector2.ONE * c)
-			var a0 := PI + PI * 0.5 * i
-			for j in bend:
-				var a := a0 + PI * 0.5 * j / bend
-				out.append(m + Vector2(cos(a), sin(a)) * c)
-			var from := m + Vector2(cos(a0 + PI * 0.5), sin(a0 + PI * 0.5)) * c
-			var n: Vector2 = [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)][i] * (q - Vector2.ONE * c)
-			var to := n + Vector2(cos(a0 + PI * 0.5), sin(a0 + PI * 0.5)) * c
-			for j in long:
-				out.append(from.lerp(to, float(j) / long))
-		return out
-
-	# (water_deep.gd: how far outside it a spot is, less than 0 within)
-	func out(x: float, z: float) -> float:
-		var q := Vector2(absf(x), absf(z)) - h + Vector2.ONE * r
-		return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - r
-
+# ---------------------------------------------------------------- its measures
 
 # The way round a ring: where one is `s` metres along it, and which way is out there.
 class Way:

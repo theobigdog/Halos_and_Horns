@@ -1,4 +1,4 @@
-"""The Horn Mill, one stroke of it (scripts/horn_mill.gd plays it from the moment the stroke begins, so its times are that script's TURNS, FALL,
+"""The Horn Mill, one stroke of it (scripts/horn_mill_works.gd plays it from the moment the stroke begins, so its times are that script's TURNS, FALL,
 SWAP, RISE and LONG): something lets go; the table goes round, nine teeth, each with a clank of its own, and locks; the bell comes down its pole and
 strikes; the furnace roars while it rests; then it hoists itself up again in a cloud of steam, creaking, and bumps home; the iron ticks as it cools.
 All of it cut from recordings, CC0 and CC BY, on freesound.org (who made them: assets/sfx/README.txt and CREDITS.md), with boom.ogg's bass drum

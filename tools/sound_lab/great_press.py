@@ -1,4 +1,4 @@
-"""The Great Press of Halo Works, one stroke of it (scripts/halo_works_press.gd plays it from the moment the stroke begins, so its times are
+"""The Great Press of Halo Works, one stroke of it (scripts/halo_works_press_works.gd plays it from the moment the stroke begins, so its times are
 that script's FALL, RISE and LONG): a valve clacks, air hisses and old iron groans on the way down; a thump, and on top of it the ring of a
 halo freshly struck; then the machine breathes out, and goes up again grumbling to itself. All of it reckoned here, no recordings.
 Its own dice, so making it again gives the same file. Writes assets/sfx/great_press.ogg and a wav to look at.

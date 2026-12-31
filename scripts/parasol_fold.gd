@@ -8,8 +8,8 @@
 # One that hangs with nothing under it opens again by itself, comes_back seconds after it was folded, or a road of them would stay broken.
 extends "res://scripts/door_leaf.gd"
 
-const Fold = preload("res://scripts/umbrella_fold.gd")
-const AnimSounds = preload("res://scripts/prop_anim_sounds.gd")
+static var Fold: GDScript = load("res://scripts/umbrella_fold.gd")   # (not a preload: that reads the whole of it once more, though it is there)
+static var AnimSounds: GDScript = load("res://scripts/prop_anim_sounds.gd")   # (not a preload: that reads the whole of it once more, though it is there)
 
 const FOLDING := 1.3        # s from spread to furled (first guess)
 const ARM := 1.6            # m: E works it from this far, or a little farther if it is aimed at: less than a door's, a beach is full of them (first guess)

@@ -17,6 +17,7 @@ const Stage = preload("res://scripts/choir_stage.gd")
 const Things = preload("res://scripts/choir_things.gd")
 const Organ = preload("res://scripts/choir_organ.gd")
 const Colors = preload("res://scripts/choir_colors.gd")   # (a piece's "color")
+const Fitted = preload("res://scripts/fitted.gd").Choir   # (the node of what is made again at its size)
 
 const KINDS := {
 	"choir_wall": "Opera house wall facing", "choir_opening": "Opera house doorway", "choir_hatch": "Opera house hatch (both teams, crouching)",
@@ -46,20 +47,6 @@ const PARTS := [Room, Stage, Things]
 static var _cache := {}
 static var _sized := []
 static var _guard := Mutex.new()   # (main.gd makes pieces on a worker too)
-
-
-class Fitted extends Node3D:
-	@export var kind := ""
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-	@export var color := ""   # (choir_colors.gd; "": as it comes)
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/choir_pieces.gd").fit(self)
 
 
 static func has(kind: String) -> bool:

@@ -11,6 +11,8 @@ extends RefCounted
 
 const S = preload("res://scripts/resort_hotel_shapes.gd")
 const SH = preload("res://scripts/resort_hotel_shaders.gd")
+const Basin = preload("res://scripts/resort_hotel_pool_basin.gd")
+const Plan = Basin.Plan
 const UP := Vector3.UP
 
 const BED := 0.03
@@ -76,29 +78,6 @@ static func fit(root: Basin) -> void:
 		real.scale = Vector3.ONE / s.max(Vector3.ONE * 0.001)
 		_fill(root, real, s)
 		root.add_child(real)
-
-
-class Basin extends Node3D:
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-	@export var bars := true
-	@export var board := true
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and get_child_count() > 0 and not scale.is_equal_approx(made_at):
-			load("res://scripts/resort_hotel_pool.gd").fit(self)
-
-
-# The outline of deep water (what water_deep.gd asks of one).
-class Plan:
-	var poly := PackedVector2Array()
-	var rounded := true
-
-	func out(x: float, z: float) -> float:
-		return -1.0 if Geometry2D.is_point_in_polygon(Vector2(x, z), poly) else 1.0
 
 
 # ---------------------------------------------------------------- its measures

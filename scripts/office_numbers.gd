@@ -9,7 +9,7 @@ const ROUND := 100.0        # seconds: 7 ...
 const DROP := 64.0          # ... from here on 6
 const Pen = preload("res://scripts/office_pen.gd")
 const S = preload("res://scripts/beach_pieces_shaders.gd")
-const Rides = preload("res://scripts/rides.gd")
+static var Rides: GDScript = load("res://scripts/rides.gd")   # (not a preload: that reads the whole of it once more, though it is there)
 # what: [place of the middle of its foot, height, how wide it may get, color, glows?]
 const WHERE := {
 	"board": {"last": [Vector3(-0.50, 0.24, 0.1015), 0.17, 1.1, Color(1.0, 0.62, 0.16, 1.0), true], "now": [Vector3(1.05, 0.22, 0.1015), 0.86, 0.7, Color(1.0, 0.24, 0.12, 1.0), true]},

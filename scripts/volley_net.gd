@@ -25,6 +25,8 @@ const FK = preload("res://scripts/fine_kit.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const MS = preload("res://scripts/medieval_shapes.gd")
 const Play = preload("res://scripts/hoop_play.gd")
+const Floors = preload("res://scripts/court_floors.gd")   # (the courts' sizes, and how their floors lie)
+const Fitted = preload("res://scripts/fitted.gd").Volley   # (the node a net is: scaled, it is made again at the size it then has, under a node of its own that undoes the scale)
 
 const KINDS := {"volley_net": "Volleyball net", "volley_sand": "Volleyball net on a sand court", "volley_gym": "Volleyball net on a gym floor"}
 const LOOKS := {
@@ -35,14 +37,14 @@ const LOOKS := {
 
 const TOP := 2.43
 const DEEP := 1.0
-const GYM := Vector2(9.0, 18.0)       # the court (x, z), to the outside of its lines
-const BEACH := Vector2(8.0, 16.0)
-const GYM_OUT := Vector2(1.7, 1.5)    # floor past the lines
-const BEACH_OUT := Vector2(2.6, 1.8)
-const GYM_HIGH := 0.045
-const SAND_HIGH := 0.07
-const SLOPE_GYM := 0.16               # how wide the slope at the edge is
-const SLOPE_SAND := 0.7
+const GYM: Vector2 = Floors.COURTS["volley_gym"][0]         # the court (x, z), to the outside of its lines
+const BEACH: Vector2 = Floors.COURTS["volley_sand"][0]
+const GYM_OUT: Vector2 = Floors.COURTS["volley_gym"][1]     # floor past the lines
+const BEACH_OUT: Vector2 = Floors.COURTS["volley_sand"][1]
+const GYM_HIGH := Floors.HIGH
+const SAND_HIGH := Floors.SAND_HIGH
+const SLOPE_GYM := Floors.SLOPE_GYM   # how wide the slope at the edge is
+const SLOPE_SAND := Floors.SLOPE_SAND
 const SUNK := 0.05                    # the slope's foot, under the ground
 const POST_OUT := [0.75, 0.85]        # from the sideline out to the post: indoors, on the beach
 const GUY := Vector2(0.62, 0.785)     # the way a guy line goes (x, z)...
@@ -55,20 +57,6 @@ const STEEL := Color(0.7, 0.71, 0.73, 0.25)
 static var _cache := {}
 static var _sized := []               # (the keys of those in _cache, oldest first)
 static var _mats := {}
-
-
-# The node a net is: scaled, it is made again at the size it then has, under a node of its own that undoes the scale.
-class Fitted extends Node3D:
-	@export var kind := ""            # (exported: a copy of the node knows them too)
-	@export var look := 0
-	@export var made_at := Vector3.ONE
-
-	func _init() -> void:
-		set_notify_local_transform(true)
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and kind != "" and not scale.is_equal_approx(made_at):
-			load("res://scripts/volley_net.gd").fit(self)
 
 
 static func has(kind: String) -> bool:
@@ -93,7 +81,7 @@ static func post_x(kind: String, look := 0) -> float:
 
 
 static func floor_y(kind: String) -> float:
-	return SAND_HIGH if kind == "volley_sand" else (GYM_HIGH if kind == "volley_gym" else 0.0)
+	return Floors.floor_y(kind)
 
 
 # Half the floor, to the top of its slope.
@@ -103,10 +91,7 @@ static func _half(kind: String) -> Vector2:
 
 # Is this spot (x, z from the court's middle, in meters) on its flat floor? `s`: the piece's size.
 static func on_floor(kind: String, at: Vector2, s := Vector3.ONE) -> bool:
-	if floor_y(kind) <= 0.0:
-		return false
-	var h: Vector2 = dims(kind, 0, s)["half"]
-	return absf(at.x) <= h.x and absf(at.y) <= h.y
+	return Floors.on_floor(kind, at, s)
 
 
 # Every measure of one at size `s`, in meters:
@@ -132,11 +117,9 @@ static func dims(kind: String, look := 0, s := Vector3.ONE) -> Dictionary:
 			guy.y = maxf(box.z * 0.5 * s.z - (box.z * 0.5 - guy.y), 0.35)
 	else:                      # the slope round the edge stays as it is; court and surround share what is left as they did
 		var h: Vector2 = d["half"]
-		var edge := Vector2(box.x, box.z) * 0.5 - h
-		var full := Vector2(box.x * s.x, box.z * s.z) * 0.5
-		var k := minf(1.0, 0.3 * minf(full.x, full.y) / edge.x)   # (a tiny one: less of it)
-		d["half"] = full - edge * k
-		d["slope"] = float(d["slope"]) * k
+		var flat := Floors.flat(kind, s, box)
+		d["half"] = flat[0]
+		d["slope"] = flat[1]
 		var g: Vector2 = (d["half"] as Vector2) / h
 		d["court"] = c * g
 		d["attack"] = 3.0 * g.y
