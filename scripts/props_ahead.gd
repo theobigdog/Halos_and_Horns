@@ -37,8 +37,8 @@ static func left(placed: Array, scatter: bool) -> Array:
 	return out.keys().filter(func(k): return not _made.has(_key(k)))
 
 
-# Makes kinds off the front of `kinds` for about `ms`; their looks, not in the tree, for the caller to show or free.
-static func make(kinds: Array, ms: int) -> Array:
+# Makes kinds off the front of `kinds` for about `ms`; their looks, not in the tree, for the caller to show or free. (`later`: finished_pieces.gd.)
+static func make(kinds: Array, ms: int, later := false) -> Array:
 	var out := []
 	var until := Time.get_ticks_msec() + ms
 	var _acts: GDScript = PropLib.PropAnims.Animator   # (what moves them at a press of E: read here, not at the first press)
@@ -46,7 +46,7 @@ static func make(kinds: Array, ms: int) -> Array:
 		var k: String = kinds.pop_front()
 		_made[_key(k)] = true
 		if load("res://scripts/finished_pieces.gd").has_look(k):
-			out.append(PropLib.make_visual(k))
+			out.append(PropLib.make_visual(k, later))
 			_rest(k)
 		else:
 			out.append(MapCache.piece({"type": "prop", "kind": k}, _one.bind(k)))   # (its meshes are kept on disk as a map piece's are: Dec 25)

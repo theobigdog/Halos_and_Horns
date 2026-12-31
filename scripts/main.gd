@@ -650,7 +650,7 @@ func _map_work(want := "") -> void:
 	_made_lots.append(made)
 	# The land, the scenery and the pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
 	_map_light = not FirstDraw.fresh
-	var far = await OffMain.run(_round_about.bind(m), "land and scenery", true)
+	var far = await OffMain.run(_round_about.bind(m, true), "land and scenery", true)
 	if far is Array:
 		for i in 2:
 			made[-i] = [null, far[i]]
@@ -690,7 +690,7 @@ func _map_work(want := "") -> void:
 			if not _map_go:
 				await _map_tick
 			if token == _map_token:
-				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 600 if _map_hurry else 200), "round's props", true)
+				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 600 if _map_hurry else 200, true), "round's props", true)
 				_ahead.append_array(looks if looks is Array else [])
 			if token != _map_token:
 				_free_ahead()
@@ -723,14 +723,17 @@ func _map_work(want := "") -> void:
 
 
 # The hills of a map that has any (else null) and the scenery round it, not in the tree: made on a worker as its pieces are.
-static func _round_about(m: Dictionary) -> Array:
+static func _round_about(m: Dictionary, later := false) -> Array:
 	var was := Models.festive
 	Models.festive = m["weather"] == "snow"
 	var half: float = m["size"]
 	var hills: Node3D = null
 	if not m.get("terrain", {}).is_empty():
 		hills = Terrain.make(m["terrain"], m["weather"] == "snow")
-	var far := Backdrop.make(m["backdrop"], half, str(m.get("name", "")), 0.0 if hills == null else half + 1.5, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false), m["pieces"])
+	var hole := 0.0 if hills == null else half + 1.5
+	var far := Finished.thing(["scenery", m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m).to_html(), m.get("outline", []), m.get("snowed", false),
+			hash(JSON.stringify(m["pieces"])) if m["backdrop"] == "haven" else 0],
+			func(): return Backdrop.make(m["backdrop"], half, str(m.get("name", "")), hole, _ground_color(m), MapData.MapEdge.of(m), m.get("snowed", false), m["pieces"]), later)
 	Models.festive = was
 	return [hills, far]
 
@@ -1783,17 +1786,18 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				if p["kind"] in HollowBuildings.HOOKS:
 					# (hooks.gd: a placed prop with one of these points at its top hangs there until it is knocked)
 					var hook_xf := Transform3D(Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE), pos)
-					for spot: Vector3 in HollowBuildings.Hooks.spots(p["kind"]):
+					for spot: Vector3 in Finished.hooks_of(p["kind"]):
 						HOOK_SPOTS.append(hook_xf * spot)
-				if HollowBuildings.is_of(p["kind"], "Trees") and HollowBuildings.Trees.Palms.PALMS.has(p["kind"]):
+				var nuts := Finished.nuts_of(p["kind"])
+				if not nuts.is_empty():
 					var palm_b := Basis.from_euler(MapData.rot_rad(p)) * Basis.from_scale(MapData.vec(p["size"]) if p.has("size") else Vector3.ONE)
-					for nut: Vector3 in HollowBuildings.Trees.coconut_spots(p["kind"]):
+					for nut: Vector3 in nuts:
 						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
 				if p["kind"] == "bakery":
 					# (Ted, Dec 3: a Cakie lives under every bakery's floor, below the map. A demon can only
 					# copy it, by looking down through the floor (player._aim_prop); fixed, never possessed, never settled)
 					var bak := Basis.from_euler(MapData.rot_rad(p))
-					PLACED_PROPS.append([PropLib.with_fixed("cakie", true), pos + bak * HollowBuildings.Bakery.cakie_spot(), MapData.rot_rad(p), true, true])
+					PLACED_PROPS.append([PropLib.with_fixed("cakie", true), pos + bak * Finished.cakie_of("bakery"), MapData.rot_rad(p), true, true])
 	PORTALS = Portal.from_pieces(map_data["pieces"])
 	_portal_block = -1
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
@@ -1931,8 +1935,8 @@ func _add_puddles(half: float) -> void:
 # A piece of a map of one of these types, all but in it: the one way they are made, whoever asks. Touches
 # neither the tree nor this node, so a worker may do it (_warm_pieces).
 # (map_cache.gd puts back what the scripts made of it in an earlier run, or keeps what they make now.)
-static func _piece_node(p: Dictionary, terrain: Dictionary) -> Node3D:
-	return Finished.piece(p, terrain, _make_piece)   # (as it stood when it was last made: finished_pieces.gd)
+static func _piece_node(p: Dictionary, terrain: Dictionary, later := false) -> Node3D:
+	return Finished.piece(p, terrain, _make_piece, later)   # (as it stood when it was last made: finished_pieces.gd)
 
 
 static func _make_piece(p: Dictionary, terrain: Dictionary) -> Node3D:
@@ -2068,7 +2072,7 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 		var p: Dictionary = pieces[at]
 		i += 1
 		if p["type"] in MADE_AHEAD:
-			made[at + 1] = [p, _piece_node(p, terrain)]
+			made[at + 1] = [p, _piece_node(p, terrain, true)]
 	Models.festive = was
 	return i
 

@@ -60,6 +60,7 @@ static func cover(world: Node) -> void:
 			continue
 		for g: Node in block.find_children("*", "GeometryInstance3D", true, false):
 			var m: Material = (g as GeometryInstance3D).material_override
+			load("res://scripts/shader_ahead.gd").sure(m)
 			if m is ShaderMaterial and (m as ShaderMaterial).shader.code in [CP.LEAF_SHADER, CP.CLUMP_SHADER]:
 				(g as GeometryInstance3D).material_override = _snowy(m)
 

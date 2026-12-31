@@ -9,18 +9,27 @@
 #   want(files)   a map somebody has picked
 #   take(file)    finished_pieces.gd: what is in it, read here if no thread has got to it. Nothing hangs on any of this.
 #
+# A piece's file has its nodes and the small things. A mesh, a picture, anything big has a file of its own named after what is in it (`.part`), once for
+# all the pieces that have it: the maps that come with the game are a third of the size so. Both are looked for in the player's folder (`dir`), then
+# in what came with the game (PACK).
+#
 # Not here: a script (two threads that read scripts can wait for each other for good), and whatever has its home in one (finished_pieces.gd `_at_home`).
 # (Only small scripts may be preloaded here: this one runs before the game's own are read.)
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
-const NOTE := "user://map_cache/finished.ahead"
+const NOTE := "finished.ahead"
+const PACK := "res://assets/pieces/"
+const BIG := 4096              # bytes: more than this has a file of its own
 const LANES := 3               # threads at the most
 
-# A resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it]
+# A resource: [what it is, whether each copy has its own, its name (a hash of all that is in it), the numbers of those it is made with, what is in it,
+#              and if that has a file of its own: null in its place, and the file's name here]
 enum {FILE, SHADER, PAINT, PLAIN, MESH, MULTI, IMAGE, IMAGE3D, HOME}
 
+static var dir := "user://map_cache/"   # (map_cache.gd `dir`)
+static var broken := 0         # parts that weren't there, or were damaged
 static var live := {}          # a resource's name -> it, for every piece that has it
 static var _making := {}       # names somebody is making just now
 static var _names := Mutex.new()   # for these two
@@ -35,9 +44,9 @@ static var _lock := Mutex.new()    # for these three
 static func start() -> void:
 	if not may():
 		return
-	var data = read_file(NOTE)
+	var data = read_file(dir + NOTE)
 	if data is Array and data[0] is PackedStringArray:
-		want(Array(data[0]).map(func(n): return "user://map_cache/" + n))
+		want(Array(data[0]))
 
 
 # (The engine's stand-in renderer of a run without a window loses meshes made on two threads at once.)
@@ -74,7 +83,7 @@ static func _lane() -> void:
 		_lock.unlock()
 		if not mine:
 			continue
-		var data = read_file(p)
+		var data = piece_file(p)
 		if data != null and not data[0].is_empty():
 			_make_ready(data)
 		_lock.lock()
@@ -94,7 +103,7 @@ static func take(p: String) -> Variant:
 		if s is Array:
 			return s
 		if s is int and s == 0:
-			return read_file(p)
+			return piece_file(p)
 		if s is bool:
 			return null
 		pause()
@@ -122,10 +131,10 @@ static func done(files: Array) -> float:
 
 # The files the next start begins with.
 static func note(files: Array) -> void:
-	var names := PackedStringArray(files.map(func(p): return str(p).get_file()))
-	var was = read_file(NOTE)
+	var names := PackedStringArray(files)
+	var was = read_file(dir + NOTE)
 	if not (was is Array and was[0] is PackedStringArray and was[0] == names):
-		store_file(NOTE, [names, [], {}, 1])
+		store_file(dir + NOTE, [names, [], {}, 1])
 
 
 # (A moment for whoever this one waits for. The main thread may be the very one that has to answer them.)
@@ -149,7 +158,53 @@ static func let_go() -> void:
 			return
 
 
-# ---------------- a file: a list of four, packed, with its checksum ----------------
+# ---------------- the files ----------------
+
+# A piece's file, all its parts there; null: it isn't, or something of it is missing or damaged.
+static func piece_file(name: String) -> Variant:
+	var data = read_file(dir + name)
+	if data == null:
+		data = read_file(PACK + name)
+	if data == null:
+		return null
+	for r: Array in data[1]:
+		if r.size() > 5 and not FileAccess.file_exists(dir + r[5]) and not FileAccess.file_exists(PACK + r[5]):
+			return null
+	return data
+
+
+static func is_there(name: String) -> bool:
+	return FileAccess.file_exists(dir + name) or FileAccess.file_exists(PACK + name)
+
+
+# `data`: [nodes, resources, facts, format]. What is big in it goes to files of its own.
+static func store_piece(name: String, data: Array) -> bool:
+	var out := []
+	for r: Array in data[1]:
+		var body := var_to_bytes(r[4]) if r[4] is Array else PackedByteArray()
+		if body.size() <= BIG:
+			out.append(r)
+			continue
+		var part := sum(body).hex_encode() + ".part"
+		if not is_there(part) and not store_file(dir + part, [r[4], [], {}, 1]):
+			return false
+		out.append([r[0], r[1], r[2], r[3], null, part])
+	return store_file(dir + name, [data[0], out, data[2], data[3]])
+
+
+static func _part(name: String) -> Variant:
+	var data = read_file(dir + name)
+	if data == null:
+		if FileAccess.file_exists(dir + name):
+			DirAccess.remove_absolute(dir + name)   # (damaged: made again)
+		data = read_file(PACK + name)
+	if data == null:
+		broken += 1
+		return null
+	return data[0]
+
+
+# A file: a list of four, packed, with its checksum.
 
 static func read_file(p: String) -> Variant:
 	var f := FileAccess.open(p, FileAccess.READ)
@@ -247,10 +302,17 @@ static func shared(r: Array, got: Array, among: Dictionary, ahead := false) -> R
 	return made
 
 
-# `ahead`: on one of the threads above. A material gets its shader when that is there (shader_ahead.gd); whoever shows it waits for ShaderAhead.dressed().
+# `ahead`: on one of the threads above, or for a map on its way. A material gets its shader when that is there (shader_ahead.gd); whoever shows it waits for
+# ShaderAhead.dressed().
 static func make(r: Array, got: Array, ahead := false) -> Resource:
 	var with: PackedInt32Array = r[3]
 	var e = r[4]
+	if e == null and r.size() > 5:
+		e = _part(r[5])
+		if e == null:
+			return null
+		if r[1]:
+			r[4] = e   # (the next copy needs it as well)
 	match r[0]:
 		FILE:
 			return load(e)

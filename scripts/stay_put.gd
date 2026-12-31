@@ -30,6 +30,7 @@ static func on(root: Node3D, kind: String) -> void:
 
 
 static func _loose(m: Material, kind: String) -> Material:
+	load("res://scripts/shader_ahead.gd").sure(m)
 	var s := m as ShaderMaterial
 	if s == null or s.shader == null:
 		return m

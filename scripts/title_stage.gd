@@ -149,17 +149,17 @@ func build_set() -> void:
 	while waits.is_valid() and waits.call():
 		await get_tree().process_frame
 	_beat_ms = Time.get_ticks_msec()
-	var ground: Node3D = await OffMain.run(_make_ground, "title ground")
+	var ground: Node3D = await OffMain.run(part.bind("ground"), "title ground")
 	add_child(ground)
 	await _beat("ground")
-	add_child(await OffMain.run(func(): return Backdrop.make("hills", 40.0, "splash", 0.0), "title hills"))
+	add_child(await OffMain.run(part.bind("hills"), "title hills"))
 	await _beat("backdrop")
-	var chapel: Node3D = await OffMain.run(_building.bind("chapel"), "title chapel")
+	var chapel: Node3D = await OffMain.run(part.bind("chapel"), "title chapel")
 	chapel.position = CHAPEL_AT
 	chapel.rotation_degrees.y = CHAPEL_YAW
 	add_child(chapel)
 	await _beat("chapel")
-	var den: Node3D = await OffMain.run(_building.bind("den"), "title den")
+	var den: Node3D = await OffMain.run(part.bind("den"), "title den")
 	den.position = DEN_AT
 	den.rotation_degrees.y = DEN_YAW
 	add_child(den)
@@ -167,9 +167,21 @@ func build_set() -> void:
 
 
 
-# (what it took to make is kept on disk as a map piece's is, and shared with the maps': Dec 25, two seconds and more of every start)
-static func _building(kind: String) -> Node3D:
-	return MapCache.piece({"type": "building", "kind": kind}, func(): return HollowBuildings.make(kind, 0))
+# One of its parts, off the disk as it stood when it was last made (finished_pieces.gd: Dec 30), else made. (piece_copies.gd has them made after an update.)
+const SET := ["ground", "hills", "chapel", "den"]
+
+static func part(what: String) -> Node3D:
+	return load("res://scripts/finished_pieces.gd").thing(["title", what], _make_part.bind(what))
+
+
+static func _make_part(what: String) -> Node3D:
+	match what:
+		"ground":
+			return _make_ground()
+		"hills":
+			return Backdrop.make("hills", 40.0, "splash", 0.0)
+	# (what it took to make is kept on disk as a map piece's is, and shared with the maps': Dec 25, two seconds and more of every start)
+	return MapCache.piece({"type": "building", "kind": what}, func(): return HollowBuildings.make(what, 0))
 
 # The ground under the set (off the main thread: not in the tree yet).
 static func _make_ground() -> Node3D:

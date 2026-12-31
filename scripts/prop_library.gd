@@ -861,8 +861,8 @@ static func _box(size: Vector3) -> BoxMesh:
 
 
 # (Off the disk if it was made there before: finished_pieces.gd. A real prop and a disguise come from here alike.)
-static func make_visual(type_name: String) -> Node3D:
-	var kept: Node3D = load("res://scripts/finished_pieces.gd").look(type_name)
+static func make_visual(type_name: String, later := false) -> Node3D:
+	var kept: Node3D = load("res://scripts/finished_pieces.gd").look(type_name, later)
 	if kept == null:
 		return made_visual(type_name)
 	PropAnims.back(kept, type_name)

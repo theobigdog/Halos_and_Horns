@@ -120,6 +120,7 @@ static func _dim(m: Material, s: int) -> Material:
 	if made.has(s):
 		return made[s]
 	var b := float(s) / float(USUAL)
+	load("res://scripts/shader_ahead.gd").sure(m)
 	var out: Material = m
 	if m is BaseMaterial3D:
 		var bm := m as BaseMaterial3D

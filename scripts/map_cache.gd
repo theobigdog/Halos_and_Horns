@@ -251,7 +251,10 @@ const ONE_MATERIAL := [["den_graffiti", "material"], ["ground_block", "_tufts_ma
 const NOTED := ["holy_houses", "holy_houses/cottage"]
 
 static var enabled := DisplayServer.get_name() != "headless" and not ("-s" in OS.get_cmdline_args() or "--script" in OS.get_cmdline_args())
-static var dir := "user://map_cache/"
+static var dir := "user://map_cache/":
+	set(d):
+		dir = d
+		Ahead.dir = d
 static var hits := 0          # (this run) pieces put back from disk...
 static var misses := 0        # ...and written to it, by this game or by a copy of it
 static var why := {}          # what couldn't be kept: "script._var: reason" -> how many

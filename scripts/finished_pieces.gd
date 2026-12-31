@@ -9,6 +9,8 @@
 #   read(data)             a copy of a piece. Resources are known by what is in them (finished_ahead.gd `live`), so two pieces with the same mesh, material or
 #                          shader share it.
 #   expect(map)            a map is coming: its files are read, and what is in them made, on threads of their own (finished_ahead.gd)
+#   `later`                (all of these) the copy's own materials get their shader once the engine has read it, not here and now: for a map behind its
+#                          loading screen, which waits for ShaderAhead.dressed() before anybody sees it
 #
 # The files lie beside map_cache.gd's; a piece that can't be kept whole has one that says so, and goes the old way.
 extends RefCounted
@@ -19,7 +21,7 @@ const MapCache = preload("res://scripts/map_cache.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 
-const FORMAT := 1
+const FORMAT := 2
 static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
 
 # What a written piece is: [nodes, resources].
@@ -29,7 +31,7 @@ static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find(
 enum {N_CLASS, N_UP, N_NAME, N_PLACE, N_PLAIN, N_WITH, N_NOTES, N_NOTES_WITH, N_GROUPS, N_MORE}
 
 static var _open := {}        # a piece's key -> its data, once read: the next copy comes from there. null: it has no file, {}: it can't be kept whole
-static var _facts := {}       # a building's kind -> how big it is (hollow_buildings.gd `size`, asked as it goes in)
+static var _facts := {}       # a building's kind -> what is noted about it (_facts_of)
 static var _used := {}        # the files the map that goes in took, and the round's props (note)
 static var _lock := Mutex.new()   # for all three: a round's props are put back on the main thread, maybe while a worker is at the next map
 static var writes := false    # Only a copy of the game without a window, or a tool, writes any (piece_copies.gd): everything there is on one thread. In the game itself the
@@ -41,12 +43,12 @@ static var written := 0       # ...and written to it
 # ---------------- a piece of the game ----------------
 
 # `make`: given the piece and the land, makes it by its script, in its place (main._make_piece).
-static func piece(p: Dictionary, land: Dictionary, make: Callable) -> Node3D:
+static func piece(p: Dictionary, land: Dictionary, make: Callable, later := false) -> Node3D:
 	if not MapCache.enabled:
 		return make.call(p, land)
 	var k := key(p, land)
 	var stays: bool = p["type"] == "ground" and not land.is_empty()   # (one that lies on hills: its place is part of what it is)
-	var n := copy(k)
+	var n := copy(k, later)
 	if n != null:
 		if not stays:
 			_place(n, p)
@@ -80,6 +82,25 @@ static func key(p: Dictionary, land: Dictionary) -> String:
 	return MapCache.key(p, land) + _place_in(p)
 
 
+# Something else kept the same way: the scenery round a map, the title's set. `what`: all that decides how it looks, but the settings.
+static func thing(what: Array, make: Callable, later := false) -> Node3D:
+	if not MapCache.enabled:
+		return make.call()
+	var k := thing_key(what)
+	var n := copy(k, later)
+	if n == null:
+		n = make.call()
+		if n != null and wanted(k):
+			var other: Node = make.call()
+			keep(k, n, other)
+			other.free()
+	return n
+
+
+static func thing_key(what: Array) -> String:
+	return MapCache.key({"type": "thing", "what": what})
+
+
 # The few whose look goes by where they stand: a town building's rooms (which are lit, which windows are broken: town_windows.gd `seed_of`),
 # floor tiles that lie as the world does however they are turned (models.gd `_align_turn`), and rows of books (book_row.gd).
 static func _place_in(p: Dictionary) -> String:
@@ -102,13 +123,40 @@ static func _place(n: Node3D, p: Dictionary) -> void:
 	n.rotation = Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))
 
 
+# What a map asks of a building's script as it goes in, noted with it: how big it is, where its hooks are, a palm's coconuts, a bakery's Cakie
+# (main.load_map. Dec 30: half a second there went on reading four big scripts for a handful of numbers).
 static func _facts_of(p: Dictionary) -> Dictionary:
-	return {"kind": p["kind"], "size": load("res://scripts/hollow_buildings.gd").size(p["kind"])} if p["type"] == "building" else {}
+	if p["type"] != "building":
+		return {}
+	var HB = load("res://scripts/hollow_buildings.gd")
+	var kind: String = p["kind"]
+	return {"kind": kind, "size": HB.size(kind), "hooks": hooks_of(kind), "nuts": nuts_of(kind), "cakie": cakie_of(kind)}
+
+
+static func fact(kind: String, what: String, ask: Callable) -> Variant:
+	var f: Dictionary = _facts.get(kind, {})
+	return f[what] if f.has(what) else ask.call()
+
+
+static func hooks_of(kind: String) -> Array:
+	return fact(kind, "hooks", func():
+		var HB = load("res://scripts/hollow_buildings.gd")
+		return Array(HB.Hooks.spots(kind)) if kind in HB.HOOKS else [])
+
+
+static func nuts_of(kind: String) -> Array:
+	return fact(kind, "nuts", func():
+		var HB = load("res://scripts/hollow_buildings.gd")
+		return Array(HB.Trees.coconut_spots(kind)) if HB.is_of(kind, "Trees") and HB.Trees.Palms.PALMS.has(kind) else [])
+
+
+static func cakie_of(kind: String) -> Vector3:
+	return fact(kind, "cakie", func(): return load("res://scripts/hollow_buildings.gd").Bakery.cakie_spot() if kind == "bakery" else Vector3.ZERO)
 
 
 # A prop's look, or null: it isn't there.
-static func look(kind: String) -> Node3D:
-	return copy(look_key(kind)) if MapCache.enabled else null
+static func look(kind: String, later := false) -> Node3D:
+	return copy(look_key(kind), later) if MapCache.enabled else null
 
 
 # Is it there? (Then the next `look` takes it.)
@@ -138,12 +186,13 @@ static func wanted(k: String) -> bool:
 	return yes
 
 
+# The name of its file (finished_ahead.gd).
 static func path(k: String) -> String:
-	return MapCache.dir + ("%d %s %s" % [FORMAT, MapCache.version(), k]).sha1_text() + ".done"
+	return ("%d %s %s" % [FORMAT, MapCache.version(), k]).sha1_text() + ".done"
 
 
 # Another copy of the piece of that key, or null.
-static func copy(k: String) -> Node3D:
+static func copy(k: String, later := false) -> Node3D:
 	_hold()
 	var n: Node3D = null
 	var p := path(k)
@@ -153,7 +202,12 @@ static func copy(k: String) -> Node3D:
 			there += 1
 	if _open[k] is Array:
 		_used[p] = true
-		n = read(_open[k])
+		var broken := Ahead.broken
+		n = read(_open[k], Ahead.live, later)
+		if Ahead.broken != broken:   # (a part of it is damaged: made by its script, as ever)
+			_open[k] = null
+			n.queue_free()
+			n = null
 	_lock.unlock()
 	return n
 
@@ -174,7 +228,7 @@ static func expect(m: Dictionary, types: Array) -> float:
 			files[path(key(p, land))] = true
 	Models.festive = was
 	Ahead.want(files.keys())
-	return float(files.keys().filter(func(f): return FileAccess.file_exists(f)).size()) / maxi(files.size(), 1)
+	return float(files.keys().filter(Ahead.is_there).size()) / maxi(files.size(), 1)
 
 
 # These props' looks are asked for next.
@@ -208,14 +262,14 @@ static func settle(noted: bool) -> void:
 static func _file(p: String) -> Variant:
 	var data = Ahead.take(p)
 	if data == null:
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(p)   # (damaged: made again)
+		if FileAccess.file_exists(Ahead.dir + p):
+			DirAccess.remove_absolute(Ahead.dir + p)   # (damaged, or a part of it is gone: made again)
 		return null
 	if data[0].is_empty():
 		return {}
 	var facts: Dictionary = data[2]
 	if facts.has("size"):
-		_facts[facts["kind"]] = facts["size"]
+		_facts[facts["kind"]] = facts
 	return data
 
 
@@ -224,7 +278,7 @@ static func keep(k: String, a: Node, b: Node, facts := {}) -> void:
 	var data = load("res://scripts/finished_writer.gd").of(a, b)
 	if MapCache.MultiFill.lost:
 		return   # (what is wrong without a window isn't kept: multi_fill.gd)
-	if Ahead.store_file(path(k), [[], [], {}, FORMAT] if data == null else [data[0], data[1], facts, FORMAT]) and data != null:
+	if Ahead.store_piece(path(k), [[], [], {}, FORMAT] if data == null else [data[0], data[1], facts, FORMAT]) and data != null:
 		written += 1
 	_hold()
 	_open[k] = {}   # (this run goes on with its script's: both are there)
@@ -245,7 +299,7 @@ static func keep_look(kind: String, make: Callable) -> void:
 
 # How big a building of that kind is, if one of them came off the disk (null: ask its script).
 static func size_of(kind: String) -> Variant:
-	return _facts.get(kind)
+	return _facts[kind]["size"] if _facts.has(kind) else null
 
 
 # The main thread can't simply wait for a worker, which may be waiting for an answer from it.
@@ -261,7 +315,7 @@ static func _hold() -> void:
 
 # A copy of what finished_writer.gd wrote down. (What the copies share stays in `data` once it is made, in the place of what it was made from: read the
 # same `data` again for another copy.)
-static func read(data: Array, live := Ahead.live) -> Node:
+static func read(data: Array, live := Ahead.live, later := false) -> Node:
 	var res: Array = data[1]
 	var got := []          # its resources, by number
 	got.resize(res.size())
@@ -272,9 +326,9 @@ static func read(data: Array, live := Ahead.live) -> Node:
 				got[i] = _at_home(r, got, live)   # (asked for each time: whoever keeps it may have another by now)
 				continue
 			if r[1]:
-				got[i] = Ahead.make(r, got)
+				got[i] = Ahead.make(r, got, later)
 				continue
-			r = Ahead.shared(r, got, live)
+			r = Ahead.shared(r, got, live, later)
 			res[i] = r
 		got[i] = r
 	var made: Array[Node] = []
@@ -383,6 +437,7 @@ static func _back(e: Array, got: Array, made: Array) -> Variant:
 
 # What changes for every piece at once while the game runs (finished_writer.gd HOMES), by a list in its script: the one there, else this one is put
 # there, as it should be right now. (Not the bakery's: a big script, not read for this alone. graphics.gd tells those by `detail`.)
+# (Never `later`: the scripts copy these for their own.)
 static func _at_home(r: Array, got: Array, live: Dictionary) -> Resource:
 	var h: Array = r[4]   # [script, variable, key, which of its passes, what it is otherwise, what is in it]
 	if h[4] == -1:   # (a picture: its script gives it out)

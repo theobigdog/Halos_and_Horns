@@ -95,6 +95,22 @@ static func dress(m: ShaderMaterial, sh: Shader) -> void:
 		m.shader = sh
 
 
+# This one now: whoever is about to copy it, or to look at its shader's text, can't wait.
+static func sure(m: Material) -> void:
+	if not m is ShaderMaterial or m.shader != null:
+		return
+	var its := ""
+	_lock.lock()
+	for t: String in _naked:
+		if m in _naked[t]:
+			its = t
+			_naked[t].erase(m)
+			break
+	_lock.unlock()
+	if its != "":
+		m.shader = of(its)
+
+
 static func dressed() -> bool:
 	_lock.lock()
 	var yes := _naked.is_empty() and _dressing == 0
