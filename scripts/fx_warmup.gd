@@ -17,6 +17,7 @@ const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
 const Blessings = preload("res://scripts/blessings.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
@@ -390,6 +391,8 @@ const WARM_SCRIPTS := [
 static var _shaders_started := false
 static var loading := false   # (its scripts loading on other threads: main.close_game waits for them)
 static var under_screen := false   # main.gd: a loading screen is up, nobody minds what is drawn behind it
+static var only_ask := false     # main._prepare_graphics: nothing is waited for, the background makes what they need
+static var all_drawn := false
 static var busy := true            # not everything a round needs has been drawn once (a first start's loading screen waits for that, a while)
 const QUIET_MS := 2500             # (first guesses) nobody has touched anything for this long before one of the round's is drawn...
 const LONG_QUIET_MS := 10000       # ...and for this long before one of the rest
@@ -432,6 +435,7 @@ static func shaders(camera: Camera3D) -> void:
 	tree.root.add_child(_view)
 	var t := Time.get_ticks_msec()
 	await _draw_round()
+	await _ask_lot()
 	busy = false
 	print("[fx] what every round draws has been drawn once, out of sight (over %d ms)" % (Time.get_ticks_msec() - t))
 	for path in WARM_SCRIPTS:
@@ -447,6 +451,8 @@ static func shaders(camera: Camera3D) -> void:
 	await _realm_map(tree)
 	t = Time.get_ticks_msec()
 	await _draw_rest()
+	await _ask_lot()
+	all_drawn = true
 	print("[fx] every effect drawn once, out of sight (over %d ms, in quiet moments of the menus)" % (Time.get_ticks_msec() - t))
 	await tree.process_frame
 	_view.queue_free()
@@ -456,7 +462,7 @@ static func shaders(camera: Camera3D) -> void:
 # view, however small, first asks for the pipelines of everything new in every world, and the one effect in it then waited behind the
 # whole map's: 16 to 22 s in one frame, the loading screen with it (Last Call on a new PC, Dec 29).
 static func _held() -> bool:
-	return is_instance_valid(_main) and _main.map_going_in()
+	return not only_ask and is_instance_valid(_main) and _main.map_going_in()
 
 
 # Waits till nobody minds (not at all behind a loading screen).
@@ -474,6 +480,11 @@ static func _one(n: Node3D, quiet: int) -> void:
 	if n.get_parent() == null:
 		_cam.add_child(n)
 		n.position = Vector3(0, 0, -0.3)
+	if only_ask:
+		_lot.append(n)
+		if _lot.size() >= LOT:
+			await _ask_lot()
+		return
 	FirstDraw.hide(n)
 	await _turn(quiet)
 	var t := Time.get_ticks_msec()
@@ -497,6 +508,23 @@ static func _one(n: Node3D, quiet: int) -> void:
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if not under_screen:
 		await tree.create_timer(maxi(REST_MS, 4 * (Time.get_ticks_msec() - t)) / 1000.0).timeout
+
+
+# (only_ask) A lot of them drawn together, for no more than what they ask for.
+const LOT := 16
+static var _lot := []
+
+static func _ask_lot() -> void:
+	if _lot.is_empty():
+		return
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i in 3:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	var those := _lot.filter(func(n): return is_instance_valid(n))
+	_lot = []
+	KeptShaders.of(those)   # (or their going waits for them)
+	for n: Node in those:
+		n.queue_free()
 
 
 static func _dot(m: Material) -> MeshInstance3D:
@@ -647,7 +675,7 @@ static func _realm_map(tree: SceneTree) -> void:
 static func _tutorial(tree: SceneTree) -> void:
 	var bb: GDScript = load("res://scripts/body_builder.gd")
 	for team in ["angel", "demon"]:
-		while not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < int(bb.quiet_ms):
+		while not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < int(bb.quiet_ms)):
 			await tree.process_frame
 		var t := Time.get_ticks_msec()
 		var stage: Node3D = load("res://scripts/tutorial_stage.gd").new()
@@ -664,5 +692,6 @@ static func _tutorial(tree: SceneTree) -> void:
 			await tree.process_frame
 		for i in 4:
 			await tree.process_frame
+		KeptShaders.of([stage])
 		view.queue_free()
 		print("[fx] the Tutorial's %s garden drawn once, out of sight (%d ms)" % [team, Time.get_ticks_msec() - t])

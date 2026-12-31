@@ -202,6 +202,26 @@ func step(done: float, what: String, until := 0.0) -> void:
 	_bar.caption = CAPTIONS.get(what, _bar.caption)
 
 
+# The first start on a PC (main._prepare_graphics): what is going on in plain words, and how many shaders are done, twice a second at most.
+const TELL_EVERY := 0.5
+var _told_at := -1.0
+
+func shaders(made: int, all: int) -> void:
+	if _bar.title == "":   # (the bar from the start again: this is the part that takes long)
+		_bar.title = "Preparing graphics for your PC"
+		_from = 0.0
+		_bar.filled = 0.0
+	_from = clampf(float(made) / all, _from, 1.0)   # (just where it is: no creeping ahead)
+	_until = _from
+	if _told_at < 0.0 or _t - _told_at >= TELL_EVERY or made >= all:
+		_told_at = _t
+		_bar.caption = "%s of %s shaders" % [_grouped(mini(made, all)), _grouped(all)]
+
+
+static func _grouped(n: int) -> String:
+	return "%d,%03d" % [n / 1000, n % 1000] if n >= 1000 else str(n)
+
+
 # The game is ready. A sunrise under way still ends, quickly, and then the screen fades.
 func finish() -> void:
 	if _closing:
@@ -290,6 +310,7 @@ class Bar extends Control:
 	var clock := 0.0
 	var filled := 0.0
 	var caption: String = CAPTIONS["scripts"]
+	var title := ""   # (the first start only: LoadingScreen.shaders)
 	var _font: Font
 	var _track := StyleBoxFlat.new()
 	var _fill := StyleBoxFlat.new()
@@ -310,11 +331,14 @@ class Bar extends Control:
 		var x := (W - bw) * 0.5
 		var hgt := maxf(4.0, H * 0.006)
 		var px := int(maxf(13.0, H * 0.019))
-		var text := caption + "..."
+		var text := caption + ("..." if title == "" else "")
 		var tw := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var over := y - hgt * 4.6   # (clear of the halo riding the bar)
 		draw_string_outline(_font, Vector2((W - tw) * 0.5, over), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.05, 0.02, 0.03, 0.8))
 		draw_string(_font, Vector2((W - tw) * 0.5, over), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1.0, 0.92, 0.78))
+		if title != "":
+			_line(title, over - px * 2.7, int(px * 1.35), W, Color(1.0, 0.95, 0.85))
+			_line("This happens once, and again after some game or graphics driver updates.", over - px * 1.35, int(px * 0.9), W, Color(0.88, 0.82, 0.74))
 		_track.set_corner_radius_all(int(hgt))
 		draw_style_box(_track, Rect2(x - 2, y - 2, bw + 4, hgt + 4))
 		_fill.set_corner_radius_all(int(hgt * 0.5))
@@ -326,3 +350,8 @@ class Bar extends Control:
 		draw_arc(Vector2.ZERO, hgt * 2.0, 0.0, TAU, 24, Color(1.0, 0.88, 0.5, 0.95), hgt * 0.9, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_circle(end, hgt * 1.6, Color(1.0, 0.8, 0.4, 0.24 + 0.08 * sin(clock * 1.6)))
+
+	func _line(text: String, y: float, px: int, W: float, color: Color) -> void:
+		var x := (W - _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) * 0.5
+		draw_string_outline(_font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.05, 0.02, 0.03, 0.8))
+		draw_string(_font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)

@@ -57,6 +57,13 @@ static func _later(tree: SceneTree) -> void:
 	BgTasks.add(_rest, "shaders brought along")
 
 
+# main._prepare_graphics: now, for every map is about to ask for its own.
+static func all_now(tree: SceneTree) -> void:
+	var id := BgTasks.add(_rest, "shaders brought along")
+	while not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+
+
 static func _rest() -> void:
 	while _next < _index.size() and not BgTasks.stopping:
 		_block(_next)

@@ -39,6 +39,12 @@ anti_aliasing/quality/msaa_3d=2
 ; and writes it to disk). It is always saved in full at exit. scripts/cache_guard.gd caps the file's size.
 rendering_device/pipeline_cache/save_chunk_size_mb=32.0
 
+[threading]
+
+; How much of the engine's thread pool may be at work in the background (it was 0.3, Godot's own). A new player's shaders are made there
+; (main.gd _prepare_graphics), and with 0.3 a PC with 16 threads used 4 of them.
+worker_pool/low_priority_thread_ratio=0.95
+
 [physics]
 
 ; Off (it was 0.5, Godot's own): it shifts the physics steps about to hide a wobble, and players are drawn between the steps

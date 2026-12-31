@@ -223,3 +223,42 @@ static func _mat(m: Material) -> String:
 	if m == null:
 		return "-"
 	return "%s>%s" % [m.get_rid() if m.get_class() != "ShaderMaterial" or m.shader == null else m.shader.get_rid(), _mat(m.next_pass)]
+
+
+# ---- every pipeline of a map asked for at once and made in the background, on all cores, while the loading screen moves (main._prepare_graphics).
+# That takes our own engine (engine/README.md): the official one waits for each as it is drawn. There all of this is left out.
+static func can_ask() -> bool:
+	return RenderingServer.has_method("set_scene_pipelines_wait")
+
+
+# Off: what isn't ready is left out of the picture and made in the background.
+static func wait(on: bool) -> void:
+	RenderingServer.call("set_scene_pipelines_wait", on)
+
+
+static func made() -> int:
+	return RenderingServer.call("get_scene_pipelines_compiled")
+
+
+static func asked() -> int:
+	var n := 0
+	for i in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		n += RenderingServer.get_rendering_info(i)
+	return n
+
+
+# Everything under `roots` drawn in `view`, till nothing new is asked for two frames in a row.
+static func ask_all(roots: Array, view: SubViewport) -> void:
+	for root in roots:
+		if is_instance_valid(root):
+			for g: GeometryInstance3D in parts(root):
+				_show(g)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var calm := 0
+	for i in 30:
+		var before := asked()
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		calm = calm + 1 if asked() == before and i > 1 else 0
+		if calm >= 2 or not is_instance_valid(view):
+			return

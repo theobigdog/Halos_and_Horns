@@ -6,6 +6,7 @@ extends SceneTree
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const MemoryMark = preload("res://scripts/memory_mark.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 const LONG := 3.0   # (seconds) one long frame
 
 var failures := 0
@@ -27,9 +28,32 @@ func _run() -> void:
 	await _screen()
 	await _night_to_dawn()
 	await _soon_over()
+	await _first_start()
 	await _boot()
 	print("%d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# The first start's count of shaders (main._prepare_graphics, on our own engine only).
+func _first_start() -> void:
+	check(FirstDraw.can_ask() == RenderingServer.has_method("get_scene_pipelines_compiled"), "the shaders are made at the first start where the engine can (%s)" % FirstDraw.can_ask())
+	var s := LoadingScreen.new()
+	root.add_child(s)
+	await process_frame
+	s.step(0.97, "title", 1.0)
+	s.shaders(0, 10800)
+	check(s._bar.title != "" and s._bar.caption == "0 of 10,800 shaders" and s._bar.filled == 0.0, "it says what it does, and the bar starts over (%s)" % s._bar.caption)
+	s.shaders(1200, 10800)
+	check(s._bar.caption == "0 of 10,800 shaders", "the number doesn't change with every frame")
+	s._t += LoadingScreen.TELL_EVERY
+	s.shaders(1234, 10800)
+	check(s._bar.caption == "1,234 of 10,800 shaders", "...but twice a second (%s)" % s._bar.caption)
+	s.shaders(999, 12000)
+	check(is_equal_approx(s._from, 1234.0 / 10800.0), "the bar never goes back, when more are found")
+	s.shaders(12000, 12000)
+	check(s._bar.caption == "12,000 of 12,000 shaders" and s._from == 1.0, "and it ends full (%s)" % s._bar.caption)
+	s.queue_free()
+	await process_frame
 
 
 # Linux ends the game before anything else when memory runs out (memory_mark.gd). A file stands in for the system's.

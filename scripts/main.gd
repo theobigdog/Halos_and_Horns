@@ -55,6 +55,7 @@ const MapCache = preload("res://scripts/map_cache.gd")
 const PropsAhead = preload("res://scripts/props_ahead.gd")
 const ShaderAhead = preload("res://scripts/shader_ahead.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const ShaderPack = preload("res://scripts/shader_pack.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
 const ClosingLog = preload("res://scripts/closing_log.gd")
 const Graphics = preload("res://scripts/graphics.gd")
@@ -479,6 +480,8 @@ func _boot_step(done: float, until: float, what: String) -> void:
 # The game is ready: the loading screen fades into the title screen (or into whatever the command line started). The
 # sounds made in the background (taunts, effects) carry on behind the menu (Dec 18: this used to wait up to 8 s for them).
 func _finish_loading() -> void:
+	if loading != null and _map_can_wait() and FirstDraw.can_ask() and not _prepared():
+		await _prepare_graphics()
 	print("boot: ready at %d ms" % (Time.get_ticks_msec() - _boot_ms))
 	var screen := loading
 	if loading != null:
@@ -501,6 +504,84 @@ func _finish_loading() -> void:
 			offer_report()
 	if _map_later != "" and token == _map_token:
 		_map_work()
+
+
+# ---- the first start (Dec 31: a new player who joined friends sat at the loading screen for three minutes, with nothing said about why)
+# The shaders of every built-in map, prop and effect are made here, behind the loading screen, which says so and counts them. Each map is put
+# into the world and drawn once, out of sight, only to ask for what it needs (first_draw.gd `ask_all`); the next goes in while the background
+# makes that, on all cores. The menu comes when the last is done. About three minutes on a PC with 16 threads, once: the graphics driver keeps
+# them. A map of somebody's own still makes what no built-in one has as it is loaded.
+const SHADERS := 10800          # (about how many there are: the count starts from this and grows if more are found)
+const STUCK_MS := 60000         # no shader done for this long: on without the rest
+const PREPARED := "user://prepared.txt"
+
+# What they were made for, noted once all of them are: another version of the game, another graphics card or driver, or other graphics settings
+# want others. (Closed halfway, nothing is noted: the next start goes through them again, quickly as far as this one got.)
+func _prepared_for() -> String:
+	var card := RenderingServer.get_rendering_device()
+	return "\n".join([MapCache.PieceCopies.build(), RenderingServer.get_video_adapter_name(), card.get_device_pipeline_cache_uuid() if card != null else "", Graphics.preset_index()])
+
+
+func _prepared() -> bool:
+	return FileAccess.file_exists(PREPARED) and FileAccess.get_file_as_string(PREPARED) == _prepared_for()
+
+
+func _prepare_graphics() -> void:
+	var screen := loading
+	var later := _map_later
+	var began := Time.get_ticks_msec()
+	screen.shaders(0, SHADERS)
+	await ShaderPack.all_now(get_tree())   # (what comes with the game, before the maps ask for it)
+	FirstDraw.wait(false)
+	FxWarmup.only_ask = true   # (what any round draws, whatever map it is on, comes in between)
+	FxWarmup.under_screen = true
+	title_screen.hold(true)
+	_map_screen = screen
+	for path: String in MapData.BUILT_IN:
+		_map_hurry = true
+		_map_later = path
+		_map_work(path)
+		while _map_later != "" and not _closing:
+			await _count_shaders(screen)
+		if path == MapData.BUILT_IN[-1]:   # (every prop a round may scatter, whatever its map)
+			var kinds := PropsAhead.left([], true)
+			while not kinds.is_empty() and not _closing:
+				var looks = await OffMain.run(PropsAhead.make.bind(kinds, 200), "every prop", true)
+				_ahead.append_array(looks if looks is Array else [])
+		if _closing:
+			return
+		await _draw_ahead(true)
+		FirstDraw.now_known(_drawn_as())
+		_free_ahead()
+	_map_in = -1
+	_map_hurry = false
+	_map_later = later
+	FirstDraw.fresh = false   # (from here on everything counts as drawn before)
+	FirstDraw.bare = false
+	title_screen.hold(false)   # (and its set, so the menu is all there)
+	var made := FirstDraw.made()
+	var last := Time.get_ticks_msec()
+	while not _closing and Time.get_ticks_msec() - last < STUCK_MS and (not FxWarmup.all_drawn or not title_screen.built() or FirstDraw.made() < FirstDraw.asked()):
+		await _count_shaders(screen)
+		if FirstDraw.made() != made:
+			made = FirstDraw.made()
+			last = Time.get_ticks_msec()
+	FirstDraw.wait(true)
+	FxWarmup.only_ask = false
+	FxWarmup.under_screen = false
+	_map_screen = null
+	if _closing:
+		return
+	screen.shaders(made, made)
+	print("boot: %d shaders made in %d s, for %d maps (pieces: %d from disk, %d made)" % [made, (Time.get_ticks_msec() - began) / 1000, MapData.BUILT_IN.size(), MapCache.hits, MapCache.misses])
+	var f := FileAccess.open(PREPARED, FileAccess.WRITE)
+	if f != null:
+		f.store_string(_prepared_for())
+
+
+func _count_shaders(screen: CanvasLayer) -> void:
+	screen.shaders(FirstDraw.made(), maxi(SHADERS, FirstDraw.asked()))
+	await get_tree().process_frame
 
 
 # ---- the map you last played, built behind the menu (Ted, Dec 18: "The loading screen still just takes too long")
@@ -713,7 +794,7 @@ func _free_ahead() -> void:
 
 # The map drawn once behind the loading screen, a little at a time (first_draw.gd), in a small view from above: the round's
 # first frame would otherwise wait for every pipeline it needs, just as the loading screen goes.
-func _draw_ahead() -> void:
+func _draw_ahead(only_ask := false) -> void:
 	if DisplayServer.get_name() == "headless" or world_root == null:
 		return
 	var view := SubViewport.new()
@@ -742,7 +823,10 @@ func _draw_ahead() -> void:
 		FirstDraw.hide(c)
 	add_child(view)   # (the game's own world: it has none of its own)
 	cam.current = true
-	await FirstDraw.reveal(all, view, _map_known())
+	if only_ask:
+		await FirstDraw.ask_all(all, view)
+	else:
+		await FirstDraw.reveal(all, view, _map_known())
 	if is_instance_valid(view) and is_inside_tree():
 		FirstDraw.now_known(drawn)
 	view.queue_free()
