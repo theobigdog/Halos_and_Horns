@@ -14,7 +14,7 @@ var _lines: Array[Label] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for words in [HEAD, WHAT, CARE]:
 		var l := Label.new()
 		l.text = words
