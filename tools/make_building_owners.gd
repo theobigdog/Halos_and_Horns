@@ -1,5 +1,7 @@
 # Writes scripts/building_owners.gd: which script makes each kind of building (hollow_buildings.gd reads it instead of loading and asking
-# all of them). Run it after adding kinds; without that a new kind works all the same, only found the long way.
+# all of them), and how many looks and styles each has (map_data.gd clean goes by that). Run it after adding a kind, a LOOK or a STYLE: a new kind works
+# without it, only found the long way, but a new look or style that isn't in the table is set back to the last known one as a map is loaded or saved.
+# tests/test_building_owners.gd says so, and the release build runs it by itself.
 #   godot --headless -s res://tools/make_building_owners.gd            (-- --check: writes nothing, exit code 1 if it is out of date)
 extends SceneTree
 

@@ -112,6 +112,11 @@ jobs:
       - name: Import the project
         run: timeout 900 "$GODOT" --headless --import
 
+      # The table of which script makes what, and how many looks a thing has: a
+      # map loses a look that isn't in it, so it can't be behind the code.
+      - name: Write down who makes what
+        run: timeout 300 "$GODOT" --headless -s res://tools/make_building_owners.gd
+
       # The game finds these by a hash of each skin's source, so the table of
       # hashes is made again first: it can't be behind the source then. The
       # last line loads every finished piece, for the Windows build too (the

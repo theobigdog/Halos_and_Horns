@@ -93,16 +93,21 @@ func _second() -> void:
 	check(not ShaderPack.takes_two(), "without a graphics card nobody is asked")
 
 
+# A file with a vertex and a fragment stage that can get a second entry point.
+static func _real() -> PackedByteArray:
+	var one := _made(["*"])   # (its two stages, 16 bytes of head and 4 of code each, become those)
+	var con := one.slice(16, one.size() - 2 * 20)
+	for kind in [0, 4]:
+		con += _u32([kind, _stage(kind).size(), 0x10000, _stage(kind).size()]) + _stage(kind)
+	return one.slice(0, 12) + _u32([con.size()]) + con
+
+
 # What a start does with the files that are there already.
 func _lighter() -> void:
 	ShaderPack.to = DIR + "old/"
 	ShaderPack.list = DIR + "list.txt"
 	var dir := ShaderPack.to + "Kind/aa/"
-	var one := _made(["*"])   # (its two stages, 16 bytes of head and 4 of code each, become a vertex and a fragment stage)
-	var con := one.slice(16, one.size() - 2 * 20)
-	for kind in [0, 4]:
-		con += _u32([kind, _stage(kind).size(), 0x10000, _stage(kind).size()]) + _stage(kind)
-	one = one.slice(0, 12) + _u32([con.size()]) + con
+	var one := _real()
 	var light := ShaderPack.packed(one, true)
 	check(ShaderPack.unpacked(light).size() == one.size() + 2 * 16, "a whole file gets it in both its stages")   # (14 bytes, and full words)
 	for n in ["one", "three", "two"]:
@@ -125,10 +130,10 @@ func _lighter() -> void:
 	ShaderPack.read_list()
 	check(ShaderPack._todo.is_empty() and ShaderPack._light.size() == 3, "the next start has nothing to do")
 	check(ShaderPack._light["Kind/aa/one.vulkan.cache"] == light.size(), "and knows how big each of them is")
-	ShaderPack._at = 0
-	ShaderPack._look_over()
-	check(ShaderPack.lighter == 2 and ShaderPack._todo.is_empty(), "(as they are: nothing to do once all is calm, either)")
 	ShaderPack.light = true
+	ShaderPack._look_over()
+	check(ShaderPack.lighter == 2 and ShaderPack._todo.is_empty() and ShaderPack._light.size() == 3, "(as they are: nothing to do once all is calm, either)")
+	ShaderPack._at = 8   # (as many as looked for more at the start and found none: each counts on)
 	ShaderPack.put(dir + "one.vulkan.cache", one)
 	ShaderPack._look_over()
 	check(ShaderPack.lighter == 3 and FileAccess.get_file_as_bytes(dir + "one.vulkan.cache") == light, "one that Godot wrote over in some start gets it again, whatever the list said")
@@ -206,6 +211,12 @@ func _pack() -> void:
 	for t in others:
 		t.wait_to_finish()
 	check(ShaderPack.written == 3 and ShaderPack._out == 2, "each block once, however many are at it")
+	_many()
+	ShaderPack.file = DIR + "p.pack"
+	ShaderPack.to = DIR + "cache/"
+	ShaderPack._index = was
+	ShaderPack._next = 2
+	ShaderPack._out = 2
 	# (the engine was making one of them itself when it came along, and wrote its own over it)
 	var was_light := ShaderPack.light
 	ShaderPack.light = true
@@ -213,11 +224,11 @@ func _pack() -> void:
 	ShaderPack._light = {names[0]: files[0].size(), names[1]: files[1].size(), names[2]: files[2].size()}
 	DirAccess.remove_absolute(ShaderPack.to + names[2])
 	ShaderPack._todo = []
-	ShaderPack._at = 0
+	ShaderPack._at = 3
 	ShaderPack.lighter = 0
 	ShaderPack.put(ShaderPack.to + names[1], _made(["another one altogether"]))
 	ShaderPack._look_over()
-	check(ShaderPack._todo == [names[1]] and ShaderPack._at > 0, "one that the engine wrote over meanwhile is looked at again once all is calm")
+	check(ShaderPack._todo == [names[1]] and ShaderPack._at > 0 and ShaderPack._light.get(names[1], 0) == FileAccess.get_size(ShaderPack.to + names[1]), "one that the engine wrote over meanwhile is looked at again once all is calm")
 	check(not ShaderPack._light.has(names[2]) and ShaderPack._light.size() == 2, "and one that has gone is forgotten")
 	ShaderPack.put(ShaderPack.to + names[2], files[2])
 	ShaderPack.light = was_light
@@ -232,6 +243,67 @@ func _pack() -> void:
 	check(FileAccess.get_file_as_string(ShaderPack.to + names[0]) == "mine", "and never over what is there")
 	check(Array(DirAccess.get_files_at(ShaderPack.to + "Kind/aa")).size() == 2, "nothing half written stays behind")
 	check(ShaderPack.read_index(ShaderPack.to + names[0]).is_empty() and ShaderPack.read_index(DIR + "none").is_empty(), "a pack that isn't one, or isn't there, is none")
+
+
+# A pack of many blocks, four at it at once, each file with its second entry point, and the list written after every block. And a second game that is at
+# the same files in the same folder.
+func _many() -> void:
+	var one := _real()
+	var blocks := []
+	var all := PackedByteArray()
+	for i in 24:
+		var u := ShaderPack.unpacked(one)
+		var z := (u + u).compress(ShaderPack.ZSTD)
+		blocks.append([all.size(), z.size(), 2 * u.size(), [["Kind/m%d/a.vulkan.cache" % i, u.size()], ["Kind/m%d/b.vulkan.cache" % i, u.size()]]])
+		all += z
+	var f := FileAccess.open(DIR + "many.pack", FileAccess.WRITE)
+	f.store_buffer(ShaderPack.MAGIC.to_ascii_buffer())
+	f.store_var(blocks)
+	f.store_buffer(all)
+	f.close()
+	var was := [ShaderPack.light, ShaderPack.list, ShaderPack._light, ShaderPack.written, ShaderPack.had]
+	ShaderPack.file = DIR + "many.pack"
+	ShaderPack.to = DIR + "many/"
+	ShaderPack.list = DIR + "many.txt"
+	ShaderPack._index = ShaderPack.read_index(ShaderPack.file)
+	ShaderPack.light = true
+	ShaderPack._light = {}
+	ShaderPack.written = 0
+	ShaderPack._next = 0
+	ShaderPack._out = 0
+	var them: Array[Thread] = []
+	for i in 4:
+		them.append(Thread.new())
+		them[i].start(ShaderPack._rest)
+	ShaderPack.be_out()
+	for t in them:
+		t.wait_to_finish()
+	ShaderPack.read_list()
+	var light := ShaderPack.packed(one, true)
+	check(ShaderPack.written == 48 and ShaderPack._out == 24 and ShaderPack._light.size() == 48 and ShaderPack._todo.is_empty()
+			and range(24).all(func(i): return FileAccess.get_file_as_bytes(DIR + "many/Kind/m%d/b.vulkan.cache" % i) == light), "24 blocks by four at once: every file there, light, and on the list")
+	var mine := ShaderPack.to + "Kind/m0/a.vulkan.cache"
+	FileAccess.open(mine + ".new1", FileAccess.WRITE).store_string("the other game's, half written")
+	check(ShaderPack.put(mine, one) and FileAccess.get_file_as_bytes(mine) == one and FileAccess.file_exists(mine + ".new1"), "another game in the same folder that is at the same file: each has its own new one")
+	var no := DIR + "many/Kind/m1"   # (a folder: nothing can be put there)
+	check(not ShaderPack.put(no, one) and not FileAccess.file_exists(no + ".new%d" % OS.get_process_id()), "what can't be put in its place leaves nothing behind")
+	# (a block that is never counted: whoever waits for it gives up, once)
+	ShaderPack._next = 24
+	ShaderPack._out = 23
+	ShaderPack.most = 50
+	ShaderPack.be_out()
+	var t0 := Time.get_ticks_msec()
+	for i in 20:
+		ShaderPack.be_out()
+	check(ShaderPack._gave_up and Time.get_ticks_msec() - t0 < 40, "a block that never comes is waited for once, not by everybody anew")
+	ShaderPack._gave_up = false
+	ShaderPack.most = ShaderPack.MOST_MS
+	check(ShaderPack.files_of(DIR + "none", blocks[0]).is_empty(), "(a pack that has gone meanwhile gives nothing)")
+	ShaderPack.light = was[0]
+	ShaderPack.list = was[1]
+	ShaderPack._light = was[2]
+	ShaderPack.written = was[3]
+	ShaderPack.had = was[4]
 
 
 # The one made for this copy of the game, if there is one, and that every build takes it along.

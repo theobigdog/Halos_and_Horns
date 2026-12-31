@@ -36,6 +36,7 @@ const F_ZSTD := 0x1        # how the engine marks a stage's code (rendering_shad
 const MAKES := ["NVIDIA", "AMD", "Intel"]   # whose drivers are asked whether they take it; the others get the files as Godot writes them
 const LIST := "user://shader_files.txt"   # (not beside them: cache_guard.gd clears up there)
 const LIST_IS := "second entry point 2"   # its first line. Another one, and every file is looked at again
+const HOW := "second entry point 1"       # what that does to the code the driver gets: another one only if the code is another
 const WAIT := 5000         # msec the loading screen waits for the files that are there already, at most; the rest get it once the menu is up
 const MANY := 2000         # files (300 MB)
 static var list := LIST
@@ -169,7 +170,7 @@ static func _second_plain(c: PackedByteArray) -> PackedByteArray:
 # What the code the driver gets depends on, beside the shaders' own text ("" = nothing): with another answer than last time all it kept is of no use.
 # That is the second entry point, and Godot's own text around ours (tools/cut_shader.py changes it): the folder of those files is named after it.
 static func how() -> String:
-	var out := LIST_IS if light else ""
+	var out := HOW if light else ""
 	for b in _index:
 		for e in b[3]:
 			if e[0].begins_with(KINDS[0] + "/"):
@@ -212,6 +213,7 @@ static func _look_over() -> void:
 			else:
 				other[n] = true
 	_lock.lock()
+	_at = mini(_at, _todo.size())   # (whoever finds nothing left counts on)
 	for n: String in other:
 		_light.erase(n)
 		if other[n]:
@@ -234,15 +236,18 @@ static func _rest() -> void:
 
 
 # (On a worker.) Lends a hand, and comes back once all of the pack is on disk: a shader asked for before its file is there would be made on the spot.
-const MOST_MS := 20000     # msec, at most
+const MOST_MS := 20000     # msec, at most, and once: whoever comes after that doesn't wait any more
+static var most := MOST_MS
+static var _gave_up := false
 
 static func be_out() -> void:
-	if _out >= _index.size():
+	if _out >= _index.size() or _gave_up:
 		return
 	_rest()
 	var t := Time.get_ticks_msec()
-	while _out < _index.size() and not BgTasks.stopping and Time.get_ticks_msec() - t < MOST_MS:
+	while _out < _index.size() and not BgTasks.stopping and not _gave_up:
 		OS.delay_msec(2)
+		_gave_up = _gave_up or Time.get_ticks_msec() - t > most
 
 
 static func read_index(path: String) -> Array:
@@ -259,10 +264,12 @@ static func read_index(path: String) -> Array:
 
 # One block of the pack, as [[name, bytes], ...], the files whose name `want` takes.
 static func files_of(path: String, b: Array, want := Callable()) -> Array:
+	var out := []
 	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return out
 	f.seek(b[0])
 	var all := f.get_buffer(b[1]).decompress(b[2], ZSTD)
-	var out := []
 	var at := 0
 	for e in b[3]:
 		if all.size() == b[2] and (not want.is_valid() or want.call(e[0])):
@@ -302,19 +309,23 @@ static func _block(n: int) -> void:
 
 
 # Whole or not at all: the engine may ask for it this moment. Putting it in the place of another takes two steps here, the old one goes first: while
-# the engine is reading that, or a virus scanner looks at the new one, it can't be done, so it is tried again for half a second.
+# the engine is reading that, or a virus scanner looks at the new one, it can't be done, so it is tried again for half a second. (Two games in one user
+# folder, a host and a guest on one PC, may be at the same file: each has its own new one.)
 static func put(path: String, bytes: PackedByteArray) -> bool:
-	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
+	var new := path + ".new%d" % OS.get_process_id()
+	var f := FileAccess.open(new, FileAccess.WRITE)
 	if f == null:
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		f = FileAccess.open(path + ".new", FileAccess.WRITE)
-	if f == null or not f.store_buffer(bytes):
+		f = FileAccess.open(new, FileAccess.WRITE)
+	if f == null:
 		return false
+	var whole := f.store_buffer(bytes)
 	f.close()
-	for i in 50:
-		if DirAccess.rename_absolute(path + ".new", path) == OK:
+	for i in 50 if whole else 0:
+		if DirAccess.rename_absolute(new, path) == OK:
 			return true
 		OS.delay_msec(10)
+	DirAccess.remove_absolute(new)
 	return false
 
 
