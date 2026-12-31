@@ -14,6 +14,8 @@ extends RefCounted
 
 const DIR := "user://closing"
 const LAST := "the scene is gone: the rest is the engine's (its thread pool, the scripts, sound, graphics)"
+# (main.close_game, after a first visit to a map: a good end too)
+const DRIVER := "only the graphics driver is still at it, with quicker shaders for next time: ending the game"
 const WAITING_AT := 60.0
 const KEEP := 20                 # files of games that got stuck, at most
 
@@ -63,7 +65,7 @@ static func last_time() -> Array:
 		var lines := FileAccess.get_file_as_string(p).strip_edges().split("\n")
 		var last := lines[-1].strip_edges()
 		var there := pid > 0 and OS.is_process_running(pid)
-		if not there and last.ends_with(LAST):
+		if not there and (last.ends_with(LAST) or last.ends_with(DRIVER)):
 			DirAccess.remove_absolute(p)
 			continue
 		if last.begins_with("(told)"):

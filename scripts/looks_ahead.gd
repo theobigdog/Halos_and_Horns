@@ -21,6 +21,7 @@ const PACK := "res://assets/shaders/looks.pack"   # [{"<map> <quality>": numbers
 const QUIET_AFTER := 3000       # msec with nothing going on before it begins (a first guess)
 const LOOK_AGAIN := 5000        # msec: copies of the game may have written another list
 const AT_ONCE := 6              # stand-ins put away in one frame
+const LAST_FEW := 6             # (they are saved while so many are still on their way: the engine looks as one gets done)
 const SAVE_MB := 96.0           # the engine saves its pipelines each time so much is new, and nothing can be drawn meanwhile (cache_guard.gd)
 
 # How to make a stand-in: [class, casts shadows, how far it can be seen through, how it fades, a crowd's [colours, own values] or null, its mesh's class,
@@ -231,7 +232,7 @@ static func tick(quiet: bool) -> void:
 	_lock.lock()
 	_go = quiet and now - _quiet_since >= QUIET_AFTER and not BgTasks.stopping
 	_lock.unlock()
-	_saving(_go and all > done)
+	_saving(_go and all > done + LAST_FEW)
 	if not _go or now < _look_at:
 		return
 	_look_at = now + 250
@@ -450,3 +451,4 @@ static func _saving(at_it: bool) -> void:
 	elif not at_it and _saves > 0.0:
 		ProjectSettings.set_setting(SETTING, _saves)
 		_saves = 0.0
+		load("res://scripts/cache_guard.gd").save_soon()

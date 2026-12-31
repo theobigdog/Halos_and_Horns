@@ -49,6 +49,7 @@ var _editor_gd: GDScript = null   # (editor.gd: one of the biggest scripts, read
 const SenseCherub = preload("res://scripts/sense_cherub.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const CacheGuard = preload("res://scripts/cache_guard.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const KeptShaders = preload("res://scripts/kept_shaders.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
@@ -895,10 +896,14 @@ func _when_map_ready(go: Callable) -> void:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
+		var saved := false
 		while _map_later != "" and mode == was:
 			# (a graphics card that has to make everything first: that takes most of the time, and how far it is can be told)
 			_first_visit = _first_visit or FirstDraw.new_texts >= FIRST_VISIT
 			var far := _map_done * (0.2 + 0.75 * FirstDraw.progress(ShaderAhead.waiting())) if _first_visit else _map_done
+			if _first_visit and not saved and _map_done > 0.9 and ShaderAhead.waiting() == 0 and FirstDraw.on_the_way() < 12:
+				saved = true
+				CacheGuard.save_soon()   # (the last ones are on their way)
 			_map_screen.step(far, "first" if _first_visit else "map", maxf(far, 0.05) if _first_visit else 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
@@ -3809,7 +3814,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:
-		preload("res://scripts/cache_guard.gd").on_start()   # (the pipeline cache's size cap; old cache files)
+		CacheGuard.on_start()   # (the pipeline cache's size cap; old cache files)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		close_game()
 
@@ -3842,16 +3847,25 @@ func close_game() -> void:
 	MapCache.PieceCopies.stop()
 	BgTasks.stopping = true
 	Bodies.BodyBuilder.wind_down()
-	var saving := preload("res://scripts/cache_guard.gd").closing()   # (a pipeline cache save under way at quit: a hang)
+	var saving := CacheGuard.closing()   # (a pipeline cache save under way at quit: a hang)
 	if Bodies.BodyBuilder.working() or BgTasks.pending() > 0 or FxWarmup.loading or saving > 0:
 		AudioServer.set_bus_mute(0, true)
 		get_window().mode = Window.MODE_MINIMIZED   # (the main window can't be hidden)
 	var t := Time.get_ticks_msec()
-	while Bodies.BodyBuilder.working() or BgTasks.pending() > 0 or FxWarmup.loading or Time.get_ticks_msec() - t < saving \
-			or not preload("res://scripts/cache_guard.gd").drained():
+	var ours := t   # (when any of our own work was still going on last)
+	while true:
+		if Bodies.BodyBuilder.working() or BgTasks.pending() > (1 if CacheGuard.waits() else 0) or FxWarmup.loading or Time.get_ticks_msec() - t < saving:
+			ours = Time.get_ticks_msec()
+		elif CacheGuard.drained():
+			break
 		if Time.get_ticks_msec() - t > 30000:
 			push_warning("closing: still busy after 30 s (body builder %s, %d background tasks): ending the game" % [Bodies.BodyBuilder.working(), BgTasks.pending()])
 			ClosingLog.step("still busy after 30 s: ending the game (that is not a hang)")
+			OS.kill(OS.get_process_id())
+			return
+		if Time.get_ticks_msec() - ours > 6000:
+			# (after a first visit there can be minutes of them. What a picture waits for was saved as the map came: save_soon)
+			ClosingLog.step(ClosingLog.DRIVER)
 			OS.kill(OS.get_process_id())
 			return
 		await get_tree().process_frame
@@ -4941,7 +4955,7 @@ func _process(delta: float) -> void:
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	elif FirstDraw.bare:
 		_rest_physics()
-	preload("res://scripts/cache_guard.gd").tick()
+	CacheGuard.tick()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not watching() and not (editor != null and (editor.active() or editor.testing))

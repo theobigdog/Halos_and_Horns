@@ -124,6 +124,7 @@ static func pipeline() -> String:
 
 
 const SAVE_SETTING := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"   # (read at every save)
+const SAVE_SOON_MS := 1500        # (one or two saves: another only begins once the last is written)
 const HEADER := 48                # bytes before the driver's own data; the data's size is the second number in it
 const MAGIC := 869
 static var _look_at := 0          # msec
@@ -132,9 +133,25 @@ static var _asked := 0            # pipelines asked for so far...
 static var _asked_ms := -100000   # ...and when that last went up
 
 
+# What the driver has made so far is saved as the next one is done. (A map's are all made: the quicker versions the engine makes from here on are hundreds more,
+# and a save asked for behind those waits minutes for its turn. Who closed the game before that had a good part of them made again at the next start.)
+static var _save_till := 0
+static var _save_was := 0.0
+
+static func save_soon() -> void:
+	if _save_till > 0 or BgTasks.stopping:
+		return
+	_save_was = float(ProjectSettings.get_setting(SAVE_SETTING, 32.0))
+	_save_till = Time.get_ticks_msec() + SAVE_SOON_MS
+	ProjectSettings.set_setting(SAVE_SETTING, 0.0)
+
+
 # Every frame (main._process): once a second, is there a newly saved pipeline cache to mend?
 static func tick() -> void:
 	var now := Time.get_ticks_msec()
+	if _save_till > 0 and now > _save_till and not BgTasks.stopping:
+		_save_till = 0
+		ProjectSettings.set_setting(SAVE_SETTING, _save_was)
 	if now < _look_at or DisplayServer.get_name() == "headless":
 		return
 	var first := _look_at == 0
@@ -206,6 +223,10 @@ static func closing() -> int:
 static var _last := -1
 static var _asked_then := 0
 static var _quiet := 0
+
+
+static func waits() -> bool:   # (is one of BgTasks' the one it waits for?)
+	return _last != -1
 
 
 static func drained() -> bool:
