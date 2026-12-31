@@ -27,6 +27,7 @@ const HK = preload("res://scripts/house_kit.gd")
 const B9 = preload("res://scripts/finish2_b9.gd")   # (upper walls, ceilings, lamps: Dec 24)
 const F2 = preload("res://scripts/finish2_b11.gd")   # (the hanging pans: Dec 24)
 const DG = preload("res://scripts/display_goods.gd")   # (what is on show, and the clear glass over it: Dec 23)
+const KL = preload("res://scripts/kitchen_light.gd")   # (what the kitchen's steel shows of it: Dec 30)
 
 const W := 13.0
 const D := 12.0
@@ -585,25 +586,11 @@ static func _mat(m: String) -> Material:
 				bs.metallic = 0.88
 				bs.roughness = 0.11
 				bs.metallic_specular = 0.75
-			var grain := NoiseTexture2D.new()
-			grain.width = 256
-			grain.height = 256
-			grain.seamless = true
-			var fn := FastNoiseLite.new()
-			fn.noise_type = FastNoiseLite.TYPE_VALUE_CUBIC
-			fn.frequency = 0.08
-			fn.fractal_octaves = 2
-			fn.seed = 31
-			grain.noise = fn
-			var ramp := Gradient.new()
-			ramp.set_color(0, Color(0.97, 0.97, 0.97))
-			ramp.set_color(1, Color.WHITE)
-			grain.color_ramp = ramp
-			bs.albedo_texture = grain
+			bs.albedo_texture = _tex("res://assets/textures/bakery/brushed.png")   # (made by tools/bake_kitchen_light.gd)
 			bs.uv1_triplanar = true
 			bs.uv1_scale = Vector3(7.0, 0.25, 7.0) if m == "steel" else Vector3(14.0, 0.5, 14.0)
 			bs.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			out = bs
+			out = KL.own(bs)
 		"bulb": out = RM._glow(Color(1.0, 0.86, 0.6), 2.0)
 		"led_red": out = RM._glow(Color(1.0, 0.18, 0.12), 1.6)
 		"led_green": out = RM._glow(Color(0.25, 1.0, 0.45), 1.4)
@@ -669,7 +656,7 @@ static var _stone: Shader
 
 static func _stone_shader() -> Shader:
 	if _stone == null:
-		_stone = load("res://scripts/shader_ahead.gd").of(STONE)
+		_stone = load("res://scripts/shader_ahead.gd").of(KL.into(STONE))
 	return _stone
 
 
@@ -727,18 +714,6 @@ static func dress(root: Node3D, look: int) -> void:
 		l.light_volumetric_fog_energy = 0.0
 		l.position = at
 		root.add_child(l)
-	# (Ted, Dec 7: the sinks shinier) a reflection of the kitchen itself for its polished steel to show, caught once
-	if Graphics.quality > 0:
-		var rp := ReflectionProbe.new()
-		rp.name = "KitchenReflection"
-		rp.size = Vector3(W - T * 2.0, H - 0.3 - FLOOR, D * 0.5 - T)
-		rp.position = Vector3(0, FLOOR + (H - 0.3 - FLOOR) * 0.5, -(D * 0.5 - T) * 0.5)
-		rp.origin_offset = Vector3(0, -0.6, 0)
-		rp.box_projection = true
-		rp.interior = true
-		rp.update_mode = ReflectionProbe.UPDATE_ONCE
-		rp.max_distance = 14.0
-		root.add_child(rp)
 	var glow := OmniLight3D.new()   # (the oven's windows)
 	glow.name = "OvenGlow"
 	glow.light_color = Color(1.0, 0.55, 0.25)

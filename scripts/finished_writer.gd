@@ -37,6 +37,7 @@ const SCRIPTS := {
 # A piece put back takes it from there, as it is now, or puts its own there (finished_pieces.gd `_at_home`).
 const HOMES := {"models.gd": [["_grime", "_grimes", "_snow_pass", "_snow_loose"], []], "town_windows.gd": [["_lit_mat", "_inside_mat"], ["night", "night_no"]],
 		"decor.gd": [["_room_mats"], ["night"]], "flora.gd": [["_sun_mat"], ["to_sun", "night"]], "peepers.gd": [["_mat"], ["night"]], "bakery.gd": [["_mats"], ["detail"]],
+		"kitchen_light.gd": [["_mats"], ["kit_on", "detail", "kit_to_sun", "kit_sun", "kit_to_fill", "kit_fill", "kit_sky"]],
 		"demon_school_extras.gd": [["_mats"], ["chase_t", "chase_at", "chase_len"]], "water_deep.gd": [["_mats"], ["haze", "rings", "ring", "ring2", "ringed"]], "dance_floor.gd": [["_mats"], ["clock"]],
 		"cloud_houses.gd": [["_mats"], ["night"]], "finish2_b12.gd": [["_mats"], ["night"]],
 		"terrain.gd": [["_mats"], ["hole_a", "hole_b", "hole_lo", "holes"]]}

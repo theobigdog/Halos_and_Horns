@@ -491,6 +491,8 @@ static func _at_home(r: Array, got: Array, live: Dictionary) -> Resource:
 		"bakery.gd":
 			detail(load("res://scripts/graphics.gd").quality >= 1)
 			s.set_detail(load("res://scripts/graphics.gd").quality >= 1)
+		"kitchen_light.gd":
+			s.tell(m)
 		"terrain.gd":
 			s._hole_params(m)
 		"water_deep.gd":

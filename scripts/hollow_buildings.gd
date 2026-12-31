@@ -2062,6 +2062,8 @@ static func _made(kind: String, look: int, sign) -> Node3D:
 		# that now, in a cote built tall and wide enough for it to hang clear of the ridge.)
 		bell.scale = Vector3.ONE * 1.9
 		root.add_child(bell)
+	if kind == "bakery":   # (its steel shows the kitchen: Dec 30)
+		load("res://scripts/kitchen_light.gd").on(root)
 	# (Dec 9 night, frame cost: the furniture and fittings inside the outer walls are their own mesh, which fades
 	# out past 40 m and casts no sun shadow on Low: perf.gd)
 	Perf.split_inside(root, kind)
@@ -2246,7 +2248,7 @@ static func _mat(m: int, low: bool) -> ShaderMaterial:
 	if _mats.has(key):
 		return _mats[key]
 	if _shader == null:
-		_shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {"))
+		_shader = load("res://scripts/shader_ahead.gd").of(load("res://scripts/kitchen_light.gd").into(SHADER.replace("void fragment() {", WoodGrain.GLSL + "\nvoid fragment() {")))
 	var sm := ShaderMaterial.new()
 	sm.shader = _shader
 	sm.set_shader_parameter("mode", m)
