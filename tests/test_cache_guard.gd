@@ -44,6 +44,7 @@ func _initialize() -> void:
 		OS.delay_msec(1)
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
 	_kept()
+	_soon()
 	_shown()
 	_looks()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
@@ -165,3 +166,16 @@ func _kept() -> void:
 	red.next_pass = under
 	Kept.keep(red)
 	check(Kept.count() == had + 1, "...and what is drawn over it is kept with it")
+
+
+# The pipelines saved as soon as the next one is done, and then as ever.
+func _soon() -> void:
+	var was = ProjectSettings.get_setting(Guard.SAVE_SETTING)
+	Guard.save_soon()
+	check(float(ProjectSettings.get_setting(Guard.SAVE_SETTING)) == 0.0, "a map is there: the next pipeline that is done has them saved")
+	Guard.save_soon()
+	Guard.tick()
+	check(float(ProjectSettings.get_setting(Guard.SAVE_SETTING)) == 0.0, "...asked twice is asked once")
+	Guard._save_till = 1
+	Guard.tick()
+	check(is_equal_approx(float(ProjectSettings.get_setting(Guard.SAVE_SETTING)), float(was)), "...and after a moment it is every so many MB again")

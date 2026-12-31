@@ -126,6 +126,45 @@ func _pack(looks: Dictionary, texts: Dictionary) -> void:
 	check(LooksAhead._read_in.size() == 3 and LooksAhead._read_in[1].size() == 2, "read again when it is needed again")
 
 
+# A shader this PC has drawn with before is known by its text, and nobody waits for it or counts it.
+func _turns() -> void:
+	FirstDraw._as_set = FirstDraw._set_up(null)
+	var text := "shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.31); }"
+	FirstDraw.new_texts = 0
+	check(not FirstDraw.knows(text), "a shader nobody has drawn with here is not known")
+	FirstDraw.met(text)
+	check(FirstDraw.new_texts == 1, "...and counts as new for this map")
+	FirstDraw.now_known_texts([FirstDraw.name_of(text)])
+	FirstDraw.met(text)
+	check(FirstDraw.knows(text) and FirstDraw.new_texts == 1, "made ready in the menu it is known, and doesn't count")
+	FirstDraw._as_set += " another"
+	check(not FirstDraw.knows(text), "on other settings it isn't")
+	FirstDraw._as_set = FirstDraw._set_up(null)
+	# (given to its materials some frames ago, and nothing on its way any more)
+	var other := text.replace("0.31", "0.32")
+	FirstDraw._met[FirstDraw.name_of(other)] = Engine.get_process_frames() - 10
+	FirstDraw._idle_since = Time.get_ticks_msec()
+	FirstDraw._look_on()
+	check(FirstDraw.knows(other) and FirstDraw._met.is_empty(), "one that was drawn is known from then on")
+	var m := MeshInstance3D.new()
+	m.mesh = BoxMesh.new()
+	m.material_override = ShaderMaterial.new()
+	m.material_override.shader = Shader.new()
+	m.material_override.shader.code = text.replace("0.31", "0.33")
+	FirstDraw.now_drawn([m])
+	check(FirstDraw.knows(m.material_override.shader.code), "...and so is one that was on a map somebody played on")
+	m.free()
+	FirstDraw.asked = 40
+	FirstDraw.ready = 40
+	FirstDraw.begin()
+	FirstDraw.asked = 60
+	FirstDraw.ready = 50
+	check(FirstDraw.new_texts == 0 and is_equal_approx(FirstDraw.progress(0), 0.5) and is_equal_approx(FirstDraw.progress(5), 0.25), "how far the driver is counts from where the map began")
+	FirstDraw.asked = 0
+	FirstDraw.ready = 0
+	FirstDraw._base = 0
+
+
 # Which of a list's looks are new here, the longest shader first; and other settings start over.
 func _menu() -> void:
 	FirstDraw.looks_file = "user://looks_test.bin"
@@ -148,5 +187,17 @@ func _menu() -> void:
 	graphics.quality = was
 	LooksAhead.tick(true)
 	check(LooksAhead._task == -1, "nothing at all without a window")
+	const SAVE := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
+	var every = ProjectSettings.get_setting(SAVE)
+	LooksAhead._saving(true)
+	check(ProjectSettings.get_setting(SAVE) == LooksAhead.SAVE_MB, "while it is at it the engine saves less often")
+	LooksAhead.BgTasks.stopping = true
+	ProjectSettings.set_setting(SAVE, 1000000.0)   # (cache_guard.gd as the game closes)
+	LooksAhead._saving(false)
+	check(ProjectSettings.get_setting(SAVE) == 1000000.0, "...and not at all once the game closes")
+	LooksAhead.BgTasks.stopping = false
+	LooksAhead._saves = 0.0
+	ProjectSettings.set_setting(SAVE, every)
+	_turns()
 	FirstDraw._drawn.clear()
 	FirstDraw.looks_file = FirstDraw.LOOKS

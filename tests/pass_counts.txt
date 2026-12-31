@@ -20,7 +20,7 @@ building.sh 15 88
 building_owners 7 55
 builtin_maps 1054 232
 by_the_clock 13 8
-cache_guard 18 3
+cache_guard 34 3
 camera 18 7
 carried 20 100
 cheaters 268 14
@@ -106,7 +106,7 @@ light_solids 33 34
 lobby_floor 35 38
 lobby_ready 76 47
 locks 51 16
-looks_ahead 35 2
+looks_ahead 44 2
 lore 42 24
 low_ceiling 43 32
 map_cost 36 51
