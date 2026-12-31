@@ -35,13 +35,14 @@ const LOOK_AGAIN_MS := 500     # which is the biggest to the eye now?
 const ASK_US := 4000           # of a frame, for asking
 const LATE_MS := 4000          # what comes into the world so long after one got in is somebody or something just done: those come first
 const NEVER_MS := 30000        # nothing is given back on a guess before that
-const QUIET_MS := 2500         # (a picture that took long has waited for some of what it asked for, and the end of those is never seen: once nothing more has come for so long, the rest is there)
-const LONG_MS := 10000         # one shader alone
+const LONG_MS := 10000         # one shader alone. Of what pictures ask for some are never seen to end: once nothing more has come for so long, the rest is there...
+const QUIET_MS := 2500         # ...and sooner if that picture took long: it has waited for them
 const BODIES_MS := 2500        # so long the loading screen waits for bodies that are being built
 const SAVES := "rendering/rendering_device/pipeline_cache/save_chunk_size_mb"
 
 enum {NODES, PLACES, STATE, STAND_IN, PICTURE, HIDDEN_PARTS, TEXTS, BITS, FIRST, NAMES}   # what is known of a look
 enum {WAITS, ASKED, TRIED, THERE}
+const BODY := 2                # (FIRST: 1 for other things that come before the rest)
 
 static var on := ON and OS.get_environment("HH_PLAIN_FIRST") != "0"   # (to time it without)
 static var begun := false         # somebody waits behind the loading screen
@@ -55,6 +56,7 @@ static var _main: Node
 static var _looks := {}           # its name (first_draw.gd) -> [as above]
 static var _of := {}              # a covered node's id -> its look's name
 static var _new: Array = []       # came into the world since the last picture
+static var _titles := {}          # covered ones in the title's set, a world of its own: the engine asks for all that is in any world. They come last, and that set isn't drawn meanwhile
 static var _outside := {}         # bodies' parts whose look is there, but they aren't in the world yet: out there the engine would take them for something without bones, and ask for all of it once more
 static var _mats := {}            # first_draw.gd `_look`: the materials looked at so far
 static var _texts := {}           # material -> the text of its shader, while it waits for that
@@ -117,9 +119,9 @@ static func cover(main: Node) -> bool:
 	var round := BgTasks.add(BgTasks.look_round.bind(says), "is anybody at it")
 	var all := []
 	for c in main.get_children():
-		if c != main.title_screen and c != main._map_screen:
+		if c != main._map_screen:
 			for g in FirstDraw.parts(c):
-				if c == main.world_root or not _of_a_body(g):
+				if c == main.world_root or c == main.title_screen or not _of_a_body(g):
 					all.append(g)
 				else:
 					_ask_for_body(g)
@@ -146,7 +148,7 @@ static func cover(main: Node) -> bool:
 	for lot: Array in _others:
 		says[1] -= lot[LEFT]
 	if says[1] > 0:   # (first_draw.gd gives one up after some seconds. The first map's ground was asked for as the game started, and can take ten)
-		_others.append([{}, says[1], Time.get_ticks_msec(), 0, LONG_MS, false])
+		_others.append([{}, says[1], Time.get_ticks_msec(), -1, LONG_MS, false])
 	report["covered"] = Time.get_ticks_msec() - t0
 	if _left < FEW and not _effects_to_come() or not is_instance_valid(main):
 		_end()
@@ -197,8 +199,7 @@ static func at_once(main: Node) -> void:
 	began = Time.get_ticks_msec()
 	_ask_plain()
 	for c in main.get_children():
-		if c != main.title_screen:
-			_new.append_array(FirstDraw.parts(c))
+		_new.append_array(FirstDraw.parts(c))
 
 
 static func _start(main: Node) -> void:
@@ -213,7 +214,7 @@ static func _start(main: Node) -> void:
 		for id in range(lot[0], lot[1]):
 			if not lot[6].has(id) and not _open.has(id) and not BgTasks.ours(id):
 				ids[id] = true
-		_others.append([ids, lot[2] - lot[3], Time.get_ticks_msec(), 0, NEVER_MS, false])
+		_others.append([ids, lot[2] - lot[3], Time.get_ticks_msec(), 0, LONG_MS, false])
 	_asked_before = _surfaces_asked()
 	_no_shader_since = Time.get_ticks_msec()
 	began = 0
@@ -275,7 +276,7 @@ static func _before_picture() -> void:
 	if not _naked_ones.is_empty():
 		_texts = ShaderAhead.wait_for()
 	for g in these:
-		if is_instance_valid(g) and g.is_inside_tree() and g.get_viewport() == root:
+		if is_instance_valid(g) and g.is_inside_tree() and (g.get_viewport() == root or _in_title(g)):
 			_meet(g)
 	_drawing_since = Time.get_ticks_msec()
 	t = Time.get_ticks_usec() - t
@@ -314,14 +315,16 @@ static func _ask_for_body(g: GeometryInstance3D) -> void:
 static func _meet(g: GeometryInstance3D) -> void:
 	var same := _known(g)
 	var k: String = same[0]
-	if same[1].is_empty():   # (drawn here before)
-		return
-	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED and (g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0):
+	if g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED and (g.visibility_range_begin > 0.0 or g.visibility_range_end > 0.0) \
+			and not FirstDraw.has_drawn(same[2], _set):
 		_set_fade(g, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)   # (that is another version of every shader: not before all is there)
 		_fading.append(g)
+		_fade_names[same[2]] = true
+	if same[1].is_empty():   # (drawn here before)
+		return
 	var its: Array = _looks.get(k, [])
 	if its.is_empty():
-		its = [[], [], WAITS, null, 0, _nothing() in same[1], _texts_of(g), [], g is Label3D or began > 0 and Time.get_ticks_msec() - began > LATE_MS or _of_a_body(g), {}]
+		its = [[], [], WAITS, null, 0, _nothing() in same[1], _texts_of(g), [], _rank(g), {}]
 		_where[k] = str(g.get_path()) if g.is_inside_tree() else str(g)
 		_looks[k] = its
 		_left += 1
@@ -329,9 +332,13 @@ static func _meet(g: GeometryInstance3D) -> void:
 		if _outside.erase(g.get_instance_id()):
 			_take_off(g)
 		return
+	elif its[FIRST] < 0:
+		its[FIRST] = _rank(g)
 	if _of.has(g.get_instance_id()):
 		return
 	_of[g.get_instance_id()] = k
+	if _in_title(g):
+		_titles[g.get_instance_id()] = true
 	its[NODES].append(g)
 	its[NAMES][same[2]] = true
 	var box := g.global_transform * g.get_aabb() if g.is_inside_tree() else g.get_aabb()
@@ -355,7 +362,25 @@ static func _known(g: GeometryInstance3D) -> Array:
 	return same
 
 
-# (These come before anything else, as does a text one has to read, and what somebody has just done.)
+static func _in_title(g: Node) -> bool:
+	return g.is_inside_tree() and _main.title_screen != null and g.get_viewport() == _main.title_screen._vp
+
+
+static func _titles_left() -> bool:
+	for id: int in _titles.keys():
+		if is_instance_id_valid(id):
+			return true
+		_titles.erase(id)
+	return false
+
+
+# Bodies come before anything else, then a text one has to read and what somebody has just done; the title's set last.
+static func _rank(g: GeometryInstance3D) -> int:
+	if _in_title(g):
+		return -1
+	return BODY if _of_a_body(g) else int(g is Label3D or began > 0 and Time.get_ticks_msec() - began > LATE_MS)
+
+
 static func _of_a_body(g: GeometryInstance3D) -> bool:
 	var p := g.get_parent()
 	for i in 12:
@@ -460,6 +485,8 @@ static func _paints(g: GeometryInstance3D) -> Array[RID]:
 	var mesh := _mesh_of(g)
 	var paints: Array[RID] = []
 	if mesh != null and g.transparency == 0.0:
+		for i in mesh.get_surface_count():
+			_note_layout(mesh, i)
 		for i in mesh.get_surface_count() if g.material_override == null else mini(mesh.get_surface_count(), 1):
 			paints.append(_plain(mesh, i, g.material_override if g.material_override != null else _material_on(g, mesh, i), g))
 	if paints.is_empty():
@@ -752,24 +779,25 @@ static func _tick() -> void:
 		return
 	var title = _main.title_screen
 	if title != null:
-		title._vp.disable_3d = not title.showing()   # (its set may still be on its way: it goes on in the menu)
+		title._vp.disable_3d = not title.showing() or _titles_left()   # (its set may still be on its way: it goes on in the menu)
 	_no_saves()
 	_set_pace(now)
 	_hand_over(frame)
+	if not report.has("all there") and (_left == 0 or _left < 100 and not _looks.values().any(func(its): return its[STATE] != THERE and its[FIRST] >= 0)):
+		report["all there"] = now - began
 	if _left == 0:
-		if not report.has("all there"):
-			report["all there"] = now - began
-		if not _fading.is_empty():
-			_let_fade(_fading)
+		if not _fading.is_empty() and not _at_the_fading:
+			var these := _fading
 			_fading = []
-		if not _effects_to_come():
+			_let_fade(these)
+		if not _at_the_fading and not _effects_to_come():
 			_end()
 		return
 	_try_out(frame)
 	var playing: bool = _main.state != _main.State.LOBBY
 	var most := int(_flight) if playing else maxi(BgTasks.pool_size() - FirstDraw.spare, 2)
 	for lot: Array in _others:   # (these are in the same line)
-		most -= maxi(lot[LEFT], 0)
+		most -= maxi(lot[LEFT], 0) if now - int(lot[WHEN]) < QUIET_MS else 0
 	var until := Time.get_ticks_usec() + ASK_US
 	while _open.size() < most and Time.get_ticks_usec() < until:
 		if _asking == "":
@@ -805,8 +833,9 @@ static func _hand_over(frame: int) -> void:
 		var its: Array = _looks[k]
 		if frame <= its[PICTURE] or given >= HAND_OVER:
 			return
+		# (a body was built on a worker, and that has waited for all it asked for)
 		var doubt: bool = its[BITS].any(func(b): return _doubt.has(b.get_slice(" ", 0)))
-		if not _others.any(func(lot): return lot[OF_PICTURE] <= its[PICTURE] and (lot[STAND_INS] or doubt and not (its[FIRST] and lot[PATIENCE] == LONG_MS))):   # (nobody's body waits for the ground)
+		if not _others.any(func(lot): return lot[OF_PICTURE] <= its[PICTURE] and (lot[STAND_INS] or doubt and int(its[FIRST]) < BODY)):
 			_give_back(k, its)
 			given += 1
 
@@ -843,7 +872,7 @@ static var _flight := 0.0         # so many may be on their way at once while on
 static var _frames := 0
 static var _frames_at := 0
 enum {IDS, LEFT, WHEN, OF_PICTURE, PATIENCE, STAND_INS}
-static var _asks: Array = []      # what was asked for together: [numbers not seen to end, how many of them are pipelines, since when, ...
+static var _asks: Array = []      # what was asked for together: [numbers not seen to end, how many of them are pipelines, when the last one was seen to, ...
 static var _others: Array = []    # the same for what a picture has asked for (a stand-in, a body built on a worker, a view with a world of its own): ...after how many pictures,
 								  # how long to wait for it, and whether stand-ins were in it]
 static var _stood_in := -1        # the last picture with some in it
@@ -871,7 +900,7 @@ static func _after_picture() -> void:
 	for id in range(FirstDraw._mark + 1, till):
 		if not _open.has(id) and not BgTasks.ours(id):
 			ids[id] = true
-	_others.append([ids, a - _asked_before, Time.get_ticks_msec(), FirstDraw.pictures(), QUIET_MS if Time.get_ticks_msec() - _drawing_since > 50 else NEVER_MS, _stood_in == FirstDraw.pictures()])
+	_others.append([ids, a - _asked_before, Time.get_ticks_msec(), FirstDraw.pictures(), QUIET_MS if Time.get_ticks_msec() - _drawing_since > 50 else LONG_MS, _stood_in == FirstDraw.pictures()])
 	if report.get("others", []).size() < 60:
 		report["others"] = report.get("others", []) + ["%d at %.1f" % [a - _asked_before, (Time.get_ticks_msec() - began) / 1000.0 if began > 0 else 0.0]]
 	_asked_before = a
@@ -889,8 +918,7 @@ static func _see_who_is_done(now: int) -> void:
 					lot[IDS].erase(id)
 					lot[LEFT] -= 1
 					_open.erase(id)
-					if lot[PATIENCE] == QUIET_MS:
-						lot[WHEN] = now
+					lot[WHEN] = now
 			if lot[LEFT] <= 0 or now - int(lot[WHEN]) > int(lot[PATIENCE]):
 				if lot[LEFT] > 0:
 					report["never seen to end"] = int(report.get("never seen to end", 0)) + int(lot[LEFT])
@@ -970,15 +998,25 @@ static func _ask(name: String, surface: Dictionary) -> void:
 
 
 # The plain shader's own, on each layout there is. (Whatever is there already isn't asked for twice.)
-const LAYOUTS := [7, 0xc07, 1]   # (Mesh.ARRAY_FORMAT_VERTEX, _NORMAL, _TANGENT; with _BONES and _WEIGHTS: who has a skeleton is laid out otherwise)
+const PLAIN_READS := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS \
+		| Mesh.ARRAY_FLAG_USE_2D_VERTICES | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES   # (who has a skeleton is laid out otherwise)
+static var _layouts := {Vector2i(7, Mesh.PRIMITIVE_TRIANGLES): true, Vector2i(0xc07, Mesh.PRIMITIVE_TRIANGLES): true}   # [what of it, what it is made of]
 static var _first: Array = []     # the numbers of those tasks
 static func _ask_plain() -> void:
 	for paint: ShaderMaterial in [hidden(), _paint_of(Color.GRAY, Vector3.ZERO, 0.5)]:
-		for l: int in LAYOUTS:
-			var s := LooksAhead._surface(l | RenderingServer.ARRAY_FLAG_FORMAT_CURRENT_VERSION, Mesh.PRIMITIVE_TRIANGLES, null)
+		for l: Vector2i in _layouts:
+			var s := LooksAhead._surface(l.x | RenderingServer.ARRAY_FLAG_FORMAT_CURRENT_VERSION, l.y, null)
 			s["material"] = paint.get_rid()
 			_first.append_array(_tasks_of(s))
 	report["its own"] = _first.size()
+
+
+# How a surface is laid out, as far as the plain shader is concerned: it reads no more than the places and the normals.
+static func _note_layout(mesh: Mesh, i: int) -> void:
+	var a := mesh as ArrayMesh
+	var format := PRIMITIVE if a == null else a.surface_get_format(i)
+	var how := Mesh.PRIMITIVE_TRIANGLES if a == null else a.surface_get_primitive_type(i)
+	_layouts[Vector2i(format & PLAIN_READS, how)] = true
 
 
 static func _tasks_of(surface: Dictionary) -> Array:
@@ -1012,6 +1050,7 @@ static func _give_back(k: String, its: Array, drawn := true) -> void:
 	for g in its[NODES]:
 		if is_instance_valid(g):
 			_of.erase(g.get_instance_id())
+			_titles.erase(g.get_instance_id())
 			if g.is_inside_tree() or not drawn:
 				_take_off(g)
 			else:
@@ -1022,9 +1061,7 @@ static func _give_back(k: String, its: Array, drawn := true) -> void:
 	if drawn:
 		FirstDraw._note(FirstDraw._number_of(k, null))
 		for n: String in its[NAMES]:
-			if n.get_slice("|", 4) == "fades":
-				_fade_names[n] = true
-			else:
+			if n.get_slice("|", 4) != "fades":   # (_let_fade)
 				FirstDraw._note(FirstDraw._number_of(n, null))
 		for t: String in its[TEXTS]:
 			FirstDraw._note(FirstDraw._text_number(t, _set))
@@ -1062,12 +1099,13 @@ static func _next() -> String:
 		var cam := _main.get_viewport().get_camera_3d()
 		var eye := cam.global_position if cam != null else Vector3.ZERO
 		var ahead := -cam.global_basis.z if cam != null else Vector3.FORWARD
+		var in_menu: bool = _main.title_screen != null and _main.title_screen.showing()
 		_texts = ShaderAhead.wait_for()
 		for k: String in _looks:
 			var its: Array = _looks[k]
 			if its[STATE] != WAITS:
 				continue
-			var big := 1e6 if its[FIRST] else 0.0
+			var big := 1e6 * (int(its[FIRST]) if its[FIRST] >= 0 or not in_menu else 1)
 			for p: Vector4 in its[PLACES]:
 				var to := Vector3(p.x, p.y, p.z) - eye
 				var far := to.length()
@@ -1192,7 +1230,7 @@ static func _end() -> void:
 			BgTasks._numbers.erase(id)
 			BgTasks._lock.unlock()
 			_marks.erase(id)
-	for d in [_looks, _of, _new, _outside, _mats, _kinds, _paint, _tried, _asked, _order, _bits, _open, _of_text, _shadows, _shadowed, _naked_ones, _asks, _others, _doubt]:
+	for d in [_looks, _of, _new, _titles, _outside, _faded, _mats, _kinds, _paint, _tried, _asked, _order, _bits, _open, _of_text, _shadows, _shadowed, _naked_ones, _asks, _others, _doubt]:
 		d.clear()
 	_texts = {}
 	_asking = ""
@@ -1202,41 +1240,59 @@ static func _end() -> void:
 
 # All is there: now those that fade in the distance, a few at a time. When the driver is done with these too they fade as they should.
 static var _fade_stand_ins: Array = []
+static var _faded := {}           # shaders and layouts, and kinds of things, that have been asked for like that
+static var _at_the_fading := false
 static func _let_fade(all: Array) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var seen := {}
+	var names := _fade_names
+	var for_set := _set
+	_fade_names = {}
+	_at_the_fading = true
 	FirstDraw.watch()
+	var t := Time.get_ticks_usec()
+	var made := 0
 	for g in all:
-		var bits := _bits_of(g) if is_instance_valid(g) and not BgTasks.stopping else {}
+		if BgTasks.stopping:
+			return
+		var kind := _kind(g) if is_instance_valid(g) else ""
+		if not is_instance_valid(g) or kind != "" and _faded.has(kind):
+			continue
+		_faded[kind] = true
+		var bits := _bits_of(g)
 		for b: String in bits:
-			if seen.has(b):
+			if _faded.has(b):
 				continue
-			seen[b] = true
+			_faded[b] = true
+			made += 1
 			var mesh := ArrayMesh.new()
 			mesh.set(&"_surfaces", [LooksAhead._surface(bits[b]["format"], bits[b]["primitive"], bits[b]["of"])])
 			var s := MeshInstance3D.new()
 			s.mesh = mesh
-			s.visibility_range_end = 10.0
-			s.visibility_range_end_margin = 1.0
-			s.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			s.transparency = 0.5   # (what is in no world doesn't fade for the engine: this is the same to it)
 			_fade_stand_ins.append(s)
 			await tree.process_frame
 			await tree.process_frame
 			while FirstDraw.on_the_way() > 4 and not BgTasks.stopping:
 				await tree.process_frame
-			if not is_instance_valid(g) or BgTasks.stopping:
+			t = Time.get_ticks_usec()
+			if BgTasks.stopping or not is_instance_valid(g):
 				break
+		if Time.get_ticks_usec() - t > ASK_US:
+			await tree.process_frame
+			t = Time.get_ticks_usec()
 	var till := Time.get_ticks_msec() + 10000
 	while FirstDraw.on_the_way() > 0 and Time.get_ticks_msec() < till and not BgTasks.stopping:
 		await tree.process_frame
+	if BgTasks.stopping:
+		return
 	for g in all:
 		if is_instance_valid(g):
 			_set_fade(g, g.visibility_range_fade_mode)
-	if not BgTasks.stopping:
-		for n: String in _fade_names:
+	if FirstDraw._set_up(null) == for_set:
+		for n: String in names:
 			FirstDraw._note(FirstDraw._number_of(n, null))
-	_fade_names.clear()
-	report["fades"] = [all.size(), seen.size()]
+	report["fades"] = [all.size(), made]
+	_at_the_fading = false
 	let_go()
 
 
