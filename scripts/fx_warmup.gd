@@ -505,14 +505,16 @@ static func _draw_lot(quiet: int) -> void:
 		await _turn(quiet)
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for n in _lot:
-		for g in FirstDraw.parts(n):
-			FirstDraw._show(g)
+		for g in FirstDraw.parts(n) if is_instance_valid(n) else []:
+			if is_instance_valid(g):   # (a short effect may be over by now: the error ended all of this for good, and nothing after it was drawn ahead. Dec 31)
+				FirstDraw._show(g)
 			if not under_screen:
 				await tree.process_frame
 	for i in 2:
 		await tree.process_frame
 	for n in _lot:
-		n.queue_free()
+		if is_instance_valid(n):
+			n.queue_free()
 	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	at_it = false
