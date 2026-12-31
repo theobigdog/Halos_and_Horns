@@ -150,14 +150,24 @@ static func hide(root: Node) -> void:
 # `most_ms`: wait no longer than this (0: as long as it takes).
 # `done`: not only started but finished, all of them (_all_made): where nobody is waiting for it. (Behind the loading screen of a map a
 # few seconds' stop is over sooner: with everything a new PC makes there, this took 33 s more. Dec 26)
-static func settle(view: SubViewport, most_ms := 0, done := false) -> void:
+# Returns whether all that was asked for is known to be there.
+static func settle(view: SubViewport, most_ms := 0, done := false) -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var none := view == null
 	for i in 3:
 		await tree.process_frame   # (what was just put in is asked for as it is first drawn round)
 	if not none and not is_instance_valid(view):
-		return
+		return false
 	var began := Time.get_ticks_msec()
+	if _watching:   # (known to the last one; what is asked for from here on is somebody else's)
+		var till := _mark
+		if view != null:
+			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		while not _done_till(till) and not BgTasks.stopping and (most_ms == 0 or Time.get_ticks_msec() - began < most_ms):
+			await tree.process_frame
+		if is_instance_valid(view):
+			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		return _done_till(till)
 	var id := BgTasks.add(func(): pass, "pipelines caught up", true)   # (which waits for it as the game closes: not here as well)
 	if view != null:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -172,6 +182,7 @@ static func settle(view: SubViewport, most_ms := 0, done := false) -> void:
 		await _all_made(began + (most_ms if most_ms > 0 else MADE_MS))
 	if is_instance_valid(view):
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	return false
 
 
 # Waits till no pipeline is being made any more (till `until`, msec, at most). One of the ground's takes 8 to 13 s on a PC whose graphics
@@ -189,6 +200,134 @@ static func _all_made(until: int) -> void:
 			return
 		_cold = true
 		await tree.create_timer(0.1).timeout
+
+
+# ---- how many pipelines are being made (Dec 30) ----
+# On a PC that has none yet (`bare`) a map needs one to two thousand, each a good part of a second on one processor. Godot asks for a thing's pipelines the moment
+# its node gets its mesh, in the world or not, and they all stand in one line in its pool of threads. Every physics step with something in touch and every look over more than a
+# thousand things then has a share of its own work done in that pool as well, and waits at the end of the same line: the menu stood still for 3 to 17 s at a time.
+# So no more are asked for at once than the pool has threads to spare: whoever makes nodes on a worker takes turns (`turn`).
+# How many are on their way can be told to the last one. Every task of that pool has a number, counted up by one, and the engine forgets a pipeline's only if a picture had to
+# wait for it: between two marks of our own (bg_tasks.gd) lie the numbers of all that was asked for meanwhile, and Godot says how many of them were pipelines.
+const A_LOOK := 4          # pipelines a new look asks for, more or less, until the next frame tells
+const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end
+const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread that is busy with something else
+
+static var hurry := false          # somebody waits behind a loading screen, where the physics rest: no thread to spare (main.gd _loading_up)
+static var asked := 0              # pipelines a picture would wait for: asked for since the start...
+static var ready := 0              # ...and done
+static var _watching := false
+static var _lots := []             # [first number, one past the last, how many of them are pipelines, how many are done, the mark behind them, when that was through (msec), {number: done}]
+static var _mark := -1             # the mark of the frame before
+static var _marks := []            # those that are not through yet
+static var _asked_before := 0
+static var _room := 0              # how many more may be asked for now
+static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
+static var _looked := 0            # when `_look_on` ran last (msec)
+static var _turns := {}            # looks that have had their turn
+static var _turn_mats := {}
+static var _turn_lock := Mutex.new()
+
+
+# (cache_guard.gd, when this run begins without pipelines)
+static func watch() -> void:
+	if _watching or DisplayServer.get_name() == "headless":
+		return
+	_watching = true
+	_asked_before = _asked_now()
+	(Engine.get_main_loop() as SceneTree).process_frame.connect(_look_on)
+
+
+static func watching() -> bool:
+	return _watching
+
+
+# How many are being made or wait for it.
+static func on_the_way() -> int:
+	return asked - ready
+
+
+static func _asked_now() -> int:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) \
+			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH)
+
+
+# Every frame, on the main thread.
+static func _look_on() -> void:
+	if BgTasks.stopping:
+		return
+	var now := Time.get_ticks_msec()
+	var n := _asked_now()
+	var id := BgTasks.mark()
+	if n > _asked_before and _mark >= 0:
+		_lots.append([_mark + 1, id, n - _asked_before, 0, id, 0, {}])
+		asked += n - _asked_before
+	_asked_before = n
+	_mark = id
+	_marks.append(id)
+	# (asking for a number that was never a task of its own, a share of the physics' for one, is an error to the engine)
+	var says := Engine.print_error_messages
+	Engine.print_error_messages = false
+	for i in range(_lots.size() - 1, -1, -1):
+		var lot: Array = _lots[i]
+		for k in range(lot[0], lot[1]):
+			if not lot[6].has(k) and WorkerThreadPool.is_task_completed(k):
+				lot[6][k] = true
+				if lot[3] < lot[2]:
+					lot[3] += 1
+					ready += 1
+		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
+			lot[5] = now
+		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
+			ready += lot[2] - lot[3]
+			_lots.remove_at(i)
+	Engine.print_error_messages = says
+	for i in range(_marks.size() - 1, -1, -1):   # (the lots look at theirs until they are gone)
+		var m: int = _marks[i]
+		if m != _mark and WorkerThreadPool.is_task_completed(m) and not _lots.any(func(l): return l[4] == m):
+			_marks.remove_at(i)
+			BgTasks.unmark(m)
+	var most := BgTasks.pool_size()
+	most = maxi(most + (2 if hurry else -3), 2)
+	_turn_lock.lock()
+	_room = most - on_the_way() - _taken[0] - _taken[1]
+	_taken = [0, _taken[0]]
+	_looked = now
+	_turn_lock.unlock()
+
+
+# On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
+static func turn(g: GeometryInstance3D) -> void:
+	if not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
+		return
+	var k := _look(g, _turn_mats)
+	if _turns.has(k):
+		return
+	_turns[k] = true
+	_turn_lock.lock()
+	_room -= A_LOOK
+	_taken[0] += A_LOOK
+	_turn_lock.unlock()
+	var since := Time.get_ticks_msec()
+	while not BgTasks.stopping and not BgTasks.main_waits:
+		_turn_lock.lock()
+		var go := _room > 0 or Time.get_ticks_msec() - maxi(_looked, since) > NO_LOOK_MS
+		_turn_lock.unlock()
+		if go:
+			return
+		OS.delay_msec(4)
+
+
+# The same for a whole thing that its own script has made.
+static func turns(root: Node) -> void:
+	if _watching and root != null:
+		for g: GeometryInstance3D in parts(root):
+			turn(g)
+
+
+# Are all of those done that were asked for before the mark of that number?
+static func _done_till(number: int) -> bool:
+	return not _lots.any(func(lot): return lot[0] <= number)
 
 
 # Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. What this PC has drawn before comes first, a lot at a time:
@@ -213,13 +352,14 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 				seen[k] = true
 				(olds if _looks().has(k) else firsts).append([g, k])
 	_cold = bare and not firsts.is_empty()
+	var all_there := false
 	if firsts.is_empty():
 		for i in 3:
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	else:
-		await settle(view, most_ms, done)
+		all_there = await settle(view, most_ms, done)
 	var began := Time.get_ticks_msec()
-	for lot in [[olds, 64, MOST_KNOWN], [firsts, 1, MOST]]:
+	for lot in [[olds, 64, MOST_KNOWN], [firsts, 32 if all_there else 1, MOST_KNOWN if all_there else MOST]]:
 		var n := [lot[1]]
 		var at := 0
 		while at < lot[0].size():
@@ -234,7 +374,7 @@ static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false)
 				n[0] = maxi(n[0], 4)
 				await (Engine.get_main_loop() as SceneTree).process_frame
 			else:
-				await pace(n, view, most_ms, lot[2], is_same(lot[0], olds))
+				await pace(n, view, most_ms, lot[2], all_there or is_same(lot[0], olds))
 			for e in now:
 				_note(e[1])
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)

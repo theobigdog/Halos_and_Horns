@@ -471,6 +471,7 @@ func _loading_up(on: bool) -> void:
 	_still = on
 	_still_in = mode
 	OffMain.serve_ms = 14.0 if on else 3.0
+	FirstDraw.hurry = on
 	PhysicsServer3D.set_active(not on)
 
 
@@ -881,13 +882,13 @@ func _when_map_ready(go: Callable) -> void:
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		while _map_later != "" and mode == was:
-			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
+			_map_screen.step(_map_done, "first" if FirstDraw.bare else "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
 		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and Time.get_ticks_msec() < effects_till and mode == was:
-			_map_screen.step(_map_done, "map", 0.2)   # (the effects had to wait for the map)
+			_map_screen.step(_map_done, "first", 0.2)   # (the effects had to wait for the map)
 			await get_tree().process_frame
 		_free_ahead()
 		_map_hurry = false
@@ -2089,6 +2090,7 @@ func _warm_pieces(pieces: Array, terrain: Dictionary, festive: bool, from: int, 
 		i += 1
 		if p["type"] in MADE_AHEAD:
 			made[at + 1] = [p, _piece_node(p, terrain, true)]
+			FirstDraw.turns(made[at + 1][1])
 	Models.festive = was
 	return i
 

@@ -24,6 +24,7 @@ static var _work := {}    # number -> the work itself; the engine is only given 
 static var _numbers := {}   # task id -> its number
 static var _count := 0
 static var _lock := Mutex.new()
+static var main_waits := false   # the main thread stands still for a worker: that one may not wait for a frame itself (first_draw.gd turn)
 static var running := 0   # threads of the engine's pool at work for us this moment (first_draw.gd looks for the others)
 
 
@@ -46,6 +47,27 @@ static func add(work: Callable, description := "", first := false) -> int:
 	_numbers[id] = number
 	_lock.unlock()
 	return id
+
+
+# A task that does nothing, among the engine's own. Tasks are numbered one after another, so two of these tell which numbers were given out between them
+# (first_draw.gd counts the pipelines being made by that). `unmark` it once it is through.
+static func mark() -> int:
+	var id := WorkerThreadPool.add_task(_nothing, true)
+	_lock.lock()
+	_ids.append(id)
+	_lock.unlock()
+	return id
+
+
+static func unmark(id: int) -> void:
+	WorkerThreadPool.wait_for_task_completion(id)
+	_lock.lock()
+	_ids.erase(id)
+	_lock.unlock()
+
+
+static func _nothing() -> void:
+	pass
 
 
 static func _do(number: int) -> void:
@@ -129,7 +151,10 @@ static func look_round(out: Array) -> void:
 # worker waiting for the main thread: the game never closed. Any quit could do it, not only the updater's.)
 static func serve_until(busy: Callable) -> void:
 	var main := OS.get_thread_caller_id() == OS.get_main_thread_id()
+	main_waits = main_waits or main
 	while busy.call():
 		if main:
 			RenderingServer.force_sync()
 		OS.delay_msec(1)
+	if main:
+		main_waits = false

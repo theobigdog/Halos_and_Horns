@@ -20,6 +20,7 @@ const Ahead = preload("res://scripts/finished_ahead.gd")
 const MapCache = preload("res://scripts/map_cache.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 const FORMAT := 2
 static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
@@ -314,7 +315,9 @@ static func _hold() -> void:
 		_lock.lock()
 		return
 	while not _lock.try_lock():
+		BgTasks.main_waits = true
 		Ahead.pause()
+	BgTasks.main_waits = false
 
 
 # ---------------- reading ----------------
@@ -339,6 +342,7 @@ static func read(data: Array, live := Ahead.live, later := false) -> Node:
 		got[i] = r
 	var made: Array[Node] = []
 	made.resize((data[0] as Array).size())
+	var new_here := FirstDraw.watching()   # (a graphics card that has to make everything: a little at a time)
 	for i in made.size():
 		var e: Array = data[0][i]
 		var n: Node = ClassDB.instantiate(e[N_CLASS])
@@ -366,6 +370,8 @@ static func read(data: Array, live := Ahead.live, later := false) -> Node:
 		made[i] = n
 		if e[N_UP] >= 0:
 			made[e[N_UP]].add_child(n)
+		if new_here and n is GeometryInstance3D:
+			FirstDraw.turn(n)
 	for i in made.size():   # (what may be about any of its nodes)
 		var e: Array = data[0][i]
 		var n := made[i]

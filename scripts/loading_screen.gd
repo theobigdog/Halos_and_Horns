@@ -88,6 +88,7 @@ void fragment() {
 const CAPTIONS := {
 	"scripts": "Polishing halos",
 	"map": "Laying out the map",
+	"first": "First visit: getting your graphics card ready, just this once",
 	"player": "Sharpening horns",
 	"menus": "Hanging the menus",
 	"settings": "Remembering your look",
