@@ -317,7 +317,8 @@ func _heard(n: Node, more: Dictionary) -> bool:
 		var from: Signal = c["signal"]
 		if from.get_object() is Node and _tree.has(from.get_object()):
 			continue   # (said there)
-		if not (not from.get_object() is Node and "::" in str((c["callable"] as Callable).get_method())):   # (the engine's own: its mesh, its shape, the sound)
+		var by := str((c["callable"] as Callable).get_method())
+		if from.get_object() is Node or not (by == "" or "::" in by):   # (the engine's own: its mesh, its shape, the sound. In the released game those have no name)
 			return _not("it listens to a %s" % from.get_name())
 	if watched:
 		more["watch"] = true
