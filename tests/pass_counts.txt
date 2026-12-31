@@ -157,6 +157,7 @@ password_net.sh:relay 17 45
 piece_cache 26 39
 piece_copies 55 58
 ping_true 9 54
+plain_first 10 12
 place_front 513 45
 pool 119 8
 portals 34 92
@@ -171,7 +172,7 @@ props 134 64
 pulled 118 380
 push_gate 106 22
 quick_presses 60 40
-quit 23 47
+quit 26 47
 realm_map 325 60
 relay_drop 21 78
 report 139 20
