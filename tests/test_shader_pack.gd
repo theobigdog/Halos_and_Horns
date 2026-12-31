@@ -165,6 +165,10 @@ func _pack() -> void:
 	ShaderPack.to = DIR + "cache/"
 	ShaderPack._index = ShaderPack.read_index(ShaderPack.file)
 	check(ShaderPack._index.size() == 2, "the pack's list is read")
+	var was := ShaderPack._index
+	ShaderPack._index = [[0, 0, 0, [["CanvasShaderRD/00/a", 1]]], [0, 0, 0, [["SceneForwardClusteredShaderRD/0123456789abcdef0123/b/c.vulkan.cache", 1]]]]
+	check(ShaderPack.how().ends_with(" 0123456789abcdef"), "with another text of Godot's around ours, all the driver kept is of no use")
+	ShaderPack._index = was
 	ShaderPack._block(0)
 	check(ShaderPack.written == 2 and FileAccess.get_file_as_bytes(ShaderPack.to + names[0]) == files[0] and FileAccess.get_file_as_bytes(ShaderPack.to + names[1]) == files[1],
 			"a first start writes the shaders out as Godot does")

@@ -35,6 +35,7 @@ corners 104 32
 creative_menus 178 45
 creative_saves 190 221
 crouch_look 387 56
+cut_shader 10 3
 cutouts 71 10
 darkhouse 21 9
 darkhouse_day 65 19
@@ -189,7 +190,7 @@ seen_online 73 82
 set_bonuses 302 7
 set_flames 26 45
 settings 124 42
-shader_pack 36 6
+shader_pack 37 6
 shop_props 577 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67
