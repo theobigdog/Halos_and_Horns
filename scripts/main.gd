@@ -4964,6 +4964,7 @@ func _process(delta: float) -> void:
 	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	# (and the graphics card gets ready for maps nobody has opened here: also while somebody looks round in the menus, it leaves them enough threads)
+	FirstDraw.spare = FirstDraw.SPARE + MapCache.PieceCopies.at_work()
 	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and (title_screen == null or title_screen.built()))
 	MapCache.PieceCopies.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()

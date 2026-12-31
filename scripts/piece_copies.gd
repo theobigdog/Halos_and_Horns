@@ -232,6 +232,11 @@ static func launch(n: int, job := {}, args := PackedStringArray()) -> int:
 	return _pids.size()
 
 
+# How many were started and haven't been seen to end (`running` asks the system, a moment's work each).
+static func at_work() -> int:
+	return _pids.size()
+
+
 static func running() -> int:
 	return _pids.filter(func(p): return OS.is_process_running(p)).size()
 

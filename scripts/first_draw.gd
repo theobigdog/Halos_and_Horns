@@ -258,7 +258,8 @@ const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread tha
 const IDLE_MS := 20000     # (the marks are a task a frame)
 
 static var hurry := false          # somebody waits behind a loading screen, where the physics rest: no thread to spare (main.gd _loading_up)
-static var spare := 3              # in the menu: threads left for the picture and all else
+const SPARE := 3                   # in the menu: threads left for the picture and all else...
+static var spare := SPARE          # ...and one for each copy of the game that makes pieces meanwhile (main.gd)
 static var deep := 4.0             # behind the loading screen: so many for every thread may stand in line
 static var asked := 0              # pipelines a picture would wait for: asked for since the start...
 static var ready := 0              # ...and done
