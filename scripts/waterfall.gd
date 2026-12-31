@@ -175,8 +175,8 @@ static func _rock_mesh(look: int, pal: Array) -> ArrayMesh:
 			continue
 		var s := rng.randf_range(0.28, 0.48)
 		_boulder(st, noise, bc, Vector3(s, s * 0.5, s * rng.randf_range(0.6, 0.95)), 100 + i, pal, 22, 0.2)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, _rock_mat(look))
 	return mesh

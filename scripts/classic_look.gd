@@ -206,8 +206,8 @@ static func _pumpkin_body() -> ArrayMesh:
 			for k in [0, 2, 1, 0, 3, 2]:
 				st.set_color(q[k][1])
 				st.add_vertex(q[k][0])
-	st.index()
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 

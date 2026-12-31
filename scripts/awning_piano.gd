@@ -132,8 +132,8 @@ static func _key_mesh(size: Vector3, r: float, col: Color, black: bool) -> Array
 		var P = load("res://scripts/kitchen_parts.gd")
 		var st: SurfaceTool = P.begin()
 		P.sb(st, Vector3(0, 0, size.z * 0.5), size, r, col, Basis(), 2)
-		st.index()
 		st.generate_normals()
+		st.index()
 		var m := st.commit()
 		m.surface_set_material(0, material(black))
 		_mats[id] = m

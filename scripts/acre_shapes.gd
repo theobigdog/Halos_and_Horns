@@ -609,16 +609,16 @@ static func _lamp_parts() -> Dictionary:
 		K._st(c, m)
 	var flame_at: Vector3 = Lanterns._candle(c, Vector3.ZERO, 0.07, 0.021)
 	var out := {}
-	st.index()
 	st.generate_normals()
+	st.index()
 	out["metal"] = st.commit()
 	var gs := SurfaceTool.new()
 	gs.create_from(g.mesh(), 0)
 	gs.generate_tangents()
 	out["glass"] = gs.commit()
 	for m: String in c:
-		(c[m] as SurfaceTool).index()
 		(c[m] as SurfaceTool).generate_normals()
+		(c[m] as SurfaceTool).index()
 		out["pan" if m == "metal" else m] = (c[m] as SurfaceTool).commit()
 	out["flame_at"] = flame_at
 	return out

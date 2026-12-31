@@ -367,8 +367,8 @@ static func dress(root: Node3D, look: int, sign = null) -> void:
 		names.sort()
 		for m: String in names:
 			var st: SurfaceTool = kd[m]
-			st.index()
 			st.generate_normals()
+			st.index()
 			st.commit(mesh)
 			# ("ch_*": the chapel's own shader, so the relics' stars twinkle as the chapel's do)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, CD.material(m.substr(3), false) if m.begins_with("ch_") else (MX.material(m) if m.begins_with("mx_") else K.dmat(m)))

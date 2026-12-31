@@ -896,8 +896,8 @@ static func dress(root: Node3D, look := -1) -> void:
 		var glass := ArrayMesh.new()
 		for m: String in k:
 			var st: SurfaceTool = k[m]
-			st.index()
 			st.generate_normals()
+			st.index()
 			var into := glass if m == "kglass" else mesh
 			st.commit(into)
 			into.surface_set_material(into.get_surface_count() - 1, _mat(m))
@@ -1524,8 +1524,8 @@ static func _valance() -> ArrayMesh:
 					c.a = 0.0
 					st.set_color(c)
 					st.add_vertex(Vector3(xx.call(p[0], p[1]), yy.call(p[0]) - dr.call(p[0]) * float(p[1]), zz.call(p[0])))
-	st.index()
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 

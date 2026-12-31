@@ -123,8 +123,8 @@ static func _build(kind: String, look: int) -> Dictionary:
 	names.sort()
 	for b: String in names:
 		var st: SurfaceTool = k.sts[b]
-		st.index()
 		st.generate_normals()
+		st.index()
 		var mesh := wet if b in ["run", "run_lava", "pool", "pool_lava"] else solid
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(b))

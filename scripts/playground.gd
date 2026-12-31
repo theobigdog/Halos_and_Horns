@@ -427,8 +427,8 @@ class Kit:
 		var parts := []
 		for p in sts:
 			var s: SurfaceTool = sts[p]
-			s.index()
 			s.generate_normals()
+			s.index()
 			parts.append([p, s.commit()])
 		return {"parts": parts, "shapes": shapes, "swings": swings, "ladders": ladders}
 
@@ -460,9 +460,9 @@ class Kit:
 		return Vector2(d.dot(g_l), d.dot(across)) + g_off
 
 	func tri(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color, out: Vector3, ua = null, ub = null, uc = null) -> void:
-		var uva: Vector2 = ua if ua != null else _uv(a, out)
-		var uvb: Vector2 = ub if ub != null else _uv(b, out)
-		var uvc: Vector2 = uc if uc != null else _uv(c, out)
+		var uva: Vector2 = ua if ua != null else (_uv(a, out) if grain_on else Vector2.ZERO)
+		var uvb: Vector2 = ub if ub != null else (_uv(b, out) if grain_on else Vector2.ZERO)
+		var uvc: Vector2 = uc if uc != null else (_uv(c, out) if grain_on else Vector2.ZERO)
 		if (b - a).cross(c - a).dot(out) > 0.0:
 			var t := b
 			b = c
@@ -470,10 +470,13 @@ class Kit:
 			var tu := uvb
 			uvb = uvc
 			uvc = tu
-		for v in [[a, uva], [b, uvb], [c, uvc]]:
-			s.set_color(col)
-			s.set_uv(v[1])
-			s.add_vertex(v[0])
+		s.set_color(col)
+		s.set_uv(uva)
+		s.add_vertex(a)
+		s.set_uv(uvb)
+		s.add_vertex(b)
+		s.set_uv(uvc)
+		s.add_vertex(c)
 
 	func quad(s: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, out: Vector3, ua = null, ub = null, uc = null, ud = null) -> void:
 		tri(s, a, b, c, col, out, ua, ub, uc)

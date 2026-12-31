@@ -242,8 +242,8 @@ static func _terrain(n: Node3D, half: float, outer: float, height: Callable, col
 					var pv: Vector3 = p
 					st.set_color(colour.call(pv.x, pv.z, pv.y, 1.0 - nrm.y))
 					st.add_vertex(pv)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _vmat(kind)
@@ -1580,8 +1580,8 @@ static func _island(n: Node3D, half: float, rng: RandomNumberGenerator, ground: 
 			else:
 				cliff.set_color(e[0][1])
 				cliff.add_vertex(e[0][0])
-	cliff.index()
 	cliff.generate_normals()
+	cliff.index()
 	var cliff_mi := MeshInstance3D.new()
 	cliff_mi.name = "IslandRock"
 	cliff_mi.mesh = cliff.commit()
@@ -1728,8 +1728,8 @@ static func _far_mountains(n: Node3D, rng: RandomNumberGenerator, s: int, haze: 
 				c = c.lerp(Color(0.93, 0.95, 1.0), smoothstep(150.0, 190.0, h + detail.get_noise_2d(p.x, p.z) * 25.0))
 				st.set_color(c)
 				st.add_vertex(p)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mi := MeshInstance3D.new()
 	mi.name = "FarMountains"
 	mi.mesh = st.commit()

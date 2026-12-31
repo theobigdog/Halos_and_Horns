@@ -383,8 +383,8 @@ static func build(n: Node3D, half: float, hole: float, B) -> void:
 	_village(hard, land, rng, low)
 	_castle(hard, land, rng, low)
 	_road(n, hard, land)
-	smooth.index()
 	smooth.generate_normals()
+	smooth.index()
 	hard.index()
 	var all := SurfaceTool.new()
 	all.append_from(smooth.commit(), 0, Transform3D())
@@ -1149,8 +1149,8 @@ static func _tree(kind: String, low: bool) -> ArrayMesh:
 			var d := Vector3(cos(b[1]), 0, sin(b[1]))
 			var from := Vector3(0.05, b[0], 0.05)
 			_limb(st, [from, from + d * float(b[2]) * 0.6 + Vector3(0, float(b[3]) * 0.3, 0), from + d * float(b[2]) + Vector3(0, b[3], 0)], [0.1, 0.07, 0.0], 3, burnt)
-	st.index()
 	st.generate_normals()
+	st.index()
 	_trees[key] = st.commit()
 	return _trees[key]
 

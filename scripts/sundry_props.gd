@@ -143,8 +143,8 @@ static func _apron(root: Node3D, gingham: bool) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		load("res://scripts/finish_banners.gd").apron(st, Vector3.ZERO, Color(0.93, 0.55, 0.66) if gingham else Color(0.17, 0.23, 0.4), Color(0.97, 0.95, 0.9) if gingham else Color(0.93, 0.55, 0.66), 2 if gingham else 1, 2 if gingham else 1, 2.1 if gingham else 0.4)
-		st.index()
 		st.generate_normals()
+		st.index()
 		return [st.commit()])
 	var mi := MeshInstance3D.new()
 	mi.name = "Apron"

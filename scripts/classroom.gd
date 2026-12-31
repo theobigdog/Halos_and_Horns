@@ -460,8 +460,8 @@ static func dress(root: Node3D, look: int) -> void:
 		names.sort()
 		for m: String in names:
 			var st: SurfaceTool = k[m]
-			st.index()
 			st.generate_normals()
+			st.index()
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, material(m, low))
 		B13.join(mesh, B13.school(look, load("res://scripts/classroom.gd"), INS, load("res://scripts/hollow_buildings.gd")), material.bind(low))   # (walls, desks, cushions, halo lamps)

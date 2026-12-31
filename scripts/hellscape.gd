@@ -418,15 +418,15 @@ static func build(n: Node3D, half: float, rng: RandomNumberGenerator, ground: Co
 	n.set_meta("small_volcano_at", smalls)   # (for previews and tests)
 	n.set_meta("volcano_at", bigs)
 	_far_ring(far, s, low, B)
-	far.index()
 	far.generate_normals()
+	far.index()
 	var far_mi := MeshInstance3D.new()
 	far_mi.name = "FarRock"
 	far_mi.mesh = far.commit()
 	far_mi.material_override = _rock_mat(true, haze, 0.22)
 	n.add_child(far_mi)
-	volc.index()
 	volc.generate_normals()
+	volc.index()
 	var volc_mi := MeshInstance3D.new()
 	volc_mi.name = "Volcanoes"
 	volc_mi.mesh = volc.commit()
@@ -639,8 +639,8 @@ static func _platform(n: Node3D, half: float, s: int, y0: float, sq: float, rim:
 	var cliff := SurfaceTool.new()
 	cliff.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_rings(cliff, rocks, false)
-	cliff.index()
 	cliff.generate_normals()
+	cliff.index()
 	var cliff_mi := MeshInstance3D.new()
 	cliff_mi.name = "PlatformCliff"
 	cliff_mi.mesh = cliff.commit()
@@ -806,8 +806,8 @@ static func _banks(n: Node3D, rng: RandomNumberGenerator, s: int, r0: float, r1:
 		var h := rng.randf_range(7.0, 18.0)
 		var lean := Vector3(-d.x, 0, -d.y).rotated(Vector3.UP, rng.randf_range(-0.8, 0.8)) * h * rng.randf_range(0.25, 0.55)
 		_horn(st, base - Vector3(0, 1.0, 0), h, rng.randf_range(1.2, 2.6), lean, low)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mi := MeshInstance3D.new()
 	mi.name = "Banks"
 	mi.mesh = st.commit()

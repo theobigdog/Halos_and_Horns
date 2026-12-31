@@ -391,15 +391,16 @@ static func tool(k: Dictionary, bucket := "produce") -> SurfaceTool:
 	return FK.s(k, bucket)
 
 
-# Things lying together. Each one's sheets are kept (as grids of [place, color, uv]) until emit(), which leaves out every
-# triangle hidden inside another thing (each says where its solid middle is with ball()) or under the bed.
+# Things lying together. Each one's sheets are kept (as grids of corners) until emit(), which leaves out every triangle hidden
+# inside another thing (each says where its solid middle is with ball()) or under the bed.
 class Heap:
 	const VIEWS := [Vector3(0, 1, 0), Vector3(0.95, 0.31, 0), Vector3(0, 0.31, 0.95), Vector3(-0.95, 0.31, 0), Vector3(0, 0.31, -0.95), Vector3(0.67, 0.31, 0.67), Vector3(-0.67, 0.31, 0.67),
 		Vector3(-0.67, 0.31, -0.67), Vector3(0.67, 0.31, -0.67), Vector3(0.78, 0.6, 0.18), Vector3(-0.18, 0.6, 0.78), Vector3(-0.78, 0.6, -0.18), Vector3(0.18, 0.6, -0.78), Vector3(0.42, 0.6, 0.68), Vector3(-0.68, 0.6, 0.42), Vector3(-0.42, 0.6, -0.68), Vector3(0.68, 0.6, -0.42)]
 	var under := Callable()   # (place) -> true under the bed
-	var sheets := []          # [thing, substance + seed, grid, flip, a leaf (seen from both sides)?]
+	var sheets := []          # [thing, substance + seed, places, colors, uvs (row after row), corners a row, flip, a leaf (seen from both sides)?]
 	var balls := []           # [thing, middle, radius]
 	var thing := 0
+	var _views := PackedVector3Array(VIEWS)   # (those that reached the last triangles come first)
 
 	func next() -> void:
 		thing += 1
@@ -408,14 +409,16 @@ class Heap:
 		balls.append([thing, c, r])
 
 	func sheet(xf: Transform3D, sub: float, rows: int, cols: int, at: Callable, flip := true, thin := false) -> void:
-		var g := []
+		var places := PackedVector3Array()
+		var colors := PackedColorArray()
+		var uvs := PackedVector2Array()
 		for i in rows + 1:
-			var row := []
 			for j in cols + 1:
 				var q: Array = at.call(i, j)
-				row.append([xf * (q[0] as Vector3), q[1], q[2]])
-			g.append(row)
-		sheets.append([thing, sub, g, flip, thin])
+				places.append(xf * (q[0] as Vector3))
+				colors.append(q[1])
+				uvs.append(q[2])
+		sheets.append([thing, sub, places, colors, uvs, cols + 1, flip, thin])
 
 	# Turned round y: prof [[radius, height], ...] up the outside, times r. rad(v, a) scales the radius; col(v, a) the color;
 	# uv(v, a) its place on the thing (once round and up it, if not given).
@@ -446,59 +449,117 @@ class Heap:
 			var half := wide * 0.5 * sin(PI * pow(v, 0.75)) + wide * 0.04
 			return [at + d * len * v + sd * x * half + un * (0.3 * half * absf(x) - droop * len * v * v), col.lightened(0.12 * v), Vector2(x, v)], false, true)
 
-	func _hid(p: Vector3, me: int) -> bool:
-		if under.is_valid() and under.call(p):
-			return true
+	# Which of these places are under the bed or inside another thing than `me`: 1.
+	func _hid(at: PackedVector3Array, me: int) -> PackedByteArray:
+		var lo := at[0]
+		var hi := at[0]
+		for p in at:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		var mids := PackedVector3Array()   # (of the balls that reach the box round them all: few do)
+		var squares := PackedFloat64Array()
 		for b: Array in balls:
-			if b[0] != me and p.distance_squared_to(b[1]) < float(b[2]) * float(b[2]):
-				return true
-		return false
+			var c: Vector3 = b[1]
+			var r: float = b[2]
+			if b[0] != me and c.distance_to(c.clamp(lo, hi)) < r + 0.001:
+				mids.append(c)
+				squares.append(r * r)
+		var out := PackedByteArray()
+		out.resize(at.size())
+		out.fill(0)
+		var bed := under.is_valid()
+		for i in at.size():
+			var p := at[i]
+			for k in mids.size():
+				if p.distance_squared_to(mids[k]) < squares[k]:
+					out[i] = 1
+					break
+			if bed and out[i] == 0 and under.call(p):
+				out[i] = 1
+		return out
 
 	# in_bin: seen only from above or from the side, so every triangle that none of those views reaches is left out.
 	func emit(st: SurfaceTool, map := Transform3D.IDENTITY, in_bin := true) -> void:
-		var tris := []       # per sheet: [[corner, corner, corner], ...] wound to face out
+		var tris := []       # per sheet: its triangles' corners (numbers in places), wound to face out
 		var walls := PackedVector3Array()
 		for s: Array in sheets:
-			var g: Array = s[2]
-			var hid := []
-			for row: Array in g:
-				hid.append(row.map(func(q: Array) -> bool: return _hid(q[0], s[0])))
-			var mine := []
-			for i in g.size() - 1:
-				for j in (g[i] as Array).size() - 1:
-					for t: Array in [[[i, j], [i + 1, j], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i, j + 1]]]:
-						if hid[t[0][0]][t[0][1]] and hid[t[1][0]][t[1][1]] and hid[t[2][0]][t[2][1]]:
-							continue
-						var q := t.map(func(e: Array) -> Array: return g[e[0]][e[1]])
-						var a: Vector3 = q[0][0]
-						var b: Vector3 = q[1][0]
-						var c: Vector3 = q[2][0]
-						if a.is_equal_approx(b) or b.is_equal_approx(c) or a.is_equal_approx(c):
-							continue
-						mine.append([q[0], q[2], q[1]] if s[3] else q)
-						walls.append_array([a, b, c])
+			var at: PackedVector3Array = s[2]
+			var n: int = s[5]
+			var flip: bool = s[6]
+			var hid := _hid(at, s[0])
+			var mine := PackedInt32Array()
+			for row in range(0, at.size() - n, n):
+				for a in range(row, row + n - 1):
+					var b := a + n
+					var c := b + 1
+					var d := a + 1
+					var pa := at[a]
+					var pb := at[b]
+					var pc := at[c]
+					var pd := at[d]
+					if (hid[a] + hid[c] == 2 and hid[b] + hid[d] == 2) or pa.is_equal_approx(pc):
+						continue
+					if hid[a] + hid[b] + hid[c] < 3 and not pa.is_equal_approx(pb) and not pb.is_equal_approx(pc):
+						mine.append(a)
+						mine.append(c if flip else b)
+						mine.append(b if flip else c)
+						walls.append(pa)
+						walls.append(pb)
+						walls.append(pc)
+					if hid[a] + hid[c] + hid[d] < 3 and not pc.is_equal_approx(pd) and not pa.is_equal_approx(pd):
+						mine.append(a)
+						mine.append(d if flip else c)
+						mine.append(c if flip else d)
+						walls.append(pa)
+						walls.append(pc)
+						walls.append(pd)
 			tris.append(mine)
 		var mesh := TriangleMesh.new()
 		if in_bin:
 			mesh.create_from_faces(walls)
 		for i in sheets.size():
-			FK.grp(st, sheets[i][1])
-			for t: Array in tris[i]:
-				if in_bin and not _seen(mesh, t[0][0], t[1][0], t[2][0], sheets[i][4]):
+			var s: Array = sheets[i]
+			var at: PackedVector3Array = s[2]
+			var colors: PackedColorArray = s[3]
+			var uvs: PackedVector2Array = s[4]
+			var thin: bool = s[7]
+			var mine: PackedInt32Array = tris[i]
+			FK.grp(st, s[1])
+			for t in range(0, mine.size(), 3):
+				if in_bin and not _seen(mesh, at[mine[t]], at[mine[t + 1]], at[mine[t + 2]], thin):
 					continue
-				for z: Array in t:
-					FK._v(st, [map * (z[0] as Vector3), z[1], z[2]])
+				for q in mine.slice(t, t + 3):
+					st.set_color(colors[q])
+					st.set_uv(uvs[q])
+					st.add_vertex(map * at[q])
 
+	# Does one of the views reach it, in its middle or near a corner? Those that reached the triangles before come first: what lies side by side
+	# is mostly seen through the same gap.
 	func _seen(mesh: TriangleMesh, a: Vector3, b: Vector3, c: Vector3, thin: bool) -> bool:
 		var n := (c - a).cross(b - a).normalized()
 		var m := (a + b + c) / 3.0
-		for p: Vector3 in [m, m.lerp(a, 0.75), m.lerp(b, 0.75), m.lerp(c, 0.75)]:
-			for v: Vector3 in VIEWS:
-				var d := n.dot(v)
-				if (absf(d) if thin else d) > 0.08:
-					if mesh.intersect_ray(p + v * 0.0015, v).is_empty():
-						return true
+		var spots := PackedVector3Array()
+		for k in _views.size():
+			var v := _views[k]
+			var d := n.dot(v)
+			if (absf(d) if thin else d) <= 0.08:
+				continue
+			if mesh.intersect_ray(m + v * 0.0015, v).is_empty():
+				_first(k)
+				return true
+			if spots.is_empty():
+				spots = [m.lerp(a, 0.75), m.lerp(b, 0.75), m.lerp(c, 0.75)]
+			for p in spots:
+				if mesh.intersect_ray(p + v * 0.0015, v).is_empty():
+					_first(k)
+					return true
 		return false
+
+	func _first(k: int) -> void:
+		if k > 0:
+			var v := _views[k]
+			_views.remove_at(k)
+			_views.insert(0, v)
 
 
 static func pose(rng: RandomNumberGenerator, tip: float) -> Basis:

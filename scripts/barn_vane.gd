@@ -49,8 +49,8 @@ static func _build() -> ArrayMesh:
 	_arrow(st, Transform3D(turn, o))
 	P.blob(st, o + turn * Vector3(0, 0.01, 0), Vector3(0.03, 0.03, 0.03), COPPER)   # the hub
 	_rooster(st, Transform3D(turn * Basis.from_scale(Vector3.ONE * 1.45), o + turn * Vector3(-0.02, 0.03, 0)))
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mesh := st.commit()
 	var m := ShaderMaterial.new()
 	var sh: Shader = load("res://scripts/shader_ahead.gd").of(VANE_SHADER)

@@ -87,18 +87,25 @@ static func into(dst: SurfaceTool, xf: Transform3D, make: Callable) -> void:
 	var tmp := begin()
 	make.call(tmp)
 	var arr := tmp.commit_to_arrays()
-	if arr[Mesh.ARRAY_VERTEX] == null:
-		return
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if arr[Mesh.ARRAY_VERTEX] != null:
+		_add(dst, xf, arr)
+
+
+# (the corners in arr, moved by xf)
+static func _add(dst: SurfaceTool, xf: Transform3D, arr: Array) -> void:
+	var v: PackedVector3Array = xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var u: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 	var g: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var last := Vector2(-1, 0)
 	for i in v.size():
-		dst.set_smooth_group(int(g[i].x))
-		dst.set_uv2(g[i])
+		if g[i] != last:   # (the same for all of one shape)
+			last = g[i]
+			dst.set_smooth_group(int(last.x))
+			dst.set_uv2(last)
 		dst.set_uv(u[i])
 		dst.set_color(c[i])
-		dst.add_vertex(xf * v[i])
+		dst.add_vertex(v[i])
 
 
 # into() for a whole Dictionary of buckets: make(kk) fills one of its own, and each lands in k's bucket of that name.
@@ -112,17 +119,7 @@ static func place(k: Dictionary, xf: Transform3D, make: Callable, part := "") ->
 		var arr := tmp.commit_to_arrays()
 		if arr[Mesh.ARRAY_VERTEX] == null:
 			continue
-		var dst := s(k, b if part == "" else "%s:%s" % [b, part])
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-		var u: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
-		var g: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
-		for i in v.size():
-			dst.set_smooth_group(int(g[i].x))
-			dst.set_uv2(g[i])
-			dst.set_uv(u[i])
-			dst.set_color(c[i])
-			dst.add_vertex(xf * v[i])
+		_add(s(k, b if part == "" else "%s:%s" % [b, part]), xf, arr)
 
 
 # ---------------------------------------------------------------- shapes
@@ -133,15 +130,28 @@ static func _v(st: SurfaceTool, c: Array) -> void:
 	st.add_vertex(c[0])
 
 
+# _v() for three corners (written out: one map can need a million triangles of these).
+static func _vvv(st: SurfaceTool, a: Array, b: Array, c: Array) -> void:
+	st.set_color(a[1])
+	st.set_uv(a[2])
+	st.add_vertex(a[0])
+	st.set_color(b[1])
+	st.set_uv(b[2])
+	st.add_vertex(b[0])
+	st.set_color(c[1])
+	st.set_uv(c[2])
+	st.add_vertex(c[0])
+
+
 # A corner is [place, colour, uv]. A triangle facing `out`.
 static func tri(st: SurfaceTool, a: Array, b: Array, c: Array, out: Vector3) -> void:
-	if ((b[0] as Vector3) - a[0]).cross((c[0] as Vector3) - a[0]).dot(out) > 0.0:
-		var t := b
-		b = c
-		c = t
-	_v(st, a)
-	_v(st, b)
-	_v(st, c)
+	var pa: Vector3 = a[0]
+	var pb: Vector3 = b[0]
+	var pc: Vector3 = c[0]
+	if (pb - pa).cross(pc - pa).dot(out) > 0.0:
+		_vvv(st, a, c, b)
+	else:
+		_vvv(st, a, b, c)
 
 
 static func quad(st: SurfaceTool, a: Array, b: Array, c: Array, d: Array, out: Vector3) -> void:
@@ -161,17 +171,31 @@ static func sheet(st: SurfaceTool, rows: int, cols: int, at: Callable, flip := f
 			row.append(at.call(i, j))
 		g.append(row)
 	for i in rows:
-		for j in cols:
-			var a: Array = g[i][j]
-			var b: Array = g[i + 1][j]
-			var c: Array = g[i + 1][j + 1]
-			var d: Array = g[i][j + 1]
-			if not (a[0] as Vector3).is_equal_approx(b[0]) and not (b[0] as Vector3).is_equal_approx(c[0]):
-				for q: Array in ([a, c, b] if flip else [a, b, c]):
-					_v(st, q)
-			if not (c[0] as Vector3).is_equal_approx(d[0]) and not (a[0] as Vector3).is_equal_approx(d[0]):
-				for q: Array in ([a, d, c] if flip else [a, c, d]):
-					_v(st, q)
+		var above: Array = g[i]
+		var row: Array = g[i + 1]
+		var a: Array = above[0]
+		var b: Array = row[0]
+		var pa: Vector3 = a[0]
+		var pb: Vector3 = b[0]
+		for j in range(1, cols + 1):
+			var c: Array = row[j]
+			var d: Array = above[j]
+			var pc: Vector3 = c[0]
+			var pd: Vector3 = d[0]
+			if not pa.is_equal_approx(pb) and not pb.is_equal_approx(pc):
+				if flip:
+					_vvv(st, a, c, b)
+				else:
+					_vvv(st, a, b, c)
+			if not pc.is_equal_approx(pd) and not pa.is_equal_approx(pd):
+				if flip:
+					_vvv(st, a, d, c)
+				else:
+					_vvv(st, a, c, d)
+			a = d
+			b = c
+			pa = pd
+			pb = pc
 
 
 # Points round a smooth curve through prof ([[radius, height, colour?, new group?, sharp?], ...]); `n` steps a stretch.
@@ -232,11 +256,9 @@ static func turn(st: SurfaceTool, prof: Array, n: int, seed := 0.0, rad := Calla
 			var c: Array = rings[i + 1][j + 1]
 			var d: Array = rings[i][j + 1]
 			if not p1:
-				for q: Array in [a, c, b]:
-					_v(st, q)
+				_vvv(st, a, c, b)
 			if not p0:
-				for q: Array in [a, d, c]:
-					_v(st, q)
+				_vvv(st, a, d, c)
 
 
 # A flat round face of radius r at height y facing up (or down): UV its middle at 0, its rim 1 away.

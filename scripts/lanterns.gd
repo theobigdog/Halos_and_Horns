@@ -410,8 +410,8 @@ static func _commit(k: Dictionary) -> Dictionary:
 	var out := {}
 	for b: String in k:
 		var st: SurfaceTool = k[b]
-		st.index()
 		st.generate_normals()
+		st.index()
 		if b == "glass":
 			st.generate_tangents()
 		var mesh := ArrayMesh.new()

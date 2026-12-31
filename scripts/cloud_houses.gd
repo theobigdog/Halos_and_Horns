@@ -201,8 +201,8 @@ static func _build(kind: String, look: int) -> Dictionary:
 	names.sort()
 	for b: String in names:
 		var st: SurfaceTool = k.sts[b]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(b))
 	return {"mesh": mesh, "shapes": k.shapes}

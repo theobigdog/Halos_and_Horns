@@ -543,22 +543,27 @@ static func _cards(out: Array, mesh: Mesh, mat: Material, shadow: int, xf: Array
 	if xf.is_empty():
 		return
 	var n := maxi(1, ceili(len / CHUNK))
-	var groups := []
+	var places: Array[Array] = []
+	var tints: Array[Array] = []
 	for i in n:
-		groups.append([])
+		places.append([])
+		tints.append([])
+	var tb := Transform3D(turn, Vector3.ZERO)
+	var long := maxf(len, 0.01)
 	for i in xf.size():
 		var t: Transform3D = xf[i]
-		groups[clampi(int((t.origin.x + len * 0.5) / maxf(len, 0.01) * n), 0, n - 1)].append(i)
-	var tb := Transform3D(turn, Vector3.ZERO)
-	for g in groups:
-		if (g as Array).is_empty():
+		var k := clampi(int((t.origin.x + len * 0.5) / long * n), 0, n - 1)
+		places[k].append(tb * t)
+		tints[k].append(cols[i])
+	for k in n:
+		if places[k].is_empty():
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = mesh
-		mm.instance_count = (g as Array).size()
-		load("res://scripts/multi_fill.gd").fill(mm, (g as Array).map(func(j): return tb * (xf[j] as Transform3D)), (g as Array).map(func(j): return cols[j]))
+		mm.instance_count = places[k].size()
+		load("res://scripts/multi_fill.gd").fill(mm, places[k], tints[k])
 		out.append([mm, mat, shadow, DETAIL_END])
 
 
@@ -1187,37 +1192,74 @@ static func _trees(len: float, tall: float, thick: float, base: Color, own: bool
 	var shades := [[green, green.lightened(0.15), green.darkened(0.15), green.lerp(Color(0.45, 0.55, 0.18), 0.35)],
 			[conif_c, conif_c.lightened(0.12), conif_c.darkened(0.12)],
 			[brush_c, brush_c.lightened(0.15), brush_c.darkened(0.12)]]
-	# (clumps bucketed by 2 m of run, so a card only checks its neighbours)
-	var buckets := {}
-	for ci in all.size():
-		var bk := floori((all[ci][0] as Vector3).x / 2.0)
-		if not buckets.has(bk):
-			buckets[bk] = []
-		buckets[bk].append(ci)
+	var near := _covers(all)
+	var end := len * 0.5 + 0.3
 	for ci in all.size():
 		var c: Array = all[ci]
 		var cen: Vector3 = c[0]
 		var rr: float = c[1]
 		var n := int(4.0 * PI * rr * rr * 0.55 * per_m2 * keep)
+		var mids: PackedVector3Array = near[ci][0]
+		var covers: PackedFloat64Array = near[ci][1]
+		var others := mids.size()
+		var sh: Array = shades[c[2]]
 		for i in n:
 			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 1), rng.randf_range(-1, 1)).normalized()
 			var at := cen + Vector3(d.x * 0.92, d.y * 0.85, d.z * 0.92) * rr
+			if absf(at.x) > end:
+				continue
 			var hidden := false
-			var bk := floori(at.x / 2.0)
-			for bb in range(bk - 2, bk + 3):
-				for oi in buckets.get(bb, []):
-					if oi != ci and at.distance_to(all[oi][0]) < float(all[oi][1]) * 0.86:
-						hidden = true
-						break
-				if hidden:
+			for k in others:
+				if at.distance_to(mids[k]) < covers[k]:
+					hidden = true
 					break
-			if hidden or absf(at.x) > len * 0.5 + 0.3:
+			if hidden:
 				continue
 			xf.append(_shoot_on(at, d, rng, rng.randf_range(0.3, 0.8), rng.randf_range(1.0, 1.5), 0.03))
-			var sh: Array = shades[c[2]]
 			cols.append((sh[rng.randi() % sh.size()] as Color).lightened(0.08 * maxf(d.y, 0.0)))
 	_cards(out, Flora.shoot(0.3), Flora.material(), shadow, xf, cols, len, turn)
 	out.append(["crowns", (broad + conif).map(func(c: Array) -> Array: return [turn * (c[0] as Vector3), c[1], c[1]])])   # (what you land on: border_solids.gd)
+	return out
+
+
+# For each clump of a tree line ([centre, radius, kind]) the others that can cover a leaf on it: [their middles, how far round each
+# hides a leaf], the likeliest first. (Leaves sit at 0.92 of a clump's radius at most and a clump hides what is within 0.86 of its
+# own, so only near ones count. Each leaf asked every clump for 10 m around, 200 of them: three quarters of a tree line's time.)
+static func _covers(all: Array) -> Array:
+	var mids := PackedVector3Array()
+	var rads := PackedFloat64Array()
+	var order := PackedVector2Array()   # (x, which), along the run
+	var most := 0.0
+	for i in all.size():
+		mids.append(all[i][0])
+		rads.append(all[i][1])
+		order.append(Vector2(mids[i].x, i))
+		most = maxf(most, rads[i])
+	order.sort()
+	var out := []
+	out.resize(all.size())
+	var first := 0
+	for o in order.size():
+		var i := int(order[o].y)
+		var reach := rads[i] * 0.92 + 0.01   # (a centimetre to spare)
+		while order[first].x < order[o].x - most * 1.78 - 0.01:
+			first += 1
+		var found := PackedVector2Array()   # (how much of the clump it leaves uncovered, which)
+		for j in range(first, order.size()):
+			if order[j].x > order[o].x + reach + most * 0.86:
+				break
+			var k := int(order[j].y)
+			var far := mids[i].distance_to(mids[k]) - rads[k] * 0.86
+			if k != i and far < reach:
+				found.append(Vector2(far, k))
+		found.sort()
+		var at := PackedVector3Array()
+		var covers := PackedFloat64Array()
+		for f in found:
+			var k := int(f.y)
+			at.append(mids[k])
+			covers.append(rads[k] * 0.86)
+		out[i] = [at, covers]
 	return out
 
 

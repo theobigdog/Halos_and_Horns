@@ -283,8 +283,8 @@ static func _ground(n: Node3D, sq: float, floor_c: Color, flat: bool, low: bool,
 					var past := maxf(absf(p.x), absf(p.z)) - sq
 					st.set_color(Color(floor_c.r, floor_c.g, floor_c.b, smoothstep(0.2, 3.5, past) if flat else 1.0))
 					st.add_vertex(p)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var mi := MeshInstance3D.new()
 	mi.name = "Mud"
 	mi.mesh = st.commit()

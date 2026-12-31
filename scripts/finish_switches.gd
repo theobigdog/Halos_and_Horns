@@ -56,18 +56,43 @@ class Bag:
 	var grain := 0.0   # (sw_wood: which way its grain runs, an angle from x toward y)
 
 	func tri(xf: Transform3D, a: Array, b: Array, d: Array, seed := 0.0) -> void:
-		var cr: Vector3 = ((b[0] as Vector3) - a[0]).cross((d[0] as Vector3) - a[0])
+		var pa: Vector3 = a[0]
+		var pb: Vector3 = b[0]
+		var pd: Vector3 = d[0]
+		var cr := (pb - pa).cross(pd - pa)
 		if cr.length_squared() < 1e-16:
 			return
-		var q := [a, b, d]
-		if cr.dot((a[1] as Vector3) + b[1] + d[1]) > 0.0:   # (Godot's front faces wind clockwise seen from the front)
-			q = [a, d, b]
-		for p: Array in q:
-			v.append(xf * (p[0] as Vector3))
-			n.append((xf.basis * (p[1] as Vector3)).normalized())
-			c.append(p[2])
-			u.append(p[3])
-			w.append(Vector2(grain, seed))
+		var na: Vector3 = a[1]
+		var nb: Vector3 = b[1]
+		var nd: Vector3 = d[1]
+		var two := b
+		var three := d
+		if cr.dot(na + nb + nd) > 0.0:   # (Godot's front faces wind clockwise seen from the front)
+			two = d
+			three = b
+			var t := pb
+			pb = pd
+			pd = t
+			t = nb
+			nb = nd
+			nd = t
+		var turn := xf.basis
+		var tag := Vector2(grain, seed)
+		v.append(xf * pa)
+		v.append(xf * pb)
+		v.append(xf * pd)
+		n.append((turn * na).normalized())
+		n.append((turn * nb).normalized())
+		n.append((turn * nd).normalized())
+		c.append(a[2])
+		c.append(two[2])
+		c.append(three[2])
+		u.append(a[3])
+		u.append(two[3])
+		u.append(three[3])
+		w.append(tag)
+		w.append(tag)
+		w.append(tag)
 
 	func quad(xf: Transform3D, a: Array, b: Array, d: Array, e: Array, seed := 0.0) -> void:
 		tri(xf, a, b, d, seed)

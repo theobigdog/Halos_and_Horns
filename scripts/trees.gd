@@ -392,8 +392,8 @@ static func _grow(kind: String) -> Dictionary:
 			_limb(st, rng, base, dir, lerpf(1.3, 0.7, t), lerpf(0.05, 0.025, t), 1, crown, bark_col, oak)
 		tips = crown.size()
 		_fill(crown, rng, top + Vector3(0, -0.9, 0), Vector3(1.15, 2.4, 1.15), 24, 0.5, 0.72)
-	st.index()
 	st.generate_normals()
+	st.index()
 	var out := {"bark": st.commit(), "crown": crown, "tips": tips}
 	_cache[kind] = out
 	return out

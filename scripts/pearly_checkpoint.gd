@@ -274,14 +274,14 @@ static func _build(look: int) -> Dictionary:
 	if k.sts.has("h_glass"):
 		var gs: SurfaceTool = k.sts["h_glass"]
 		names.erase("h_glass")
-		gs.index()
 		gs.generate_normals()
+		gs.index()
 		panes = gs.commit()
 		panes.surface_set_material(0, material("h_glass"))
 	for b: String in names:
 		var st: SurfaceTool = k.sts[b]
-		st.index()
 		st.generate_normals()
+		st.index()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(b))
 	var lights := [{"at": Vector3(0, 3.5, 1.7), "color": P["lamp"], "energy": 1.1 if look == 3 else 0.9, "range": 8.0, "sensor": look != 3}]
