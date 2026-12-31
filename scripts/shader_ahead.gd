@@ -14,6 +14,7 @@
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 const FILE := "user://map_cache/shaders.ahead"
 const MOST := 600              # texts kept, at the most
 
@@ -146,7 +147,12 @@ static func _make() -> void:
 			_at = false
 			_lock.unlock()
 			return
-		var t: String = _left.pop_back()
+		var at := _left.size() - 1
+		if FirstDraw.watching():   # (the longest text first: the driver may be at it for ten seconds, and has the others made beside it)
+			for i in _left.size():
+				if _left[i].length() > _left[at].length():
+					at = i
+		var t: String = _left.pop_at(at)
 		if not _globals and "global uniform" in t:
 			_later.append(t)
 			_lock.unlock()
@@ -174,6 +180,8 @@ static func _make() -> void:
 		if not _noting and theirs.is_empty():
 			_made.erase(t)
 		_lock.unlock()
+		if not theirs.is_empty() and FirstDraw.watching():
+			FirstDraw.wait_for_room()   # (as they get it, the engine asks for their pipelines)
 		for m: ShaderMaterial in theirs:
 			m.shader = sh
 		_lock.lock()

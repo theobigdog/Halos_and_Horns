@@ -891,7 +891,9 @@ func _when_map_ready(go: Callable) -> void:
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		while _map_later != "" and mode == was:
-			_map_screen.step(_map_done, "first" if FirstDraw.bare else "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
+			# (a graphics card that has to make everything first: that takes most of the time, and how far it is can be told)
+			var far := _map_done * (0.2 + 0.75 * FirstDraw.progress(ShaderAhead.waiting())) if FirstDraw.bare else _map_done
+			_map_screen.step(far, "first" if FirstDraw.bare else "map", maxf(far, 0.05) if FirstDraw.bare else 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
 			await get_tree().process_frame
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()

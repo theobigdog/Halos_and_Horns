@@ -70,6 +70,14 @@ static func _nothing() -> void:
 	pass
 
 
+# Is that task one of those added here?
+static func ours(id: int) -> bool:
+	_lock.lock()
+	var yes := _numbers.has(id)
+	_lock.unlock()
+	return yes
+
+
 static func _do(number: int) -> void:
 	_lock.lock()
 	var work: Callable = _work[number]

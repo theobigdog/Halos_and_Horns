@@ -250,6 +250,11 @@ static func on_the_way() -> int:
 	return asked - ready
 
 
+# How much of it is done, 0..1. `to_come`: shaders whose pipelines nobody has asked for yet.
+static func progress(to_come: int) -> float:
+	return float(ready) / maxi(asked + to_come * A_LOOK, 1)
+
+
 static func _asked_now() -> int:
 	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) \
 			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH)
@@ -277,7 +282,7 @@ static func _look_on() -> void:
 		for k in range(lot[0], lot[1]):
 			if not lot[6].has(k) and WorkerThreadPool.is_task_completed(k):
 				lot[6][k] = true
-				if lot[3] < lot[2]:
+				if lot[3] < lot[2] and not BgTasks.ours(k):
 					lot[3] += 1
 					ready += 1
 		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
@@ -305,13 +310,19 @@ static func _look_on() -> void:
 
 
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
+# (One whose shader is still being read has its turn as it gets it: shader_ahead.gd.)
 static func turn(g: GeometryInstance3D) -> void:
 	if not _watching or OS.get_thread_caller_id() == OS.get_main_thread_id():
 		return
 	var k := _look(g, _turn_mats)
-	if _turns.has(k):
+	if _turns.has(k) or NAKED in k:
 		return
 	_turns[k] = true
+	wait_for_room()
+
+
+# On a worker: something new is about to ask for pipelines. Waits till there is room for them.
+static func wait_for_room() -> void:
 	_turn_lock.lock()
 	_room -= A_LOOK
 	_taken[0] += A_LOOK
@@ -449,6 +460,8 @@ static func _look(g: GeometryInstance3D, mats: Dictionary) -> String:
 	return "|".join(k)
 
 
+const NAKED := "naked"   # (a material that gets its shader once the engine has read it: shader_ahead.gd `dress`. Not remembered as that)
+
 static func _mat(m: Material, mats: Dictionary) -> String:
 	if m == null:
 		return "-"
@@ -464,8 +477,13 @@ static func _mat(m: Material, mats: Dictionary) -> String:
 			var code: String = m.shader.code
 			mats[m.shader] = "%x.%d" % [code.hash(), code.length()]
 		s = mats[m.shader]
+	else:
+		s = NAKED
 	s += ">" + _mat(m.next_pass, mats)
-	mats[m] = s
+	if NAKED in s:
+		mats.erase(m)
+	else:
+		mats[m] = s
 	return s
 
 
