@@ -29,7 +29,7 @@ const NAME := "SaraDemon"
 const LABEL := "Violet Vixen"
 const ROLE := "demon"
 const CROWN := "sara_tall_horns"
-const CROWN_LABEL := "Violet Vixen's horns"
+const CROWN_LABEL := "Violet Vixen's Horns"
 
 const HEAD_SCRIPT := "res://scripts/sara/tall/demon_head.gd"   # (Vesper's face; its hair and makeup are demon_hair.gd)
 const STAND_IN := "res://scripts/tall/treetopper.gd"   # (a head until hers is there)

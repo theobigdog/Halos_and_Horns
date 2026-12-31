@@ -1,4 +1,4 @@
-# The Disco Angel's crown (disco_angel.gd's CROWN "mirror_ball_halo", "Mirror-ball halo"): a small mirror ball floating
+# The Disco Angel's crown (disco_angel.gd's CROWN "mirror_ball_halo", "Party Hat"): a small mirror ball floating
 # over the hair inside a broad gold ring, turning slowly. The ball is about 400 flat mirror tiles (every tile its own
 # flat quad, tipped a hair of its own way), painted by what each would see of a made-up club: a dim room, a warm floor,
 # a handful of soft lamps (the mirror balls of disco.gd do the same). A tile's glint swells and fades over about half a

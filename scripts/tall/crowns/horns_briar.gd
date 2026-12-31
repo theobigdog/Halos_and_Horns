@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_briar"
-const CROWN_LABEL := "Black rose briar"
+const CROWN_LABEL := "Black Rose Briar"
 
 const DIR := Vector3(0.5, 0.86, 0.05)
 const CANE := 0.0

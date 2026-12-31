@@ -8,7 +8,7 @@ const Knits = preload("res://scripts/tall/basics/knits.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 
 const NAME := "SweaterAngel"
-const LABEL := "Cable-knit sweater"
+const LABEL := "Cable-knit Sweater"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""

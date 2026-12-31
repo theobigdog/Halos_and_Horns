@@ -32,7 +32,7 @@ const NAME := "ImpBandleader"
 const LABEL := "Imp Bandleader"
 const ROLE := "demon"
 const CROWN := "shako_imp"
-const CROWN_LABEL := "Bandleader's shako"
+const CROWN_LABEL := "Bandleader's Shako"
 const PALETTE := IH.PALETTE
 
 # (Dec 13, Ted: "bring the pants higher, it will look more comical": high-waisted trousers up to his natural waist,

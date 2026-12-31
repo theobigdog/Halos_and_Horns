@@ -31,7 +31,7 @@ const NAME := "SeasonSpring"
 const LABEL := "Mother Nature"
 const ROLE := "angel"
 const CROWN := "spring_wreath"
-const CROWN_LABEL := "Wreath of spring"
+const CROWN_LABEL := "Spring Flowers"
 
 # Her crouch (TallRig.crouch): a sinking curtsey (the Tree-topper's, the Storm Seraph's, the Rising Phoenix's): the thighs
 # come forward only 22 degrees, so the knees stay inside the gown; the hips drop as far as the bent legs shorten, feet flat.

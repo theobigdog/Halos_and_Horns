@@ -26,7 +26,7 @@ const NAME := "Lightkeeper"
 const LABEL := "Lighthouse Keeper"
 const ROLE := "angel"
 const CROWN := "lighthouse_halo"
-const CROWN_LABEL := "Lighthouse halo"
+const CROWN_LABEL := "Solenne's Spotlight"
 
 # Her crouch (TallRig.crouch): knees forward 34 degrees, not the default's deep bend, so the coat skirt and the skirt
 # (on the thighs in front) aren't levered up into a shelf; the hips sink as far as the bent legs shorten (thigh 0.567

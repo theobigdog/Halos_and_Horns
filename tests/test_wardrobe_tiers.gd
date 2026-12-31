@@ -10,6 +10,7 @@ const LootTable = preload("res://scripts/loot_table.gd")
 const WT = preload("res://scripts/wardrobe_tiers.gd")
 const Cards = preload("res://tests/card_checks.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 
 var failures := 0
 
@@ -115,6 +116,21 @@ func _run() -> void:
 	check(counted > 300 and bad_order.is_empty(), "every tab lists highest tier first, then by name (%d cards) %s" % [counted, bad_order.slice(0, 8)])
 	check(bad_frame.is_empty(), "every card's frame is its tier's colour on one plain background %s" % [bad_frame.slice(0, 8)])
 	check(any_swap and swaps_named, "a FULL OUTFIT SWAP card names the body it puts you in")
+	# A name's letters get smaller before a word is broken in two ("Constellatio", "n": Dec 30). 190: the narrowest card there is (the
+	# Inventory's, in the drawing's pixels), at the ordinary and at the largest text.
+	var broken := []
+	var was := [Kit.u, Kit.text]
+	for text in [1.0, 1.5]:
+		Kit.measure(Vector2(1920, 1080), text)
+		var wide := Kit.r(190) * lerpf(1.0, text, 0.5)
+		for it in Unlocks.every_item():
+			var l := WT.card_name(str(it["label"]), wide)
+			for word in str(it["label"]).replace("-", "- ").split(" "):
+				if l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.custom_minimum_size.x:
+					broken.append("%s at %d %%" % [it["label"], text * 100.0])
+			l.free()
+	Kit.measure(Vector2(1920, 1080) * was[0], was[1])
+	check(broken.is_empty(), "no name on a card breaks inside a word %s" % [broken.slice(0, 8)])
 	# A card's frame is on top of its picture, everywhere (Dec 26; long hair, Dec 25): on every tab each picture stops where the
 	# frame begins, as wide as that is drawn then. On two cards of each kind: as it is, picked, and with the mouse on it.
 	for team in ["angel", "demon"]:

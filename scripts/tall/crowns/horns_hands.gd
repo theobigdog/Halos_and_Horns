@@ -7,7 +7,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_hands"
-const CROWN_LABEL := "Bone hands"
+const CROWN_LABEL := "Bone Hands"
 
 const WRIST := Vector3(0.034, 0.1, -0.004)
 # index to little finger: [where it leaves the wrist, its knuckle, sideways lean, curl, the three joints' lengths]

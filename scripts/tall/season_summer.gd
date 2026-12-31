@@ -29,7 +29,7 @@ const NAME := "SeasonSummer"
 const LABEL := "Summer"
 const ROLE := "angel"
 const CROWN := "sunflower_crown"
-const CROWN_LABEL := "Sunflower crown"
+const CROWN_LABEL := "Sunflower Crown"
 
 # His crouch (TallRig.crouch) in an ankle-length robe: a sinking bend, as the gowned angels', the thighs forward only
 # a little so the knees stay inside the robe; the hips drop as far as the bent legs shorten, feet flat.

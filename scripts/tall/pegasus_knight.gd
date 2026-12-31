@@ -35,7 +35,7 @@ const NAME := "PegasusKnight"
 const LABEL := "Pegasus Maiden"
 const ROLE := "angel"
 const CROWN := "pegasus_halo"
-const CROWN_LABEL := "Star-and-thorn halo"
+const CROWN_LABEL := "Maiden's Star & Thorns"
 
 # Her crouch (TallRig.crouch): the skirt is open in front, so her knees may come forward further than under a closed
 # gown; the heels stay well inside its back.

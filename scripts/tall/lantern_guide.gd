@@ -16,7 +16,7 @@
 #   - a gnarled crooked staff in his left fist with a glowing brass lantern hanging from its crook
 #     (lantern_guide_staff.gd), kept out of the right hand's throws; since Dec 10 his left arm holds it upright at
 #     his side (the staff's ArmHold) in a real fist, his right hand relaxed (both hands on the staff file's fingers);
-#   - his crown (crown(), "thorn_lights_halo", "Wayfinder's wreath"): a halo of woven gold thorny twigs with little
+#   - his crown (crown(), "thorn_lights_halo", "Wayfinder's Wrap"): a halo of woven gold thorny twigs with little
 #     lantern lights and firefly glows set round it, twinkling out of step (lantern_guide_staff.gd builds it too: the
 #     glows are the lantern's);
 #   - golden-eagle wings: dark brown, a golden tawny wash over the coverts, pale bands near the flight feathers' ends,
@@ -37,7 +37,7 @@ const NAME := "LanternGuide"
 const LABEL := "Lantern Guide"
 const ROLE := "angel"
 const CROWN := "thorn_lights_halo"
-const CROWN_LABEL := "Wayfinder's wreath"
+const CROWN_LABEL := "Wayfinder's Wrap"
 # (his skin as drawn: another man's upper or lower under his head takes it)
 const PALETTE := {
 	"skin": "#ecc8b0",

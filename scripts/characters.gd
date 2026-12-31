@@ -212,7 +212,7 @@ const TALL_VARIANT := {"TallKnightBare": "TallKnight", "TallBarbarianBare": "Tal
 # from each team").
 const LISTED_HEADS := {
 	"angel": [["TallKnightAmari", "Amari"], ["TallBarbarianRowan", "Rowan"], ["TallMageLiora", "Liora"],
-		["TallMage", "Angel-Mage"], ["TallRogueHooded", "Rogue"], ["Treetopper", "Tree-topper"], ["TreetopperDerpy", "Cattywampus"],
+		["TallMage", "Mage"], ["TallRogueHooded", "Rogue"], ["Treetopper", "Tree-topper"], ["TreetopperDerpy", "Cattywampus"],
 		["Lightkeeper", "Lighthouse Keeper"], ["LightkeeperSolenne", "Solenne"], ["StormSeraph", "Storm Seraph"],
 		["GlassSaint", "Stained-glass Saint"], ["GuardianPaladin", "Guardian Paladin"], ["PearlyBouncer", "Pearly-gates Bouncer"],
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
@@ -220,7 +220,7 @@ const LISTED_HEADS := {
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
 		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""], ["CadetAngel", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
-		["TallKnightBare", "Plain head"], ["TallMageBare", "Plain head"],
+		["TallKnightBare", "Blonde"], ["TallMageBare", "Bookworm"],
 			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "Deep Lure"], ["DeepLureVesper", "Vesper"], ["MagmaGolem", "Magma Golem"],
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
@@ -231,7 +231,7 @@ const LISTED_HEADS := {
 		["CamoMossWoman", ""], ["CamoBrickMan", ""], ["CamoBrickWoman", ""], ["CamoSootMan", ""], ["CamoSootWoman", ""],
 		["CamoSandMan", ""], ["CamoSandWoman", ""], ["CamoPlasterMan", ""], ["CamoPlasterWoman", ""],
 		["DemonScamp", ""], ["DemonBrawler", ""], ["DemonCultist", ""], ["DemonTrickster", ""], ["DemonDerpy", ""],
-		["TallSkeletonRogueBare", "Swashbuckler's skull"], ["TallSkeletonWarriorBare", "Mended skull"],
+		["TallSkeletonRogueBare", "Swashbuckler's Skull"], ["TallSkeletonWarriorBare", "Mended Skull"],
 			["BasicManDemon", ""], ["BasicWomanDemon", ""], ["BasicEmberDemon", ""], ["BasicBruiserDemon", ""], ["BasicLocsDemon", ""], ["BasicWildDemon", ""], ["BasicPonyDemon", ""], ["BasicBurnDemon", ""]],
 }
 # (a label "": its script's LABEL. The Dec 8 pairs still being built are listed whole as soon as their scripts exist;
@@ -306,11 +306,11 @@ const MODEL_HEIGHT := 2.35         # the KayKit characters' height, head include
 const TALL_SIZE := 1.08
 
 const CROWNS := {
-	"angel": [["halo", "Golden halo"], ["halo_double", "Double halo"], ["halo_star", "Starry halo"], ["halo_thorn", "Thorny halo"],
-			["none", "No halo"]],
-	"demon": [["horns", "Devil horns"], ["horns_ram", "Ram horns"], ["horns_goat", "Goat horns"], ["horns_nubs", "Little nubs"],
-			["horns_twist", "Corkscrew horns"], ["horns_four", "Four horns"], ["horns_title", "Title horns"],
-			["horns_lava_ram", "Lava ram horns"]],
+	"angel": [["halo", "Golden"], ["halo_double", "Double"], ["halo_star", "Starry"], ["halo_thorn", "Thorny"],
+			["none", "No Halo"]],
+	"demon": [["horns", "Devil"], ["horns_ram", "Ram"], ["horns_goat", "Goat"], ["horns_nubs", "Little Nubs"],
+			["horns_twist", "Corkscrew"], ["horns_four", "Four Horns"], ["horns_title", "Title"],
+			["horns_lava_ram", "Lava Ram"]],
 }
 # Each team has its own wardrobe (Ted, Nov 20): angels dress from the adventurers, demons from the
 # skeletons, with matching themes across the two (Knight / Skeleton Warrior, Mage / Skeleton Mage,
@@ -322,22 +322,22 @@ const TEAM_CHARS := {
 # [id, label, skin colour, hair colour]. Hair (Ted, Nov 26: it took the skin colour, so you couldn't see it):
 # "" keeps the character's own painted hair; the others get a colour that stands out against that skin.
 const SKINS := [
-	["natural", "As drawn", "", ""], ["pale", "Fair", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
+	["natural", "As Drawn", "", ""], ["pale", "Fair", "#f2dcc8", ""], ["tan", "Tan", "#c98e62", ""],
 	["brown", "Brown", "#8a5a3c", "#2b1a10"], ["dark", "Dark", "#5a3a28", "#141010"],
-	["ghost", "Ghostly white", "#e9eef7", "#8fa2c4"], ["gold", "Gold", "#e6b84a", "#6b3410"],
-	["hellred", "Hell red", "#b8281e", ""], ["ash", "Ash gray", "#6c6a70", ""], ["zombie", "Zombie green", "#7fa35a", ""],
-	["ocean", "Ocean blue", "#4a7fc2", "#eef5ff"], ["violet", "Violet", "#8a55c0", ""], ["coal", "Coal black", "#2a2426", ""],
-	["sulfur", "Sulfur yellow", "#c9b33a", ""], ["blood", "Blood", "#6e0f12", ""], ["rose", "Rose", "#e7a5a0", ""],
+	["ghost", "Ghostly White", "#e9eef7", "#8fa2c4"], ["gold", "Golden", "#e6b84a", "#6b3410"],
+	["hellred", "Hell Red", "#b8281e", ""], ["ash", "Ash Gray", "#6c6a70", ""], ["zombie", "Goblin", "#7fa35a", ""],
+	["ocean", "Ocean Blue", "#4a7fc2", "#eef5ff"], ["violet", "Violet", "#8a55c0", ""], ["coal", "Charred", "#2a2426", ""],
+	["sulfur", "Sulfur", "#c9b33a", ""], ["blood", "Blood", "#6e0f12", ""], ["rose", "Rose", "#e7a5a0", ""],
 	# Dec 9 (Ted: "Way too many similar skin-colors for angels. Let's include skin tones, but not so many. It would be fun
 	# to have a few more color options"): two more tones taken from Rowan and Amari, three more fun colours
-	["peach", "Peach", "#e8bf9f", ""], ["bronze", "Bronze", "#a37c63", ""], ["sky", "Sky blue", "#9cc6ef", ""],
+	["peach", "Peach", "#e8bf9f", ""], ["bronze", "Bronze", "#a37c63", ""], ["sky", "Sky Blue", "#9cc6ef", ""],
 	["lavender", "Lavender", "#b49ae0", ""], ["seafoam", "Seafoam", "#86cfb4", ""],
 	# Dec 11 (Ted): Jess's first skin, kept for demons as what a demon calls human flesh (for one passing as an angel),
 	# and a lighter purple for the demons, magenta
 	["meatsuit", "Meatsuit", "#e7a796", ""], ["magenta", "Magenta", "#d24fb4", ""],
 	# Dec 15 (Ted: a "cycling rainbow" skin, "the same color and shifts all at once ... one fading into the next", on any
 	# skin; a demon skin "that glows"): skins that move, built in SkinCycle.KEY and set moving by SkinCycle.dress
-	["rainbow", "Rainbow (cycling)", "#faf7fb", ""], ["ember", "Ember glow", "#faf7fb", ""],   # (#faf7fb: SkinCycle.KEY)
+	["rainbow", "Rainbow", "#faf7fb", ""], ["ember", "Ember Glow", "#faf7fb", ""],   # (#faf7fb: SkinCycle.KEY)
 ]
 # The KayKit textures are a palette of 8 x 4 swatches; on the adventurers' heads the hair is swatch (1, 0).
 const SWATCHES := Vector2(8, 4)
@@ -352,20 +352,20 @@ const TEAM_SKINS := {
 }
 const TRAILS := {
 	# angels: which blessing they throw (blessings.gd: same damage, different look)
-	"angel": [["holy_light", "Holy Light", "#ffe566"], ["blessed_water", "Blessed Water", "#73bfff"], ["halo_ring", "Halo Ring", "#ffcc33"],
-		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass Saint", "#f27399"],
-		["storm_bolt", "Storm Seraph", "#8cccff"], ["holy_fire", "Rising Phoenix", "#ffb840"],
-		["prismatic", "Prismatic Seraph", "#ff9be6"],
-		["unicorn_horn", "Pegasus Maiden", "#f7d6f0"], ["lantern", "Lantern Guide", "#ffcf7a"], ["warden_orb", "Veiled Warden", "#3f86ff"],
-		["potion", "Alchemist", "#a86bff"], ["acorn", "DJ Sqrltail_", "#ff8a1f"], ["herald_dagger", "Doom Herald", "#8c7dff"],
-		["rainbow_bubble", "Rainbow Keeper", "#7af0c8"], ["rolling_pin", "Sugarwing Seraph", "#d9a066"],
-		["harp_note", "Harpist", "#ffd76a"], ["moon_crescent", "Moon Priestess", "#b9c8ff"], ["coffee_cup", "Night-shift Guardian", "#e0453a"], ["chrome_wheel", "Heaven's Road Captain", "#c4ccd6"], ["mirror_ball", "Disco Angel", "#ff7ae0"], ["snowball", "Snow Angel", "#a9e2ff"],
-		["circuit_block", "Master Crafter", "#ff3324"],
-		["synth_wave", "The Oddest Cadet", "#ffae42"]],
-	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue flame", "#4aa8ff"], ["green", "Green flame", "#5aff5a"], ["purple", "Purple flame", "#c060ff"],
-		["crimson", "Crimson flame", "#e8203a"], ["gold", "Gold flame", "#ffc21a"], ["white_hot", "White-hot flame", "#fff3dc"], ["pink", "Pink flame", "#ff4fb8"],
-		["smoke", "Black smoke", "#3a3038"],
-		["magma", "Magma Golem", "#ff8c1a"], ["abyss_glow", "Abyssal Glow", "#2fe0d8"], ["prismatic_flame", "Prismatic Fiend", "#d050ff"],
+	"angel": [["holy_light", "Holy Light", "#ffe566"], ["blessed_water", "Blessed Water", "#73bfff"], ["halo_ring", "Ring Toss", "#ffcc33"],
+		["feather", "Feather", "#f2f2ff"], ["choir", "Choir Note", "#d9a6ff"], ["stained_glass", "Stained-glass", "#f27399"],
+		["storm_bolt", "Storm Charge", "#8cccff"], ["holy_fire", "Phoenix Fire", "#ffb840"],
+		["prismatic", "Prismatic Light", "#ff9be6"],
+		["unicorn_horn", "Maiden's Horn", "#f7d6f0"], ["lantern", "Guiding Light", "#ffcf7a"], ["warden_orb", "Holy Ward", "#3f86ff"],
+		["potion", "Alchemist's Potion", "#a86bff"], ["acorn", "Squirrel's Next Meal", "#ff8a1f"], ["herald_dagger", "Herald's Banishment", "#8c7dff"],
+		["rainbow_bubble", "Dancing Rainbows", "#7af0c8"], ["rolling_pin", "Sugarwing's Staff", "#d9a066"],
+		["harp_note", "Harpist's Strings", "#ffd76a"], ["moon_crescent", "Crescent Moon", "#b9c8ff"], ["coffee_cup", "Coffee Cup", "#e0453a"], ["chrome_wheel", "Road Rage", "#c4ccd6"], ["mirror_ball", "Disco Destroyer", "#ff7ae0"], ["snowball", "Snowball", "#a9e2ff"],
+		["circuit_block", "Circuit Splash", "#ff3324"],
+		["synth_wave", "Oddy's Orb", "#ffae42"]],
+	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue", "#4aa8ff"], ["green", "Green", "#5aff5a"], ["purple", "Purple", "#c060ff"],
+		["crimson", "Crimson", "#e8203a"], ["gold", "Gold", "#ffc21a"], ["white_hot", "White-hot", "#fff3dc"], ["pink", "Pink", "#ff4fb8"],
+		["smoke", "Black Smoke", "#3a3038"],
+		["magma", "Magma", "#ff8c1a"], ["abyss_glow", "Abyssal Glow", "#2fe0d8"], ["prismatic_flame", "Prismatic Fire", "#d050ff"],
 		# (Dec 11, Ted: more flames, with effects, shared by type rather than one per outfit; Effects.FLAME_LOOKS)
 		["coin_toss", "Coin Toss", "#f2c230"], ["bubble_spray", "Bubbles & Spray", "#5ab8ff"], ["swamp_gas", "Swamp Gas", "#7fb03a"],
 		["frostfire", "Frostfire", "#bfeaff"], ["venom_flame", "Venom", "#a8e01c"], ["ghostfire", "Ghostfire", "#a8ffe8"],
@@ -596,61 +596,61 @@ static func _owner_head(piece: String, role: String) -> String:
 # the equalizer halo; his acorn halo stays for everyone).
 const MORE_CROWNS := {
 	"angel": [
-		["acorn_halo", "Acorn halo", "res://scripts/tall/squirrel_angel_acorn.gd"],
-		["halo_doughnut", "Glazed doughnut", "res://scripts/tall/crowns/halo_doughnut.gd"],
-		["halo_koi", "Koi in water", "res://scripts/tall/crowns/halo_koi.gd"],
+		["acorn_halo", "Acorn Circlet", "res://scripts/tall/squirrel_angel_acorn.gd"],
+		["halo_doughnut", "Frosted Donut", "res://scripts/tall/crowns/halo_doughnut.gd"],
+		["halo_koi", "Koi Pond", "res://scripts/tall/crowns/halo_koi.gd"],
 		["halo_honeycomb", "Honeycomb", "res://scripts/tall/crowns/halo_honeycomb.gd"],
-		["halo_fern", "Ferns and fireflies", "res://scripts/tall/crowns/halo_fern.gd"],
+		["halo_fern", "Ferns and Fireflies", "res://scripts/tall/crowns/halo_fern.gd"],
 		["halo_peacock", "Peacock", "res://scripts/tall/crowns/halo_peacock.gd"],
-		["halo_armillary", "Armillary sphere", "res://scripts/tall/crowns/halo_armillary.gd"],
+		["halo_armillary", "Armillary Sphere", "res://scripts/tall/crowns/halo_armillary.gd"],
 		["halo_chandelier", "Chandelier", "res://scripts/tall/crowns/halo_chandelier.gd"],
 		["halo_keys", "Keyring of Heaven", "res://scripts/tall/crowns/halo_keys.gd"],
-		["halo_aurora", "Northern lights", "res://scripts/tall/crowns/halo_aurora.gd"],
-		["halo_eyes", "Wheel of eyes", "res://scripts/tall/crowns/halo_eyes.gd"],
-		["halo_feather", "Feather ring", "res://scripts/tall/crowns/halo_feather.gd"],
+		["halo_aurora", "Northern Lights", "res://scripts/tall/crowns/halo_aurora.gd"],
+		["halo_eyes", "Wheel of Eyes", "res://scripts/tall/crowns/halo_eyes.gd"],
+		["halo_feather", "Feather Ring", "res://scripts/tall/crowns/halo_feather.gd"],
 		["halo_lotus", "Lotus", "res://scripts/tall/crowns/halo_lotus.gd"],
 		["halo_clockwork", "Clockwork", "res://scripts/tall/crowns/halo_clockwork.gd"],
-		["halo_kintsugi", "Mended porcelain", "res://scripts/tall/crowns/halo_kintsugi.gd"],
+		["halo_kintsugi", "Mended Porcelain", "res://scripts/tall/crowns/halo_kintsugi.gd"],
 		["halo_geode", "Geode", "res://scripts/tall/crowns/halo_geode.gd"],
 		["halo_butterfly", "Butterflies", "res://scripts/tall/crowns/halo_butterfly.gd"],
-		["halo_cloud", "Silver-lining cloud", "res://scripts/tall/crowns/halo_cloud.gd"],
-		["halo_icon", "Gold icon disc", "res://scripts/tall/crowns/halo_icon.gd"],
-		["halo_starmap", "Star map", "res://scripts/tall/crowns/halo_starmap.gd"],
+		["halo_cloud", "Silver-lining Cloud", "res://scripts/tall/crowns/halo_cloud.gd"],
+		["halo_icon", "Gold Icon Disc", "res://scripts/tall/crowns/halo_icon.gd"],
+		["halo_starmap", "Constellation", "res://scripts/tall/crowns/halo_starmap.gd"],
 		["halo_comet", "Comet", "res://scripts/tall/crowns/halo_comet.gd"],
-		["halo_neon", "Neon sign", "res://scripts/tall/crowns/halo_neon.gd"],
-		["halo_shattered", "Shattered halo", "res://scripts/tall/crowns/halo_shattered.gd"],
-		["halo_cranes", "Paper cranes", "res://scripts/tall/crowns/halo_cranes.gd"],
+		["halo_neon", "Neon Sign", "res://scripts/tall/crowns/halo_neon.gd"],
+		["halo_shattered", "Shattered", "res://scripts/tall/crowns/halo_shattered.gd"],
+		["halo_cranes", "Paper Cranes", "res://scripts/tall/crowns/halo_cranes.gd"],
 		["halo_scroll", "Scroll", "res://scripts/tall/crowns/halo_scroll.gd"],
-		["halo_seashell", "Seashells and pearls", "res://scripts/tall/crowns/halo_seashell.gd"],
-		["halo_filigree", "Sapphire filigree", "res://scripts/tall/crowns/halo_filigree.gd"],
-		["halo_jade", "Carved jade", "res://scripts/tall/crowns/halo_jade.gd"],
-		["halo_clover", "Lucky clover", "res://scripts/tall/crowns/halo_clover.gd"],
+		["halo_seashell", "Seashells and Pearls", "res://scripts/tall/crowns/halo_seashell.gd"],
+		["halo_filigree", "Sapphire Filigree", "res://scripts/tall/crowns/halo_filigree.gd"],
+		["halo_jade", "Carved Jade", "res://scripts/tall/crowns/halo_jade.gd"],
+		["halo_clover", "Lucky Clover", "res://scripts/tall/crowns/halo_clover.gd"],
 	],
 	"demon": [
-		["horns_kudu", "Gilded kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
-		["horns_hands", "Bone hands", "res://scripts/tall/crowns/horns_hands.gd"],
-		["horns_crow", "Dead tree and crow", "res://scripts/tall/crowns/horns_crow.gd"],
-		["horns_candle", "Black candles", "res://scripts/tall/crowns/horns_candle.gd"],
-		["horns_spire", "Dark spires", "res://scripts/tall/crowns/horns_spire.gd"],
-		["horns_scorpion", "Scorpion tails", "res://scripts/tall/crowns/horns_scorpion.gd"],
-		["horns_serpent", "Twin serpents", "res://scripts/tall/crowns/horns_serpent.gd"],
+		["horns_kudu", "Gilded Kudu", "res://scripts/tall/crowns/horns_kudu.gd"],
+		["horns_hands", "Bone Hands", "res://scripts/tall/crowns/horns_hands.gd"],
+		["horns_crow", "Dead Tree and Crow", "res://scripts/tall/crowns/horns_crow.gd"],
+		["horns_candle", "Black Candles", "res://scripts/tall/crowns/horns_candle.gd"],
+		["horns_spire", "Dark Spires", "res://scripts/tall/crowns/horns_spire.gd"],
+		["horns_scorpion", "Scorpion Tails", "res://scripts/tall/crowns/horns_scorpion.gd"],
+		["horns_serpent", "Twin Serpents", "res://scripts/tall/crowns/horns_serpent.gd"],
 		["horns_croissant", "Croissants", "res://scripts/tall/crowns/horns_croissant.gd"],
-		["horns_beetle", "Stag beetle", "res://scripts/tall/crowns/horns_beetle.gd"],
+		["horns_beetle", "Stag Beetle", "res://scripts/tall/crowns/horns_beetle.gd"],
 		["horns_rhino", "Rhino", "res://scripts/tall/crowns/horns_rhino.gd"],
 		["horns_longhorn", "Longhorns", "res://scripts/tall/crowns/horns_longhorn.gd"],
-		["horns_ibex", "Great ibex", "res://scripts/tall/crowns/horns_ibex.gd"],
-		["horns_snapped", "Snapped and capped", "res://scripts/tall/crowns/horns_snapped.gd"],
-		["horns_chili", "Chili peppers", "res://scripts/tall/crowns/horns_chili.gd"],
-		["horns_blade", "Hot blades", "res://scripts/tall/crowns/horns_blade.gd"],
+		["horns_ibex", "Great Ibex", "res://scripts/tall/crowns/horns_ibex.gd"],
+		["horns_snapped", "Snapped and Capped", "res://scripts/tall/crowns/horns_snapped.gd"],
+		["horns_chili", "Chili Peppers", "res://scripts/tall/crowns/horns_chili.gd"],
+		["horns_blade", "Hot Blades", "res://scripts/tall/crowns/horns_blade.gd"],
 		["horns_chained", "Chained", "res://scripts/tall/crowns/horns_chained.gd"],
 		["horns_smokestack", "Smokestacks", "res://scripts/tall/crowns/horns_smokestack.gd"],
-		["horns_moose", "Burnt moose", "res://scripts/tall/crowns/horns_moose.gd"],
-		["horns_ruby", "Blood rubies", "res://scripts/tall/crowns/horns_ruby.gd"],
-		["horns_briar", "Black rose briar", "res://scripts/tall/crowns/horns_briar.gd"],
+		["horns_moose", "Burnt Moose", "res://scripts/tall/crowns/horns_moose.gd"],
+		["horns_ruby", "Blood Rubies", "res://scripts/tall/crowns/horns_ruby.gd"],
+		["horns_briar", "Black Rose Briar", "res://scripts/tall/crowns/horns_briar.gd"],
 		["horns_tentacle", "Tentacles", "res://scripts/tall/crowns/horns_tentacle.gd"],
 		["horns_spine", "Backbone", "res://scripts/tall/crowns/horns_spine.gd"],
-		["horns_batwing", "Bat wings", "res://scripts/tall/crowns/horns_batwing.gd"],
-		["horns_king", "King's crown", "res://scripts/tall/crowns/horns_king.gd"],
+		["horns_batwing", "Bat Wings", "res://scripts/tall/crowns/horns_batwing.gd"],
+		["horns_king", "King's Crown", "res://scripts/tall/crowns/horns_king.gd"],
 	],
 }
 
@@ -957,7 +957,12 @@ static func skin_card(skin: String) -> String:
 
 # What such a color is called where the name of the head it is drawn from is no name for one (the Skin tab, vouchers, the Inventory, Steam's
 # item list: tools/make_steam_itemdefs.gd). Only the name: the id is still the head's, and the head keeps its own.
-const SKIN_NAMES := {"own:BasicWomanDemon": "Rosewood"}
+const SKIN_NAMES := {
+	"own:BasicWomanDemon": "Rosewood", "own:DeepLure": "Deep Ocean", "own:HellReceptionist": "Karen's Complexion",
+	"own:ElementalAir": "Storm Cloud", "own:ZombieDemon": "Rotten", "own:FrostDemon": "Frosty", "own:VenomDemon": "Toxic",
+	"own:LanternGhost": "Lantern Luster", "own:PlagueDoctor": "Plague", "own:DemonCultist": "Dark Amethyst",
+	"own:DemonTrickster": "Scarlet", "own:BasicEmberDemon": "Smolder", "own:BasicWildDemon": "Aqua", "own:BasicPonyDemon": "Lilac",
+}
 
 
 static func outfit_skins(role: String) -> Array:

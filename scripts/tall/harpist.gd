@@ -31,7 +31,7 @@ const NAME := "Harpist"
 const LABEL := "Harpist"
 const ROLE := "angel"
 const CROWN := "lyre_halo"
-const CROWN_LABEL := "Harpist's halo"
+const CROWN_LABEL := "Halo of the Harpist"
 
 # Her crouch (TallRig.crouch): a sinking curtsey, as the other floor-length gowns': the thighs come forward only 22
 # degrees, so the knees stay inside the skirt; the hips drop as far as the bent legs shorten, feet flat. (She bows a

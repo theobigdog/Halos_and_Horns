@@ -33,7 +33,7 @@ const NAME := "GlassSaint"
 const LABEL := "Stained-glass Saint"
 const ROLE := "angel"
 const CROWN := "rose_window"
-const CROWN_LABEL := "Rose-window halo"
+const CROWN_LABEL := "Stained-glass"
 
 # Her crouch (TallRig.crouch): a sinking curtsey, as treetopper.gd's floor-length gown. The thighs come forward only 22
 # degrees, so the knees stay inside the skirt; the hips drop as far as the bent legs shorten, feet flat.

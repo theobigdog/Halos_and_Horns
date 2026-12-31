@@ -32,7 +32,7 @@ const NAME := "InfernalDragon"
 const LABEL := "Infernal Dragon"
 const ROLE := "demon"
 const CROWN := "horns_dragon"
-const CROWN_LABEL := "Dragon horns"
+const CROWN_LABEL := "Infernal Spires"
 const PALETTE := IDH.PALETTE
 
 const P_HIDE := IDH.P_HIDE

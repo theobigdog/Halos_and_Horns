@@ -1,4 +1,4 @@
-# Friskers' crown, "pawprint_halo" ("Paw-print halo"; Dec 10, Ted's note: an animal-keeper angel). A thin gold halo
+# Friskers' crown, "pawprint_halo" ("Paw Prints"; Dec 10, Ted's note: an animal-keeper angel). A thin gold halo
 # floating over the head, set round with five little paw prints in rose-pink enamel on gold discs (none straight in
 # front of her face), sprigs of green enamel leaves twining between them, and a bluebird perched on its left side.
 #   - Everything moves in its shader from TIME (no script): the halo bobs gently; the bird (on its own clock) looks

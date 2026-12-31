@@ -37,7 +37,7 @@ const NAME := "PrismaticSeraph"
 const LABEL := "Prismatic Seraph"
 const ROLE := "angel"
 const CROWN := "prismatic_orbits"
-const CROWN_LABEL := "Prismatic orbits"
+const CROWN_LABEL := "Prismatic Orbits"
 
 # Colours as seen (the shaders turn them linear). Her skin is her head's (H.PALETTE).
 const PALETTE := {

@@ -33,7 +33,7 @@ const NAME := "FoxfireSwindler"
 const LABEL := "Foxfire Swindler"
 const ROLE := "demon"
 const CROWN := "horns_foxfire"
-const CROWN_LABEL := "Ringed fox horns"
+const CROWN_LABEL := "Ringed Fox"
 const PALETTE := HH.PALETTE
 
 const P_FUR := HH.P_FUR

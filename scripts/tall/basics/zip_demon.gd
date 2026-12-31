@@ -9,7 +9,7 @@ const Fronts = preload("res://scripts/tall/basics/fronts.gd")
 const DB = preload("res://scripts/tall/starter/demon_body.gd")
 
 const NAME := "ZipDemon"
-const LABEL := "Plum bomber jacket"
+const LABEL := "Plum Bomber Jacket"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_beetle"
-const CROWN_LABEL := "Stag beetle"
+const CROWN_LABEL := "Stag Beetle"
 
 const DIR := Vector3(0.6, 0.8, 0.06)
 const SINK := 0.012

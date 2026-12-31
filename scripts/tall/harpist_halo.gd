@@ -1,4 +1,4 @@
-# The Harpist's crown (harpist.gd's CROWN "lyre_halo", "Harpist's halo"): a gold laurel ring floating over her head, two
+# The Harpist's crown (harpist.gd's CROWN "lyre_halo", "Halo of the Harpist"): a gold laurel ring floating over her head, two
 # branches of leaves running round from the back to meet at her brow in a small rose, strung across like a round harp
 # with fine strings of light. A soft gleam passes along each string in turn, slowly, as if someone were playing it
 # (each well under 1 Hz, soft edges, gentle light). Built in its own frame (the ring in the xz plane round the origin),

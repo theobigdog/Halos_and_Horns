@@ -8,7 +8,7 @@ extends RefCounted
 const Slacks = preload("res://scripts/tall/basics/slacks.gd")
 
 const NAME := "CargoDemon"
-const LABEL := "Cargo pants"
+const LABEL := "Cargo Pants"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

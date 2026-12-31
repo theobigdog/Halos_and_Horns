@@ -32,7 +32,7 @@ const NAME := "GuardianPaladin"
 const LABEL := "Guardian Paladin"
 const ROLE := "angel"
 const CROWN := "sunburst_halo"
-const CROWN_LABEL := "Sunburst halo"
+const CROWN_LABEL := "Sunburst"
 
 # Colours as seen (the shader turns them linear). The Fallen's are the same keys (fallen_paladin.gd's twin).
 const PALETTE := {

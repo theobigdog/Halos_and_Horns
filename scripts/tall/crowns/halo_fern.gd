@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_fern"
-const CROWN_LABEL := "Ferns and fireflies"
+const CROWN_LABEL := "Ferns and Fireflies"
 
 const R := 0.156
 const PLANTS := 13

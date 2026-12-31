@@ -34,7 +34,7 @@ const NAME := "VenomDemon"
 const LABEL := "Poison Arrow Demon"
 const ROLE := "demon"
 const CROWN := "horns_venom"
-const CROWN_LABEL := "Poison Arrow horns"
+const CROWN_LABEL := "Poisoned Thorns"
 const PALETTE := VH.PALETTE
 
 const P_SKIN := VH.P_SKIN

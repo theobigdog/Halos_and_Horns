@@ -26,7 +26,7 @@ const NAME := "NightGuardian"
 const LABEL := "Night-shift Guardian"
 const ROLE := "angel"
 const CROWN := "sleepy_halo"
-const CROWN_LABEL := "Crooked halo"
+const CROWN_LABEL := "Crooked Fit"
 
 # Colours as seen.
 const PALETTE := {

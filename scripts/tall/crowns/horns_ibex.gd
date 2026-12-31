@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_ibex"
-const CROWN_LABEL := "Great ibex"
+const CROWN_LABEL := "Great Ibex"
 
 # the middle of the horn (his left; x is mirrored for his right)
 const PATH := [Vector3(-0.003, -0.016, -0.002), Vector3(0.006, 0.030, 0.007), Vector3(0.018, 0.088, 0.013), Vector3(0.033, 0.148, 0.006), Vector3(0.051, 0.203, -0.022), Vector3(0.071, 0.243, -0.066),

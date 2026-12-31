@@ -1,4 +1,4 @@
-# The Equalizer halo (crown id "eq_halo", "Equalizer halo": DJ Sqrltail_'s own crown since Dec 13, from his note's
+# The Equalizer halo (crown id "eq_halo", "Equalizer": DJ Sqrltail_'s own crown since Dec 13, from his note's
 # picture: "change his halo to be a music equalizer. The bars should fluctuate as if music were playing and it should
 # slowly spin around his head"). Any angel may wear it: it is fitted over whatever head the hull describes (scaled to its
 # width), as the acorn halo is.

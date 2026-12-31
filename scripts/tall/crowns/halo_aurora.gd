@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_aurora"
-const CROWN_LABEL := "Northern lights"
+const CROWN_LABEL := "Northern Lights"
 
 const R := 0.158
 

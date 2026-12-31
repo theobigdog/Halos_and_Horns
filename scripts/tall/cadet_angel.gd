@@ -15,7 +15,7 @@ const NAME := "CadetAngel"
 const LABEL := "The Oddest Cadet"
 const ROLE := "angel"
 const CROWN := "waveform_halo"
-const CROWN_LABEL := "Waveform halo"
+const CROWN_LABEL := "Waveform Wrap"
 const VARIANT := "angel"                 # cadet_look.gd VARIANTS
 const PALETTE := {"skin": "#e8bf9f"}
 

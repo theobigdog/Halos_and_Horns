@@ -30,7 +30,7 @@ const NAME := "PearlyBouncer"
 const LABEL := "Pearly-gates Bouncer"
 const ROLE := "angel"
 const CROWN := "pearly_halo"
-const CROWN_LABEL := "Velvet-rope halo"
+const CROWN_LABEL := "Velvet-rope"
 # (his skin as drawn: another man's upper or lower under his head takes it)
 const PALETTE := {
 	"skin": "#b58a70",
