@@ -62,7 +62,6 @@ static func prepare(main: Node) -> void:
 		return
 	_prepared = true
 	var t := Time.get_ticks_msec()
-	var lot := _lot()
 	OmniLight3D.new().free()
 	var view := SubViewport.new()
 	view.size = Vector2i(64, 64)
@@ -76,64 +75,18 @@ static func prepare(main: Node) -> void:
 	cam.current = true
 	for i in 2:
 		await main.get_tree().process_frame
-	var bones := RenderingServer.skeleton_create()
-	RenderingServer.skeleton_allocate_data(bones, 1)
-	var stand_ins := []
-	for l: int in LAYOUTS:
-		var mesh := ArrayMesh.new()
-		mesh.set(&"_surfaces", [LooksAhead._surface(l | RenderingServer.ARRAY_FLAG_FORMAT_CURRENT_VERSION, Mesh.PRIMITIVE_TRIANGLES, null)])
-		var s := MeshInstance3D.new()
-		s.mesh = mesh
-		s.material_override = _hide()
-		if l & Mesh.ARRAY_FORMAT_BONES:
-			RenderingServer.instance_attach_skeleton(s.get_instance(), bones)
-		stand_ins.append(s)
-	for i in 2:
-		await main.get_tree().process_frame
-	_end_lot(lot)
+	_ask_plain()
 	view.queue_free()
 	report["prepared"] = Time.get_ticks_msec() - t
-	(func():
-		for i in 200:
-			await main.get_tree().process_frame
-		for s in stand_ins:
-			s.free()
-		RenderingServer.free_rid(bones)).call()
 
 
-# What the engine asks the driver for between two moments, by the numbers of its tasks: [first and last number, how many of these are pipelines].
-static var _lots: Array = []
-
-static func _asked_all() -> int:
-	var n := 0
-	for what in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,
-			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
-		n += RenderingServer.get_rendering_info(what)
-	return n
-
-
-static func _lot() -> Array:
-	return [_own_mark(), _asked_all()]
-
-
-static func _end_lot(lot: Array) -> void:
-	_lots.append([[lot[0] + 1, _own_mark()], _asked_all() - int(lot[1])])
-
-
-static func _lots_done() -> bool:
-	var says := Engine.print_error_messages
-	Engine.print_error_messages = false
-	var all := true
-	for lot in _lots:
-		var n := 0
-		for id in range(lot[0][0], lot[0][1]):
-			if WorkerThreadPool.is_task_completed(id) and not FirstDraw.BgTasks.ours(id) and not FirstDraw._marks.has(id):
-				n += 1
-		if n < lot[1]:
-			all = false
-			break
-	Engine.print_error_messages = says
-	return all
+# The driver is asked for the plain shader itself, on each layout. (Whatever is there already isn't asked for twice.)
+static var _first: Array = []     # the numbers of those tasks
+static func _ask_plain() -> void:
+	for l: int in LAYOUTS:
+		var s := LooksAhead._surface(l | RenderingServer.ARRAY_FLAG_FORMAT_CURRENT_VERSION, Mesh.PRIMITIVE_TRIANGLES, null)
+		s["material"] = _nothing()
+		_first.append_array(_tasks_of(s))
 
 
 # No view draws anything of the world from the moment somebody waits for a map till it is covered: with the first picture, of whatever, the engine asks for the
@@ -187,17 +140,17 @@ static func cover(main: Node) -> bool:
 	cam.cull_mask = 0
 	view.add_child(cam)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var lot := _lot()
 	main.add_child(view)
 	cam.current = true
-	for i in 4:
+	for i in 3:
 		await tree.process_frame
-	_end_lot(lot)
-	while not _lots_done() and Time.get_ticks_msec() - t0 < 15000:
+	var asked := _first.size()
+	_ask_plain()
+	report["its own"] = [asked, _first.size() - asked]
+	while _first.any(func(id): return _open.has(id)) and Time.get_ticks_msec() - t0 < 15000:
 		await tree.process_frame
+		_see_who_is_done(Time.get_ticks_msec())
 	report["plain there"] = Time.get_ticks_msec() - t0
-	report["its own"] = _lots.map(func(l): return l[1])
-	_lots.clear()
 	cam.cull_mask = 0xfffff
 	for i in 3:
 		await tree.process_frame
@@ -447,7 +400,7 @@ void fragment() {
 static var _shader: Shader
 static var _plains := {}      # its color -> material
 static var _known := {}       # mesh, surface and material -> its RID
-static var _guessed := {}
+static var _guessed := {}     # (for the one who measures) its name -> [where, which surface, color, how big]
 static var _where := {}       # (for the one who times it) a look's name -> the first of it
 static var _lengths := {}
 
@@ -487,7 +440,7 @@ static func _plain(mesh: Mesh, i: int, m: Material, g: GeometryInstance3D, cut :
 		keys[name] = [mesh, i, m, g, cut]
 	if c == null:
 		c = _guess(m)
-		_guessed[name] = true
+		_guessed[name] = [str(g.get_path()) if g.is_inside_tree() else str(g), i, c, (g.global_transform.basis.get_scale() * mesh.get_aabb().size).length() if g.is_inside_tree() else 0.0]
 		if cut:
 			c.a = 1.0 if mesh is BoxMesh else 0.0   # (the map's floor: never a hole)
 	if cut and c.a < FULL:
