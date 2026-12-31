@@ -143,7 +143,7 @@ func _ready() -> void:
 	if not new_ones.is_empty() and DisplayServer.get_name() != "headless":
 		var view := get_viewport() as SubViewport
 		var mode := view.render_target_update_mode if view != null else SubViewport.UPDATE_ALWAYS
-		await FirstDraw.reveal(new_ones, view, false, 800)
+		await FirstDraw.reveal(new_ones, view, 800)
 		if not is_inside_tree():
 			return
 		if view != null:

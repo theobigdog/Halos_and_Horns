@@ -19,8 +19,9 @@ const MOST_KNOWN := 256    # ...or of things this PC has drawn before (Dec 25: a
 const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or no waits
 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
-static var bare := false       # ...without any. (A new version has the old one's, and most of its shaders are the same: Dec 25, 347 looks of
-                               # Battleground one at a time were 12.6 s of the first round after an update, and nothing had to be made)
+static var bare := false       # ...without any, or without any that can still be used. (A new version has the old one's, and most of its shaders are the
+                               # same: Dec 25, 347 looks of Battleground one at a time were 12.6 s of the first round after an update, and nothing had to be made)
+static var how := ""           # what else the code the driver gets depends on, beside the shaders' own text (shader_pack.gd)
 static var _cold := false      # new pipelines are being made, not read from the cache on disk: one thing at a time
 static var _calm := 0          # frames in a row that had to wait for nothing
 static var _usual := 1000   # the quickest frame of late (msec): a PC busy with other things has long frames all the time
@@ -50,6 +51,72 @@ static func now_known(what: String) -> void:
 static func forget_shown() -> void:
 	if FileAccess.file_exists(shown_file):
 		DirAccess.remove_absolute(shown_file)
+
+
+# ---- what this PC has drawn already, look by look (Dec 30) ----
+# What a look's pipelines depend on is its shaders' text, its vertex layouts and the graphics settings. _number says all that in one number, the same
+# from start to start, from version to version and on every map. So after an update, or on a map that is like others here, only what is really new
+# is shown with care; the rest at once. (A set was known by its name before, and unknown again after every update.)
+# Written down when Godot has saved the pipelines themselves (cache_guard.gd: now and then, and as the game closes), so that what a crash took with it
+# isn't thought to be there; gone with them (forget_looks). One that is missing after all, `pace` notices.
+const LOOKS := "user://drawn_looks.bin"
+const MOST_LOOKS := 40000      # (320 KB. Past that it begins again)
+static var looks_file := LOOKS # (a test has its own)
+static var _drawn := {}        # number -> true
+static var _drawn_read := false
+static var _drawn_new := false # some that are not written down yet
+
+static func _looks() -> Dictionary:
+	if not _drawn_read:
+		_drawn_read = true
+		if FileAccess.file_exists(looks_file):
+			for n in FileAccess.get_file_as_bytes(looks_file).to_int64_array():
+				_drawn[n] = true
+			if _drawn.size() > MOST_LOOKS:
+				_drawn.clear()
+	return _drawn
+
+
+static func keep_looks() -> void:
+	if not _drawn_new:
+		return
+	_drawn_new = false
+	var f := FileAccess.open(looks_file, FileAccess.WRITE)
+	if f != null:
+		f.store_buffer(PackedInt64Array(_drawn.keys()).to_byte_array())
+
+
+static func forget_looks() -> void:
+	_drawn.clear()
+	_drawn_read = true
+	_drawn_new = false
+	if FileAccess.file_exists(looks_file):
+		DirAccess.remove_absolute(looks_file)
+
+
+# Has this PC drawn everything under `root` before (its pipelines come off the disk)? `mats`: one dictionary for several asked one after another.
+static func drawn(root: Node, view: Viewport = null, mats := {}) -> bool:
+	return parts(root).all(func(g): return _looks().has(_number(g, view, mats)))
+
+
+# All under these was in a world that was drawn for a while, without `reveal`: a round was played there.
+static func now_drawn(roots: Array) -> void:
+	var mats := {}
+	for root in roots:
+		if is_instance_valid(root):
+			for g: GeometryInstance3D in parts(root):
+				_note(_number(g, null, mats))
+
+
+static func _note(n: int) -> void:
+	if not _looks().has(n):
+		_drawn[n] = true
+		_drawn_new = true
+
+
+static func _number(g: GeometryInstance3D, view: Viewport, mats: Dictionary) -> int:
+	var v := view if view != null else (Engine.get_main_loop() as SceneTree).root as Viewport
+	return ("%s|%d|%d|%s" % [_look(g, mats), preload("res://scripts/graphics.gd").quality, v.msaa_3d, how]).sha1_buffer().decode_s64(0)
 
 
 static func _shown() -> PackedStringArray:
@@ -124,53 +191,57 @@ static func _all_made(until: int) -> void:
 		await tree.create_timer(0.1).timeout
 
 
-# Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. `known`: this PC has drawn
-# them before, so their pipelines come off the disk: no turn in the thread pool is waited for (at start-up that queue is full
-# of sounds and bodies being made: 2 s). If one is missing after all, `pace` notices.
-static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0, done := false) -> void:
-	_cold = bare
+# Shows what `hide` hid under `roots`, spread over frames. `view`: the one they are drawn in. What this PC has drawn before comes first, a lot at a time:
+# its pipelines come off the disk. If that is all, no turn in the thread pool is waited for (at start-up that queue is full of sounds and bodies being
+# made: 2 s). What is new to it comes after that, with care.
+static func reveal(roots: Array, view: SubViewport, most_ms := 0, done := false) -> void:
 	_calm = 0
 	var none := view == null
-	if known:
-		for i in 3:
-			await (Engine.get_main_loop() as SceneTree).process_frame
-	else:
-		await settle(view, most_ms, done)
-	if not none and not is_instance_valid(view):
-		return   # (its window was closed meanwhile)
 	var seen := {}
-	var firsts := []   # one of each look first: the rest share its pipelines and come at once after it
-	var rest := []
+	var olds := []     # one of each look this PC has drawn before...
+	var firsts := []   # ...and one of each it has not, each with its number
+	var rest := []     # the others share their pipelines and come at once after them
+	var mats := {}
 	for root in roots:
 		if not is_instance_valid(root):
 			continue
 		for g: GeometryInstance3D in parts(root):
-			var k := _look(g)
+			var k := _number(g, view, mats)
 			if seen.has(k):
 				rest.append(g)
 			else:
 				seen[k] = true
-				firsts.append(g)
-	var n := [64 if known and not _cold else 1]
-	var at := 0
-	var began := Time.get_ticks_msec()
-	while at < firsts.size():
-		for g in firsts.slice(at, at + n[0]):
-			if is_instance_valid(g):
-				_show(g)
-		at += n[0]
-		if Time.get_ticks_msec() - began > LONGEST_MS:
-			n[0] = 4
+				(olds if _looks().has(k) else firsts).append([g, k])
+	_cold = bare and not firsts.is_empty()
+	if firsts.is_empty():
+		for i in 3:
 			await (Engine.get_main_loop() as SceneTree).process_frame
-		else:
-			await pace(n, view, most_ms, MOST_KNOWN if known else MOST)
-		if not none and not is_instance_valid(view):
-			return
+	else:
+		await settle(view, most_ms, done)
+	var began := Time.get_ticks_msec()
+	for lot in [[olds, 64, MOST_KNOWN], [firsts, 1, MOST]]:
+		var n := [lot[1]]
+		var at := 0
+		while at < lot[0].size():
+			if not none and not is_instance_valid(view):
+				return   # (its window was closed meanwhile)
+			var now: Array = lot[0].slice(at, at + n[0])
+			for e in now:
+				if is_instance_valid(e[0]):
+					_show(e[0])
+			at += n[0]
+			if Time.get_ticks_msec() - began > LONGEST_MS:
+				n[0] = maxi(n[0], 4)
+				await (Engine.get_main_loop() as SceneTree).process_frame
+			else:
+				await pace(n, view, most_ms, lot[2], is_same(lot[0], olds))
+			for e in now:
+				_note(e[1])
 	# (they aren't all quite the same after all: one mirrored, one fading with distance is a pipeline more)
 	for i in rest.size():
 		if is_instance_valid(rest[i]):
 			_show(rest[i])
-		if i % (4096 if known and not _cold else 64) == 63:   # (Dec 30: 64 a frame was a second of a big map that this PC had drawn before)
+		if i % (4096 if firsts.is_empty() else 64) == 63:   # (Dec 30: 64 a frame was a second of a big map that this PC had drawn before)
 			await (Engine.get_main_loop() as SceneTree).process_frame
 	if _cold and (none or is_instance_valid(view)):
 		await settle(view, most_ms)
@@ -178,7 +249,9 @@ static func reveal(roots: Array, view: SubViewport, known := false, most_ms := 0
 
 # Two frames (what was just put in or shown is drawn in between), and how many may go together next, in n[0]: twice as
 # many while the frames are quick, one again after a slow one, and then the background gets to catch up.
-static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST) -> void:
+# `had`: this PC has drawn them before; a slow frame is then only a lot of them at once, unless it is a very slow one.
+const HAD_STALL_MS := 1500
+static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST, had := false) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var none := view == null
 	await tree.process_frame
@@ -188,7 +261,10 @@ static func pace(n: Array, view: SubViewport, most_ms := 0, most := MOST) -> voi
 	_usual = mini(_usual + 1, maxi(took, 4))
 	if took <= maxi(SLOW_MS, _usual * 3):
 		_calm += 1
-		n[0] = 1 if _cold and _calm < CALM else mini(n[0] * 2, MOST_COLD if _cold else most)   # (some still have to be made as they are drawn, 0.3-1 s each)
+		n[0] = 1 if _cold and not had and _calm < CALM else mini(n[0] * 2, MOST_COLD if _cold and not had else most)   # (some still have to be made as they are drawn, 0.3-1 s each)
+		return
+	if had and took <= HAD_STALL_MS:
+		n[0] = maxi(n[0] >> 1, 16)
 		return
 	n[0] = 1
 	_calm = 0
@@ -203,23 +279,63 @@ static func _show(g: GeometryInstance3D) -> void:
 		RenderingServer.instance_set_visible(g.get_instance(), g.is_visible_in_tree())
 
 
-# What decides the pipelines: the shaders and the vertex layouts (not the textures or colours).
-static func _look(g: GeometryInstance3D) -> String:
-	var k := PackedStringArray([g.get_class(), str(g.cast_shadow), _mat(g.material_override), _mat(g.material_overlay)])
+# What decides the pipelines: the shaders and the vertex layouts (not the textures or colours), and whether it fades. By what is in them, not by which
+# object it is: the same tomorrow. `mats`: the materials and shaders looked at so far.
+static func _look(g: GeometryInstance3D, mats: Dictionary) -> String:
+	var k := PackedStringArray([g.get_class(), str(g.cast_shadow), _mat(g.material_override, mats), _mat(g.material_overlay, mats)])
+	if g.transparency > 0.0 or g.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:
+		k.append("fades")
 	var mesh: Mesh = null
 	if g is MeshInstance3D:
 		mesh = g.mesh
 	elif g is MultiMeshInstance3D and g.multimesh != null:
 		mesh = g.multimesh.mesh
 		k.append("%s%s" % [g.multimesh.use_colors, g.multimesh.use_custom_data])
+	elif g is SpriteBase3D or g is Label3D:   # (they make their material themselves)
+		k.append(_switches(g))
 	if mesh != null:
+		k.append(mesh.get_class())
 		for i in mesh.get_surface_count():
 			var m: Material = g.get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i)
-			k.append("%d %s" % [mesh.surface_get_format(i) if mesh is ArrayMesh else 0, _mat(m)])
+			k.append("%d %s" % [mesh.surface_get_format(i) if mesh is ArrayMesh else 0, _mat(m, mats)])
 	return "|".join(k)
 
 
-static func _mat(m: Material) -> String:
+static func _mat(m: Material, mats: Dictionary) -> String:
 	if m == null:
 		return "-"
-	return "%s>%s" % [m.get_rid() if m.get_class() != "ShaderMaterial" or m.shader == null else m.shader.get_rid(), _mat(m.next_pass)]
+	var had = mats.get(m)
+	if had != null:
+		return had
+	mats[m] = "itself"   # (a next pass that leads back here)
+	var s := ""
+	if not m is ShaderMaterial:
+		s = _switches(m)
+	elif m.shader != null:
+		if not mats.has(m.shader):
+			var code: String = m.shader.code
+			mats[m.shader] = "%x.%d" % [code.hash(), code.length()]
+		s = mats[m.shader]
+	s += ">" + _mat(m.next_pass, mats)
+	mats[m] = s
+	return s
+
+
+# All that can be switched on or off in one of the engine's own things, and which pictures it has: that is what the engine writes its shader from.
+static var _switch_names := {}   # class -> [names of the switches, names of the pictures]
+
+static func _switches(o: Object) -> String:
+	var c := o.get_class()
+	if not _switch_names.has(c):
+		var flags := []
+		var pics := []
+		for p in ClassDB.class_get_property_list(c, true) + ClassDB.class_get_property_list(ClassDB.get_parent_class(c), true):
+			if p["usage"] & PROPERTY_USAGE_STORAGE == 0:
+				continue
+			if p["type"] in [TYPE_BOOL, TYPE_INT] and not p["name"] in ["render_priority", "outline_render_priority", "font_size", "outline_size", "frame", "hframes", "vframes"]:
+				flags.append(p["name"])
+			elif p["type"] == TYPE_OBJECT and p["name"] != "next_pass":
+				pics.append(p["name"])
+		_switch_names[c] = [flags, pics]
+	var e: Array = _switch_names[c]
+	return "%s.%x" % [c, hash(e[0].map(func(n): return o.get(n)) + e[1].map(func(n): return o.get(n) != null))]

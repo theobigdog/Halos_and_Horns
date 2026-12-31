@@ -503,7 +503,7 @@ func _finish_loading() -> void:
 	var token := _map_token
 	# (one lot of new shaders at a time: only a start without last run's waits for the title's set. Else the worker takes the map and
 	# the set turn about, and once somebody waits for the map it has the worker to itself: title_screen.paused)
-	while FirstDraw.fresh and not _map_hurry and title_screen != null and not title_screen.built():
+	while FirstDraw.bare and not _map_hurry and title_screen != null and not title_screen.built():
 		await get_tree().process_frame
 	while is_instance_valid(screen) and not _map_hurry:   # (the fade first)
 		await get_tree().process_frame
@@ -649,7 +649,7 @@ func _map_work(want := "") -> void:
 	var made := {}
 	_made_lots.append(made)
 	# The land, the scenery and the pieces are made on a worker (Dec 20: here, one could hold the game still for 5 s, the loading screen with it).
-	_map_light = not FirstDraw.fresh
+	_map_light = not FirstDraw.bare
 	var far = await OffMain.run(_round_about.bind(m, true), "land and scenery", true)
 	if far is Array:
 		for i in 2:
@@ -680,7 +680,7 @@ func _map_work(want := "") -> void:
 	times.append(Time.get_ticks_msec())
 	# The round's props, each kind once (props_ahead.gd): the map's own, those the next round will scatter (its seed is
 	# picked here instead of as it starts), and any other the scatter may ever bring if nobody is waiting.
-	_map_light = not FirstDraw.fresh
+	_map_light = not FirstDraw.bare
 	_next_seed = 0
 	var sure := _next_props()   # (a guest's seed comes from the host: the map's own only)
 	for scatter in [false, true]:
@@ -704,10 +704,15 @@ func _map_work(want := "") -> void:
 			_free_ahead()
 			return
 	times.append(Time.get_ticks_msec())
-	# Drawn once with the map as well (_draw_ahead) if this PC may not have their shaders yet: a new version, or a map
-	# mostly new to it. With them that takes a second behind the screen to save 0.07 s in the round.
-	if _map_screen == null or _map_known():
+	# Drawn once with the map as well (_draw_ahead): those this PC has never drawn. With the others that would take a second behind the
+	# screen to save 0.07 s in the round.
+	if _map_screen == null:
 		_free_ahead()
+	var looked_at := {}
+	for i in range(_ahead.size() - 1, -1, -1):
+		if FirstDraw.drawn(_ahead[i], null, looked_at):
+			_ahead[i].free()
+			_ahead.remove_at(i)
 	_map_later = ""
 	Finished.settle(given.is_empty())
 	if given.is_empty():
@@ -825,27 +830,18 @@ func _draw_ahead() -> void:
 		_ahead[i].position = Vector3(i % 16 * 2.0 - 15.0, 20.0, i / 16 * 2.0 - 15.0)
 		looks.add_child(_ahead[i])
 	_ahead.clear()   # (the host may send a guest another map while this one is drawn: its looks are not these)
-	var drawn := _drawn_as()
 	var all := get_children().filter(func(c): return c != title_screen and c != _map_screen)
 	for c in all:
 		FirstDraw.hide(c)
 	add_child(view)   # (the game's own world: it has none of its own)
 	cam.current = true
-	await FirstDraw.reveal(all, view, _map_known())
-	if is_instance_valid(view) and is_inside_tree():
-		FirstDraw.now_known(drawn)
+	await FirstDraw.reveal(all, view)
+	_map_drawn = is_instance_valid(view) and is_inside_tree()
 	view.queue_free()
 	looks.queue_free()   # (and the looks in it)
 
 
-# Has this PC drawn this map before (its pipelines come off the disk)?
-func _map_known() -> bool:
-	return MapCache.misses <= MapCache.hits and FirstDraw.known(_drawn_as())
-
-
-# (a guest has only the name of the host's map)
-func _drawn_as() -> String:
-	return "map " + (map_path if map_path != "" else str(map_data.get("name", "")))
+var _map_drawn := false   # first_draw.gd knows by now that this PC has drawn what is on this map
 
 
 # The small built-in map as the game starts. If the one to play on is made behind the menu anyway (`bare`), only its ground, sky and
@@ -879,10 +875,10 @@ func _when_map_ready(go: Callable) -> void:
 		_map_hurry = true
 		_loading_up(true)
 		ShaderAhead.go(true)
-		FxWarmup.under_screen = FirstDraw.fresh   # (else they come off the disk as they are needed, and here they would only take turns with the map)
+		FxWarmup.under_screen = FirstDraw.bare   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
-		# (what every round draws as well, if this PC may never have drawn it: a new version. Else it comes off the disk as it is needed)
+		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
 		var effects_till := Time.get_ticks_msec() + EFFECTS_WAIT_MS
 		while _map_later != "" and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the title's set may still be on its way: the bar creeps meanwhile)
@@ -890,7 +886,7 @@ func _when_map_ready(go: Callable) -> void:
 		if mode == was and state == State.LOBBY:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
-		while state == State.LOBBY and FxWarmup.busy and FirstDraw.fresh and Time.get_ticks_msec() < effects_till and mode == was:
+		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and Time.get_ticks_msec() < effects_till and mode == was:
 			_map_screen.step(_map_done, "map", 0.2)   # (the effects had to wait for the map)
 			await get_tree().process_frame
 		_free_ahead()
@@ -1773,6 +1769,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 		player.held = true   # (the old world goes first, and the new one comes a piece at a time: nobody falls meanwhile)
 	map_data = map if sliced else MapData.clean(map)   # (_map_work's is clean already: MapData.from_text)
 	map_path = path
+	_map_drawn = false
 	_map_sig = MapData.disk_sig(path) if path != "" and not path in MapData.BUILT_IN else ""
 	MAP_HALF = map_data["size"]
 	EDGE = MapData.MapEdge.of(map_data)
@@ -3893,8 +3890,9 @@ func _show_menu(message: String, way: Array = []) -> void:
 		way = menus.stack.slice(0, menus.floor_at)
 	joining = ""
 	waiting_for = 0
-	if booted and mode != "editor" and state != State.LOBBY and map_path != "":
-		FirstDraw.now_known("map " + map_path)   # (just played on)
+	if booted and mode != "editor" and state != State.LOBBY and not _map_drawn and DisplayServer.get_name() != "headless":
+		_map_drawn = true
+		FirstDraw.now_drawn(get_children().filter(func(c): return c != title_screen))   # (just played on)
 	var a_guest: bool = net != null and not net.is_host
 	if net:
 		net.leave()

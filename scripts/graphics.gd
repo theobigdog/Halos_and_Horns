@@ -774,6 +774,29 @@ static func close_holes(e: Environment) -> void:
 		e.ssao_intensity = 0.0
 
 
+# How the edges are smoothed on each setting.
+static func msaa(level: int) -> Viewport.MSAA:
+	return [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(level, 0, 2)]
+
+
+# As something comes into the world, Godot makes ready (its pipelines) what it will be drawn with, in the background. For that it has to know how the
+# edges are smoothed, and it reads that once, from the project's settings, before our first line runs. Set to anything else later, all of it is made for
+# nothing, and made again as each thing is first drawn, the picture standing still for every one: on Medium, which most players begin with, 690 times on
+# one map (Dec 30). So the player's own goes into a file that Godot reads with the project's settings, and is right from the next start on. The first
+# start has what Medium wants (project.godot).
+const ENGINE_FILE := "user://engine.cfg"   # (project.godot: application/config/project_settings_override)
+
+static func tell_engine(level: int) -> void:
+	if not OS.has_feature("template") or DisplayServer.get_name() == "headless":
+		return
+	var says := "[rendering]\n\nanti_aliasing/quality/msaa_3d.template=%d\n" % msaa(level)
+	if FileAccess.file_exists(ENGINE_FILE) and FileAccess.get_file_as_string(ENGINE_FILE) == says:
+		return
+	var f := FileAccess.open(ENGINE_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(says)
+
+
 # Low: no ambient occlusion, sharper/cheaper shadows, FXAA, fewer
 # particles. Medium: soft shadows, ambient occlusion, 2x MSAA. High: adds bounce
 # light, light shafts in the haze and 4x MSAA.
@@ -813,7 +836,8 @@ func apply(level: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][quality])
 	if vp:
-		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+		vp.msaa_3d = msaa(quality)
+		tell_engine(quality)
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	# Potato (Dec 14): Low, and also no sun shadows (the shadow pass draws the map a second time) and no glow.
 	# Measured on an integrated Radeon: see perf.gd's header.

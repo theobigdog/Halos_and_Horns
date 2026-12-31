@@ -10,6 +10,7 @@ const GroundMix = preload("res://scripts/ground_mix.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const TitleStage = preload("res://scripts/title_stage.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const Graphics = preload("res://scripts/graphics.gd")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 
@@ -83,6 +84,8 @@ func build_stage() -> void:
 	stage.covered = _held
 	stage.waits = paused
 	GroundMix.title_view = _vp   # (its ground is not the map's)
+	_vp.msaa_3d = Graphics.msaa(Graphics.quality)   # (as the game is drawn: the engine makes ready for one kind only)
+	_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if Graphics.quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	_vp.add_child(stage)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # (drawing before anything is in it: first_draw.gd)
 	_refresh_bodies()   # (bodies build in the background meanwhile: body_builder.gd)
@@ -90,10 +93,7 @@ func build_stage() -> void:
 	var chase: Node = load("res://scripts/title_chase.gd").new(main)   # (Dec 11: the angel chases the demon now and then)
 	stage.add_child(chase)
 	FirstDraw.hide(chase)
-	_known = FirstDraw.known("title")
-	await FirstDraw.reveal([stage], _vp, _known, 0, true)   # (its splash picture is up meanwhile)
-	if is_inside_tree():
-		FirstDraw.now_known("title")
+	await FirstDraw.reveal([stage], _vp, 0, true)   # (its splash picture is up meanwhile)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 	for rig in stage.find_children("*", "Node3D", true, false):   # (bodies still being made: each its own first draw)
 		if rig.has_signal("body_ready") and str(rig.get("pending")) != "":
@@ -182,13 +182,11 @@ func _place_logo(s: Vector2) -> void:
 
 
 # A body has taken its stand-in's place: hidden till its pipelines are there (new ones, together, stopped a frame for 9 s).
-var _known := false   # (this PC has shown the whole set before)
-
 func _body_came(rig: Node3D) -> void:
-	if _known:
+	if FirstDraw.drawn(rig, _vp):
 		return
 	FirstDraw.hide(rig)
-	await FirstDraw.reveal([rig], _vp, false, 0, true)
+	await FirstDraw.reveal([rig], _vp, 0, true)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _on and not _held else SubViewport.UPDATE_DISABLED
 
 

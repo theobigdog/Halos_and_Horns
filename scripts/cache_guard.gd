@@ -56,8 +56,9 @@ static func on_start() -> void:
 	trim_later()
 
 
-# Did this run start with the last one's pipelines? Not if Godot found no file, or one it wouldn't take, or the game is
-# another version than last time (its new shaders aren't in it): first_draw.gd goes carefully then.
+# Did this run start with the last one's pipelines? Not if Godot found no file, or one it wouldn't take, or if every shader is put into the driver's words in
+# another way than last time (another Godot, shader_pack.gd): first_draw.gd goes carefully then. If only the game is another version (`fresh`), most
+# of what it draws is what the last one drew, and first_draw.gd knows which.
 static func _fresh() -> void:
 	var game := "%s %d" % [ProjectSettings.get_setting("application/config/version", ""), FileAccess.get_modified_time(OS.get_executable_path())]
 	var cfg := ConfigFile.new()
@@ -74,10 +75,17 @@ static func _fresh() -> void:
 				var f := FileAccess.open(dir.path_join(n), FileAccess.READ)
 				good = good or f != null and f.get_length() > 8 * MB and f.get_32() == MAGIC and f.get_32() + HEADER == f.get_length()
 	var FirstDraw := preload("res://scripts/first_draw.gd")
+	var made := ("%s %s" % [Engine.get_version_info()["string"], FirstDraw.how]).strip_edges()
+	if str(cfg.get_value("game", "shaders", "")) != made:
+		cfg.set_value("game", "shaders", made)
+		cfg.save(STAMP)
+		good = false
 	FirstDraw.fresh = new or not good
 	FirstDraw.bare = not good
 	if FirstDraw.fresh:
 		FirstDraw.forget_shown()
+	if FirstDraw.bare:
+		FirstDraw.forget_looks()
 
 
 # Returns what it did, for the log and the tests: "" (nothing), "rotated <name> <MB>", "fresh <name>".
@@ -127,6 +135,7 @@ static func tick() -> void:
 	var now := Time.get_ticks_msec()
 	if now < _look_at or DisplayServer.get_name() == "headless":
 		return
+	var first := _look_at == 0
 	_look_at = now + 1000
 	_count(now)
 	var dir := "user://" + RenderingServer.get_current_rendering_driver_name()
@@ -138,6 +147,8 @@ static func tick() -> void:
 				_seen[p] = at
 				if mend(p):
 					_seen[p] = FileAccess.get_modified_time(p)
+				if not first:   # (saved in this run: what was drawn till now is in it)
+					preload("res://scripts/first_draw.gd").keep_looks()
 
 
 static func _count(now: int) -> void:
@@ -182,6 +193,7 @@ static func closing() -> int:
 		return 0
 	var now := Time.get_ticks_msec()
 	_count(now)
+	preload("res://scripts/first_draw.gd").keep_looks()   # (the engine saves the pipelines as it goes)
 	ProjectSettings.set_setting(SAVE_SETTING, 1000000.0)
 	RenderingServer.render_loop_enabled = false   # (nothing more is drawn, so no more pipelines are asked for: drained)
 	return 1500 if now - _asked_ms < 20000 else 0

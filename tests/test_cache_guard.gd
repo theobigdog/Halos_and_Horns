@@ -45,6 +45,7 @@ func _initialize() -> void:
 	check(Time.get_ticks_msec() - t < 5000, "an idle thread pool counts as drained")
 	_kept()
 	_shown()
+	_looks()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
@@ -72,6 +73,72 @@ func _shown() -> void:
 	Graphics.quality = was
 	FirstDraw.forget_shown()
 	check(not FirstDraw.known("title"), "...nor once they are forgotten")
+
+
+# What this PC has drawn, look by look (first_draw.gd): the same number for the same look made another time, another one for whatever makes another pipeline.
+func _looks() -> void:
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	var Graphics := preload("res://scripts/graphics.gd")
+	FirstDraw.looks_file = "user://guard_test_looks.bin"
+	FirstDraw.forget_looks()
+	var a := _look_of("shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.5); }", Color.RED)
+	var b := _look_of("shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.5); }", Color.BLUE)
+	var other := _look_of("shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.6); }", Color.RED)
+	check(not FirstDraw.drawn(a), "a look never drawn is not known")
+	FirstDraw.now_drawn([a])
+	check(FirstDraw.drawn(a) and FirstDraw.drawn(b), "drawn once it is, and so is the same made another time in another color")
+	check(not FirstDraw.drawn(other), "...but not one with other code")
+	var plain: MeshInstance3D = b.get_child(0)
+	var m: StandardMaterial3D = plain.material_override
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	check(not FirstDraw.drawn(b), "...nor a plain material that has become see-through")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	m.normal_enabled = true
+	check(not FirstDraw.drawn(b), "...or bumpy")
+	m.normal_enabled = false
+	check(FirstDraw.drawn(b), "...and it is again once that is taken back")
+	b.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	check(not FirstDraw.drawn(b), "...nor one that fades with distance")
+	b.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	b.mesh = QuadMesh.new()
+	check(not FirstDraw.drawn(b), "...nor another kind of mesh")
+	var was := Graphics.quality
+	Graphics.quality = (was + 1) % 3
+	check(not FirstDraw.drawn(a), "...nor with other graphics settings")
+	Graphics.quality = was
+	FirstDraw.how = "another way"
+	check(not FirstDraw.drawn(a), "...nor with shaders put into the driver's words another way")
+	FirstDraw.how = ""
+	FirstDraw.keep_looks()
+	FirstDraw._drawn = {}
+	FirstDraw._drawn_read = false
+	check(FirstDraw.drawn(a) and not FirstDraw.drawn(other), "written down and read again: the same")
+	FirstDraw.now_drawn([other])
+	FirstDraw._drawn = {}
+	FirstDraw._drawn_read = false
+	check(not FirstDraw.drawn(other), "what was drawn since the pipelines were saved last is not known after a crash")
+	FirstDraw.forget_looks()
+	check(not FirstDraw.drawn(a) and not FileAccess.file_exists(FirstDraw.looks_file), "without the pipelines none is")
+	for n in [a, b, other]:
+		n.free()
+
+
+# Two meshes: one with code of its own, and one with a plain material.
+func _look_of(code: String, c: Color) -> MeshInstance3D:
+	var s := Shader.new()
+	s.code = code
+	var m := ShaderMaterial.new()
+	m.shader = s
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.material_override = m
+	var plain := MeshInstance3D.new()
+	plain.mesh = BoxMesh.new()
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = c
+	plain.material_override = sm
+	mi.add_child(plain)
+	return mi
 
 
 # One material of each kind is kept (kept_shaders.gd): never two for one shader, or they would pile up map after map.

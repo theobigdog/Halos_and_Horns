@@ -18,6 +18,8 @@ boot_splash/image="res://assets/splash/splash.png"
 boot_splash/stretch_mode=3
 ; Every printed line reaches the log at once: a crash used to take the last lines (the useful ones) with it.
 run/flush_stdout_on_print=true
+; How the player has the edges smoothed: the engine has to know before the first script runs (graphics.gd tell_engine).
+config/project_settings_override="user://engine.cfg"
 
 [debug]
 
@@ -34,6 +36,8 @@ window/size/viewport_height=900
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+; (the released game: what Medium has, which most players begin with. graphics.gd tell_engine)
+anti_aliasing/quality/msaa_3d.template=1
 ; Godot rewrites the WHOLE pipeline cache file each time it has grown by this much (default 3 MB: with a 700 MB cache,
 ; a first round with new skins rewrote it dozens of times: each save copies the whole cache out of the graphics driver
 ; and writes it to disk). It is always saved in full at exit. scripts/cache_guard.gd caps the file's size.

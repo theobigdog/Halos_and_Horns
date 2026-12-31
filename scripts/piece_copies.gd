@@ -99,6 +99,12 @@ static func is_made(path: String, quality: int) -> bool:
 	return FileAccess.file_exists(Ahead.dir + mark(path, quality)) or Ahead.is_there(packed_mark(path, quality))
 
 
+# ...and of one with only a few missing when it was last on its way (`look`). Copies as the game starts would only take the processors from it: the
+# game makes those few itself, and the quiet ones in the menu see to them (`tick`).
+static func nearly(path: String, quality: int) -> String:
+	return Ahead.dir + mark(path, quality).get_basename() + ".few"
+
+
 # (...and of one all of whose pieces came with the game: tools/make_piece_pack.gd)
 static func packed_mark(path: String, quality: int) -> String:
 	return ("%s %d" % [path, quality]).sha1_text() + ".made"
@@ -112,7 +118,8 @@ static func start() -> void:
 	cfg.load("user://settings.cfg")
 	for path in [str(cfg.get_value("maps", "last", "")), str(cfg.get_value("maps", "home", "")), FIRST]:
 		if path != "" and FileAccess.file_exists(path):
-			if not is_made(path, clampi(int(cfg.get_value("options", "graphics", 1)), 0, 2)):
+			var q := clampi(int(cfg.get_value("options", "graphics", 1)), 0, 2)
+			if not is_made(path, q) and not FileAccess.file_exists(nearly(path, q)):
 				launch(how_many(), {"maps": [path]})
 			return
 
@@ -120,8 +127,17 @@ static func start() -> void:
 # A map somebody is waiting for, or will be: so many of its pieces have no file (from main._map_work, with the map read).
 static func look(path: String, missing: int) -> void:
 	map = path
-	if missing < FEW or not _may():
+	if not _may():
 		return
+	var few := nearly(path, load("res://scripts/graphics.gd").quality)
+	if missing < FEW:
+		if missing > 0 and not FileAccess.file_exists(few):
+			var f := FileAccess.open(few, FileAccess.WRITE)
+			if f != null:
+				f.close()
+		return
+	if FileAccess.file_exists(few):
+		DirAccess.remove_absolute(few)
 	if _quiet:
 		stop()
 	if running() == 0:
