@@ -7,3 +7,5 @@ override.cfg
 /assets/bodies/
 # The shaders ready made (tools/make_shader_pack.gd; the release workflow does too)
 /assets/shaders/shaders.pack
+# The built-in maps' pieces ready made (tools/make_piece_files.gd; the release workflow does too)
+/assets/pieces/

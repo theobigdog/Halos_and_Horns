@@ -1,6 +1,6 @@
 # A map comes out the same however it is built: at once on the main thread; its pieces made on a worker behind the
 # loading screen (main._map_work, Dec 20); with what map_cache.gd keeps on disk being written; with it read back; with only
-# half of it there; with it damaged; and with what copies of the game made of it (piece_copies.gd, Dec 25). Every node of the two worlds is compared in order: class, place, every
+# half of it there; with it damaged; and with what copies of the game made of it (piece_copies.gd, Dec 25); and with files as they come with the game (tools/make_piece_files.gd). Every node of the two worlds is compared in order: class, place, every
 # mesh's vertices, every collision shape, every MultiMesh, the materials' shaders and values, and the numbers the game
 # keeps about the map (keep-clear spots, props, shrine). Then a round's props laid out on it, each kind made ahead or not
 # (props_ahead.gd, Dec 21). Then Creative's own copy of it: opened in one go; a little at a time, its pieces made on a worker
@@ -26,6 +26,7 @@ const FINISHED := ["dungeon/table_long", "dungeon/trunk_small_C", "dungeon/chest
 	"medieval/hills_A_trees", "medieval/mountain_B_grass", "medieval/rock_single_C", "medieval/resource_stone", "medieval/building_bridge_A", "medieval/building_bridge_B",
 	"medieval/trees_A_medium", "halloween/tree_pine_orange_medium", "city/trash_A", "city/streetlight"]
 var DIR := "user://map_cache_test_%d/" % OS.get_process_id()
+var BROUGHT := DIR.trim_suffix("/") + "_brought/"
 
 var main: Node
 var failures := 0
@@ -178,6 +179,7 @@ func _run() -> void:
 			how = a.get_slice("=", 1)
 		elif a.begins_with("--dir="):
 			DIR = a.trim_prefix("--dir=")
+			BROUGHT = DIR.trim_suffix("/") + "_brought/"
 		elif a.begins_with("--into="):
 			into = a.trim_prefix("--into=")
 		else:
@@ -201,7 +203,7 @@ func _run() -> void:
 		var lost := {}          # way -> did the engine say that it lost a mesh, in this way's game or in one whose files it read?
 		var lost_kept := false  # ...in a game whose files are on disk now
 		_empty(DIR)
-		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied"]:
+		for w in ["once", "worker", "write", "read", "half", "damaged", "write", "creative once", "creative round", "creative worker", "creative write", "creative read", "copied", "bake", "brought"]:
 			if w in ["creative write", "damaged"]:   # (nothing on disk that is read)
 				lost_kept = false
 			if w == "creative write":
@@ -209,6 +211,10 @@ func _run() -> void:
 			if w == "copied":
 				_empty(DIR)
 				lost_kept = await _copies(file)
+			if w == "bake":   # (as the release tool makes them, tools/make_piece_files.gd, and with nothing else on disk)
+				_empty(DIR)
+				_empty(BROUGHT)
+				lost_kept = false
 			if w == "half":
 				var i := 0
 				for n in DirAccess.get_files_at(DIR):
@@ -237,6 +243,8 @@ func _run() -> void:
 				check(kept, "%s: some of it kept on disk (%s)" % [str(file).get_file(), cache])
 			elif w in ["read", "creative round", "creative read"] and kept:   # (a map of nothing slow has nothing to keep)
 				check(not cache.begins_with("0 "), "%s: read back (%s)" % [str(file).get_file(), cache])
+			elif w == "brought" and kept:
+				check(not cache.begins_with("0 "), "%s: what comes with the game is read (%s)" % [str(file).get_file(), cache])
 			elif w == "copied" and kept:
 				check(not cache.begins_with("0 "), "%s: the copies' files are read (%s)" % [str(file).get_file(), cache])
 			elif w == "damaged":
@@ -248,7 +256,7 @@ func _run() -> void:
 		check(got["once"].size() > 20, "%s: built" % str(file).get_file())
 		if file.get_file().begins_with("catalog_"):
 			DirAccess.remove_absolute(file)
-		for w in ["worker", "write", "read", "half", "damaged", "copied"]:
+		for w in ["worker", "write", "read", "half", "damaged", "copied", "brought"]:
 			_same(got["once"], got[w], "%s (%s)" % [str(file).get_file(), w], lost["once"], lost[w])
 		check(got["creative once"].size() > 20, "%s: opened in Creative" % str(file).get_file())
 		for w in ["round", "worker", "write", "read"]:
@@ -257,6 +265,8 @@ func _run() -> void:
 	_empty(DIR)
 	DirAccess.remove_absolute(own)
 	DirAccess.remove_absolute(DIR)
+	_empty(BROUGHT)
+	DirAccess.remove_absolute(BROUGHT)
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	quit(1 if failures else 0)
 
@@ -276,8 +286,10 @@ func _copies(file: String) -> bool:
 
 # In a game of its own: the map built `how`, written down line by line.
 func _dump(how: String, into: String, file: String) -> void:
-	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied"]
-	MapCache.dir = DIR
+	MapCache.enabled = how in ["write", "read", "half", "damaged", "creative_round", "creative_write", "creative_read", "copied", "bake", "brought"]
+	MapCache.dir = BROUGHT if how == "bake" else DIR
+	MapCache.brought = BROUGHT
+	MapCache.baking = how == "bake"
 	Engine.time_scale = 0.0   # (nothing that turns gets further in one than in the other)
 	load("res://scripts/rides.gd").preview_time = 20.0   # (nor what goes by the round's clock: Take a Number's boards say 7 or 6 by it)
 	if how.begins_with("creative"):
@@ -301,7 +313,7 @@ func _dump(how: String, into: String, file: String) -> void:
 		while main.map_pending() and Time.get_ticks_msec() - t < 300000:
 			await process_frame
 			main.world_root.process_mode = Node.PROCESS_MODE_DISABLED
-	if how in ["worker", "write", "read", "half", "damaged"]:
+	if how in ["worker", "write", "read", "half", "damaged", "bake", "brought"]:
 		for n: Node in PropsAhead.make(PropsAhead.left(main.PLACED_PROPS, true), 600000):   # (what the menus and the lobby do bit by bit)
 			n.free()
 	for i in 5:   # (the sky settles: the scenery takes its light from it)

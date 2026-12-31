@@ -111,7 +111,7 @@ map_edge 240 39
 map_faces 26 210
 map_later 32 111
 map_moods 284 9
-map_same 56 1070
+map_same 62 1070
 map_vote 83 64
 map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
