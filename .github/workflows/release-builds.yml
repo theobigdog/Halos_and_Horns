@@ -135,6 +135,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shaders"
           XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 3000 xvfb-run -a "$GODOT" --headless -s res://tools/make_shader_pack.gd
           test -s assets/shaders/shaders.pack
+          test -s assets/shaders/looks.pack
 
       - name: Export the ${{ matrix.preset }} build
         run: |
@@ -143,6 +144,7 @@ jobs:
           test -s "builds/${{ matrix.file }}"
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
           grep -aq "assets/shaders/shaders.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made shaders are not in the game file"; exit 1; }
+          grep -aq "assets/shaders/looks.pack" "builds/${{ matrix.file }}" || { echo "::error::The lists of looks are not in the game file"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
       # The game for Steam says that it leaves updates to Steam, and no other

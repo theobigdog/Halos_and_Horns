@@ -320,7 +320,21 @@ func _pack(blocks: Array, size: int, count: int) -> void:
 	f.close()
 	_say("%s: %d shaders, %d blocks, %.1f MB (%.1f MB as Godot keeps them)" % [ShaderPack.FILE, count, blocks.size(), FileAccess.get_size(ShaderPack.FILE) / 1048576.0, size / 1048576.0])
 	_marks()
+	_write_lists()
 	quit()
+
+
+# "<map> <quality>" -> the numbers of its looks, the looks, the texts of their shaders.
+func _write_lists() -> void:
+	var names := looks.keys()
+	var at := {}
+	for i in names.size():
+		at[names[i]] = i
+	var by := {}
+	for l: String in lists:
+		by[l] = PackedInt32Array(lists[l].keys().map(func(k): return at[k]))
+	var ok := LooksAhead.Ahead.store_file(LooksAhead.PACK, [by, names.map(func(k): return [k, looks[k]]), texts, 1])
+	_say("%s: %d lists, %d looks, %d shaders, %.1f MB%s" % [LooksAhead.PACK, by.size(), names.size(), texts.size(), FileAccess.get_size(LooksAhead.PACK) / 1048576.0, "" if ok else " (NOT WRITTEN)"])
 
 
 # A fingerprint of each group of them, to hold a pack made on another card beside this one: the names, and the names with the code in the files
