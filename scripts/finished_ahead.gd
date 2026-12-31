@@ -9,7 +9,7 @@
 #   want(files)   a map somebody has picked
 #   take(file)    finished_pieces.gd: what is in it, read here if no thread has got to it. Nothing hangs on any of this.
 #
-# A piece's file has its nodes and the small things. A mesh, a picture, anything big has a file of its own named after what is in it (`.part`), once for
+# A piece's file has its nodes and the small things. A mesh, a picture, anything big has a file of its own named after what is in it (`.bulk`), once for
 # all the pieces that have it: the maps that come with the game are a third of the size so. Both are looked for in the player's folder (`dir`), then
 # in what came with the game (PACK).
 #
@@ -186,7 +186,7 @@ static func store_piece(name: String, data: Array) -> bool:
 		if body.size() <= BIG:
 			out.append(r)
 			continue
-		var part := sum(body).hex_encode() + ".part"
+		var part := sum(body).hex_encode() + ".bulk"
 		if not is_there(part) and not store_file(dir + part, [r[4], [], {}, 1]):
 			return false
 		out.append([r[0], r[1], r[2], r[3], null, part])
