@@ -599,7 +599,30 @@ func _make_maps() -> void:
 	for q: int in _qualities:
 		for i in _jobs:
 			_wait.append(["maps", q])
-	_then = _squeeze
+	_then = _after_maps
+
+
+# A piece may be missing though nothing is wrong with it: its file couldn't be written just then (finished_ahead.gd store_file). Whatever is missing is made once more. (What can't be kept has
+# a file, too, that says so.)
+var _once_more := false
+
+func _after_maps() -> void:
+	var path_of: Callable = load("res://scripts/finished_pieces.gd").path
+	var gone := {}
+	for q: int in _qualities:
+		settings(q)
+		for path: String in load("res://scripts/map_data.gd").BUILT_IN:
+			for k: String in _needs(load("res://scripts/map_data.gd").load_file(path)):
+				if not _by_build(k) and not FileAccess.file_exists(MADE + path_of.call(k)):
+					gone[path_of.call(k)] = k.get_slice("\n", 0)
+	if gone.is_empty() or _once_more:
+		_squeeze()
+		return
+	_once_more = true
+	print("[piece_pack] made once more: ", gone.values().slice(0, 20))
+	for n: String in gone:
+		DirAccess.remove_absolute(WORK + "claims/" + n)
+	_make_maps()
 
 
 func _work_on_maps(q: int) -> void:

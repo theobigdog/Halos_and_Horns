@@ -325,13 +325,13 @@ static func store_file(p: String, data: Array, once := false) -> bool:
 	f.store_buffer(sum(packed))
 	var ok := f.get_error() == OK
 	f.close()
-	for i in 40 if ok else 0:   # (a virus scanner may just be looking at the new file, which can't be renamed then: one in a thousand)
+	for i in 40 if ok else 0:   # (a virus scanner may just be looking at the new file, which can't be renamed then: one in a thousand; on a full PC it may take its time, so up to three seconds)
 		if once and FileAccess.file_exists(p):
 			break
 		if DirAccess.rename_absolute(tmp, p) == OK:
 			return true
 		tried_again += 1
-		OS.delay_msec(5)
+		OS.delay_msec(mini(5 * (i + 1), 100))
 	DirAccess.remove_absolute(tmp)
 	return ok and once and FileAccess.file_exists(p)
 
