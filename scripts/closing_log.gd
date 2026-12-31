@@ -5,8 +5,14 @@
 # read while the game hangs and after it was ended in the Task Manager; the same lines are in the log. A line is written
 # BEFORE the thing it names, so the last one says what it is in.
 #   main.close_game     "asked to close", then "quitting" once frames, tasks and pipelines are done
+#   First (below)       the engine's last picture is over, the nodes begin to leave
+#   music._exit_tree    a song is being made: its thread is waited for
 #   main._exit_tree     before each of the waits that are ours: the background tasks, the body builder
-#   Bye (below)         the scene is gone and the scripts are next: the engine waits for its own thread pool here
+#   Bye (below)         every node is gone: what still waits in the engine's thread pool is seen through (or the engine may wait for good:
+#                       BgTasks.empty_queue says why), then the scripts are next, and the rest is the engine's
+# From Bye on the engine keeps what is printed to itself till the process ends, and none of it reaches the log: a game killed while it
+# hung looked as if it had stopped a step earlier (Dec 30). So Bye's lines go to the error output, which is written at once; the file
+# has them all.
 # WAITING_AT (seconds after a start: an update starts the new game while the old one is still closing) `last_time` tells
 # this run's log about any other that got stuck, or ended before its last line.
 # Headless runs keep none, unless HH_CLOSING_LOG=1 (tests/test_quit.gd).
@@ -25,7 +31,7 @@ static func on() -> bool:
 	return DisplayServer.get_name() != "headless" or OS.get_environment("HH_CLOSING_LOG") == "1"
 
 
-static func step(what: String) -> void:
+static func step(what: String, late := false) -> void:
 	if not on():
 		return
 	var ms := Time.get_ticks_msec()
@@ -41,14 +47,37 @@ static func step(what: String) -> void:
 		f.seek_end()
 		f.store_line("%s  +%.1f s  %s" % [Time.get_datetime_string_from_system(false, true), (ms - _from) / 1000.0, what])
 		f.close()   # (a file of our own, closed each time: a log line can wait in memory till the next warning)
-	print("[closing] ", what)
+	if late:
+		printerr("[closing] ", what)
+	else:
+		print("[closing] ", what)
+
+
+# Just before quit(): the root's last child is the first node to leave.
+static func leaving(tree: SceneTree) -> void:
+	if on():
+		tree.root.add_child(First.new())
+
+
+class First extends Node:
+	func _exit_tree() -> void:
+		load("res://scripts/closing_log.gd").step("the last picture is over: the nodes leave")
 
 
 # Freed with the scene tree, after every node: the last moment a script of ours still runs.
+const MOST_MS := 30000   # (as long as main.close_game waits)
+
 class Bye extends RefCounted:
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE:
-			load("res://scripts/closing_log.gd").step(LAST)
+		if what != NOTIFICATION_PREDELETE:
+			return
+		var me: GDScript = load("res://scripts/closing_log.gd")
+		me.step("the nodes are gone: waiting for what is left in the engine's thread pool", true)
+		if not load("res://scripts/bg_tasks.gd").empty_queue(MOST_MS):
+			me.step("still busy after %d s: ending the game (that is not a hang)" % (MOST_MS / 1000), true)
+			OS.kill(OS.get_process_id())   # (everything is saved; the engine would wait for good)
+			return
+		me.step(LAST, true)
 
 
 # What earlier games left behind, for this run's log: [the lines said]. Files of games that closed properly go.

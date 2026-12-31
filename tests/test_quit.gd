@@ -112,6 +112,12 @@ func _run() -> void:
 	BgTasks.stopping = false
 	check(Last.went and BgTasks._work.is_empty(), "what a task was the last to hold goes without a hang")
 
+	# the last wait of all: whatever still waits in the engine's pool, and whoever asked for it
+	for i in 2 * BgTasks.pool_size():
+		WorkerThreadPool.add_task(OS.delay_msec.bind(30))
+	check(not BgTasks.empty_queue(1), "a queue that isn't empty in time is told apart")
+	check(BgTasks.empty_queue(20000), "and then it empties")
+
 	# the body builder's worker wound down half way through a body, frames still running (main.close_game)
 	PieceCache.use_shipped = false
 	PieceCache.dir = "user://body_cache_test_quit/"   # (never the game's own: wiped, so the body loads and builds its pieces)
@@ -234,20 +240,21 @@ func _small_pool() -> void:
 
 
 # The closing log (closing_log.gd) says where a game that never closes stands: in a wait of ours, or in the engine's
-# closing. Three real games, one of them well, each other one stuck for good in one of the two.
+# closing. Four real games: one closes, one does though jobs still wait in the engine's pool as its last node leaves (Dec 30: that one never
+# did), and two are stuck for good in one of the two.
 func _closing() -> void:
 	if DirAccess.dir_exists_absolute(ClosingLog.DIR):
 		for f in DirAccess.get_files_at(ClosingLog.DIR):
 			DirAccess.remove_absolute(ClosingLog.DIR.path_join(f))
 	OS.set_environment("HH_CLOSING_LOG", "1")
 	var pids := {}
-	for how in ["plain", "task", "engine"]:
+	for how in ["plain", "queue", "task", "engine"]:
 		pids[how] = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
 				"-s", "res://tests/closing_child.gd", "--", how])
-	var ends := {"plain": ClosingLog.LAST, "task": "waiting for the background tasks (1 still at it)", "engine": ClosingLog.LAST}
+	var ends := {"plain": ClosingLog.LAST, "queue": ClosingLog.LAST, "task": "waiting for the background tasks (1 still at it)", "engine": ClosingLog.LAST}
 	var last := {}
 	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < 60000 and (last.size() < 3 or OS.is_process_running(pids["plain"])):
+	while Time.get_ticks_msec() - t < 60000 and (last.size() < 4 or OS.is_process_running(pids["plain"]) or OS.is_process_running(pids["queue"])):
 		await create_timer(0.2, true, false, true).timeout
 		for how in pids:
 			var p := ClosingLog.DIR.path_join("%d.txt" % pids[how])
@@ -258,11 +265,11 @@ func _closing() -> void:
 	for how in pids:
 		var p := ClosingLog.DIR.path_join("%d.txt" % pids[how])
 		var lines := FileAccess.get_file_as_string(p).strip_edges() if FileAccess.file_exists(p) else "(nothing)"
-		check(lines.ends_with(ends[how]) and OS.is_process_running(pids[how]) == (how != "plain"), "a game that %s: the last line says so (%s)" % [
-				{"plain": "closes", "task": "never closes for a task of ours", "engine": "never closes in the engine"}[how], lines.get_slice("\n", lines.count("\n"))])
+		check(lines.ends_with(ends[how]) and OS.is_process_running(pids[how]) == (how in ["task", "engine"]), "a game that %s: the last line says so (%s)" % [
+				{"plain": "closes", "queue": "closes with jobs left in the engine's pool", "task": "never closes for a task of ours", "engine": "never closes in the engine"}[how], lines.get_slice("\n", lines.count("\n"))])
 	var said := ClosingLog.last_time()
 	check(said.size() == 2 and said.all(func(s): return s.contains("still running")), "the next game's log says which two are still there (%d)" % said.size())
-	for how in ["task", "engine"]:
+	for how in pids:
 		if OS.is_process_running(pids[how]):
 			OS.kill(pids[how])
 	check(ClosingLog.last_time().size() <= 2 and not FileAccess.file_exists(ClosingLog.DIR.path_join("%d.txt" % pids["plain"])), "the file of the one that closed is gone")
