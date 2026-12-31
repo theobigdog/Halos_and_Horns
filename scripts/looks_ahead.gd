@@ -7,7 +7,8 @@
 # are done it goes, and what the driver made of it is in the pipeline cache: the map then opens as if it had been played here before.
 #
 #   of(root, looks, texts)     what there is under `root`, for a list
-#   write, read                a list in a file: a copy of the game makes one for every map whose pieces it has made (piece_copies.gd)
+#   write, read                a list in a file: a copy of the game makes one for every map whose pieces it has made (piece_copies.gd). Those of the
+#                              game's own maps come with it, all in one (PACK, made with the shaders by tools/make_shader_pack.gd): a new player has no pieces yet
 #   tick(quiet)                main.gd, every frame: goes through the lists while nobody waits for anything, as many at once as the processor has to spare
 #
 # (The quicker versions the engine makes of each once it is drawn are not made here: nothing waits for those.)
@@ -16,6 +17,7 @@ extends RefCounted
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
+const PACK := "res://assets/shaders/looks.pack"   # [{"<map> <quality>": numbers of its looks}, [[name, how], ...], texts, 1]
 const QUIET_AFTER := 3000       # msec with nothing going on before it begins (a first guess)
 const LOOK_AGAIN := 5000        # msec: copies of the game may have written another list
 const AT_ONCE := 6              # stand-ins put away in one frame
@@ -33,13 +35,18 @@ static var _go := false
 static var _quiet_since := 0
 static var _look_at := 0
 static var _task := -1
-static var _lists := []         # files to go through, the next one last
+static var _lists := []         # lists to go through, the next one last: a file, or a map of the pack's ("<map> <quality>")
 static var _listed := {}        # those that were on it in this run
+static var pack := PACK         # (a test has its own)
+static var _pack := []          # what is in it, while it is needed
+static var _packed := {}        # the maps in it, once it was read
+static var _set := ""           # the settings `_todo` is for
 static var _asked := -100000    # when they were looked for last
 static var _now := ""           # the list it is at
 static var _read_in := []       # what is in it, once a task has read it
 static var _todo := []          # [its number, its name, how to make it], the next one last
 static var _texts := {}
+static var _names := {}         # those of them this list's looks have
 static var _out := []           # with the driver: [the stand-in, its number, the frame it was made in, the mark behind its pipelines or -1]
 static var _through := []       # lists that are done...
 static var _noted := 0          # ...and how many of them the next start knows of: once the engine has saved the pipelines
@@ -208,8 +215,11 @@ static func far() -> float:
 
 # Has it gone through all of that map's looks, now or at an earlier start?
 static func is_ready(map: String) -> bool:
-	var f: String = load("res://scripts/piece_copies.gd").looks_file(map, load("res://scripts/graphics.gd").quality)
-	return f in _through or FirstDraw.known("looks " + f)
+	var quality: int = load("res://scripts/graphics.gd").quality
+	for l: String in [load("res://scripts/piece_copies.gd").looks_file(map, quality), "%s %d" % [map, quality]]:
+		if l in _through or FirstDraw.known("looks " + l):
+			return true
+	return false
 
 
 # `quiet`: the menu or the lobby is up, and nobody waits for anything.
@@ -229,6 +239,8 @@ static func tick(quiet: bool) -> void:
 	_look_at = now + 250
 	if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
 		return
+	if _set != "" and _set != FirstDraw._set_up(null):   # (other graphics settings: other looks, and other pipelines)
+		_start_over()
 	if not _todo.is_empty():
 		_task = BgTasks.add(_make, "looks made ready")
 		return
@@ -239,7 +251,8 @@ static func tick(quiet: bool) -> void:
 			_through.append(_now)
 			_now = ""
 			FirstDraw._turn_lock.lock()
-			FirstDraw.ready_texts.merge(_texts.duplicate())
+			for t: String in _names:
+				FirstDraw.ready_texts[t] = true
 			FirstDraw._turn_lock.unlock()
 			_texts = {}
 			_shaders.clear()
@@ -262,6 +275,23 @@ static func tick(quiet: bool) -> void:
 		_task = BgTasks.add(_find.bind(load("res://scripts/graphics.gd").quality), "lists of looks")
 
 
+static func _start_over() -> void:
+	_lock.lock()
+	_todo.clear()
+	for o: Array in _out:
+		o[1] = 0   # (not known by any number)
+	_lock.unlock()
+	all = done + _out.size()
+	_set = ""
+	_now = ""
+	_read_in = []
+	_lists.clear()
+	_listed.clear()
+	_through.clear()
+	_noted = 0
+	_asked = -100000
+
+
 # The lists there are: this map's first, then the player's own, those last changed first, and the game's.
 static func _find(quality: int) -> void:
 	var PieceCopies = load("res://scripts/piece_copies.gd")
@@ -269,18 +299,51 @@ static func _find(quality: int) -> void:
 	if PieceCopies.map in maps:
 		maps.erase(PieceCopies.map)
 		maps.push_front(PieceCopies.map)
+	if _packed.is_empty() and _pack.is_empty():
+		_open_pack()
 	var out := []
 	for m: String in maps:
-		var f: String = PieceCopies.looks_file(m, quality)
-		if not _listed.has(f) and FileAccess.file_exists(f):
-			_listed[f] = true
-			out.push_front(f)
+		var its := "%s %d" % [m, quality]
+		if not _packed.has(its):
+			its = PieceCopies.looks_file(m, quality)
+			if not FileAccess.file_exists(its):
+				continue
+		if not _listed.has(its):
+			_listed[its] = true
+			out.push_front(its)
+	if out.is_empty():
+		_pack = []   # (all of it was gone through)
 	_lists = out
 
 
-static func _fetch(file: String) -> void:
-	var got = read(file)
-	_read_in = got if got != null else []
+static func _open_pack() -> void:
+	_pack = [{}, [], {}]
+	if FileAccess.file_exists(pack):
+		var got = Ahead.read_file(pack)
+		if got is Array and got[0] is Dictionary and got[1] is Array and got[2] is Dictionary:
+			_pack = got.slice(0, 3)
+	for k in _pack[0]:
+		_packed[k] = true
+
+
+# Does the list of that map's looks come with the game?
+static func comes_along(map: String, quality: int) -> bool:
+	if _packed.is_empty() and _pack.is_empty():
+		_open_pack()
+	return _packed.has("%s %d" % [map, quality])
+
+
+static func _fetch(its: String) -> void:
+	if not _packed.has(its):
+		var got = read(its)
+		_read_in = got if got != null else []
+		return
+	if _pack.is_empty():
+		_open_pack()
+	var looks := {}
+	for i: int in _pack[0].get(its, []):
+		looks[_pack[1][i][0]] = _pack[1][i][1]
+	_read_in = [its, looks, _pack[2]]
 
 
 # What of it this PC hasn't drawn yet. The longest shaders first: the driver may be at one for ten seconds, and has the others made beside it.
@@ -289,13 +352,18 @@ static func _begin() -> void:
 	_texts = _read_in[2]
 	_read_in = []
 	var root := (Engine.get_main_loop() as SceneTree).root
+	_set = FirstDraw._set_up(null)
 	var had := FirstDraw._looks()
 	var new := []
+	_names = {}
 	for k: String in looks:
 		var n := FirstDraw._number_of(k, root)
+		var needs := _needs(looks[k])
+		for t: String in needs:
+			_names[t] = true
 		if not had.has(n):
 			var size := 0
-			for t in _needs(looks[k]):
+			for t: String in needs:
 				size = maxi(size, (_texts.get(t, "") as String).length())
 			new.append([n, k, looks[k], size])
 	if new.is_empty():
@@ -359,7 +427,8 @@ static func _put_away() -> void:
 				o[3] = FirstDraw._mark
 		elif FirstDraw._done_till(o[3]):
 			if o[0] != null:
-				FirstDraw._note(o[1])
+				if o[1] != 0:
+					FirstDraw._note(o[1])
 				o[0].free()
 			gone.append(o)
 			done += 1

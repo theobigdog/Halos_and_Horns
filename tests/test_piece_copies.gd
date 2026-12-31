@@ -116,9 +116,9 @@ const ONE_BY_ONE := ["acre_shapes.gd", "angel_school_fliers.gd", "armoury.gd", "
 # with a window; a note for the tests on a row of one piece, on its node, which nobody keeps; the loading screen's little pitchforks; finished
 # pieces, read ahead on threads only with a window)
 const WINDOWLESS_KNOWN := ["awning_piano.gd", "chapel_bell.gd", "models.gd", "perf.gd", "prop_animator.gd", "fx_warmup.gd", "map_cache.gd", "title_art.gd",
-	"finished_ahead.gd", "graphics.gd"]
+	"finished_ahead.gd", "graphics.gd", "looks_ahead.gd"]
 # (looked at: the pupils' sounds and the piano awning's; reading files ahead, which only a game with a window does)
-const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd", "finished_ahead.gd"]
+const THREADS_KNOWN := ["angel_school_fliers.gd", "awning_piano.gd", "fx_warmup.gd", "map_cache.gd", "finished_ahead.gd", "looks_ahead.gd"]
 var _found := []
 
 func _which(codes: Dictionary, is_it: Callable) -> Array:

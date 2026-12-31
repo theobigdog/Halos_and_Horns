@@ -9,12 +9,15 @@
 #   Linux:    XDG_DATA_HOME=<empty folder> xvfb-run -a godot --headless -s res://tools/make_shader_pack.gd
 #   Windows:  tools\make_shader_pack.ps1     (hidden, in a user folder of its own)
 #   ... -- --maps=last_resort,last_call      (only these: a trial)
+# And beside it assets/shaders/looks.pack: what each map draws, by its shaders and the layouts of its meshes (looks_ahead.gd: a new player's graphics card
+# gets ready for all of them in the menu).
 extends SceneTree
 
 const ShaderPack = preload("res://scripts/shader_pack.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const BodyPack = preload("res://scripts/body_pack.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const LooksAhead = preload("res://scripts/looks_ahead.gd")
 const WORK := "user://shader_pack/"
 const BLOCK := 32 * 1024 * 1024   # (unpacked: the game unpacks one at a time)
 const LEVEL := 19
@@ -38,6 +41,9 @@ var steps := []   # [what it was, [files new with it]]
 var first_steps := 0   # so many of them are the first block
 var only := PackedStringArray()   # --maps=
 var _is_all := false
+var lists := {}                   # "<map> <quality>" -> the names of its looks
+var looks := {}                   # their names -> how to make a stand-in
+var texts := {}
 var part := -1                    # which of the runs this is (-1: the one that starts them)
 
 
@@ -101,6 +107,9 @@ func _found() -> int:
 	seen = had[3]
 	engines = had[4]
 	_is_all = had[5]
+	lists = had[6]
+	looks = had[7]
+	texts = had[8]
 	return had[0]
 
 
@@ -151,7 +160,7 @@ func _go() -> void:
 	if last and only.is_empty():
 		await _the_rest()
 	var f := FileAccess.open(FOUND, FileAccess.WRITE)
-	f.store_var([part + 1, steps, first_steps, seen, engines, last])
+	f.store_var([part + 1, steps, first_steps, seen, engines, last, lists, looks, texts])
 	f.close()
 	main.close_game()
 
@@ -191,7 +200,28 @@ func _map(path: String, preset: int) -> void:
 		await process_frame
 	if not there[0]:
 		_say("GAVE UP on " + path)
+	else:
+		_list("%s %d" % [path, main.Graphics.quality])
 	await _note("%s, %s" % [path.get_file().get_basename(), main.Graphics.PRESET_NAMES[preset]])
+
+
+# All that stands on the map now, and the props a round may bring, made with it.
+func _list(name: String) -> void:
+	var its := {}
+	var mats := {}
+	for n in main.get_children():
+		if n != main.title_screen:
+			LooksAhead.of(n, its, texts, mats)
+	for kind in PropLib.scatter_names():
+		var n := PropLib.make_visual(str(kind))
+		if n != null:
+			LooksAhead.of(n, its, texts, mats)
+			n.free()
+	var had: Dictionary = lists.get(name, {})
+	for k: String in its:
+		had[k] = true
+		looks[k] = its[k]
+	lists[name] = had
 
 
 # What is new in the cache since the last time, once Godot is through with it.
