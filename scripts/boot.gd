@@ -26,6 +26,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		_start.call_deferred(load(GAME))
 		return
+	PieceCopies.start()   # (first of all: what they make is what the first visit to somebody's own map waits for)
 	get_tree().set_auto_accept_quit(false)
 	_screen = LoadingScreen.new()
 	add_child(_screen)
@@ -36,7 +37,6 @@ func _ready() -> void:
 	await ShaderPack.start(get_tree())   # (before anything asks for one)
 	ShaderAhead.start()
 	FinishedAhead.start()
-	PieceCopies.start()
 	var t := Time.get_ticks_msec()
 	var asked := ResourceLoader.load_threaded_request(GAME)
 	while asked == OK and ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

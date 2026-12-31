@@ -254,8 +254,10 @@ func _work() -> void:
 			if "MAIN.GD" in s:
 				too.append(s)
 	check(too.is_empty(), "none had to read main.gd for it (something a piece needs loads it: half of all a copy reads; %s)" % [too])
-	check(made.size() == 3 and made.min() > 0 and made.reduce(func(a, b): return a + b) == DirAccess.get_directories_at(folder).size(),
-			"each made a share, and no piece twice (%s, %d pieces)" % [made, DirAccess.get_directories_at(folder).size()])
+	var claims := Array(DirAccess.get_directories_at(folder))
+	var pieces := claims.filter(func(n): return not n.begins_with("family_")).size()
+	check(made.size() == 3 and made.min() > 0 and made.reduce(func(a, b): return a + b) == pieces, "each made a share, and no piece twice (%s, %d pieces)" % [made, pieces])
+	check(claims.size() - pieces > 20, "what needs the same building scripts went to one of them (%d families)" % (claims.size() - pieces))
 	PieceCopies.stop()
 	check(not DirAccess.dir_exists_absolute(folder), "their folder is gone")
 	var files := _files()
@@ -293,6 +295,18 @@ func _work() -> void:
 	var timed: Array = PieceCopies.todo(MapData.load_file(FILE))
 	check(timed[0][1] == known[7][1] and timed[1][1] == known[5][1] and timed.size() == all.size(), "the dearest first")
 	DirAccess.remove_absolute(DIR + "ahead.json")
+	# whose scripts a piece needs, and the order a copy goes through the list in: every piece has its turn, what only a round brings after all else
+	check(PieceCopies.family({"type": "building", "kind": "oak"}) == PieceCopies.family({"type": "building", "kind": "birch"}) and PieceCopies.family({"type": "building", "kind": "bakery"}) != PieceCopies.family({"type": "building", "kind": "barn"})
+			and PieceCopies.family({"type": "model", "model": "dungeon/chest"}) == PieceCopies.family("dungeon/barrel_small@0.7#2!") and PieceCopies.family("tool_box@0.8") == PieceCopies.family("tool_wrench")
+			and PieceCopies.family({"type": "ground"}) == "" and PieceCopies.family(["title", "chapel"]) == PieceCopies.family({"type": "building", "kind": "chapel"}), "what needs the same scripts is one family")
+	var had := {}
+	var early := {}
+	for turn: Array in PieceCopies.turns(all).slice(0, -1):
+		for e: Array in turn[1]:
+			had[e[1]] = true
+			if not e[5]:
+				early[e[1]] = had.size()
+	check(had.size() == all.size() and early.size() == all.filter(func(e): return not e[5]).size() and early.values().max() == early.size(), "every piece has its turn, what only a round may bring comes last (%d and %d)" % [early.size(), had.size() - early.size()])
 	# once more: nothing is left to make
 	check(PieceCopies.launch(1, {"maps": [FILE], "quality": 1, "cache": DIR}, HERE) == 1 and await _wait_for(func(): return PieceCopies.running() == 0, 60.0), "one more copy looks")
 	var said := ""

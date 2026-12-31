@@ -13,8 +13,9 @@
 #               save, no port, no updater, and starts no copies.
 #
 # Shares: all copies go through one list, the dearest first, and whoever makes a folder of that piece's name first has it. (Making a folder
-# either works or fails, for one process at a time.) What the game took for itself the copies make as well, when there is nothing else left: the game
-# writes nothing down. (Till Dec 31 they went home then: the second start after an update had a hundred pieces to make again, and took longer than the first.)
+# either works or fails, for one process at a time.) What needs the same building scripts goes to the same copy as long as it has any (`family`), for each
+# copy has to read them again: a third of all its work was that. What the game took for itself the copies make as well, when there is nothing else left: the
+# game writes nothing down. (Till Dec 31 they went home then: the second start after an update had a hundred pieces to make again, and took longer than the first.)
 # Done: a map all of whose pieces are there gets a mark (`mark`), a file named after the build, the map's file as it is now, and the settings.
 # The end: a copy's input is a pipe from the game, which the system closes when the game is gone, however it went. The copy
 # reads it on a thread and ends itself there and then. Else when the list is done, or after LONGEST.
@@ -35,7 +36,7 @@ const FIRST := "res://maps/playground.json"   # (map_data.gd BUILT_IN[0], which 
 const LONGEST := 180.0              # seconds: no copy lives longer...
 const LONGEST_QUIET := 1200.0       # ...and none that goes through the other maps
 const LEAST_THREADS := 6            # (of the PC: with fewer there is none)
-const MOST := 5
+const MOST := 6                     # (a big map nobody has gone through, on eight cores: 11.4 s with four, 10.4 with five, 9.8 with six, 9.1 with eight; on four cores 15.9 with two, 13.5 with three, 12.7 with four)
 const EACH_MB := 700                # memory a copy may come to...
 const LEAVE_MB := 3000              # ...and what must be left free beside them (both first guesses)
 # What a piece nobody has timed yet counts as (msec, Battleground's on a PC with 16 threads), by kind, or else by type.
@@ -48,6 +49,7 @@ const QUIET_AFTER := 8000           # msec with nothing going on before the othe
 const QUIET_MOST := 3
 const OURS := ".game"               # a claim's name goes on like this where the game took the piece...
 const TOO := ".too"                 # ...and so where a copy makes that one as well
+enum {OWN, ANY, LEFT}               # (`turns`)
 
 static var _pids := []
 static var _pipes := []             # their ends of the pipes, held: a copy whose pipe is closed ends itself
@@ -90,7 +92,7 @@ static func _may() -> bool:
 static func how_many(threads := OS.get_processor_count(), free := free_mb()) -> int:
 	if threads < LEAST_THREADS:
 		return 0
-	return clampi(mini((threads - 2) / 3, (free - LEAVE_MB) / EACH_MB), 0, MOST)
+	return clampi(mini(threads / 2, (free - LEAVE_MB) / EACH_MB), 0, MOST)
 
 
 # How much memory the PC has left, MB. (On Linux "free" leaves out what holds files read lately, nearly all there is after a while, and that goes the moment
@@ -408,6 +410,7 @@ static func _make_all(told: Dictionary) -> void:
 	load("res://scripts/finished_pieces.gd").writes = true
 	var made := 0
 	var of := 0
+	var ours := {}   # the families this copy has read the scripts of
 	for path: String in told.get("maps", []):
 		var m: Dictionary = MapData.load_file(path)
 		if m.is_empty():
@@ -415,11 +418,17 @@ static func _make_all(told: Dictionary) -> void:
 		var land: Dictionary = m.get("terrain", {})
 		var list := todo(m)
 		of += list.size()
-		for turn in 2:   # (first what nobody is at, then what the game took)
-			for e: Array in list:
+		for turn: Array in turns(list):
+			for e: Array in turn[1]:
 				if MultiFill.lost:
 					break   # (it went wrong without a window: nothing it makes from here on is kept)
-				if Ahead.is_there(e[1]) or not (_claim(e[1]) if turn == 0 else DirAccess.dir_exists_absolute(_dir.path_join(e[1].left(20) + OURS)) and _claim(e[1], TOO)):
+				if Ahead.is_there(e[1]):
+					continue
+				if turn[0] == OWN and not ours.has(e[4]):
+					if not _claim("family_" + str(e[4]).sha1_text()):
+						continue
+					ours[e[4]] = true
+				if not (_claim(e[1]) if turn[0] != LEFT else DirAccess.dir_exists_absolute(_dir.path_join(e[1].left(20) + OURS)) and _claim(e[1], TOO)):
 					continue
 				made += 1
 				for n: Node in _nodes(e, m, land):
@@ -437,6 +446,29 @@ static func _make_all(told: Dictionary) -> void:
 			", %d writes tried again" % Ahead.tried_again if Ahead.tried_again > 0 else "", ", PLACES LOST" if MultiFill.lost else "",
 			", MAIN.GD READ TOO" if ResourceLoader.has_cached("res://scripts/main.gd") else ""])
 	f.close()
+
+
+# The order a copy goes through that list in, several times: first what the map itself needs and then what only a round may bring, and of each what belongs to
+# this copy's families or to nobody's yet, what needs no scripts to speak of, and whatever nobody is at. In the end what the game took.
+static func turns(list: Array) -> Array:
+	var out := []
+	for l: Array in [list.filter(func(e): return not e[5]), list.filter(func(e): return e[5])]:
+		out.append([OWN, l.filter(func(e): return e[4] != "")])
+		out.append([ANY, l.filter(func(e): return e[4] == "")])
+		out.append([ANY, l])
+	out.append([LEFT, list])
+	return out
+
+
+# Whose building scripts does it need? "": next to none, as the ground. (Only a guess from its name: whoever guesses wrong reads a script more.)
+static func family(what) -> String:
+	if what is Array:
+		return "building " + str(what[1]) if what[0] == "title" else str(what[0])
+	if what is Dictionary and what["type"] == "building":
+		var owner: String = load("res://scripts/building_owners.gd").OF.get(what["kind"], "")
+		return "building " + (owner if owner != "" else str(what["kind"]))
+	var id := str(what) if what is String else str(what.get("model", ""))
+	return id.get_slice("/", 0) if "/" in id else id.get_slice("@", 0).get_slice("_", 0)
 
 
 # What one line of `todo` stands for, made or put back from its file.
@@ -494,7 +526,7 @@ static func _settings(told: Dictionary) -> int:
 	return q
 
 
-# What a map needs: [how dear it is, its file, snow or not, what it is], the dearest first; the props that a round only may bring come last.
+# What a map needs: [how dear it is, its file, snow or not, what it is, its `family`, does only a round bring it?], the dearest first; what only a round may bring comes last.
 # What it is: a piece, a prop's kind, or a list: ["title", a part of the title's set], ["hills" or "scenery", ...] (map_pieces.round_about).
 static func todo(m: Dictionary) -> Array:
 	var MapCache = load("res://scripts/map_cache.gd")
@@ -513,7 +545,7 @@ static func todo(m: Dictionary) -> Array:
 		if seen.has(file):
 			return
 		seen[file] = true
-		to.append([float(took.get(MapCache.short(k), DEAR.get(kind, USUAL.get(type, 50.0)))), file, Models.festive, what])
+		to.append([float(took.get(MapCache.short(k), DEAR.get(kind, USUAL.get(type, 50.0)))), file, Models.festive, what, family(what), is_same(to, later)])
 	Models.festive = false
 	for part in load("res://scripts/title_stage.gd").SET:
 		put.call(first, Finished.thing_key(["title", part]), ["title", part], part, "thing")
