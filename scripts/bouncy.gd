@@ -518,16 +518,15 @@ static func _ground(kind: String) -> ShaderMaterial:
 	var key := "%s|%s" % [kind, low]
 	if not _ground_mats.has(key):
 		GB._globals()   # (the ground surfaces read global shader values: snow_cover and the ground-mix map)
-		if not _ground_shaders.has(low):
+		var pick: int = GROUND_SPECIAL.get(kind, GB._KIND_ID.get(kind, 0))
+		var what: String = GB.part(pick) + ("\n#define LOW" if low else "")
+		if not _ground_shaders.has(what):
 			var src: String = GB.SHADER
 			var helpers := src.substr(0, src.find("void vertex()"))
-			if low:
-				helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;\n#define LOW")
-			var sh: Shader = load("res://scripts/shader_ahead.gd").of(helpers + GROUND_MAIN)
-			_ground_shaders[low] = sh
+			helpers = helpers.replace("render_mode cull_back;", "render_mode cull_back;" + what)
+			_ground_shaders[what] = load("res://scripts/shader_ahead.gd").of(helpers + GROUND_MAIN)
 		var m := ShaderMaterial.new()
-		m.shader = _ground_shaders[low]
-		var pick: int = GROUND_SPECIAL.get(kind, GB._KIND_ID.get(kind, 0))
+		m.shader = _ground_shaders[what]
 		m.set_shader_parameter("pick", pick)
 		m.set_shader_parameter("kind", pick if pick < 100 else 0)   # (some ground kinds read their own number)
 		if GB.ai_textures and not low and GB.AI.has(kind):   # (the same AI-made picture as the street kinds)
