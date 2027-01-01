@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_shown()
 	_looks()
 	await _heard_of()
+	await _not_seen_to_end()
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])
 	BgTasks.finish_all()   # (as main._exit_tree does: a task never waited for crashes the engine as it closes)
 	quit(1 if failures else 0)
@@ -207,6 +208,35 @@ func _heard_of() -> void:
 	FirstDraw.settings_now()
 	FirstDraw._eye.queue_free()
 	FirstDraw.forget_looks()
+
+
+# One that a picture has waited for is a number the engine knows nothing of any more: nobody waits for it, and for one that is still being made they do (first_draw.gd `_ask_round`; the loading
+# screen stayed for 5 s more behind ten that had long been there. Dec 31).
+func _not_seen_to_end() -> void:
+	var FirstDraw := preload("res://scripts/first_draw.gd")
+	var Bg := FirstDraw.BgTasks
+	var go := [false]
+	var from := Bg.mark()
+	var at_work := WorkerThreadPool.add_task(func(): while not go[0]: OS.delay_msec(2))
+	for i in 3:
+		WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func(): pass))
+	var till := Bg.mark()
+	FirstDraw._lots = [[from + 1, till, 4, 0, till, 1, {}]]
+	FirstDraw.asked += 4
+	FirstDraw._ask_round(1 + FirstDraw.ASK_MS)
+	check(FirstDraw._round < 0 and FirstDraw.on_the_way() == 4, "only after a moment the engine is asked who is at four pipelines that haven't been seen to end")
+	var now := 1
+	for busy: bool in [true, false]:
+		go[0] = not busy
+		while not busy and not WorkerThreadPool.is_task_completed(at_work):
+			await process_frame
+		now += 1 + FirstDraw.ASK_MS
+		FirstDraw._ask_round(now)
+		while not WorkerThreadPool.is_task_completed(FirstDraw._round):
+			await process_frame
+		FirstDraw._ask_round(now)
+		check(FirstDraw.on_the_way() == int(busy) and FirstDraw._lots.size() == int(busy), "...%s" % ["three were there long ago, and one is being made: that one is waited for" if busy else "then it is there too, and nobody waits any more"])
+	WorkerThreadPool.wait_for_task_completion(at_work)
 
 
 # One material of each kind is kept (kept_shaders.gd): never two for one shader, or they would pile up map after map.

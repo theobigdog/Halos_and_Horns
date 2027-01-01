@@ -22,7 +22,7 @@ const OWN_WORDS := [
 	["[closing] ", ["what", "said[-1]"]], ["Zorblax Quinn", ["said[-1]"]],   # (closing_log.gd: its own steps)
 	["[game] version ", ["OS.get_name()"]],   # (Windows or Linux)
 	["boot: ", ["what", "\" (the engine started %d ms before)\" % _boot_ms if what == \"start\" else \"\"", "\"; \".join(said)"]],
-	["title stage: ", ["what"]],
+	["title stage: ", ["what"]], ["frames: job ", ["what"]],   # (off_main.gd: what it is that takes so long)
 	["[host] round over: ", ["message"]],   # (_end_round's five)
 	["[net] a player's connection was lost (", ["how"]],   # (left_how: its own words)
 	["[perf] ", ["d[\"why\"]", "Graphics.PRESET_NAMES[d[\"preset\"]]", "Graphics.PRESET_NAMES[preset]", "Graphics.PRESET_NAMES[to]"]],

@@ -293,7 +293,8 @@ static func _none_at_it(till: int, until: int) -> bool:
 # wait for it: between two marks of our own (bg_tasks.gd) lie the numbers of all that was asked for meanwhile, and Godot says how many of them were pipelines.
 const A_LOOK := 4          # pipelines a new look asks for, more or less, until the next frame tells
 const GIVE_UP_MS := 6000   # one that a picture waited for is never seen to end...
-const LOOK_MS := 400       # ...so if some have been out for so long, the pool itself is asked whether anybody is still at it (Dec 31)
+const ASK_MS := 150        # ...so if some have been out for so long, the engine is asked about each of them whether anybody is still at it (Dec 31)
+const LOOK_MS := 400       # (`_hear`)
 const NO_LOOK_MS := 1000   # nobody waits longer than this for a main thread that is busy with something else
 const STUCK_MS := 8000     # nor when nothing at all has moved for so long, whatever the reason
 const IDLE_MS := 20000     # (the marks are a task a frame)
@@ -319,10 +320,10 @@ static var _in_line := 0              # asked for, and no thread has begun with 
 static var _room := 0              # how many more may be asked for now
 static var _taken := [0, 0]        # by `turn`, in this frame and the one before: the engine hasn't been told of them yet
 static var _looked := 0            # when `_look_on` ran last (msec)
-static var _round := -1            # a look round the pool: its task...
-static var _round_says := []       # ...what it found (bg_tasks.gd look_round)...
-static var _round_at := 0          # ...and when it began, or may begin next
-static var _lost := 0              # so many more than `ready` must be done: there aren't enough threads at work for them
+static var _round := -1            # the engine is asked about those that haven't been seen to end: the task...
+static var _round_says := []       # ...the numbers somebody is still at (bg_tasks.gd who_is_at_it)...
+static var _round_of := {}         # ...the first numbers of the lots it was asked about...
+static var _round_at := 0          # ...and when it may be asked next
 static var _turns := {}            # looks that have had their turn
 static var _as_set := ""           # the settings, as a look's number has them (for `turn`, which can't ask the window)
 static var _turn_mats := {}
@@ -376,7 +377,7 @@ static func settings_now() -> void:
 
 # How many are being made or wait for it.
 static func on_the_way() -> int:
-	return maxi(asked - ready - _lost, 0)
+	return maxi(asked - ready, 0)
 
 
 # How much of it is done, 0..1. `to_come`: shaders whose pipelines nobody has asked for yet.
@@ -453,8 +454,6 @@ static func _look_on() -> void:
 		if lot[5] == 0 and WorkerThreadPool.is_task_completed(lot[4]):
 			lot[5] = now
 		if lot[3] >= lot[2] or lot[5] > 0 and now - int(lot[5]) > GIVE_UP_MS:
-			if lot[3] < lot[2]:
-				_lost = 0
 			ready += lot[2] - lot[3]
 			_lots.remove_at(i)
 		elif lot[5] == 0:   # (first come, first served: with the mark through, all before it have been begun with)
@@ -529,33 +528,42 @@ static func _hear(mark: int, open: bool, now: int) -> void:
 		_heard_at = pictures()
 
 
-# Pipelines that were begun a while ago and haven't been seen to end: is any thread still at work for the engine? If none is, they are all done.
+# Pipelines that were begun a while ago and haven't been seen to end: is anybody still at them? The rest are done, or those numbers never were a pipeline's. (First it was only asked whether every
+# thread of the pool is free, and on a big map one always had something to do: ten that had long been there kept the loading screen up for 5 s more. Dec 31)
 static func _ask_round(now: int) -> void:
-	var left := 0
-	var since := now
-	for lot: Array in _lots:
-		if lot[5] > 0:
-			left += lot[2] - lot[3]
-			since = mini(since, lot[5])
 	if _round >= 0:
 		if not WorkerThreadPool.is_task_completed(_round):
 			return
 		_round = -1
-		_lost = maxi(left - int(_round_says[1]), 0)
-		if _round_says[0]:
-			_lost = 0
-			for i in range(_lots.size() - 1, -1, -1):
-				var lot: Array = _lots[i]
-				if lot[5] > 0 and lot[5] <= _round_at:
-					ready += lot[2] - lot[3]
-					_lots.remove_at(i)
-		_round_at = now + LOOK_MS
-	elif left == 0:
-		_lost = 0
-	elif now - since > LOOK_MS and now >= _round_at:
-		_round_says = [false, 0]
-		_round_at = now
-		_round = BgTasks.add(BgTasks.look_round.bind(_round_says), "is anybody at it")
+		_round_at = now + ASK_MS
+		var at_it := {}
+		for k: int in _round_says:
+			at_it[k] = true
+		for i in range(_lots.size() - 1, -1, -1):
+			var lot: Array = _lots[i]
+			if not _round_of.has(lot[0]):
+				continue
+			var left := 0
+			for k in range(lot[0], lot[1]):
+				if not at_it.has(k):
+					lot[6][k] = true
+				elif not lot[6].has(k) and not BgTasks.ours(k):
+					left += 1
+			left = mini(left, lot[2] - lot[3])
+			ready += lot[2] - lot[3] - left
+			lot[3] = lot[2] - left
+			if left == 0:
+				_lots.remove_at(i)
+	elif now >= _round_at:
+		_round_of = {}
+		var ids := []
+		for lot: Array in _lots:
+			if lot[5] > 0 and now - int(lot[5]) > ASK_MS:
+				_round_of[lot[0]] = true
+				ids.append_array(range(lot[0], lot[1]).filter(func(k): return not lot[6].has(k)))
+		if not _round_of.is_empty():
+			_round_says = []
+			_round = BgTasks.add(BgTasks.who_is_at_it.bind(ids, _round_says), "is anybody at it", true)
 
 
 # On a worker that makes nodes: this one has its mesh and materials now. If it is the first of its look, the next may have to wait until there is room.
