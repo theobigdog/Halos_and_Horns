@@ -1320,7 +1320,7 @@ func _check_still_demons() -> void:
 
 func force_taunt(id: int) -> void:
 	var rec: Dictionary = peers[id]
-	var taunt_name: String = Taunts.pick_random(rec["role"], rec.get("forced_taunt", ""))
+	var taunt_name: String = Taunts.pick_random("angel" if rec.has("guise") else rec["role"], rec.get("forced_taunt", ""))
 	rec["forced_taunt"] = taunt_name
 	rec["last_taunt"] = now()
 	rec["still_warned"] = false
@@ -1738,6 +1738,10 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["locked_until"] = 0.0
 	for k in ["fast_hatred_until", "quick_throw_until", "quick_skills_until", "sense_until", "vanish_until", "exhausted_until", "scalded_until"]:
 		rec[k] = 0.0
+	if rec.has("guise"):
+		rec.erase("guise")
+		if remotes.has(rec["eid"]):
+			remotes[rec["eid"]].set_guise({}, false)
 	rec["sense_near"] = false
 	rec["anim_n"] = 0
 
@@ -1787,6 +1791,9 @@ func _roster_for(viewer_id: int) -> Array:
 		var rec: Dictionary = peers[id]
 		if id == viewer_id or not rec["in_round"]:
 			continue
+		if viewer_role == "angel" and rec.has("guise"):
+			roster.append([rec["eid"], rec["guise"]["as"], "angel"])
+			continue
 		var shown_name: String = rec["name"] if rec["role"] == viewer_role and viewer_role == "angel" else ""
 		roster.append([rec["eid"], shown_name, rec["role"]])
 	# Minions are listed just like any demon (no name), so nothing gives them away.
@@ -1810,7 +1817,7 @@ func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 		_apply_roster(_roster_for(1))
 	else:
 		# (everyone's looks come with it: each body is built once, in the right look, from the start: Dec 9)
-		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks(), back, ride_zero)
+		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks(rec["role"]), back, ride_zero)
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -2262,12 +2269,13 @@ func _wear_next(id: int) -> bool:
 	return true
 
 
-func _looks() -> Dictionary:
+# (`viewer`: the team of whoever it is for. "": as it is.)
+func _looks(viewer := "") -> Dictionary:
 	var out := {}
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		if rec["in_round"] and rec["role"] != "":
-			out[rec["eid"]] = rec.get("outfits", _clean_outfits({}))[rec["role"]]
+			out[rec["eid"]] = rec["guise"]["outfit"] if viewer == "angel" and rec.has("guise") else rec.get("outfits", _clean_outfits({}))[rec["role"]]
 	for owner in minions:
 		if peers.has(owner):
 			out[minions[owner]["eid"]] = peers[owner].get("outfits", _clean_outfits({}))["demon"]
@@ -2305,8 +2313,9 @@ func _send_looks() -> void:
 	_refresh_set_bonuses()
 	var looks := _looks()
 	_apply_looks(looks)
+	var swapped := peers.values().any(func(rec: Dictionary) -> bool: return rec.has("guise"))
 	for id in _client_ids():
-		s_looks.rpc_id(id, looks)
+		s_looks.rpc_id(id, _looks("angel") if swapped and peers[id]["role"] == "angel" and peers[id]["in_round"] else looks)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2374,7 +2383,7 @@ func _apply_looks(l: Dictionary) -> void:
 			# here as an angel's while the team wasn't known yet, which turned a demon's look into the default)
 			var r: RemotePlayer = remotes[int(eid)]
 			r.set_outfit(l[eid])
-			var team: String = r.role if r.role != "" else r.team
+			var team: String = r.team if r.team != "" else r.role
 			if team in ["angel", "demon"]:
 				Bodies.prebuild(team, l[eid])
 
@@ -2813,6 +2822,7 @@ func _host_tick(delta: float) -> void:
 	if phase == "building":
 		_build_tick(delta)
 	_tick_dark()
+	_tick_guises()
 	_tick_silent()
 	_tick_door()
 	_tick_gate()
@@ -2896,6 +2906,10 @@ func _states_for(viewer: int) -> Array:
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
+		if rec.has("guise") and peers[viewer]["role"] == "angel" and _looks_angel(rec, now()):   # (a borrowed skin: an angel's row)
+			states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], "", "angel", "", false, _is_sneaking(id),
+					_look_of(rec, blind), float(rec.get("at", -1.0))], rec, moment))
+			continue
 		states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
 				_look_of(rec, blind) if rec["role"] == "angel" else null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
 	for owner in minions:
@@ -2936,6 +2950,94 @@ func _ridden_row(row: Array, rec: Dictionary, moment: float) -> Array:
 		row[2] = wrapf(rec["yaw"] + taken["turn"], -PI, PI)
 		row.append(moment)
 	return row
+
+
+# ---------------- a borrowed skin (Skin Swap, a demon's skill) ----------------
+# "Change into the exact skin of a random Angel in the lobby. You can shoot blessings, but you can't do any damage" (Ted, Dec 31). To the angels' games it is
+# an angel in every word we send: its row, its look, its name over its head, which way it looks. None of them is told otherwise, so what hits it is reported as
+# what hits an angel is, and we, who know, see to it. The demons' games are told the truth: they see one of their own.
+# rec["guise"]: {"as": the name over its head, "outfit": what that angel wears, "from": when it shows, "until": when it is over}
+const GUISE_TELL := 0.3      # s: the word of how it looks goes out so much sooner than it is to be seen, so that it is there by then (first guess)
+const GUISE_LATE := 0.6      # s: a throw may be here so much later
+
+func guise_on(id: int) -> void:
+	if not peers.has(id) or not peers[id]["in_round"] or peers[id]["role"] != "demon":
+		return
+	var rec: Dictionary = peers[id]
+	var angels := peers.keys().filter(func(o: int) -> bool: return peers[o]["in_round"] and peers[o]["role"] == "angel")
+	var t := now()
+	var like := {"as": "", "outfit": _clean_outfits(rec.get("outfits", {}))["angel"]}   # (no angel in the round: our own angel)
+	if not angels.is_empty():
+		var who: Dictionary = peers[angels[_guise_rng.randi() % angels.size()]]
+		like = {"as": who["name"], "outfit": who.get("outfits", _clean_outfits({}))["angel"]}
+	like["from"] = t + GUISE_TELL
+	like["until"] = t + Skills.guise_time()
+	rec["guise"] = like
+	rec["stamina"] = THROW_STAMINA_MAX
+	rec["stamina_time"] = t
+	_tell_guise()
+	if id == 1:
+		main.player.put_on(like["outfit"], Skills.guise_time())
+	else:
+		t_guise.rpc_id(id, like["outfit"], Skills.guise_time())
+
+
+var _guise_rng := RandomNumberGenerator.new()   # (its own: the global one lays out seeded maps)
+
+
+func _looks_angel(rec: Dictionary, t: float) -> bool:
+	return rec.has("guise") and rec["form"] == "" and rec["role"] == "demon" and t >= float(rec["guise"]["from"])
+
+
+# May it throw (what hurts nobody)?
+func _throws_as_angel(rec: Dictionary, t: float) -> bool:
+	return rec["role"] == "demon" and (rec.has("guise") or t < float(rec.get("guise_over", -1.0)) + GUISE_LATE)
+
+
+# The angels' games: names first (that says whose side it is on), then looks.
+func _tell_guise() -> void:
+	for id in _client_ids():
+		if peers[id]["in_round"] and peers[id]["role"] == "angel":
+			s_roster.rpc_id(id, _roster_for(id))
+	_send_looks()
+
+
+func _tick_guises() -> void:
+	var t := now()
+	for id in peers:
+		var rec: Dictionary = peers[id]
+		if not rec.has("guise"):
+			continue
+		if t > float(rec["guise"]["until"]) or rec["form"] != "" or rec["role"] != "demon" or not rec["in_round"] or not phase in ["hiding", "hunting"]:
+			_guise_off(id)
+		elif id != 1 and remotes.has(rec["eid"]) and _looks_angel(rec, t):
+			remotes[rec["eid"]].set_guise(rec["guise"], peers[1]["role"] == "angel")
+
+
+func _guise_off(id: int) -> void:
+	var rec: Dictionary = peers[id]
+	if not rec.has("guise"):
+		return
+	rec.erase("guise")
+	rec["guise_over"] = now()
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].set_guise({}, false)
+	_tell_guise()
+	if id == 1:
+		main.player.take_off_guise()
+	else:
+		t_guise.rpc_id(id, {}, 0.0)
+	if rec["form"] == "" and rec["role"] == "demon" and rec["in_round"] and not _is_vanished(id):
+		main.broadcast_fx("guise", [rec["pos"]], id)   # (everybody sees it go)
+
+
+# (To whoever wears it, nobody else. Named to sort after s_kicked.)
+@rpc("authority", "call_remote", "reliable")
+func t_guise(outfit: Dictionary, seconds: float) -> void:
+	if seconds > 0.0:
+		main.player.put_on(Characters.clean_outfit(outfit, "angel"), seconds)
+	else:
+		main.player.take_off_guise()
 
 
 # (they hear of them a moment before they can see: building a look, or an oven that swings open just then, would show who isn't
@@ -3135,7 +3237,7 @@ const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
-const OF_THE_MOMENT := ["hover_until", "hound_until", "told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
+const OF_THE_MOMENT := ["guise_over", "hover_until", "hound_until", "told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
 		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed", "hop", "aboard", "was_aboard", "on"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
@@ -3991,7 +4093,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
-		remotes[rec["eid"]].set_look(rec["look"] if rec["role"] == "angel" else Vector2.ZERO)
+		remotes[rec["eid"]].set_look(rec["look"] if rec["role"] == "angel" or rec.has("guise") else Vector2.ZERO)
 		remotes[rec["eid"]].rides(rec.get("on", []))
 	_check_flight(id, rec, pos, flying, passed, t)
 
@@ -4523,7 +4625,8 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not peers.has(id):
 		return
 	var rec: Dictionary = peers[id]
-	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting":
+	var fake := _throws_as_angel(rec, now())   # (a demon in an angel's skin)
+	if not rec["in_round"] or rec["role"] != "angel" and not fake or phase != "hunting":
 		return
 	if not origin.is_finite() or not velocity.is_finite() or not is_finite(gravity):
 		return
@@ -4548,16 +4651,19 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not throw_stamina_ok(rec, t) and not (_host_stalled() and t >= rec.get("exhausted_until", 0.0)):
 		_note_cheat(id, "throwing while exhausted" if t < rec.get("exhausted_until", 0.0) else "throwing faster than stamina allows")
 		return
-	rec["throws"] += 1
-	# Remember the throw: it can hurt a demon once, either by the host's own copy
-	# hitting, or by the thrower's claim that it hit on their screen (checked below).
-	var throws: Dictionary = rec.get("throw_log", {})
-	for old_seq in throws.keys():
-		if t - throws[old_seq]["t"] > 4.0:
-			throws.erase(old_seq)
-	throws[seq] = {"origin": origin, "vel": velocity, "g": gravity, "t": t, "used": false}
-	rec["throw_log"] = throws
+	if not fake:
+		rec["throws"] += 1
+		# Remember the throw: it can hurt a demon once, either by the host's own copy
+		# hitting, or by the thrower's claim that it hit on their screen (checked below).
+		var throws: Dictionary = rec.get("throw_log", {})
+		for old_seq in throws.keys():
+			if t - throws[old_seq]["t"] > 4.0:
+				throws.erase(old_seq)
+		throws[seq] = {"origin": origin, "vel": velocity, "g": gravity, "t": t, "used": false}
+		rec["throw_log"] = throws
 	var p := Projectile.new()
+	if fake:
+		p.damage = 0
 	p.color = Blessings.color(kind)
 	p.kind = kind
 	p.shooter = remotes.get(rec["eid"])
@@ -4657,8 +4763,12 @@ func c_hit_claim(seq: int, eid: int, point: Vector3) -> void:
 	var rec: Dictionary = peers[id]
 	if _too_often(rec, "claims", CLAIMS_A_SECOND):
 		return
+	if rec["role"] != "angel":
+		return
 	var entry = rec.get("throw_log", {}).get(seq)
 	var target := _peer_for_eid(eid)
+	if target != 0 and peers[target]["role"] == "angel":
+		return   # (one angel hit another, or so they say: as every game does, see projectile.gd. Nothing comes of it)
 	var why := ""
 	var t_fly := -1.0
 	if entry == null:
@@ -5626,7 +5736,7 @@ func c_taunt(taunt_name: String) -> void:
 	var rec: Dictionary = peers[id]
 	var t := now()
 	_mark_active(id)
-	if t - rec["last_taunt"] < 0.5 or not _valid_taunt(rec["role"], taunt_name):
+	if t - rec["last_taunt"] < 0.5 or not (_valid_taunt(rec["role"], taunt_name) or _throws_as_angel(rec, t) and _valid_taunt("angel", taunt_name)):
 		return
 	rec["last_taunt"] = t
 	_taunt_bonus(id)
@@ -5876,6 +5986,8 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	_starts_cooldown(rec, skill, t)
 	if skill == "neutralize":
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
+	if skill != "guise" and rec.has("guise"):
+		_guise_off(id)   # (whoever does a demon's trick shows what they are)
 	if skill == "hover":
 		_hovers(rec, t)
 	if skill == "hound":
@@ -6545,7 +6657,7 @@ func send_fx_to(id: int, kind: String, args: Array) -> void:
 
 
 # These say where a demon is, or was: not for an angel whose screen is still dark.
-const OF_DEMONS := ["hound", "teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
+const OF_DEMONS := ["guise", "hound", "teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
 
 func kept_from(id: int, kind: String) -> bool:
 	return kind in OF_DEMONS and peers.has(id) and _kept_dark(id)

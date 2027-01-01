@@ -376,6 +376,7 @@ func _ready() -> void:
 	player.bumped.connect(_on_player_bumped)
 	player.no_room.connect(func(): _toast("No room to change here!", 1.5))
 	player.no_landing.connect(func(): _toast("No room for you there!", 1.5))
+	player.guised.connect(func(on: bool): _toast("You look like an angel. Nobody gets hurt by what you throw." if on else "You look like yourself again!", 2.5 if on else 1.5))
 	player.no_minion_room.connect(func(): _toast("No room for your Minion there!", 1.5))
 	player.cant_possess.connect(func(): _toast("That one can't be possessed. You can still copy it!", 2.0))
 	player.cant_copy.connect(func(): _toast("That one can't be copied.", 2.0))
@@ -5802,6 +5803,12 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				user.confirm_hit()
 			broadcast_fx("word", [origin, aim * reach])
 			print("[decider] holy word struck down %d flier(s)" % n)
+		"guise":
+			if net and net.is_host and in_online_round():
+				net.guise_on(1 if user == player else user_key)
+			elif user == player:
+				player.put_on(worn_outfits()["angel"], Skills.guise_time())   # (practice has no angels to borrow from: our own)
+			print("[decider] skin swap")
 		"hound":
 			# (their own game has them run; everybody sees it, and hears it start)
 			broadcast_fx("hound", [_floor_under(user), net.eid_of(user_key) if net else 0, Skills.hound_time()])
@@ -6918,6 +6925,9 @@ func fx(kind: String, args: Array) -> void:
 		"firework":
 			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
 				firework_fx(args[0], args[1])
+		"guise":   # (a borrowed skin comes off: Skin Swap)
+			if args[0] is Vector3:
+				Effects.transform_poof(_fx_parent(), args[0], Bodies.height_for("demon"))
 		"hound":   # (a demon goes down on all fours: hound_form.gd. Our own: player.gd)
 			if args[0] is Vector3:
 				Effects.transform_poof(_fx_parent(), args[0], Bodies.height_for("demon"))

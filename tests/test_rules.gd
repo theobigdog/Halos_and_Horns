@@ -441,6 +441,7 @@ func plain_reads() -> Dictionary:
 		"word_stun": [SCALES, func(): return Skills.word_stun()],
 		"neutralize_range": [SCALES, func(): return Skills.neutralize_range()],
 		"neutralize_exhaust": [SCALES, func(): return Skills.exhaust_time()],
+		"guise_time": [SCALES, func(): return Skills.guise_time()],
 		"hound_time": [SCALES, func(): return Skills.hound_time()],
 		"hound_speed": [SCALES, func(): return Skills.hound_speed() - 1.0],
 		"chains_reach": [SCALES, func(): return Skills.chains_reach()],
@@ -681,7 +682,7 @@ func _run() -> void:
 	check(kinds.is_empty(), "each power-up can be switched off by itself %s" % [kinds])
 	# skills off (what comes of it in a room: test_room_door.gd)
 	var ids: Array = Skills.for_team("angel") + Skills.for_team("demon")
-	check(GameRules.SKILL_IDS == ids and ids.size() == 19 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
+	check(GameRules.SKILL_IDS == ids and ids.size() == 20 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
 	var skills := []
 	for id: String in ids:
 		var sent: Dictionary = GameRules.clean(JSON.parse_string(JSON.stringify(GameRules.clean({"skills_off": {id: true}}))))

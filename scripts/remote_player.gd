@@ -220,7 +220,7 @@ func set_outfit(o: Dictionary) -> void:
 	if o == outfit:
 		return
 	outfit = o
-	if form == "" and role != "":
+	if form == "" and role != "" and not (team != "" and team != role):   # (the look of the side they are about to be on: their next word says so)
 		_rebuild()
 
 
@@ -259,7 +259,25 @@ func set_aura(kind: String) -> void:
 func set_name_for_teammate(n: String) -> void:
 	player_name = n
 	if _nameplate:
-		_nameplate.text = n
+		_nameplate.text = _shown_name()
+
+
+func _shown_name() -> String:
+	return str(guise["as"]) if guise_seen else "" if role != "" and team != "" and team != role else player_name
+
+
+# Skin Swap, on the host's own screen (net_game.gd "a borrowed skin"; the others' games are simply told of an angel): this demon is as tall as an angel, for
+# whatever hits it; and, `seen`, looks like the one in `as_who` ({"as": name, "outfit": ...}; {}: itself again).
+var guise := {}
+var guise_seen := false
+
+func set_guise(as_who: Dictionary, seen: bool) -> void:
+	seen = seen and not as_who.is_empty()
+	if as_who == guise and seen == guise_seen:
+		return
+	guise = as_who
+	guise_seen = seen
+	_rebuild()
 
 
 # Invisible demon (Invisibility): gone from view until updates about it resume.
@@ -392,7 +410,8 @@ func _exit_tree() -> void:
 
 func _rebuild() -> void:
 	# (a new look for the same body: the body on show stays until the new one is built, scripts/body_builder.gd)
-	var same_body := form == "" and role != "" and _visual_role == role and is_instance_valid(_visual) \
+	var looks_role := "angel" if guise_seen else role
+	var same_body := form == "" and role != "" and _visual_role == looks_role and is_instance_valid(_visual) \
 			and _visual.get("pending") != null
 	if same_body and is_instance_valid(_old_visual):
 		_visual.queue_free()   # (the one before was still waiting for its body, hidden: the old body stays on show)
@@ -416,16 +435,16 @@ func _rebuild() -> void:
 		_shape.shape = PropLib.make_shape(form)
 		h = PropLib.height(form)
 	else:
-		_visual = Bodies.make(role, outfit)
-		_shape.shape = Bodies.make_shape(role)
-		h = Bodies.height_for(role)
+		_visual = Bodies.make(looks_role, guise["outfit"] if guise_seen else outfit)
+		_shape.shape = Bodies.make_shape("angel" if not guise.is_empty() else role)
+		h = Bodies.height_for("angel" if not guise.is_empty() else role)
 		if str(_visual.get("pending")) != "" and _visual.has_signal("body_ready"):
 			if _old_visual != null:
 				_visual.visible = false   # (its stand-in isn't shown: the old body is, until this one is ready)
 			_visual.body_ready.connect(_on_body_ready.bind(_visual), CONNECT_ONE_SHOT)
 		else:
 			_drop_old()
-	_visual_role = role if form == "" else ""
+	_visual_role = looks_role if form == "" else ""
 	_shape.transform = Transform3D(Basis(), Vector3.UP * h / 2.0)   # (a prop's box lies as its pose says: set_pose)
 	# (Ted, Nov 28: "weird size distribution". Every other player's demon was drawn angel-sized: the pose
 	# below was written over the body's whole transform each frame, and a demon's body is built scaled down
@@ -441,8 +460,8 @@ func _rebuild() -> void:
 		PropLib.corners(form, _visual, _built)   # (for _on_the_ground, now that it is as it was built: not first asked in the middle of a bounce)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
-	_nameplate.text = player_name
-	_nameplate.modulate = Color(1.0, 0.92, 0.6) if role == "angel" else Color(1.0, 0.5, 0.45)
+	_nameplate.text = _shown_name()
+	_nameplate.modulate = Color(1.0, 0.92, 0.6) if looks_role == "angel" else Color(1.0, 0.5, 0.45)
 
 
 var _old_visual: Node3D          # the body on show while its new look is still being built

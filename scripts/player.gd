@@ -17,6 +17,7 @@ signal released_possessed                 # we left a real (possessed) prop behi
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
 signal no_landing                         # aimed a Teleport where there is no room for us as we are
+signal guised(on)                         # Skin Swap: we look like an angel, or no longer
 signal no_minion_room                     # ...or a Minion where there is none for what it looks like
 signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
@@ -290,6 +291,8 @@ func set_role(new_role: String) -> void:
 	stunned = 0.0
 	hover_left = 0.0
 	hound_left = 0.0
+	guise_left = 0.0
+	guise = {}
 	_struck_down = false
 	melee_cd = 0.0
 	clear_dash()
@@ -316,6 +319,8 @@ func _apply_trail() -> void:
 	var o: Dictionary = outfits.get(role, {})
 	if role == "angel" and o.get("trail", "") in Blessings.names():
 		blessing = o["trail"]
+	elif guise_left > 0.0:
+		blessing = guise["trail"] if str(guise.get("trail", "")) in Blessings.names() else "holy_light"   # (theirs)
 	elif role == "angel":
 		blessing = "holy_light"   # (a trail with no blessing of its own here yet: the first one)
 	elif role == "demon" and _flames:
@@ -334,7 +339,7 @@ func wear_look() -> void:
 
 
 func _put_on_body() -> void:
-	var body := Bodies.make(role, outfits.get(role, {}))
+	var body := Bodies.make(body_role(), guise if guise_left > 0.0 else outfits.get(role, {}))
 	_apply_trail()
 	visual_root.add_child(body)
 	_rig = body if body.has_method("play_action") else null
@@ -378,8 +383,8 @@ func _apply_form() -> void:
 		_form_height = PropLib.height(possessed_type)
 	else:
 		_put_on_body()
-		shape_node.shape = Bodies.make_shape(role)
-		_form_height = Bodies.height_for(role)
+		shape_node.shape = Bodies.make_shape(body_role())
+		_form_height = Bodies.height_for(body_role())
 	shape_node.position.y = _form_height / 2.0
 	_apply_camera()
 
@@ -639,7 +644,7 @@ func end_linger(go := true) -> void:
 # - angels turn with the mouse like any shooter (so the crosshair stays true);
 #   hold Alt to look around without turning.
 func _free_looking() -> bool:
-	if role == "demon":
+	if role == "demon" and guise_left <= 0.0:
 		return not Input.is_action_pressed("run")
 	return Input.is_action_pressed("free_look")
 
@@ -648,13 +653,13 @@ func _free_looking() -> bool:
 # you just forfeit your aim until you flip it back around"): while the view is swung off straight ahead, no throw,
 # swing or skill goes anywhere, and main.gd hides the crosshair. It comes back once the view has swung home.
 func aim_forfeit() -> bool:
-	return role == "angel" and linger_left <= 0.0 and not pivot.top_level and absf(pivot.rotation.y) > 0.02
+	return body_role() == "angel" and linger_left <= 0.0 and not pivot.top_level and absf(pivot.rotation.y) > 0.02
 
 
 # Which way the movement keys push: demons move relative to the camera (so you
 # can glide your view while strafing); angels relative to their body.
 func move_basis() -> Basis:
-	var yaw := rotation.y + (pivot.rotation.y if role == "demon" else 0.0)
+	var yaw := rotation.y + (pivot.rotation.y if body_role() == "demon" else 0.0)
 	return Basis(Vector3.UP, yaw)
 
 
@@ -701,7 +706,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		use_skill(1)
 		return
 	if event.is_action_pressed("shoot"):
-		if role == "angel":
+		if body_role() == "angel":
 			try_throw()   # on the click itself, not the next physics tick
 		elif possessed_type == "":
 			try_transform()
@@ -888,6 +893,8 @@ func _physics_step(delta: float) -> void:
 			want_fly = want_fly and _hang_fly
 	if hound_left > 0.0:
 		_on_fours(delta)
+	if guise_left > 0.0:
+		_wear_guise(delta)
 	_move_dir = input_dir
 	_steer_minion()
 	_settle_view(delta, input_dir)
@@ -896,7 +903,7 @@ func _physics_step(delta: float) -> void:
 
 	# Hatred always refills; flying spends it faster than it refills (unless boosted).
 	if role == "demon":
-		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down and hound_left <= 0.0 \
+		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down and hound_left <= 0.0 and guise_left <= 0.0 \
 				and not (want_fly and SlowGround.chained(role, global_position))
 		hatred += HATRED_REGEN * hatred_regen_multiplier * GameRules.f("hatred_regen") * TeamLean.mult("demon", "hatred") * delta
 		if flying:
@@ -1010,6 +1017,8 @@ func _physics_step(delta: float) -> void:
 			speed *= maxf(1.0 - (1.0 - Skills.FIRE_SLOW) * GameRules.f("fire_slow"), 0.1)
 		if hound_left > 0.0:
 			speed *= Skills.hound_speed()
+		if guise_left > 0.0:
+			speed = minf(speed, ANGEL_SPEED * GameRules.f("angel_speed"))   # (an angel that outran the angels...)
 		if running:
 			speed *= RUN_MULTIPLIER
 		elif sneaking:
@@ -2610,7 +2619,7 @@ func _try_ledge_grab() -> void:
 	if push.length() < 0.1 or push.normalized().dot(-wall_n) < 0.4:
 		return   # not pushing toward the wall
 	var feet := global_position
-	var h := Bodies.height_for(role)
+	var h := Bodies.height_for(body_role())
 	var space := get_world_3d().direct_space_state
 	# Feel for the top of the wall, just past its face, from hand height down to the waist.
 	var over := feet - wall_n * 0.45
@@ -2727,7 +2736,7 @@ func _let_go() -> void:
 func _body_radius() -> float:
 	if shape_node and shape_node.shape is CapsuleShape3D:
 		return (shape_node.shape as CapsuleShape3D).radius
-	return Bodies.BODY_RADIUS * Bodies.scale_for(role)
+	return Bodies.BODY_RADIUS * Bodies.scale_for(body_role())
 
 
 func _try_ladder(input_dir: Vector2, jump_pressed: bool) -> void:
@@ -2795,7 +2804,7 @@ func _mount_from_top(g: Dictionary, face: float, lat: float) -> bool:
 	var s := maxf(float(f["len"]) - 0.55, 0.0)
 	lat = clampf(lat, -float(f["half_w"]) * 0.5, float(f["half_w"]) * 0.5)
 	var to: Vector3 = (f["base"] as Vector3) + (f["a"] as Vector3) * s + (f["n"] as Vector3) * (float(f["stand"]) + _body_radius()) + (f["right"] as Vector3) * lat
-	var room := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.1, to + Vector3.UP * Bodies.height_for(role), 1)
+	var room := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.1, to + Vector3.UP * Bodies.height_for(body_role()), 1)
 	room.exclude = _not_us()
 	if not get_world_3d().direct_space_state.intersect_ray(room).is_empty():
 		return false
@@ -2881,7 +2890,7 @@ func _ladder_above(g: Dictionary) -> Dictionary:
 
 # At the top: somewhere to stand just behind it (a roof, a wall top, a loft, the stepladder's cap)? Pull up onto it.
 func _step_off_top(g: Dictionary) -> bool:
-	var h := Bodies.height_for(role)
+	var h := Bodies.height_for(body_role())
 	var space := get_world_3d().direct_space_state
 	var top: Vector3 = g["top"]
 	for d: float in g["exits"]:
@@ -2923,7 +2932,7 @@ func _door_target() -> Node:
 	var hit := _aim_ray(spring.spring_length + DoorLeaf.REACH + 0.6)
 	var aim_pt = hit["position"] if not hit.is_empty() else null
 	var aim_col = hit["collider"] if not hit.is_empty() else null
-	var h := PropLib.height(possessed_type) if possessed_type != "" else Bodies.height_for(role)
+	var h := PropLib.height(possessed_type) if possessed_type != "" else Bodies.height_for(body_role())
 	var chest := global_position + Vector3.UP * h * 0.6
 	var only_aimed := possessed_type != "" and PropAnims.can_animate(possessed_type)
 	return DoorLeaf.pick(tree, chest, aim_pt, aim_col, only_aimed)
@@ -2991,7 +3000,7 @@ func teleport_to(pos: Vector3) -> void:
 
 # What has to have room where a Teleport puts us: our own body (standing, though we may be crouched), or our prop as it lies and faces.
 func lands_as() -> Array:
-	return Bodies.solid(role) if possessed_type == "" else TeleportSpot.disguise(possessed_type, shown_yaw(), _fit)
+	return Bodies.solid(body_role()) if possessed_type == "" else TeleportSpot.disguise(possessed_type, shown_yaw(), _fit)
 
 
 func is_mantling() -> bool:
@@ -3128,8 +3137,23 @@ func use_skill(slot: int) -> bool:
 			hound_left = Skills.hound_time()
 			point = global_position
 			hatred -= Skills.hatred_cost(id)
+		"guise":
+			# Skin Swap: the host picks the angel (put_on).
+			if guise_left > 0.0 or _wet > 0.0 or hanging or not _ladder.is_empty():
+				return false
+			if possessed_type != "":
+				unpossess()
+				if possessed_type != "":
+					return false
+			if not _make_room(Bodies.make_shape("angel"), Bodies.height_for("angel")):
+				no_room.emit()
+				return false
+			point = global_position
+			hatred -= Skills.hatred_cost(id)
 		"fire", "fear", "pour", "powder":
 			hatred -= Skills.hatred_cost(id)
+	if id != "guise" and guise_left > 0.0:
+		take_off_guise()   # (a demon's trick shows what we are: net_game.gd _skill_allowed)
 	skill_cd[id] = Skills.cooldown(id)
 	skill_used.emit(id, origin, dir, point, index)
 	return true
@@ -3569,7 +3593,7 @@ var _slid_off: Node3D = null
 func _off_its_rail(delta: float) -> void:
 	var r := _slid_off
 	if not is_instance_valid(r) or possessed_type != "" or _own_way() or _mantle_time > 0.0 or _yanked() \
-			or not is_on_floor() or r.part_at(global_position, path_t) < -1 and r.to_edge(global_position) < -Bodies.solid(role)[0].radius - 0.05 \
+			or not is_on_floor() or r.part_at(global_position, path_t) < -1 and r.to_edge(global_position) < -Bodies.solid(body_role())[0].radius - 0.05 \
 			or r.part_at(global_position, path_t) > -2 and ride_held <= HELD_ON:
 		_slid_off = null
 		return
@@ -3727,6 +3751,54 @@ func _on_fours(delta: float) -> void:
 	hound_left = maxf(hound_left - delta, 0.0)
 	if possessed_type != "" or role != "demon" or frozen or not _ladder.is_empty() or _wet > 0.0:
 		hound_left = 0.0
+
+
+# Skin Swap (a demon's skill; net_game.gd "a borrowed skin" has the host's side): for a while we look, walk and throw like one of the angels. What we throw
+# hurts nobody. `guise`: what that angel wears.
+var guise := {}
+var guise_left := 0.0
+
+# Whose body we are in just now: our own team's, or an angel's.
+func body_role() -> String:
+	return "angel" if guise_left > 0.0 else role
+
+
+func put_on(outfit: Dictionary, seconds: float) -> void:
+	if role != "demon" or possessed_type != "" or outfit.is_empty() or frozen:
+		return
+	guise = outfit
+	guise_left = clampf(seconds, 0.0, 60.0)
+	hound_left = 0.0
+	flying = false
+	# (an angel's body goes where it looks)
+	rotation.y = wrapf(rotation.y + pivot.rotation.y, -PI, PI)
+	pivot.rotation.y = 0.0
+	var room := _make_room(Bodies.make_shape("angel"), Bodies.height_for("angel"))   # (an angel is half as tall again)
+	_apply_form()
+	if not room:
+		sneaking = true
+		_set_crouched(true)   # (down we stay, till there is)
+	throw_stamina = THROW_STAMINA_MAX
+	exhausted = 0.0
+	Effects.transform_poof(get_parent(), global_position, _form_height)
+	guised.emit(true)
+
+
+func take_off_guise() -> void:
+	if guise_left <= 0.0 and guise.is_empty():
+		return
+	guise_left = 0.0
+	guise = {}
+	if possessed_type == "" and role == "demon":
+		_apply_form()
+		Effects.transform_poof(get_parent(), global_position, _form_height)
+	guised.emit(false)
+
+
+func _wear_guise(delta: float) -> void:
+	guise_left -= delta
+	if guise_left <= 0.0 or possessed_type != "" or role != "demon":
+		take_off_guise()
 
 
 # Wing and a Prayer (an angel's skill, hover_flap.gd): a great jump, and from its top the wings hold us there for a moment, more or less.
@@ -4053,20 +4125,20 @@ func force_possess(type_name: String) -> void:
 		var away := pivot.rotation.y - float(PropLib.front(type_name))
 		if _pose_clear(Basis(Vector3.UP, rotation.y + away), global_position):
 			visual_root.rotation.y = wrapf(away, -PI, PI)
-	Effects.transform_poof(get_parent(), global_position, maxf(PropLib.height(type_name), Bodies.height_for(role)))
+	Effects.transform_poof(get_parent(), global_position, maxf(PropLib.height(type_name), Bodies.height_for(body_role())))
 	form_changed.emit()
 
 
 func unpossess() -> void:
 	if possessed_type == "" or fuse_lit:
 		return
-	if not _make_room(Bodies.make_shape(role), Bodies.height_for(role)):
+	if not _make_room(Bodies.make_shape(body_role()), Bodies.height_for(body_role())):
 		no_room.emit()
 		return
 	_leave_possessed()
 	possessed_type = ""
 	_apply_form()
-	Effects.transform_poof(get_parent(), global_position, Bodies.height_for(role))
+	Effects.transform_poof(get_parent(), global_position, Bodies.height_for(body_role()))
 	form_changed.emit()
 
 
@@ -4116,7 +4188,7 @@ func _update_crouch() -> void:
 	var want := (sneaking or hound_left > 0.0) and possessed_type == ""
 	if want == crouched:
 		return
-	if not want and not _fits(Bodies.make_shape(role), Bodies.height_for(role), true, global_position):
+	if not want and not _fits(Bodies.make_shape(body_role()), Bodies.height_for(body_role()), true, global_position):
 		sneaking = true   # no room to stand: stay down (and sneaking-slow) until there is
 		return
 	_set_crouched(want)
@@ -4126,7 +4198,7 @@ func _set_crouched(on: bool) -> void:
 	crouched = on
 	if possessed_type != "":
 		return
-	var cap := Bodies.make_shape(role)
+	var cap := Bodies.make_shape(body_role())
 	if on:
 		cap.height = Bodies.low_height(cap)
 	shape_node.shape = cap
@@ -4174,7 +4246,7 @@ func take_hit(damage: int, by: Node = null) -> bool:
 func taunt() -> bool:
 	if _taunt_cooldown > 0.0:
 		return false
-	var taunt_name: String = Taunts.pick_random(role, last_taunt)
+	var taunt_name: String = Taunts.pick_random(body_role(), last_taunt)
 	last_taunt = taunt_name
 	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
@@ -4260,6 +4332,8 @@ func _shoot() -> void:
 	var p := Projectile.new()
 	p.color = Blessings.color(blessing)   # before add_child: its glow is built on entering the world
 	p.kind = blessing
+	if guise_left > 0.0:
+		p.damage = 0
 	p.visual_only = net_mode == "client"  # joined players only show throws; the host decides hits
 	get_parent().add_child(p)
 	var forward := -camera.global_transform.basis.z
@@ -4293,7 +4367,7 @@ func _shoot() -> void:
 func _settle_view(delta: float, input_dir: Vector2) -> void:
 	if linger_left > 0.0:
 		return   # (looking back at where we were caught: the view is ours to swing round)
-	if role == "angel":
+	if body_role() == "angel":
 		# Let go of Alt: the view swings back to straight ahead.
 		if not Input.is_action_pressed("free_look") and pivot.rotation.y != 0.0:
 			pivot.rotation.y = lerp_angle(pivot.rotation.y, 0.0, minf(12.0 * delta, 1.0))
@@ -4545,9 +4619,9 @@ func add_hatred(amount: float, reason: String) -> void:
 
 
 # Where we look from there, as everyone else should see it (an angel's head follows it: head_look.gd): up, round to the left. Nobody is ever told a
-# demon's, disguised or not.
+# demon's, disguised or not. (In an angel's skin it is an angel's: one that never moved its head would be known by it.)
 func shown_look() -> Vector2:
-	return Vector2(pivot.rotation.x, pivot.rotation.y) if role == "angel" and not pivot.top_level else Vector2.ZERO
+	return Vector2(pivot.rotation.x, pivot.rotation.y) if body_role() == "angel" and not pivot.top_level else Vector2.ZERO
 
 
 # Which way our body or prop faces, as everyone else should see it.

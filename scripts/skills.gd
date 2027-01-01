@@ -56,6 +56,10 @@ const SKILLS := {
 	# (Ted, Dec 31: "converts to a hellhound and crawls on all fours", "need a better name", "a decent cd since this could create an imbalance")
 	"hound": {"team": "demon", "label": "Hound Out of Hell", "cooldown": 14.0, "hatred": 30.0,
 		"desc": "Drop on all fours and bolt: for 4 seconds you run a fifth faster, and you're so low that most of what they throw goes over your back. Disguised, you turn back into yourself first. No flying on four legs. Become a prop and it's over."},
+	# (Ted, Dec 31: "Change into the exact skin of a random Angel in the lobby. You can shoot blessings, but you can't do any damage, but you certainly hide
+	# well! It should last 8 seconds maybe?")
+	"guise": {"team": "demon", "label": "Skin Swap", "cooldown": 20.0, "hatred": 35.0,
+		"desc": "For 8 seconds you look exactly like one of the angels, picked at random: their outfit, their name over your head, their blessing in your hand. Left click throws it, and it hurts nobody. Your own side still sees you. Any other demon trick and it's over. What they throw still hurts."},
 	"possess": {"team": "demon", "label": "Possess", "cooldown": 1.5,
 		"desc": "Become a real prop instead of a copy (press its key while aiming at the prop). The one you leave behind slowly dissolves."},
 }
@@ -119,6 +123,8 @@ const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this 
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
 const STOMP_STUN := 1.0           # s they can't use skills ("STUNNED!")
+# Skin Swap (Dec 31; Ted's guess)
+const GUISE_TIME := 8.0           # s
 # Hound Out of Hell (Dec 31; first guesses)
 const HOUND_TIME := 4.0           # s on all fours
 const HOUND_SPEED := 1.2          # times as fast as on two legs
@@ -275,6 +281,10 @@ static func kick_range() -> float:
 
 static func kick_damage(slammed := false) -> int:
 	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
+
+
+static func guise_time() -> float:
+	return GUISE_TIME * GameRules.f("guise_time")
 
 
 static func hound_time() -> float:
