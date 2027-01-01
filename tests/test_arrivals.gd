@@ -1,0 +1,132 @@
+# The hunt begins with the angels falling out of the sky onto where they waited, a demon's round with it climbing out of the ground (arrivals.gd): in
+# practice, under a roof, and as the host sees an honest guest do it, on a good line, a slow one and one that stops for a moment.
+#   godot --headless --fixed-fps 60 -s res://tests/test_arrivals.gd
+extends "res://tests/test_cheaters.gd"
+
+const Arrivals = preload("res://scripts/arrivals.gd")
+
+
+func _run() -> void:
+	for i in 5:
+		await physics_frame
+	main.load_map(MapData.clean({"size": 60, "ceiling": 40, "random_props": 0, "pieces": []}))
+	for i in 5:
+		await physics_frame
+	await _practice()
+	await _hosted()
+	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+func _shafts() -> int:
+	return main.fx_parent().find_children("Shaft*", "MeshInstance3D", true, false).size()
+
+
+func _practice() -> void:
+	main.role = "angel"
+	main.start_practice()
+	var p: CharacterBody3D = main.player
+	var feet: Vector3 = main.ANGEL_SPAWN
+	check(p.global_position.y > feet.y + 20.0 and absf(p.global_position.x - feet.x) < 0.01, "an angel's hunt begins in the sky (%.0f m up)" % (p.global_position.y - feet.y))
+	check(_shafts() == 1, "...down a shaft of light")
+	var took := 0
+	while not p.is_on_floor() and took < 300:
+		await physics_frame
+		took += 1
+	var due := Arrivals.fall_time(24.0, p.gravity * p.tuning["gravity_scale"] * p.tuning["fall_multiplier"]) * 60.0
+	check(absf(took - due) < 6 and p.global_position.distance_to(feet) < 0.6, "...and lands where the round put it, %.1f s later (the light is for %.1f)" % [took / 60.0, due / 60.0])
+	for i in 40:
+		await physics_frame
+	check(_shafts() == 0, "...the light goes")
+	# a demon
+	main.role = "demon"
+	main.start_practice()
+	for i in 3:
+		await physics_frame
+	var rig = main.player._rig
+	var look: Node3D = rig.anim.get_parent()
+	var y0: float = look.position.y
+	check(rig._climb_left > 0.5 and y0 < -0.5, "a demon's begins down in the ground (%.1f)" % y0)
+	check(main.player.global_position.y > -0.2, "...its own body, which is all the rules know of, on top of it")
+	for i in 90:
+		await physics_frame
+	check(absf(rig.anim.get_parent().position.y - rig._climb_y) < 0.001 and rig._climb_left == 0.0, "...and a second later it stands on it")
+	main.start_practice()
+	for i in 3:
+		await physics_frame
+	main.player.test_input = {"dir": Vector2(0, -1), "run": true, "sneak": false, "jump": false, "fly": false, "shoot": false}
+	for i in 36:
+		await physics_frame
+	check(main.player._rig._climb_left == 0.0, "...sooner when it runs off")
+	main.player.test_input = {}
+	# under a roof, a branch, a low sky
+	var roof := block(Vector3(0, 9, 0), Vector3(4, 0.3, 4))
+	var post := block(Vector3(20.5, 14, 0), Vector3(0.2, 0.2, 0.2))
+	await physics_frame
+	await physics_frame
+	check(Arrivals.height_over(Vector3.ZERO, 60.0, main._ray, []) == 0.0, "under a roof nobody falls")
+	check(Arrivals.height_over(Vector3(20, 0, 0), 60.0, main._ray, []) == 0.0, "...nor onto a branch beside the way down")
+	check(is_equal_approx(Arrivals.height_over(Vector3(-20, 0, 0), 15.0, main._ray, []), 12.0) and Arrivals.height_over(Vector3(-20, 0, 0), 7.0, main._ray, []) == 0.0, "...a low sky is a shorter way, a very low one none")
+	roof.free()
+	post.free()
+
+
+func _hosted() -> void:
+	net = Host.new()
+	net.main = main
+	net.is_host = true
+	net.touch_wait = 0.0
+	root.add_child(net)
+	net.set_process(false)
+	net.set_physics_process(false)
+	main.net = net
+	wire = Wire.new()
+	set_multiplayer(wire, net.get_path())
+	var g: float = net._gravity()
+	# [what, s the word of it takes there and back, s its game says nothing from 0.3 s in]
+	for line: Array in [["a good line", 0.05, 0.0], ["a slow one", 0.4, 0.0], ["one that stops for a second", 0.1, 1.0], ["one that stops till it has landed and on", 0.1, 2.2]]:
+		table(2, {3: "demon"})
+		var feet := Vector3(0, 0, 24)
+		stand(2, feet)
+		stand(3, Vector3(10, 0, 24))
+		net.phase = "hiding"
+		wire.sent.clear()
+		net._set_phase("hunting", 300.0)
+		var tp := sent(2, "s_teleport")
+		if not tp.size() == 1:
+			check(false, "sent up over %s" % line[0])
+			continue
+		var up: float = tp[0][2][0].y - feet.y
+		if line[0] == "a good line":
+			check(up > 20.0 and sent(3, "s_teleport").is_empty(), "the host sends its angels up (%.0f m), nobody else" % up)
+			var light := sent(3, "s_fx").filter(func(m): return m[2][0] == "descend")
+			check(light.size() >= 1 and sent(2, "s_phase").size() == 1, "...and the demons are told of the light it comes down (%d)" % light.size())
+		wire.sender = 2
+		var walked := 0.0
+		var seen_at := 0.0
+		for i in 150:
+			var t := i / RATE
+			var since: float = t - line[1]
+			net.clock += 1.0 / RATE
+			var silent: bool = line[2] > 0.0 and t > 0.3 and t < 0.3 + line[2]
+			var at := feet
+			if since > 0.0:
+				var y: float = up - 0.5 * g * since * since
+				if y <= 0.0:
+					walked += 6.0 / RATE   # (off it goes at once)
+				at = feet + Vector3(walked, maxf(y, 0.0), 0)
+			if not silent:
+				net.c_state(at, 0.0, "", false)
+			if net.peers[2]["pos"].distance_to(at) > 1.0 and since > 0.0 and not silent:
+				seen_at = t
+		check(net.cheat_log.is_empty() and sent(2, "s_correct").is_empty(), "%s: an honest fall is an honest fall %s" % [line[0], net.cheat_log])
+		check(seen_at < 1.2 + line[2] + line[1], "...and the host has it where it is (again from %.1f s on)" % seen_at)
+	# asleep behind the loading screen; a round tried out in Creative
+	table(2, {3: "demon"})
+	net.phase = "hiding"
+	net.test_round = true
+	wire.sent.clear()
+	net._set_phase("hunting", 300.0)
+	check(sent(2, "s_teleport").is_empty(), "trying out a map in Creative nobody is sent up")
+	net.test_round = false
+	net.queue_free()

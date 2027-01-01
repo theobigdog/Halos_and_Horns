@@ -2537,6 +2537,7 @@ func _broadcast_count() -> void:
 
 
 func _set_phase(new_phase: String, seconds: float) -> void:
+	var was := phase
 	phase = new_phase
 	phase_time = seconds
 	if new_phase == "hunting":
@@ -2547,6 +2548,26 @@ func _set_phase(new_phase: String, seconds: float) -> void:
 	for id in _client_ids():
 		if peers[id]["in_round"]:   # (whoever is still loading sits in the lobby: start_round. The word of a hunt let them walk about behind it)
 			s_phase.rpc_id(id, new_phase, seconds)
+	if new_phase == "hunting" and was == "hiding" and not test_round:
+		_angels_fall()   # (after the word of it: till then an angel's screen is dark)
+
+
+# The hunt begins: the angels come down from the sky (arrivals.gd), each onto the spot where the host had them wait.
+const FALL_WAIT := 1.2       # s that words from before it may still come in (their fall itself takes about as long: first guess)
+
+func _angels_fall() -> void:
+	for id in peers:
+		var rec: Dictionary = peers[id]
+		if not rec["in_round"] or rec["role"] != "angel" or _away_loading(rec):
+			continue
+		var feet: Vector3 = rec["pos"]
+		var up: float = main.sky_over(main.player if id == 1 else remotes.get(rec["eid"]), feet)
+		if up <= 0.0:
+			continue
+		teleport_player(id, feet + Vector3.UP * up)
+		# (they come down right where they were: by then a word from there is no old one. _place would wait for one from up there)
+		rec["moved_wait"] = now() + FALL_WAIT
+		rec["moved_until"] = now() + FALL_WAIT + 0.4
 
 
 func _end_round(message: String) -> void:

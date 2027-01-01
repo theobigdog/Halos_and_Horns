@@ -24,7 +24,9 @@ const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
-const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "slam", "fear", "minion_pop",
+const Arrivals = preload("res://scripts/arrivals.gd")
+
+const KINDS := ["descend", "hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "slam", "fear", "minion_pop",
 		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
 
 # How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
@@ -43,6 +45,10 @@ static func swing_of(take: int) -> Array:
 static func show(on: Node, kind: String, args: Array) -> void:
 	var parent: Node = on.fx_parent()
 	match kind:
+		"descend":   # (an angel falls out of the sky: where to, from how far up, how long that takes)
+			Arrivals.descend(parent, args[0], args[1], args[2], func() -> void:
+				_ring(parent, Sfx.file("stomp_1"), args[0], 6.0, 40.0, -4.0)
+				on._shake_near(args[0], 0.12, 5.0))
 		"hit_blast":
 			var hb := DemonBlast.new()
 			hb.small = true

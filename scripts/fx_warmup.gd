@@ -650,7 +650,7 @@ static func _draw_round() -> void:
 	# (Dec 13: the demon's transformation poof; Dec 14: the Hatred Neutralizer's pulse and quench; Dec 16: the fire extinguisher's foam;
 	# Dec 18: the demons' two newer skills; Dec 24: the power-ups on the field; all on their MultiMeshes as in a game)
 	for path in ["res://scripts/fire.gd", "res://scripts/transform_fx.gd", "res://scripts/neutralize_fx.gd", "res://scripts/foam_spray.gd", "res://scripts/liquid_fire.gd",
-			"res://scripts/blind_powder.gd", "res://scripts/powerup_looks.gd"]:
+			"res://scripts/blind_powder.gd", "res://scripts/powerup_looks.gd", "res://scripts/arrivals.gd"]:
 		await _turn(QUIET_MS)
 		var w: Node3D = await OffMain.run(func(): return load(path).warm_node(), "effect")
 		await _one(w, QUIET_MS)

@@ -247,9 +247,13 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		global_position = pos
 		rotation.y = yaw
 	if new_form != form or new_role != role:
+		var first := role == ""
 		form = new_form
 		role = new_role
 		_rebuild()
+		# (a demon among demons, as the round begins: up out of the ground. Angels aren't told of them till just before the hunt)
+		if first and role == "demon" and form == "" and net != null and net.main.role == "demon" and net.main.state == net.main.State.HIDING:
+			load("res://scripts/arrivals.gd").climb(_visual, net.main.fx_parent(), pos)
 	if snap:
 		_body_rides()
 

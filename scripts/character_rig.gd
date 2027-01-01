@@ -399,10 +399,45 @@ func _process(delta: float) -> void:
 			gaiting = true
 		else:
 			_play("Idle")
+	if _climb_left > 0.0:
+		_climb_out(delta, _speed > 1.0)
 	_steer(delta, gaiting)
 	_punch_lean(delta)
 	if _looks:
 		_looks.follow(look, 0.0 if anim.current_animation == DashPunch.NAME else 0.3 if _tight() else 1.0, delta)
+
+
+# A demon climbs up out of the ground as the round begins (arrivals.gd): drawn as far down as it still has to come, arms up, turning a little as it works
+# its way out. Only how it is drawn; running off it is out at once.
+var _climb_left := 0.0
+var _climb_long := 1.0
+var _climb_look: Node3D
+var _climb_y := 0.0
+
+func emerge(seconds: float) -> void:
+	_climb_left = seconds
+	_climb_long = maxf(seconds, 0.05)
+	_climb_out(0.0, false)
+
+
+func _climb_out(delta: float, hurry: bool) -> void:
+	_climb_left = maxf(_climb_left - delta * (2.5 if hurry else 1.0), 0.0)
+	var look := anim.get_parent() as Node3D if anim != null else null
+	if look == null:
+		return
+	if look != _climb_look:   # (its real body may be there only now: adopt)
+		_climb_look = look
+		_climb_y = look.position.y
+	var down := _climb_left / _climb_long
+	# (two heaves: the arms and the head out first, a moment's rest, then the rest of it)
+	var out := 1.0 - down
+	var up := 0.5 * smoothstep(0.0, 0.4, out) + 0.5 * smoothstep(0.52, 1.0, out)
+	look.position.y = _climb_y - (1.0 - up) * load("res://scripts/bodies.gd").height_for(role) * 1.25 / maxf(global_basis.get_scale().y, 0.01)
+	if down > 0.25 and not hurry:
+		_play("Jump_Idle", 0.1)
+	if _climb_left <= 0.0:
+		look.position.y = _climb_y
+		_climb_look = null
 
 
 # A low ceiling (Ted, Dec 20: on a stack of crates in the Tavern "my head poked out through the floor of the 2nd story,

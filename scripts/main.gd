@@ -21,6 +21,7 @@ const HudRelics = preload("res://scripts/hud_relics.gd")   # (the gauges and ski
 const SkillIcon = preload("res://scripts/hud_skill_icon.gd")
 const SkillPictures = preload("res://scripts/skill_pictures.gd")
 const SkillFx = preload("res://scripts/skill_fx.gd")   # (what everyone sees and hears of a skill: the Tutorial's too)
+const Arrivals = preload("res://scripts/arrivals.gd")   # (out of the sky, out of the ground: Dec 31)
 const HeatHaze = preload("res://scripts/heat_haze.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RelayProtocol = preload("res://relay/relay_protocol.gd")
@@ -4513,8 +4514,17 @@ func start_round() -> void:
 			_toast(_drawn_words().strip_edges(), 5.0)
 	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding") + _drawn_words(), HIDE_TIME)
+	if role == "demon" and not _test_play():
+		_climb_soon()
 	if role == "demon":
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting." + _drawn_words(), 5.0)
+
+
+# A demon's round begins: up out of the ground (arrivals.gd). Once we stand on it.
+func _climb_soon() -> void:
+	await get_tree().physics_frame
+	if role == "demon" and is_instance_valid(player) and player.possessed_type == "":
+		Arrivals.climb(player._rig, fx_parent(), player.global_position)
 
 
 # The only keys still written on the play screen (Ted, Dec 21: "The hints in the lower-left can all go... The only thing
@@ -4536,11 +4546,25 @@ func _update_chat_hint() -> void:
 			controls_label.text = chat_hint()
 
 
+# As the hunt begins an angel falls from the sky onto where they stood (arrivals.gd): how far up from there, or 0. Told to everybody.
+func sky_over(who: Node3D, feet: Vector3) -> float:
+	if Arrivals.off or _test_play():
+		return 0.0
+	var up := Arrivals.height_over(feet, CEILING, _ray, [who] + props + demon_targets() + angel_nodes())
+	if up > 0.0:
+		broadcast_fx("descend", [feet, up, Arrivals.fall_time(up, player.gravity * player.tuning["gravity_scale"] * player.tuning["fall_multiplier"] * GameRules.f("gravity"))])
+	return up
+
+
 func _start_hunting() -> void:
 	state = State.HUNTING
 	time_left = -1.0 if _test_play() else HUNT_TIME   # (-1: untimed, no clock: a Creative test runs till you go back)
 	player.frozen = false
 	blind_rect.visible = false
+	if role == "angel":
+		var up := sky_over(player, player.global_position)
+		if up > 0.0:
+			player.teleport_to(player.global_position + Vector3.UP * up)
 	if role == "angel":
 		_toast("Find the %d demons hiding as props!" % bots_left, 3.0)
 	else:
@@ -5026,6 +5050,8 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	waiting_for = 0
 	menus.close()
 	_refresh_mouse()
+	if new_role == "demon" and state == State.HIDING:
+		_climb_soon()
 	if new_role == "angel":
 		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") + _drawn_words() if state == State.HIDING else "You're an ANGEL. Find the demons!" + _drawn_words(), 6.0 if _round_skills.has(role) else 4.0)
 	else:
