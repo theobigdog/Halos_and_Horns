@@ -9,6 +9,11 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Player = preload("res://scripts/player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")   # (where what is thrown starts: never past a wall)
+static var HallLids: GDScript:   # (halls shut all round: nobody belongs on their roof)
+	get:
+		if HallLids == null:
+			HallLids = load("res://scripts/hall_lids.gd")
+		return HallLids
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")   # (where a Teleport lands: with room for the body they have)
 const BotDemon = preload("res://scripts/bot_demon.gd")
 const Sfx = preload("res://scripts/sfx.gd")
@@ -499,6 +504,7 @@ func _ready() -> void:
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
 	player.pick_minion_form = random_map_prop_type
+	player.past_reach = past_reach
 	player.teleport_dest = teleport_dest
 	player.minion_spot = minion_spot
 	powerups = PowerUps.new()
@@ -5103,8 +5109,25 @@ var rescue_off := false   # (the test bot playing a cheater: the host's own chec
 # Lost: 2.5 m past a wall, or more than 2 m under the map's ground (the flat floor at 0, or the land). Nothing on any
 # map is down there to stand on but the slab that catches falls under the land (Dec 15, the floating island: nobody
 # may be left standing under the map, out of sight). The host uses it too (net_game.c_state).
+# Nor up on the roof of a hall that is shut all round, or outside its walls (hall_lids.gd; Ted, Jan 1 2027).
 func lost_at(p: Vector3) -> bool:
-	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0
+	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0 or on_hall_roof(p)
+
+
+func on_hall_roof(p: Vector3) -> bool:
+	return map_path in MapData.BUILT_IN and hall_lid() != null and hall_lid().outside(p)
+
+
+# How high the air goes inside this map, if it is one of our halls shut all round: null for any other. A guest has only the map's name to go
+# by (no file: load_map), which will do for where a Teleport aims; who is out of the map is the host's word there.
+var _lid: RefCounted
+var _lid_of: Dictionary
+
+func hall_lid() -> RefCounted:
+	if not is_same(_lid_of, map_data):
+		_lid_of = map_data
+		_lid = HallLids.of(map_data["name"], map_data["size"], map_data["ceiling"]) if map_path in MapData.BUILT_IN or mode == "online" else null
+	return _lid
 
 
 func rescue_spot(for_role: String) -> Vector3:
@@ -5887,19 +5910,26 @@ func teleport_dest(from: Vector3, point: Vector3, who: Node3D = null, told := fa
 	var at: Vector2 = EDGE.pull_in(Vector2(point.x, point.z), 1.0)
 	if at.distance_to(Vector2(from.x, from.z)) > reach:
 		return Vector3.INF
+	var lid := hall_lid()   # (Ted, Jan 1 2027: one went up through the ceiling of Well Done, onto its roof)
+	if lid != null:
+		at = lid.pull_in(at, Vector2(from.x, from.z))
 	if who == null:
 		who = player
 	var space := get_world_3d().direct_space_state
 	var body: Array = who.lands_as()
 	var skip: Array = [who.get_rid()]
-	if told and at.distance_to(Vector2(point.x, point.z)) < 0.01 and point.y <= CEILING and TeleportSpot.holds(space, body, point, skip):
+	if told and at.distance_to(Vector2(point.x, point.z)) < 0.01 and point.y <= CEILING and (lid == null or lid.inside(point)) and TeleportSpot.holds(space, body, point, skip):
 		return point
 	# (Too far: the point is set high up, so you land on top of whatever is there.)
-	var under: Array = TeleportSpot.floor_at(space, Vector3(at.x, point.y if point.y <= CEILING else CEILING - 1.0, at.y), from, skip)
-	var spot: Vector3 = under[0] if under[0] != null else Vector3(at.x, 0.0, at.y)
+	var high := point.y if point.y <= CEILING else CEILING - 1.0
 	var far := maxf(Skills.teleport_range() + 1.0, at.distance_to(Vector2(from.x, from.z)))
-	var to = TeleportSpot.find(space, body, spot, under[1], skip, EDGE, from, far)
-	return to if to != null else Vector3.INF
+	for less: float in ([0.0] if lid == null else [0.0, 0.5, 1.0, 2.0, 3.0]):   # (right under a hall's ceiling: from a little lower down, if that finds the roof)
+		var under: Array = TeleportSpot.floor_at(space, Vector3(at.x, high if lid == null else minf(high, lid.top(at.x, at.y)) - less, at.y), from, skip)
+		var spot: Vector3 = under[0] if under[0] != null else Vector3(at.x, 0.0, at.y)
+		var to = TeleportSpot.find(space, body, spot, under[1], skip, EDGE, from, far)
+		if to != null and (lid == null or lid.inside(to)):
+			return to
+	return Vector3.INF
 
 
 # `user` is whoever used the skill (our player, or another player's stand-in on the
@@ -6560,13 +6590,26 @@ func _could_aim_at(user: Node3D, prop: Node3D) -> bool:
 	return spots.any(func(from: Vector3) -> bool: return parts.any(func(to: Vector3) -> bool: return ThrowStart.open(space, from, to)))
 
 
+# A prop nobody can walk up to: past the map's edge, or sunk in the ground all over (the land's height there, the flat floor at 0, or the
+# block of ground laid on it). It can be copied, never taken over (Sara, Jan 1 2027).
+func past_reach(prop: Node3D) -> bool:
+	var at := prop.global_position
+	if not EDGE.within(at.x, at.z, -EDGE.FACE):
+		return true
+	var form := str(prop.get_meta("prop_type", ""))
+	var half := PropLib.dims(form) * 0.5
+	var b := prop.global_transform.basis
+	var up := absf(b.x.y) * half.x + absf(b.y.y) * half.y + absf(b.z.y) * half.z   # (half as tall as it is, lying as it lies)
+	return (prop.global_transform * Vector3(0.0, PropLib.height(form) * 0.5, 0.0)).y + up < ground_height(Vector2(at.x, at.z)) - 0.02
+
+
 func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
 	if index < 0 or index >= props.size():
 		return
 	var prop = props[index]
 	if not is_instance_valid(prop) or not prop.is_in_group("prop"):
 		return   # already possessed by someone, or dissolving
-	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))):
+	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))) or past_reach(prop):
 		return   # placed as "can't be possessed", or under the floor (copying its look is fine)
 	if user.global_position.distance_to(prop.global_position) > 12.0:
 		return

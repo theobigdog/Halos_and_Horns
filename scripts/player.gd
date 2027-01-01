@@ -238,6 +238,7 @@ var _pull_time := 0.0
 var minion: Node3D = null     # our decoy, if we have one out (main creates it)
 var vanish_time := 0.0         # Invisibility: seconds left
 var pick_minion_form: Callable # main: a random prop type that's on the map right now
+var past_reach: Callable       # main: a prop past the map's edge or sunk in the ground
 var teleport_dest: Callable    # main: where a Teleport from here to there puts us (INF: nowhere)
 var minion_spot: Callable      # main: where a Minion sent there stands (INF: nowhere)
 var _asked := [0.0, -INF]      # which way we faced when we last asked for one, and when (s)
@@ -3056,7 +3057,8 @@ func use_skill(slot: int) -> bool:
 		"possess":
 			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
 				return false
-			if _hover_prop.get_meta("no_possess", false) or PropLib.through_floor(str(_hover_prop.get_meta("prop_type", ""))):
+			if _hover_prop.get_meta("no_possess", false) or PropLib.through_floor(str(_hover_prop.get_meta("prop_type", ""))) \
+					or past_reach.is_valid() and past_reach.call(_hover_prop):
 				cant_possess.emit()   # (Cakie under the floor can be copied, never possessed: that would put you under the map)
 				return false
 			index = _hover_prop.get_meta("prop_index")
@@ -3936,6 +3938,8 @@ func _aim_ray(reach: float, also_skip: Array = []) -> Dictionary:
 # What the crosshair is on, for picking a prop: the first thing hit, unless that isn't a prop and right
 # behind it (through up to three floors or walls) is a prop that may only be reached that way (Cakie, the
 # cake hidden under the bakery: Ted, Dec 3, "transformable only through the floor"). That hit says "through".
+# So does one past the map's edge, whose low wall nobody sees, or sunk in the ground (Sara, Jan 1 2027). To copy, that is:
+# who took over the real one would be where no angel gets to (main.past_reach).
 func _aim_prop(reach: float) -> Dictionary:
 	var hit := _aim_ray(reach)
 	if hit.is_empty() or hit["collider"].is_in_group("prop"):
@@ -3947,7 +3951,7 @@ func _aim_prop(reach: float) -> Dictionary:
 			break
 		var c: Node = behind["collider"]
 		if c.is_in_group("prop"):
-			if PropLib.through_floor(str(c.get_meta("prop_type", ""))):
+			if PropLib.through_floor(str(c.get_meta("prop_type", ""))) or past_reach.is_valid() and past_reach.call(c):
 				behind["through"] = true
 				return behind
 			break

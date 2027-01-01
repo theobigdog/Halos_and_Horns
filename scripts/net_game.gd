@@ -3053,7 +3053,7 @@ func _in_bounds(pos: Vector3, form := "", more := 0.0) -> bool:
 		past = maxf(past, main.EDGE.FACE - minf(d.x, minf(d.y, d.z)) * 0.5 + 0.02)
 	# (up to the map's own ceiling: it was a fixed 25 m, so on a map with a higher one the host kept snapping
 	# joined players back down as soon as they flew or bounced past 25 m)
-	return main.EDGE.within(pos.x, pos.z, -past) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
+	return main.EDGE.within(pos.x, pos.z, -past) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0 and not main.on_hall_roof(pos)
 
 
 # How far someone may have come since the host last heard from them: an allowance in metres that fills up as time passes, by
@@ -3854,7 +3854,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			# (after a silence nobody can be sure which way they came, or how they got up there: they go back, and nothing is held against them)
 			# (straight up is no strike either: with their head in a thin roof, their own game squeezes them out on top of it)
 			var straight_up: bool = Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < 0.05 and pos.y > rec["valid_pos"].y
-			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")))
+			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")) and not problem.begins_with("on the roof"))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
@@ -3921,7 +3921,7 @@ func _waits(id: int) -> bool:
 # of what they are allowed, for c_state to take off once it is all right.
 func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
 	if not _in_bounds(pos, form, DASH_PAST if rec.has("dash_from") or rec["role"] == "angel" and gap > WALL_GAP else 0.0):
-		return "out of bounds %s" % _short(pos)
+		return ("on the roof %s" if main.on_hall_roof(pos) else "out of bounds %s") % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
 	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()
 	var max_speed := _most_speed(rec, form, t)
