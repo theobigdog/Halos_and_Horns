@@ -1312,10 +1312,10 @@ func force_taunt(id: int) -> void:
 	else:
 		s_forced_taunt.rpc_id(id, taunt_name)
 		if remotes.has(rec["eid"]):
-			remotes[rec["eid"]].play_taunt(taunt_name)
+			remotes[rec["eid"]].play_taunt(taunt_name, true)
 	for other in _client_ids():
 		if other != id:
-			s_taunt.rpc_id(other, rec["eid"] if id != 1 else my_eid, taunt_name)
+			s_taunt.rpc_id(other, rec["eid"] if id != 1 else my_eid, taunt_name, true)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -5467,9 +5467,9 @@ func c_taunt(taunt_name: String) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_taunt(eid: int, taunt_name: String) -> void:
+func s_taunt(eid: int, taunt_name: String, forced := false) -> void:
 	if remotes.has(eid) and Taunts.known(taunt_name) and not main.muted.has(remotes[eid].player_name):   # (we only know our own team's names: so be it)
-		remotes[eid].play_taunt(taunt_name)
+		remotes[eid].play_taunt(taunt_name, forced)
 
 
 # ---------------- skills ----------------

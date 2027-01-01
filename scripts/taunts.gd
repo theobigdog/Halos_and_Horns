@@ -64,6 +64,33 @@ static func all(role: String) -> Array:
 	return out
 
 
+# The taunt of a demon that sat still too long is this much of the whole one, the same on every screen (Ted, Jan 1: "maybe to 2/3 as long as it is now").
+const FORCED_PART := 2.0 / 3.0
+const FADE := 0.12     # s it takes to go quiet
+
+
+# What `voice` has just begun to play stops after `part` of it. (One that begins meanwhile is left alone.)
+static func cut_short(voice: AudioStreamPlayer3D, part: float) -> void:
+	if part >= 1.0 or voice.stream == null:
+		return
+	var loud := voice.volume_db
+	var t := voice.create_tween()
+	t.tween_interval(maxf(voice.stream.get_length() * part / voice.pitch_scale - FADE, 0.0))
+	t.tween_property(voice, "volume_db", loud - 40.0, FADE)
+	t.tween_callback(voice.stop)
+	t.tween_callback(voice.set_volume_db.bind(loud))
+	voice.set_meta("cut", [t, loud])
+
+
+# Before anything else is played: a cut that is still to come is called off.
+static func whole_again(voice: AudioStreamPlayer3D) -> void:
+	var c: Array = voice.get_meta("cut", [])
+	voice.remove_meta("cut")
+	if not c.is_empty() and c[0].is_valid():
+		c[0].kill()
+		voice.volume_db = c[1]
+
+
 # Is this one of the game's taunts? (names come from other players' games)
 static func known(full_name: String) -> bool:
 	var role := full_name.get_slice(":", 0)

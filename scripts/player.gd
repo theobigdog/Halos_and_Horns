@@ -4113,6 +4113,7 @@ func taunt() -> bool:
 		return false
 	var taunt_name: String = Taunts.pick_random(role, last_taunt)
 	last_taunt = taunt_name
+	Taunts.whole_again(voice)
 	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	voice.play()
@@ -4124,9 +4125,11 @@ func taunt() -> bool:
 # The host made us taunt (we sat still too long as a demon). The host tells everyone else.
 func forced_taunt(taunt_name: String) -> void:
 	last_taunt = taunt_name
+	Taunts.whole_again(voice)
 	Sfx.put(voice, Taunts.stream(taunt_name))
 	voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	voice.play()
+	Taunts.cut_short(voice, Taunts.FORCED_PART)
 	_taunt_cooldown = TAUNT_COOLDOWN
 
 
