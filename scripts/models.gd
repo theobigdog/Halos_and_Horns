@@ -1527,7 +1527,7 @@ static var _baked := {}
 
 
 static func _batched_row(id: String, extra_scale: Vector3, count: int, count2: int, look: int, turn := 0.0) -> Node3D:
-	if Brush.MODELS.has(id) or is_rug(id) or is_stairs(id) or id.begins_with("city/building") or is_ladder(id) 			or load("res://scripts/door_sets.gd").BUILDERS.has(id):   # (a batched row has no Door node or ladder marker)
+	if Brush.MODELS.has(id) or id.begins_with("dungeon/banner_") or is_rug(id) or is_stairs(id) or id.begins_with("city/building") or is_ladder(id) 			or load("res://scripts/door_sets.gd").BUILDERS.has(id):   # (a batched row has no Door node or ladder marker)
 		return null
 	var tmpl := instance(id, extra_scale, look)
 	var parts := []
@@ -1668,6 +1668,9 @@ static func make_structure(id: String, extra_scale := Vector3.ONE, look := 0) ->
 		body.add_child(Ladders().marker(id, size(id), extra_scale))
 	if Brush.MODELS.has(id):   # (water plants and the wheat: pushed through, Dec 20)
 		Brush.soften(body, id, size(id) * extra_scale, extra_scale)
+	if id.begins_with("dungeon/banner_"):   # (hanging cloth: nobody bumps into it, only its rod is solid; Creative clicks it)
+		var b := size(id) * extra_scale
+		body.add_child(load("res://scripts/cloth_give.gd").pick(Vector3(b.x, b.y, 0.12 * extra_scale.z), Vector3(0, b.y * 0.5, 0.03 * extra_scale.z)))
 	return body
 
 

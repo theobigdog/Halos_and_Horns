@@ -62,7 +62,7 @@ static func solids(kind: String, look: int, d: Vector3) -> Array:
 		"choir_scene":
 			return scene_solids(look)
 		"choir_drape":
-			return [R._solid(-h, h, 0.0, d.y, -0.1, 0.1)]
+			return [R._solid(-h, h, d.y - 0.075, d.y, -0.04, 0.04)]   # (only what it hangs from: you go through the cloth, as through the big curtain. Jan 1)
 		"choir_sign":
 			var s: Vector3 = SIGNS[clampi(look, 0, SIGNS.size() - 1)]
 			return [R._solid(-s.x * 0.5, s.x * 0.5, 0.0, 0.4 if look == 3 else s.y, 0.0, s.z)]

@@ -38,6 +38,7 @@ static var Projectile: GDScript:
 			Projectile = load("res://scripts/projectile.gd")
 		return Projectile
 const ThrowStart = preload("res://scripts/throw_start.gd")
+const ClothGive = preload("res://scripts/cloth_give.gd")   # (hanging cloth gives way to us, on our own screen only)
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
 static var DeepWater: GDScript:   # (water you wade in: Dec 24)
 	get:
@@ -800,6 +801,7 @@ func _physics_process(delta: float) -> void:
 			decoy.full_size(false)
 			if _shove != null:
 				decoy.passed_by(self)   # (as the real prop on its way tells it, knock.gd: it walks on through that. On us it stayed up, or fell over us. Dec 30)
+	ClothGive.feel(global_position, PropLib.half_width(possessed_type) if possessed_type != "" else _body_radius(), _form_height, not held, delta)
 	_tick_from = from
 	_tick_to = global_position
 	_trail_to = _step_ahead + Vector3.UP * _step_lift

@@ -169,6 +169,11 @@ static func _fill(root: Node3D, kind: String, look: int, at: Vector3) -> void:
 			cs.shape = s[0]
 			cs.position = s[1]
 			body.add_child(cs)
+	if kind == "choir_drape":   # (cloth: nobody bumps into it, Creative clicks it)
+		var size := _dims(kind, at)
+		var cloth: StaticBody3D = load("res://scripts/cloth_give.gd").pick(Vector3(size.x, size.y, 0.2), Vector3(0.0, size.y * 0.5, 0.0))
+		cloth.set_meta(&"ch_part", true)
+		root.add_child(cloth)
 
 
 # The size a piece has at this scale. (A wall's thickness stays: its length and height are what is asked for.)

@@ -98,6 +98,8 @@ static func make(kind: String, look := 0) -> Node3D:
 		cs.shape = s[0]
 		cs.transform = s[1]
 		body.add_child(cs)
+	if kind == "sale_banner":
+		root.add_child(load("res://scripts/cloth_give.gd").pick(Vector3(7.5, 1.05, 0.10), Vector3(0, 4.28, 0)))
 	return root
 
 
@@ -398,7 +400,7 @@ static func _banner(k: Pen, look: int) -> void:
 			var q: Vector3 = place.call(u * z, 1.0 - v / 1.12)
 			return [q + Vector3(0, 0, z * (0.006 + w)), Vector3(0, 0, z)]
 		k.printed("EVERYTHING MUST GO", func(u: float, v: float, w: float) -> Array: return on.call(u, v + 0.305, w), 0.54, cols[0], {"weight": 0.215, "gap": 0.30, "bounce": 0.4, "wide": 1.0, "fit": 7.0})
-	k.box(Vector3(0, 4.28, 0), Vector3(7.5, 1.05, 0.10))
+	# (the cloth isn't solid: what is thrown or flies goes through it, Jan 1. "Cloth" below is for Creative's clicks)
 	# the ropes, and a string of flags below
 	var top := []
 	for i in 25:
