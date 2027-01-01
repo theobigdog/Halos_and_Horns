@@ -11,7 +11,7 @@ const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
 	{"version": "0.25.3", "date": "January 1", "title": "Fire and song", "look": "hl", "map": "lava_swamp",
-		"says": "Four new sets, three Epic and one Legendary: two djinn who know their way around a welding torch, a Valkyrie who sings into battle, and a Siren with loudspeakers for horns. Each has its own wings, crown, aura and bonus.",
+		"says": "Three Epic sets and a Legendary: two djinn who know their way around a welding torch, a Valkyrie who sings into battle, and a Siren with loudspeakers for horns. Each has its own wings, crown, aura and bonus.",
 		"also": "Also: two new blessings and two new flames to throw."},
 	{"version": "0.25.2", "date": "January 1", "title": "A quicker start", "look": "hv", "map": "take_number",
 		"says": "The menu is there in about two seconds on the PC we measured. It used to take five and a half, and the very first start eight; that one takes four now.",
