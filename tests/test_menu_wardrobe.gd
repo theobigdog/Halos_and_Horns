@@ -63,6 +63,7 @@ func _go() -> void:
 	await _ways()
 	await _looks()
 	await _wearing()
+	await _trying_on()
 	await _shut_from_outside()
 	await _old_files()
 	await _sizes()
@@ -252,6 +253,80 @@ func _wearing() -> void:
 	page = m.find_children("Inventory", "", true, false).filter(func(c): return c.get_script() == OwnedPage and not c.is_queued_for_deletion())[0]
 	check(page.chosen == id, "...where the horns are still the ones clicked")
 	m.back()
+
+
+# Ted, Dec 31: "all owned items should be at the top, sorted. The rest below, sorted", and "show items that you don't necessarily have...
+# You just couldn't save, or even use that look until acquiring the items".
+func _trying_on() -> void:
+	m.go("wardrobe")
+	await frames()
+	var w = pages.shown
+	w._set_team("angel")
+	var mine: Dictionary = w.outfits["angel"].duplicate()
+	var out := []
+	var flat := []
+	for t in w.TABS.size() - 1:
+		w._tabs.current_tab = t
+		var slot: String = w.TABS[t][0]
+		var later := false
+		var last := []
+		for c in w._grids[slot].get_children():
+			if not c is Button:
+				continue
+			var yours: bool = Unlocks.look_owned(c.get_meta("look"), "angel") if slot == "sets" else Unlocks.owns("angel", slot, c.get_meta("value"))
+			if later and yours:
+				out.append(slot)
+			if last == [yours] + last.slice(1) and slot in ["skin", "trail", "crown", "sets"] and int(c.get_meta("tier")) > last[1]:
+				flat.append(slot)
+			later = later or not yours
+			last = [yours, int(c.get_meta("tier"))]
+	check(out.is_empty() and flat.is_empty(), "on every tab what is yours comes first, each part sorted by how rare it is %s %s" % [out, flat])
+	# a halo and a head that aren't yours
+	var halo := _locked_card(w, 0)
+	var ring := str(halo.get_meta("value"))
+	halo.pressed.emit()
+	await frames()
+	check(w.trying.get("crown") == ring and w.figure._shown.contains(ring), "a locked halo clicked: the figure has it on")
+	check(w.outfits["angel"] == mine and main.outfits["angel"] == mine, "...and you don't")
+	check(w._save.text == "Take it off again" and "Halo" in w._called.text and w._aura_text.text != "", "...which it says: \"%s\", \"%s\"" % [w._called.text, w._aura_text.text])
+	check(w._grids["crown"].get_children().any(func(c): return c is Button and c.button_pressed and c.get_meta("value") == w.trying["crown"]), "...with the horns on its card")
+	var head := _locked_card(w, 1)
+	var face := str(head.get_meta("value"))
+	head.pressed.emit()
+	await frames()
+	check(w.trying.get("head") == face and w.trying["crown"] == ring, "a locked head next: on with the halo")
+	var own: String = Characters.options("skin", "angel").map(func(s): return str(s[0])).filter(func(s): return Unlocks.owns("angel", "skin", s) and s != str(w.trying["skin"])).front()
+	w._pick("skin", own)
+	check(w.trying["skin"] == own and w.trying["head"] == face and w.outfits["angel"] == mine and main.outfits["angel"] == mine, "a color of yours: added to it, your own outfit as it was")
+	var looks: int = w.presets.size()
+	check(m.press("Take it off again") and w.trying.is_empty() and w.figure._shown.contains(var_to_str(mine)) and w.presets.size() == looks and w._save.text != "Take it off again", "\"Take it off again\": your own outfit, nothing saved")
+	# won after all
+	_locked_card(w, 0).pressed.emit()
+	await frames()
+	var crown: String = w.trying["crown"]
+	Unlocks.grant([Unlocks.item_for("angel", "crown", crown)], false)
+	w._pick("crown", crown)
+	check(w.trying.is_empty() and main.outfits["angel"]["crown"] == crown, "once it is all yours, a click puts it on for good")
+	# a whole set, then away
+	w._tabs.current_tab = w.SETS_TAB
+	var set_card := _locked_card(w, w.SETS_TAB)
+	set_card.pressed.emit()
+	await frames()
+	check(w.trying == set_card.get_meta("look") and "the whole outfit" in w._called.text and set_card.button_pressed, "a locked set: the whole outfit tried on (%s)" % w._called.text)
+	w._set_team("demon")
+	check(w.trying.is_empty(), "the other team: nothing tried on")
+	w._set_team("angel")
+	_locked_card(w, w.SETS_TAB).pressed.emit()
+	await frames()
+	var now: Dictionary = main.outfits["angel"].duplicate()
+	m.open("main")
+	await frames()
+	check(main.outfits["angel"] == now and main.player.outfits["angel"] == now and pages._figure._shown.contains(var_to_str(now)), "the Wardrobe shut while trying one on: you wear what you did, the figure too")
+
+
+func _locked_card(w, t: int) -> Button:
+	w._tabs.current_tab = t
+	return w._grids[w.TABS[t][0]].get_children().filter(func(c): return c is Button and c.find_child("Locked", false, false) != null).front()
 
 
 # A lobby or a round over it, however it comes: shut, what was picked is worn, and nothing left behind.
