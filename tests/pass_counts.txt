@@ -190,6 +190,7 @@ pulled 118 380
 push_gate 106 22
 quick_presses 60 40
 quit 31 99
+race_start 18 1
 realm_map 325 60
 relay_drop 21 78
 report 139 20
