@@ -1162,6 +1162,15 @@ func take_map(m: Dictionary, text: String, then: Callable) -> void:
 		then.call()
 
 
+# Joined, and nothing is drawn (plain_first.gd `joining`): till the host's map is on its way, which has a loading screen of its own. It may be the very one we have, or joining comes to nothing.
+func _till_their_map() -> void:
+	if map_pending() or mode == "online" and net != null and not net.is_host and net._map_came == 0:
+		return
+	PlainFirst.go_on(self)
+	if mode == "online":
+		PlainFirst.at_once(self)
+
+
 # Word of a round for a guest whose map isn't all there: the rest at once, before it. The host's next words meet a whole world.
 func _host_map_now() -> void:
 	if _map_later == FROM_HOST:
@@ -4025,6 +4034,7 @@ func _on_join_pressed() -> void:
 	player.net_mode = "client"
 	player.on_claim = func(seq, eid, point): if net: net.claim_hit(seq, eid, point)
 	_hide_menus()
+	PlainFirst.joining(self)
 	joining = "room %s" % code if code != "" else address
 	menus.open("lobby", _way_in())
 
@@ -4878,6 +4888,8 @@ func _process(delta: float) -> void:
 		_rest_physics()
 	CacheGuard.tick()
 	PlainFirst.round_on(self, state in [State.HIDING, State.HUNTING])
+	if PlainFirst.begun and _map_screen == null:
+		_till_their_map()
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
 	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not (editor != null and (editor.active() or editor.testing))

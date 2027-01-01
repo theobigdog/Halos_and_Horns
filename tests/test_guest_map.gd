@@ -149,6 +149,7 @@ func _run() -> void:
 	await _another()
 	await _round()
 	await _building()
+	await _unseen()
 	await _away()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(mine))
 	DirAccess.remove_absolute(g.HOST_MAP)
@@ -291,6 +292,55 @@ func _building() -> void:
 	net.test_round = false
 	net._back_to_lobby()
 	await wait_for(func(): return g.state == g.State.LOBBY and net._loaders() == 0)
+
+
+# ---- joined on a PC that never drew the map it has (plain_first.gd `joining`; told so here, where nothing is ever drawn) ----
+func _unseen() -> void:
+	const PlainFirst = preload("res://scripts/plain_first.gd")
+	main.set_process(false)   # (one of the two waits for a map, and what it waits with is there once: no game has two in it)
+	for how in ["another map", "his own map", "no host"]:
+		g._show_menu("")
+		await _gone()
+		g._map_hurry = true
+		await wait_for(func(): return not g.map_pending())
+		g._map_hurry = false
+		if how != "no host":
+			main.load_map(_map("Eleventh", WALLS) if how == "another map" else MapData.load_file(mine), "")
+		var world: Node = g.world_root
+		_join(false)
+		PlainFirst.begun = true
+		PlainFirst._hold(g)
+		var lit := 0
+		var till := Time.get_ticks_msec() + 20000
+		while (g._map_screen == null if how == "another map" else g.net._map_came == 0 if how == "his own map" else g.net.multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED) \
+				and Time.get_ticks_msec() < till:
+			lit += int(not (PlainFirst.begun and g.get_viewport().disable_3d))
+			await process_frame
+		check(lit == 0 and Time.get_ticks_msec() < till and g.get_viewport().disable_3d, "nothing is drawn in his lobby till he hears of the host's map (%s)" % how)
+		if how == "no host":   # (he has had enough of waiting)
+			g._show_menu("")
+			await pause(0.2)
+			check(not PlainFirst.begun and not g.get_viewport().disable_3d and g.mode == "menu", "...he leaves again: the menu draws")
+			continue
+		check(await wait_for(func(): return net._loaders() == 0 and not g.map_pending() and g._map_screen == null), "...it is there")
+		await pause(0.2)
+		check(not PlainFirst.begun and not g.get_viewport().disable_3d and _same() and (g.world_root == world) == (how == "his own map"), "...and he sees it")
+	# (a room open for Creative sends no map to play on)
+	await _gone()
+	net.start_building()
+	_join(false)
+	PlainFirst.begun = true
+	PlainFirst._hold(g)
+	await process_frame
+	check(g.get_viewport().disable_3d and await wait_for(func(): return g.mode == "editor", 20.0), "nothing is drawn till he is in a friend's Creative")
+	await pause(0.2)
+	check(not PlainFirst.begun and not g.get_viewport().disable_3d and g.building_online, "...and there he sees it")
+	net.build_end()
+	await wait_for(func(): return g.mode == "online" and net._loaders() == 0)
+	main.set_process(true)
+	g._show_menu("")
+	await _gone()
+	await _join()
 
 
 # ---- gone while it is being made ----

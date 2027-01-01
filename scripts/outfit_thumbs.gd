@@ -97,6 +97,7 @@ func _ready() -> void:
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_4X
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	Builder.PlainFirst.rests(_view)
 	add_child(_view)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -213,7 +214,7 @@ func drop_queue(all := false) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _busy or _off:
+	if _busy or _off or _view.disable_3d:
 		return
 	var q: Array = []
 	if not _queue.is_empty():
@@ -341,7 +342,7 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 	var dist := 8.0
 	var vs := Vector2(_view.size)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	await RenderingServer.frame_post_draw   # (the pose: the idle animation has run a frame)
+	await _drawn(1)   # (the pose: the idle animation has run a frame)
 	var wings: Node3D = model.find_child("WingMount", true, false) if show == "upper" else null
 	var chin = chin_point(model, head) if show == "head" else null   # (the cut under the chin, world space)
 	var neck_at = last_neck_point if chin != null else null   # (where the neck starts showing under the jaw)
@@ -357,8 +358,7 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 			wings.visible = pass_i == 2
 		_cam.position = focus + dir * dist
 		_cam.look_at(focus)
-		await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw
+		await _drawn(2)
 		img = _view.get_texture().get_image()
 		if neck_at != null:   # (before framing: a head is framed on what is left of it)
 			img.convert(Image.FORMAT_RGBA8)
@@ -425,6 +425,14 @@ func shoot(model: Node3D, show: String, head := "") -> Image:
 		img.convert(Image.FORMAT_RGBA8)
 		img.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
 	return img
+
+
+# So many pictures later. (While somebody waits behind a loading screen nothing is drawn here, plain_first.gd `rests`: so many after that, or an empty one would be kept.)
+func _drawn(pictures: int) -> void:
+	var left := pictures
+	while left > 0:
+		await RenderingServer.frame_post_draw
+		left = pictures if _view.disable_3d else left - 1
 
 
 # Does what was drawn run into the picture's edge?
@@ -531,8 +539,7 @@ func _drop_neck(model: Node3D, img: Image, from_row: int, stump := false) -> voi
 			m.set_shader_parameter("neck_r", NECK_IN)
 		mi.material_override = m
 		mi.material_overlay = null
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	await _drawn(2)
 	var mask := _view.get_texture().get_image()
 	for u in undo:
 		u[0].material_override = u[1]

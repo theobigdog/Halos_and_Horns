@@ -10,6 +10,7 @@ const GroundMix = preload("res://scripts/ground_mix.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const TitleStage = preload("res://scripts/title_stage.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
+const PlainFirst = preload("res://scripts/plain_first.gd")
 const Graphics = preload("res://scripts/graphics.gd")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const Bodies = preload("res://scripts/bodies.gd")
@@ -164,7 +165,7 @@ func _set_on(on: bool) -> void:
 	if _built:   # (till then first_draw.gd decides when the set is drawn)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
 	stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	main.get_viewport().disable_3d = on
+	main.get_viewport().disable_3d = on or PlainFirst.begun   # (begun: somebody waits for a map, and nothing is drawn)
 	if on:
 		_refresh_bodies()
 		_logo.reveal = 0.0

@@ -529,6 +529,8 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		await FirstDraw.settle(null, 20000, true)
 		for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
+			while is_instance_valid(v) and v.disable_3d:   # (somebody waits behind a loading screen: plain_first.gd `rests`)
+				await tree.process_frame
 			if is_instance_valid(g):
 				FirstDraw._show(g)
 				await tree.process_frame
@@ -573,6 +575,7 @@ static func _views() -> Array:
 		v.transparent_bg = i == 0
 		v.msaa_3d = Viewport.MSAA_4X if i == 0 else root.msaa_3d
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		PlainFirst.rests(v)
 		var stage := Node3D.new()
 		v.add_child(stage)
 		var sun := DirectionalLight3D.new()

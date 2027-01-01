@@ -1030,6 +1030,7 @@ class Preview extends SubViewportContainer:
 		_view.own_world_3d = true
 		_view.transparent_bg = true
 		_view.msaa_3d = Viewport.MSAA_4X
+		Builder.PlainFirst.rests(_view)
 		add_child(_view)
 		_stage = Node3D.new()
 		_view.add_child(_stage)

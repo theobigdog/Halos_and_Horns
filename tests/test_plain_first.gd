@@ -112,6 +112,46 @@ func _who_is_at_it() -> void:
 	WorkerThreadPool.wait_for_task_completion(done)
 
 
+# While somebody waits, the small views with a world of their own draw nothing either, and nobody keeps a picture of that.
+func _meanwhile() -> void:
+	var game := Game.new()
+	root.add_child(game)
+	var views: Array[SubViewport] = []
+	for i in 3:
+		views.append(SubViewport.new())
+		PlainFirst.rests(views[i])
+	root.add_child(views[0])
+	PlainFirst.begun = true
+	PlainFirst._hold(game)
+	root.add_child(views[1])   # (the lobby's figures come as its page opens)
+	check(root.disable_3d and views[0].disable_3d and views[1].disable_3d, "while somebody waits no small view draws, nor one that comes meanwhile")
+	var thumbs = load("res://scripts/outfit_thumbs.gd").new()
+	thumbs._view = views[0]
+	var taken := [false]
+	(func() -> void:
+		await thumbs._drawn(2)
+		taken[0] = true).call()
+	for i in 5:
+		RenderingServer.frame_post_draw.emit()
+	var early: bool = taken[0]
+	PlainFirst.go_on(game)
+	root.add_child(views[2])
+	check(not root.disable_3d and not views.any(func(v: SubViewport): return v.disable_3d), "...and all of them do again afterwards")
+	RenderingServer.frame_post_draw.emit()
+	early = early or taken[0]
+	RenderingServer.frame_post_draw.emit()
+	check(not early and taken[0], "...a picture of an outfit is taken so many pictures after that, not of nothing")
+	var builder: GDScript = load("res://scripts/body_builder.gd")
+	var of_builder: Array = builder._views()
+	var figure = load("res://scripts/wardrobe.gd").Preview.new()
+	check(of_builder.size() == 2 and (of_builder + [figure._view]).all(func(v): return v.is_in_group(PlainFirst.RESTS)), "...the lobby's figures are among them, and where a body is drawn for the first time")
+	figure.free()
+	thumbs.free()
+	for v in views:
+		v.free()
+	game.free()
+
+
 func _run() -> void:
 	PlainFirst.begin(null)
 	PlainFirst.at_once(null)
@@ -171,6 +211,7 @@ func _run() -> void:
 	check(PlainFirst.hidden().get_shader_parameter("size") == 0.0, "...and one in which nothing is to be seen")
 	_changes(one)
 	_who_is_at_it()
+	_meanwhile()
 	BgTasks.finish_all()
 	print("ALL PASSED" if failures == 0 else "FAILURES: %d failure(s)" % failures)
 	quit(mini(failures, 1))

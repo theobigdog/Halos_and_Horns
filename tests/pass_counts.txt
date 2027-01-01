@@ -73,7 +73,7 @@ griefer 44 4
 ground_parts 11 6
 ground_pull 22 44
 ground_shapes 54 16
-guest_map 64 62
+guest_map 74 62
 haven 351 16
 heads 8 170
 home_facing 77 22
@@ -157,7 +157,7 @@ password_net.sh:relay 17 45
 piece_cache 26 39
 piece_copies 63 62
 ping_true 9 54
-plain_first 15 18
+plain_first 19 18
 place_front 513 45
 pool 119 8
 portals 34 92
