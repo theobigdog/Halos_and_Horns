@@ -1,5 +1,6 @@
 # Somebody runs through a hanging banner (or up against one on a wall), as a strip: stopped by what is solid, as in a game, the cloth pushed by cloth_give.gd
 # as their own screen would show it.   tools\render_hidden.ps1 -s res://tools/cloth_view.gd '--' [--jobs=who|banner|from|wall or free|camera,...]
+# --disk: a banner read back from what the map keeps on the disk, as from the second visit on.
 # who: a TALL name, or a prop's id. camera: x:y:z round the banner. Writes tools/previews/cloth_<n>.png.
 extends SceneTree
 
@@ -61,7 +62,7 @@ func _strip(job: PackedStringArray, number: int) -> void:
 			sb.add_child(mi)
 			sb.position = w[1]
 			vp.add_child(sb)
-	var banner := Models.make_structure(job[1])
+	var banner := _banner(job[1])
 	banner.position = Vector3(0, 0.45, 0)
 	vp.add_child(banner)
 	var who := job[0]
@@ -131,3 +132,10 @@ func _strip(job: PackedStringArray, number: int) -> void:
 	out.save_png("res://tools/previews/cloth_%d.png" % number)
 	print("saved cloth_%d, got to z %.2f" % [number, mover.global_position.z])
 	vp.queue_free()
+
+
+func _banner(id: String) -> Node3D:
+	var make := func() -> Node3D: return Models.make_structure(id)
+	if "--disk" in OS.get_cmdline_user_args():
+		return load("res://scripts/finished_pieces.gd").read(load("res://scripts/finished_writer.gd").write(make, make), {})
+	return make.call()
