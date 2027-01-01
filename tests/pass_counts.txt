@@ -73,7 +73,7 @@ griefer 44 4
 ground_parts 11 6
 ground_pull 22 44
 ground_shapes 54 16
-guest_map 77 62
+guest_map 78 62
 haven 351 16
 heads 8 170
 home_facing 77 22

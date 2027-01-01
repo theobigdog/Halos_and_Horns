@@ -356,6 +356,12 @@ func _unseen() -> void:
 	PlainFirst._hold(g)
 	await process_frame
 	check(g.map_pending() and PlainFirst.begun and g.get_viewport().disable_3d, "he joins before his own map is there: nothing is drawn")
+	g.net.s_map(g.net.pack_map("no map at all"))
+	await process_frame
+	await process_frame
+	check(g.map_pending() and not PlainFirst.begun and not g.get_viewport().disable_3d and g.mode == "online", "...the host's can't be read: he sees what there is")
+	PlainFirst.begun = true
+	PlainFirst._hold(g)
 	g._show_menu("")
 	await pause(0.2)
 	check(g.map_pending() and not PlainFirst.begun and not g.get_viewport().disable_3d, "...he leaves again: the menu draws, for that map waits for the menu")

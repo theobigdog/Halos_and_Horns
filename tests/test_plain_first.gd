@@ -170,9 +170,9 @@ func _meanwhile() -> void:
 			if modes.call() != was and not (was.max() == SubViewport.UPDATE_DISABLED) or builder.predrawn != before:
 				through.append(at)
 			PlainFirst.go_on(game)
-		for i in 60:
-			if builder.predrawn == before:
-				await process_frame
+		var till := Time.get_ticks_msec() + 10000   # (by the clock: a busy PC has hundreds of these pictures while its pool gets round to it)
+		while builder.predrawn == before and Time.get_ticks_msec() < till:
+			await process_frame
 		if builder.predrawn != before + 1:
 			through.append("%d: never" % at)
 	check(through.is_empty(), "a body's first picture begins once more after such a wait %s" % [through])

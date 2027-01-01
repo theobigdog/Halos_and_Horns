@@ -1163,9 +1163,9 @@ func take_map(m: Dictionary, text: String, then: Callable) -> void:
 
 
 # Joined, and nothing is drawn (plain_first.gd `joining`): till the host's map is on its way, which has a loading screen of its own. It may be the very one we have, or joining comes to nothing
-# (a code typed wrong): then at once, whatever our own map is at. In a first minute that waits for the menu's set, and the set for being drawn.
+# (a code typed wrong, a map that can't be read): then at once, whatever our own map is at. In a first minute that waits for the menu's set, and the set for being drawn.
 func _till_their_map() -> void:
-	if mode == "online" and net != null and not net.is_host and (map_pending() or net._map_came == 0):
+	if mode == "online" and net != null and not net.is_host and (_map_later == FROM_HOST or net._map_came == 0):
 		return
 	PlainFirst.go_on(self)
 	if mode == "online":
