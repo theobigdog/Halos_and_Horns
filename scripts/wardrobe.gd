@@ -25,6 +25,7 @@
 # (SetBonuses.describe, the same text the HUD and Tab roster use); (2) a Sets tab for the
 # built-in full sets, so Saved looks holds only your own looks (and the sets you add: "Add this set to my looks"), which
 # is what the random look each round picks from; (4) a small "x2" on a card says how many of that item you own.
+# Ted, Dec 31: "all owned items should be at the top, sorted. The rest below, sorted" (_fill, _fill_skins, _fill_sets).
 extends HBoxContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -403,19 +404,24 @@ func _fill(slot: String, grid: GridContainer) -> void:
 	if slot == "skin":
 		_fill_skins(grid, cur)
 		return
-	var mine := []    # [tier, name, option]: for your body (and every halo, horns, blessing, flame)
-	var later := []   # on another body (FULL OUTFIT SWAP): after the rest, from a new row
+	# [tier, name, option] in four groups, each from a new row: yours for the body you have on (and every halo, horns, blessing, flame of
+	# yours), yours on another body (FULL OUTFIT SWAP), then the same two of what isn't yours yet
+	var groups := [[], [], [], []]
 	for o in Characters.options(slot, team):
-		var ok := Characters.body_kind(str(o[0]))
-		var fits := not body or (Characters.head_fits(ok, kind) if slot == "head" else Characters.piece_fits(ok, kind))
-		(mine if fits else later).append([WardrobeTiers.option_tier(team, slot, o[0], fits), o[1], o])
-	for e in WardrobeTiers.sort(mine):   # (Ted, Dec 17: highest tier first, then by name)
-		_option_card(grid, slot, e[2], cur, true, null, e[0])
-	if later.is_empty():
-		return
-	_new_row(grid)
-	for e in WardrobeTiers.sort(later):   # (rated by the outfit they put on)
-		_option_card(grid, slot, e[2], cur, false, null, e[0])
+		var fits := true
+		if body:
+			var on := cur.duplicate()
+			on[slot] = o[0]
+			fits = Characters.body_of(on) != ""
+			if not fits and Unlocks.owns(team, slot, o[0]):   # (your starter set's pieces make room for it: nothing you lack comes along)
+				fits = Unlocks.dress(cur, slot, str(o[0]), team) != Characters.with_body(cur, slot, str(o[0]), team)
+		groups[(0 if Unlocks.owns(team, slot, o[0]) else 2) + (0 if fits else 1)].append([WardrobeTiers.option_tier(team, slot, o[0], fits), o[1], o])
+	for i in groups.size():
+		if groups[i].is_empty():
+			continue
+		_new_row(grid)
+		for e in WardrobeTiers.sort(groups[i]):   # (Ted, Dec 17: highest tier first, then by name; a swap's rated by the outfit it puts on)
+			_option_card(grid, slot, e[2], cur, i % 2 == 0, null, e[0])
 
 
 # The rest of the grid's row left empty (what follows starts a new row).
@@ -436,10 +442,16 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	# ("natural", the head's own colour, also lights the plain card it folds into: Characters.SKIN_TWINS)
 	var folds := Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))
 	var sorted := []
+	var rest := []
 	for o in Characters.options("skin", team):
 		if str(o[0]) != "natural":
-			sorted.append([WardrobeTiers.option_tier(team, "skin", o[0]), o[1], o])
-	for e in WardrobeTiers.sort(sorted):   # (Ted, Dec 17: by tier, then name; plain and outfit colours mixed)
+			(sorted if Unlocks.owns(team, "skin", o[0]) else rest).append([WardrobeTiers.option_tier(team, "skin", o[0]), o[1], o])
+	var yours := sorted.size()
+	sorted = WardrobeTiers.sort(sorted) + WardrobeTiers.sort(rest)
+	for i in sorted.size():   # (Ted, Dec 17: by tier, then name; plain and outfit colours mixed)
+		var e: Array = sorted[i]
+		if i == yours:
+			_new_row(grid)
 		var o: Array = e[2]
 		var id := str(o[0])
 		var hex := Characters.skin_hex_of(id)
@@ -661,9 +673,16 @@ func _fill_looks(grid: GridContainer) -> void:
 # looks carry a small "In my looks".
 func _fill_sets(grid: GridContainer) -> void:
 	var sets := []   # (Dec 17: rated by the set's own items, sorted by tier then name)
+	var rest := []
 	for m in Characters.matching_sets(team):
-		sets.append([WardrobeTiers.set_tier(team, Unlocks.clean_set(m[1], team)), m[0], m])
-	for e in WardrobeTiers.sort(sets):
+		var clean := Unlocks.clean_set(m[1], team)
+		(sets if Unlocks.all_unlocked() or Unlocks.look_owned(clean, team) else rest).append([WardrobeTiers.set_tier(team, clean), m[0], m])
+	var yours := sets.size()
+	sets = WardrobeTiers.sort(sets) + WardrobeTiers.sort(rest)
+	for i in sets.size():
+		if i == yours:   # (Ted, Dec 31: yours first)
+			_new_row(grid)
+		var e: Array = sets[i]
 		var m: Array = e[2]
 		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Dec 26)
 		var locked := not Unlocks.look_owned(o, team)
