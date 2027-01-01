@@ -596,10 +596,21 @@ static func rest_basis(type_name: String, b: Basis) -> Basis:
 		for ax: Vector3 in [b.x, b.y, b.z, -b.x, -b.y, -b.z]:
 			if ax.normalized().y > from.y:
 				from = ax.normalized()
+		if not from.is_equal_approx(up) and not from.is_equal_approx(-up) and _rolls(type_name):
+			return level(b)
 	var axis := from.cross(to)
 	if axis.length() < 0.0001:
 		return b
 	return (Basis(axis.normalized(), from.angle_to(to)) * b).orthonormalized()
+
+
+# ...and something round lies on its side however far it has rolled (Jan 1: a barrel somebody walked about as was turned back to the nearest quarter
+# all the while, and below 2 m/s it never got round).
+static func level(b: Basis) -> Basis:
+	var up := b.y.normalized()
+	var to := Vector3(up.x, 0.0, up.z).normalized()
+	var axis := up.cross(to)
+	return b if axis.length() < 0.0001 else (Basis(axis.normalized(), up.angle_to(to)) * b).orthonormalized()
 
 
 # Is a prop turned like `b` lying the way it would rest (within a couple of degrees)?
@@ -764,11 +775,17 @@ static func half_tall(type_name: String, b: Basis) -> float:
 	return absf(b.y.y) * float(d["height"]) * 0.5 + float(d["radius"]) * sqrt(maxf(0.0, 1.0 - b.y.y * b.y.y))
 
 
+static func _rolls(type_name: String) -> bool:
+	return load("res://scripts/prop_settle.gd").rolls(type_name)   # (it has this script: no preload)
+
+
 # The box of a disguise as it is drawn: [shape, where it is]. `at`: its foot and facing, `pose`: player.prop_pose. (A round one's
 # look turns, its box doesn't: knock.gd.)
 static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -> Array:
 	var mid := pose * Vector3(0.0, height(type_name) * 0.5, 0.0)
 	var b := Basis() if TYPES[type_name].get("round", false) else pose.basis.orthonormalized()
+	if TYPES[type_name]["shape"] == "box" and absf(b.y.y) < 0.1 and _rolls(type_name):
+		b = lying(b)
 	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
 
 

@@ -204,6 +204,36 @@ static func _tidy(h: PackedVector3Array, floor_y: float) -> PackedVector3Array:
 	return out
 
 
+# Does it roll once it lies on its side? What is as good as round about its own length does (Jan 1: the big barrels, bottles, jars and candles whose
+# collision shape is a box slid along on one side). By its true shape: round enough, as deep as it is wide, and no flatter than that.
+const ROUND := 0.84          # its narrowest reach from the middle as a share of its widest: eight sides and up (first guess)
+const SQUARE := 0.94         # its depth as a share of its width, or the other way round
+const LONG := 0.95           # its height as a share of its width
+const NO_ROLLERS := ["sandbox_sandcastle", "med_cauldron", "fruit_bananas_yellow", "fruit_bananas_green"]   # (round on paper: it crumbles, it has legs, a bunch)
+static var _rollers := {}
+
+static func rolls(type_name: String) -> bool:
+	if _rollers.has(type_name):
+		return _rollers[type_name]
+	var d: Dictionary = PropLib.TYPES.get(type_name, {})
+	var yes: bool = d.get("shape", "") == "cylinder"
+	if d.get("shape", "") == "box" and not d.get("lying", false) and not PropLib.base_type(type_name) in NO_ROLLERS and not solid_of(type_name).is_empty():
+		var box: Vector3 = d["size"]
+		if minf(box.x, box.z) >= SQUARE * maxf(box.x, box.z) and box.y >= LONG * maxf(box.x, box.z):
+			var least := INF
+			var most := 0.0
+			for i in 24:
+				var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0)
+				var r := 0.0
+				for p: Vector3 in kind(type_name)["points"]:
+					r = maxf(r, p.dot(way))
+				least = minf(least, r)
+				most = maxf(most, r)
+			yes = least >= ROUND * most
+	_rollers[type_name] = yes
+	return yes
+
+
 # How far a prop's origin sits above its lowest point, turned like `b` (PropLib.origin_height goes by its box).
 static func offset_of(type_name: String, b: Basis) -> float:
 	var low := INF

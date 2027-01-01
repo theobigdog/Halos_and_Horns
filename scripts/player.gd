@@ -1815,7 +1815,7 @@ static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_
 	var across := flat
 	if not round and tipped:   # (across its length only)
 		var along := (Basis(Vector3.UP, yaw) * Vector3(b.y.x, 0.0, b.y.z)).normalized()
-		across = flat - along * flat.dot(along) if Tipping.is_tube(type_name) else Vector3.ZERO
+		across = flat - along * flat.dot(along) if Tipping.Settle.rolls(type_name) else Vector3.ZERO
 	var rolled := across.length()
 	if dist < 2.0 and rolled > 0.001 and (round or tipped):
 		var local := Basis(Vector3.UP, -yaw) * (across / rolled)
@@ -3253,6 +3253,11 @@ static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -
 		ready[thing] = t + 0.35
 		shoved.append(thing)
 		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
+	for it: Array in Hooks.met(who, before, who.get_tree().get_first_node_in_group("main_game"), BUMP_MIN, BUMP_SHARE):   # (it hangs right over us)
+		if not it[0] in shoved and t >= ready.get(it[0], 0.0):
+			ready[it[0]] = t + 0.35
+			shoved.append(it[0])
+			who.emit_signal(&"bumped", it[0], it[1])
 	if ready.size() > 40:
 		ready.clear()
 	return shoved
@@ -4325,6 +4330,7 @@ func _hang_over() -> void:
 # is clear of it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves: from_under.gd. (The engine had us
 # hop 0.3 m as it rocked under us, and slide off to one side, and that told who we are.)
 const FromUnder = preload("res://scripts/from_under.gd")
+const Hooks = preload("res://scripts/hooks.gd")
 var _from_under := FromUnder.new()
 
 func _lie_over(delta: float) -> void:
