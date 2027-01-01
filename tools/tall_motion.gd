@@ -1,8 +1,9 @@
-﻿# Motion strips (a frame every --every seconds) for any tall body in Characters.TALL, with
+# Motion strips (a frame every --every seconds) for any tall body in Characters.TALL, with
 # strafing and backpedalling, and the skeleton's modifiers (the cape, the crouch) stepped by hand at the same DT as
 # the animation, so the cloth's springs see game-speed motion.
 #   tools\render_hidden.ps1 -s res://tools/tall_motion.gd '--' --who=TallKnight --move=run --out=kn_run
-#   --move   run | sprint | strafe (sideways to his left) | backpedal | walk | sneak
+#   --move   run | sprint | strafe (sideways to his left) | backpedal | walk | sneak | jump (hop after hop at a run) | hop (on the spot)
+#   --fov=14 --at=0.4   closer in, and at which share of the height
 #   --view   side | back | front ; --every=0.0333 ; --n=12 ; --skip=1.2
 # Writes tools/previews/tall_m_<out>.png (frames left to right, top to bottom).
 extends SceneTree
@@ -27,6 +28,18 @@ func _initialize() -> void:
 
 
 func _go() -> void:
+	# --jobs=who/move/view/out/fov/at,who/...   several strips in one run (the rest of the options hold for all)
+	var jobs := _arg("jobs", "")
+	for job in jobs.split(",") if jobs != "" else PackedStringArray([""]):
+		var f := job.split("/")
+		for i in f.size():
+			if f[i] != "":
+				args[["who", "move", "view", "out", "fov", "at"][i]] = f[i]
+		await _strip()
+	OS.kill(OS.get_process_id())   # (Godot can hang for minutes on quit() right after drawing)
+
+
+func _strip() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(360, 400)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -68,7 +81,7 @@ func _go() -> void:
 	var sk: Skeleton3D = b.find_children("*", "Skeleton3D", true, false)[0]
 	sk.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 	var cam := Camera3D.new()
-	cam.fov = 30.0
+	cam.fov = float(_arg("fov", "30"))
 	root.add_child(cam)
 	cam.current = true
 	await process_frame
@@ -82,7 +95,8 @@ func _go() -> void:
 	b.crouching = move == "sneak"
 	var base_v := 6.0 if role == "angel" else 6.5
 	var dirs := {"run": Vector3(base_v, 0, 0), "sprint": Vector3(base_v * 1.6, 0, 0), "walk": Vector3(3, 0, 0),
-			"sneak": Vector3(base_v * 0.45, 0, 0), "strafe": Vector3(0, 0, -base_v), "backpedal": Vector3(-base_v, 0, 0)}
+			"sneak": Vector3(base_v * 0.45, 0, 0), "strafe": Vector3(0, 0, -base_v), "backpedal": Vector3(-base_v, 0, 0),
+			"jump": Vector3(base_v, 0, 0), "hop": Vector3.ZERO}
 	var vel: Vector3 = dirs.get(move, Vector3(base_v, 0, 0))
 	var p := Vector3.ZERO
 	var t := 0.0
@@ -91,6 +105,9 @@ func _go() -> void:
 	b._last = b.global_position
 	while frames.size() < n:
 		p += vel * DT
+		if move in ["jump", "hop"]:   # (up at the game's 5.6 m/s, down by its gravity, a moment on the ground)
+			var at := fmod(t, 0.95)
+			p.y = maxf(5.6 * at - 7.5 * at * at, 0.0)
 		b.global_position = p
 		ap.advance(DT)
 		b._process(DT)
@@ -98,7 +115,7 @@ func _go() -> void:
 		t += DT
 		if t + 0.0001 >= next_shot:
 			next_shot += every
-			var look := Vector3(p.x, h * 0.55, p.z)
+			var look := Vector3(p.x, p.y + h * float(_arg("at", "0.55")), p.z)
 			match view:
 				"side": cam.position = look + Vector3(0, h * 0.5, h * 3.4)
 				"front": cam.position = look + Vector3(h * 3.0, h * 0.5, h * 1.2)
@@ -119,4 +136,4 @@ func _go() -> void:
 	var path := "res://tools/previews/tall_m_%s.png" % _arg("out", who + "_" + move)
 	out.save_png(path)
 	print("saved ", path)
-	quit()
+	vp.queue_free()

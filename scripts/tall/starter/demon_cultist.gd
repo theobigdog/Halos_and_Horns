@@ -291,7 +291,7 @@ static func _skirt_mesh() -> ArrayMesh:
 	if _cache.has("skirt"):
 		return _cache["skirt"]
 	var b := K.Bag.new()
-	b.use(func(p: Vector3) -> Dictionary: return DB.skirt_weights(p, 0.85, 0.07))
+	b.use(func(p: Vector3) -> Dictionary: return DB.robe_weights(p))
 	var n := 48
 	var nr := 16
 	var rows := []
@@ -355,7 +355,7 @@ static func _legs_mesh() -> ArrayMesh:
 	b.group()
 	b.paint(Color(SASH.r, SASH.g, SASH.b, 1.0), DB.P_CLOTH)
 	DB.blob_fixed(b, kc, 6, 10, func(d: Vector3) -> Vector3: return d * Vector3(0.022, 0.019, 0.016))
-	b.use(func(p: Vector3) -> Dictionary: return DB.skirt_weights(p, 0.5, 0.07))
+	b.use(func(p: Vector3) -> Dictionary: return DB.robe_weights(p))
 	for e in [[PI - 0.42, 0.95], [PI - 0.6, 1.0]]:
 		var a0: float = e[0]
 		var y_end: float = e[1]
