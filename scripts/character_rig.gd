@@ -10,6 +10,7 @@ const ThrowLayer = preload("res://scripts/throw_layer.gd")
 # (these two are small, but read as the first body came in they waited 0.2 s for whatever the workers were reading: Dec 26)
 const CrouchModifier = preload("res://scripts/crouch_modifier.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
+const HeadLook = preload("res://scripts/head_look.gd")
 const Rides = preload("res://scripts/rides.gd")   # (what a turning deck carries a rider by: carried_velocity)
 # (all one cycle: they cross-fade in step. "Sprinting" only tall bodies have: scripts/run_gait.gd)
 const GAITS := ["Walking_A", "Running_A", "Sprinting", "Sneaking"]
@@ -61,12 +62,14 @@ var wings: Node3D
 var role := "angel"
 var flying := false              # set by whoever owns it (demons flying)
 var wings_open := false          # the Wardrobe's: a demon's wings spread to be seen (in the game they shut standing still)
+var look := Vector2.ZERO         # where they look, against the way the body faces: up (radians), round to the left. Angels only (head_look.gd)
+var _looks: HeadLook
 var crouching := false           # sneaking: knees bent, low and leaning (crouch_modifier.gd)
 var _crouch: Node
+const CROUCH_QUICK := 14.0       # down, or up again, in a fourteenth of a second (Ted: "occur more quickly so you can look like you're dancing almost"; it was a fifth). First guess
 var tall := false                 # a tall body (scripts/tall_rig.gd): set before setup()
 var tall_body: Script = null      # its script (scripts/tall/), which may bring its own crouch
 var _sk: Skeleton3D
-const CROUCH_QUICK := 14.0       # down, or up again, in a fourteenth of a second (Ted: "occur more quickly so you can look like you're dancing almost"; it was a fifth). First guess
 var _own := [{}, {}]      # (_measure's answers for this body) standing, crouched: animation name -> [the animation, its stride]
 var _hip_rest := -1.0     # the hips' height at rest (_cadence; -1: not looked up yet)
 var _last := Vector3.ZERO
@@ -151,6 +154,10 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 		_sk.add_child(_crouch)
 		_turn = TravelTurn.new()   # (after the crouch: it turns the pose the crouch has bent)
 		_sk.add_child(_turn)
+		if team == "angel":
+			_looks = HeadLook.new()
+			_looks.active = false
+			_sk.add_child(_looks)
 		_lean = DashPunch.Lean.new()   # (last: it turns the whole posed body)
 		_sk.add_child(_lean)
 		# a mouth that opens and closes standing about (scripts/mouth_rig.gd), if the body registered one
@@ -383,6 +390,8 @@ func _process(delta: float) -> void:
 # horns stand taller than it, a body crouched in the air was drawn standing, and a jump throws the arms up. So under a
 # low ceiling the look is squashed to fit, feet on the floor (standing in the Tavern: 15% shorter, hardly seen). Every
 # screen works this out by itself; nothing is sent. (Standing. A crouching body goes down further instead: _duck.)
+	if _looks:
+		_looks.follow(look, 0.0 if anim.current_animation == DashPunch.NAME else 0.3 if _tight() else 1.0, delta)
 const LOOK_TALLER := 1.18          # a look with its hair and horns, against the body that collides (demons' 1.0 to 1.3)
 const LOW_LEAST := 0.5
 const NET_LAYER := 1 << 22         # (hoop_play.gd: under a volleyball net too)

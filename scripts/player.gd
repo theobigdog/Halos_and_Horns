@@ -792,6 +792,7 @@ func _physics_step(delta: float) -> void:
 	if _rig:
 		_rig.flying = flying
 		_rig.crouching = sneaking
+		_rig.look = shown_look()
 	_since_throw += delta
 	_taunt_cooldown = maxf(_taunt_cooldown - delta, 0.0)
 	melee_cd = maxf(melee_cd - delta, 0.0)
@@ -4447,6 +4448,12 @@ func add_hatred(amount: float, reason: String) -> void:
 		return
 	hatred = clampf(hatred + amount, 0.0, HATRED_MAX)
 	hatred_bonus.emit(amount, reason)
+
+
+# Where we look from there, as everyone else should see it (an angel's head follows it: head_look.gd): up, round to the left. Nobody is ever told a
+# demon's, disguised or not.
+func shown_look() -> Vector2:
+	return Vector2(pivot.rotation.x, pivot.rotation.y) if role == "angel" and not pivot.top_level else Vector2.ZERO
 
 
 # Which way our body or prop faces, as everyone else should see it.

@@ -101,6 +101,20 @@ func set_crouch(on: bool) -> void:
 		_old_visual.crouching = on
 
 
+# Where an angel looks (character_rig.gd look).
+func set_look(to: Vector2) -> void:
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("look") != null:
+			body.look = to
+
+
+# A blessing just left their hand: the arm throws it (throw_layer.gd).
+func throws() -> void:
+	for body in [_visual, _old_visual]:
+		if form == "" and is_instance_valid(body) and body.has_method("play_action"):
+			body.play_action("Throw", 0.45)
+
+
 # The host told us how this player (or minion) looks.
 func set_outfit(o: Dictionary) -> void:
 	if o == outfit:

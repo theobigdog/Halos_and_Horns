@@ -2800,6 +2800,7 @@ func _host_tick(delta: float) -> void:
 		me["at"] = _own_time(me)
 		me["valid_pos"] = me["pos"]
 		me["yaw"] = main.player.shown_yaw()
+		me["look"] = _clean_look(main.player.shown_look())
 		if me.get("form", "") != main.player.possessed_type:
 			me["rocket_form"] = ""
 			me["form_at"] = now()
@@ -2864,7 +2865,7 @@ func _states_for(viewer: int) -> Array:
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
 		states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
-				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
+				_look_of(rec) if rec["role"] == "angel" else null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
 	for owner in minions:
 		if owner != viewer and not blind:
 			var m: Dictionary = minions[owner]
@@ -2873,6 +2874,18 @@ func _states_for(viewer: int) -> Array:
 					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+# Where an angel looks (head_look.gd), in the place where a prop says how it lies: an angel is never a prop.
+func _look_of(rec: Dictionary) -> Variant:
+	var look: Vector2 = rec.get("look", Vector2.ZERO)
+	return null if look == Vector2.ZERO else look
+
+
+static func _clean_look(v) -> Vector2:
+	if not v is Vector2 or not (v as Vector2).is_finite():
+		return Vector2.ZERO
+	return Vector2(clampf(v.x, -PI / 2.0, PI / 2.0), clampf(v.y, -PI, PI)).snappedf(0.01)
 
 
 func _hidden_from(viewer: int, id: int, blind: bool) -> bool:
@@ -3029,6 +3042,7 @@ func s_states(states: Array) -> void:
 		r.set_flying(st.size() > 6 and st[6])
 		r.set_crouch(st.size() > 7 and st[7])
 		r.set_pose(_clean_pose(st[8], str(st[3])) if st.size() > 8 else Transform3D.IDENTITY)
+		r.set_look(_clean_look(st[8]) if st.size() > 8 and st[4] == "angel" else Vector2.ZERO)
 
 
 # Bodies that are gone for this round. (Positions come by another way: one sent before somebody left can get here after
@@ -3051,7 +3065,7 @@ func _send_state() -> void:
 	if not main.in_online_round():
 		return
 	var p = main.player
-	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time(), p.ride_at)
+	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time(), p.ride_at, p.shown_look())
 	if is_instance_valid(p.minion):
 		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time(), p.minion.ride_at, p.minion.prop_pose())
 
@@ -3774,13 +3788,14 @@ func _let_push(rec: Dictionary, metres: float, seconds: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0) -> void:
+func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0, look := Vector2.ZERO) -> void:
 	if not is_host:
 		return
 	var id := _asks()
 	if not peers.has(id) or not peers[id]["in_round"]:
 		return
 	var rec: Dictionary = peers[id]
+	rec["look"] = _clean_look(look)
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
@@ -3919,6 +3934,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
+		remotes[rec["eid"]].set_look(rec["look"] if rec["role"] == "angel" else Vector2.ZERO)
 	_check_flight(id, rec, pos, flying, passed, t)
 
 
