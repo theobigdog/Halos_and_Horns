@@ -95,8 +95,8 @@ static func mesh(side: float) -> ArrayMesh:
 		var rib := 0.5 - 0.5 * cos(TAU * float(ful[i]))
 		var fade := smoothstep(0.0, 2.0, total - float(ful[i]))
 		var ring := []
-		for j in 11:
-			var a := TAU * j / 11.0
+		for j in 9:
+			var a := TAU * j / 9.0
 			ring.append((fine[i] as Vector3) + ((fr[i][0] as Vector3) * cos(a) + (fr[i][1] as Vector3) * sin(a)) * float(frad[i]) * (1.0 + 0.13 * (rib - 0.4) * fade))
 		rings.append(ring)
 		uv2s.append(Vector2(ful[i], 0.0))

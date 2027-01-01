@@ -105,13 +105,13 @@ const FRAGMENT := """
 			float d = sqrt(r2);
 			float an = atan(p.y, p.x);
 			float at = mix(0.44, 0.9, 1.0 - pow(1.0 - age, 1.4));
-			float w = 0.011 + 0.006 * age;
+			float w = 0.0145 + 0.008 * age;
 			float wob = 0.008 * sin(an * 14.0 + tm * 3.0) * (0.3 + age);
 			float l1 = exp(-pow((d - at - wob) / w, 2.0));
 			float l2 = exp(-pow((d - at + 0.055) / (w * 0.7), 2.0)) * 0.55;
-			a = (l1 + l2 + 0.14 * exp(-pow((d - at) / 0.07, 2.0))) * 0.68;
-			col = mix(lin(vec3(0.2, 0.55, 1.0)), lin(vec3(0.55, 0.4, 1.0)), 0.5 + 0.5 * sin(an * 3.0 + rnd * 6.0)) * 1.3;
-			glow = 0.55;
+			a = (l1 + l2 + 0.14 * exp(-pow((d - at) / 0.07, 2.0))) * 0.82;
+			col = mix(lin(vec3(0.08, 0.5, 1.0)), lin(vec3(0.5, 0.28, 1.0)), 0.5 + 0.5 * sin(an * 3.0 + rnd * 6.0)) * 1.3;
+			glow = 0.4;
 		} else if (part == 2) {
 			// three arcs, one inside another, opening the way it goes
 			vec2 q = vec2(p.x * sign(md.z), p.y) + vec2(0.85, 0.0);

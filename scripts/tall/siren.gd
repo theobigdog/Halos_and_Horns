@@ -88,7 +88,7 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 		"lower":
 			K.put(sk, "Siren_Skirt", _skirt_mesh(), material(skin, true))
 			K.put(sk, "Siren_Foam", _foam_mesh(), material(skin, true))
-			K.put(sk, "Siren_Legs", _legs_mesh(), material(skin, false))
+			K.put(sk, "Siren_Legs", _legs_mesh(), material(skin, false, true))   # (no shadows, as her arms: grey in the slit)
 			K.put(sk, "Siren_Hip", _hip_mesh(), material(skin, false))
 			# (a floor-length gown: the legs keep part of their swing: gown_modifier.gd)
 			var gown: SkeletonModifier3D = load("res://scripts/tall/gown_modifier.gd").new()
@@ -227,12 +227,12 @@ static func _on_front(x: float, y: float, d: float) -> Vector3:
 # the middle.
 static func _halter_edge(d: float) -> Array:
 	var out := []
-	for i in 22:
-		var y := lerpf(1.882, 1.69, i / 21.0)
+	for i in 13:
+		var y := lerpf(1.882, 1.69, i / 12.0)
 		out.append(_on_front(K.curve(HALTER, y), y, d))
 	var th0 := atan2((out[-1] as Vector3).x, (out[-1] as Vector3).z)
-	for i in range(1, 34):
-		var th := lerpf(th0, PI, i / 33.0)
+	for i in range(1, 21):
+		var th := lerpf(th0, PI, i / 20.0)
 		var lo := 1.3
 		var hi := 1.72
 		for k in 18:
@@ -436,7 +436,7 @@ static func _skirt_mesh() -> ArrayMesh:
 		ys.append(lerpf(TOP, HIP_SLIT, i / 11.0))
 	for i in range(1, 17):
 		ys.append(lerpf(HIP_SLIT, SCALE_END - 0.06, pow(i / 16.0, 0.92)))
-	var m := 54
+	var m := 48
 	var rows := []
 	var uvs := []
 	for y: float in ys:
@@ -538,6 +538,7 @@ static func _foam_mesh() -> ArrayMesh:
 			falls.append((away * 0.75 + Vector3.DOWN * 0.55 + o * 0.15).normalized())
 			longs.append(lerpf(0.13, 0.03, pow(f, 0.75)))
 		_frill(b, line, falls, outs, longs, 9.0, 0.018, 0.85, 3)
+	_back_foam(b)
 	_cache["foam"] = b.commit()
 	return _cache["foam"]
 
@@ -565,7 +566,7 @@ static func _hip_mesh() -> ArrayMesh:
 	# the shell on her hip, the gathers running out from under it
 	var c := _skirt_pt(HIP_SLIT + 0.006, HIP_TH, 0.008)
 	var n := Vector3(sin(HIP_TH) * 1.1, 0.12, cos(HIP_TH)).normalized()
-	G.shell(b, c - Vector3(0, 0.012, 0), n, Vector3(-0.12, 1, 0), 0.066, 11)
+	G.shell(b, c - Vector3(0, 0.012, 0), n, Vector3(-0.12, 1, 0), 0.066, 9)
 	G.drop(b, c + Vector3(0, -0.018, 0) + n * 0.011, 0.05)
 	# the pearls slung round her hips: from the shell low across her front and round, a second strand hanging under it
 	for e: Array in [[0.045, 0.0142, 0.0], [0.115, 0.0118, 1.0]]:
@@ -577,12 +578,73 @@ static func _hip_mesh() -> ArrayMesh:
 			pts.append(_skirt_pt(y, th, float(e[1]) * 0.85 + 0.002))
 			if float(e[2]) > 0.5 and f > 0.5:
 				break
-		G.pearls(b, pts, e[1], -1.0, false, 1.08, 4 if float(e[2]) < 0.5 else 3, 6)
+		G.pearls(b, pts, e[1], -1.0, false, 1.08, 3, 6)
+	_back_seam(b)
 	_cache["hip"] = b.commit()
 	return _cache["hip"]
 
 
 const SASH_Y := 1.402
+const BACK_SHELL := 0.86      # where her back seam ends in a shell and the foam opens out of it
+
+
+# Half the width of the foam let into the back of her skirt, as an angle, at height y.
+static func _godet(y: float) -> float:
+	return 0.03 + 0.5 * pow(clampf((BACK_SHELL - y) / 0.56, 0.0, 1.0), 1.15)
+
+
+# Down the middle of her back: a satin seam from the sash, pearls on it growing smaller as they go, to a brass shell; from under the
+# shell a fan of foam let into the skirt opens down to the hem, a frill along each side of it.
+static func _back_seam(b) -> void:
+	var line := []
+	var beads := []
+	for i in 15:
+		var y := lerpf(SASH_Y - 0.035, BACK_SHELL + 0.02, i / 14.0)
+		line.append(_skirt_pt(y, PI, 0.0012))
+		beads.append(_skirt_pt(y, PI, 0.0075))
+	for s: float in [-1.0, 1.0]:
+		b.group()
+		b.paint(Color(0, 0, 0), G.P_CORD)
+		G.cord(b, line.map(func(p: Vector3) -> Vector3: return p + Vector3(0.0125 * s, 0, 0)), 0.0038, 4)
+	G.pearls(b, beads, 0.0118, 0.0072, false, 1.35)
+	var c := _skirt_pt(BACK_SHELL, PI, 0.008)
+	G.shell(b, c, Vector3(0, 0.06, -1), Vector3.UP, 0.052, 7)
+
+
+static func _back_foam(b) -> void:
+	b.group()
+	b.paint(Color(0.5, 0, 0), P_FOAM)
+	var rows := []
+	var uvs := []
+	for i in 9:
+		var f := i / 8.0
+		var y := lerpf(BACK_SHELL - 0.01, 0.33, f)
+		var w := _godet(y)
+		var row := []
+		var ur := []
+		for j in 17:
+			var a := lerpf(-1.0, 1.0, j / 16.0)
+			var fold := (0.5 + 0.5 * cos(a * PI * 6.0)) * 0.016 * smoothstep(0.0, 0.5, f)
+			row.append(_skirt_pt(y, PI + a * w, 0.004 + fold))
+			ur.append(Vector2(a * 0.11, lerpf(0.02, 0.62, f)))
+		rows.append(row)
+		uvs.append(ur)
+	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z - ZC), false, uvs)
+	for s: float in [-1.0, 1.0]:
+		var line := []
+		var falls := []
+		var outs := []
+		var longs := []
+		for i in 32:
+			var f := i / 31.0
+			var y := lerpf(0.35, BACK_SHELL - 0.012, f)
+			var p := _skirt_pt(y, PI + s * _godet(y), 0.004)
+			var o := Vector3(p.x, 0.0, p.z - ZC).normalized()
+			line.append(p)
+			outs.append(o)
+			falls.append((Vector3.UP.cross(o).normalized() * s * 0.8 + Vector3.DOWN * 0.5 + o * 0.15).normalized())
+			longs.append(lerpf(0.095, 0.025, pow(f, 0.8)))
+		_frill(b, line, falls, outs, longs, 6.0, 0.015, 0.85, 3)
 
 
 static func _legs_mesh() -> ArrayMesh:
@@ -756,17 +818,25 @@ void fragment() {
 		}
 		float near = 1.0 - smoothstep(0.22, 0.7, gfw);
 		float id = h2(best, 3u);
+		// (from further off, where single scales blur together: soft clouds of light and dark, and small round glints)
+		float far = (1.0 - near) * (1.0 - smoothstep(0.5, 1.3, gfw / 2.4));
+		vec2 pq = vec2(gx / 2.0 + 0.5 * mod(floor(gy / 2.4), 2.0), gy / 2.4);
+		float pid = h2(floor(pq), 31u);
+		float spark = smoothstep(0.55, 0.1, length(fract(pq) - 0.5)) * smoothstep(0.62, 1.0, pid);
+		float cloud = n2(vec2(gx / 3.4, gy / 5.5)) * 0.6 + n2(vec2(gx / 1.7, gy / 2.6) + 9.0) * 0.4;
 		vec2 lean = vec2(id - 0.5, h2(best, 11u) - 0.5);
 		// each leans its own way; its colour goes by the way it meets the eye: navy, violet, sea-green
 		vec3 tn = normalize(nv + (vec3(lean, 0.0) * 0.5) * near);
 		float tnv = clamp(dot(tn, vv), 0.0, 1.0);
 		float tr = reflect(-wv, normalize((INV_VIEW_MATRIX * vec4(tn, 0.0)).xyz)).y;
-		float turn = tnv * 1.35 + 0.34 * (id - 0.5) * near + 0.22 * sin(rp.y * 5.0 + ang * 1.5) + 0.12 * sin(TIME * 0.5 + rp.y * 4.0) + 0.4 * (1.0 - near);
+		float turn = tnv * 1.35 + 0.34 * (id - 0.5) * near + 0.8 * (cloud - 0.5) * far + 0.22 * sin(rp.y * 5.0 + ang * 1.5) + 0.12 * sin(TIME * 0.5 + rp.y * 4.0) + 0.4 * (1.0 - near);
 		c = mix(scale_sea_col, scale_violet_col, smoothstep(0.1, 0.5, turn));
 		c = mix(c, scale_col, smoothstep(0.6, 1.05, turn));
 		c = mix(c, scale_deep_col, 0.42 * (1.0 - smoothstep(-0.5, 0.4, tr)));
 		float shine = smoothstep(0.5, 1.0, tr);
 		c = mix(c, scale_hi_col, shine * (0.08 + 0.5 * id * id * near));
+		c *= 1.0 + 0.8 * (cloud - 0.4) * far;
+		c = mix(c, scale_hi_col, far * spark * (0.3 + 0.5 * smoothstep(-0.2, 0.7, tr)));
 		// (its rim catches the light, the one over it shades its top)
 		c *= mix(1.0, 0.62 + 0.38 * smoothstep(0.0, 0.14, edge), near);
 		c *= mix(1.0, 0.78 + 0.22 * smoothstep(0.95, 0.3, up), near);
@@ -858,7 +928,10 @@ void fragment() {
 		shoe = smoothstep(0.5 - fw, 0.5 + fw, shoe);
 		vec3 sat = mix(satin_col, satin_hi_col, 0.7 * smoothstep(0.0, 0.8, ry));
 		c = mix(skin_col, sat, shoe);
-		back = mix(skin_col * vec3(0.3, 0.24, 0.25), vec3(0.0), shoe);
+		back = mix(skin_col * vec3(0.5, 0.42, 0.44), vec3(0.0), shoe);
+		// (the gown's own soft shade high in the slit, and the light the cloth gives back)
+		c *= 1.0 - (1.0 - shoe) * 0.12 * smoothstep(0.75, 1.0, rp.y);
+		emit = skin_col * vec3(0.3, 0.27, 0.29) * (1.0 - shoe);
 		rough = mix(0.5, 0.3, shoe); spec = mix(0.4, 0.6, shoe);
 	} else {
 		// pleated satin: the collar and the sash, the pleats running round her and wandering into one another

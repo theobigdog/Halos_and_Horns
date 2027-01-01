@@ -11,7 +11,9 @@ const DW = preload("res://scripts/demon_wings.gd")
 const WingMotion = preload("res://scripts/wing_motion.gd")
 
 const ROOT := Vector3(0.09, 1.7, -0.115)
-const SCALE := 0.68
+const SCALE := 0.85
+# How they hang shut (wing_fold.gd): spread wide like a tied-back curtain, off her gown, the inner edge beside her hair.
+const SHUT := {"fan": 0.14, "layer": 0.018, "pleat": 0.075, "back": 0.06, "hand": Vector3(0.24, -0.96, -0.1)}
 
 const S := Vector3(0.0, 0.0, 0.0)          # shoulder, elbow, wrist
 const E := Vector3(0.3, 0.27, -0.07)
@@ -35,6 +37,7 @@ static var _cache := {}
 static func wings() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Wings"
+	n.set_meta("fold", SHUT)
 	var mats := materials()
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
@@ -82,8 +85,8 @@ static func mesh(side: float) -> ArrayMesh:
 	var navy := Color(1, 1, 1, 0)
 	var brass := Color(1, 1, 1, 1)
 	var pearl := Color(1, 1, 1, 0.5)
-	var root_pts: Array = DW._curve([Vector3(-0.1, -0.04, 0.07), Vector3(-0.02, 0.0, 0.0), E * 0.45], 6)
-	DW._tube(bone, root_pts, [0.1, 0.09, 0.076, 0.066, 0.058, 0.053, 0.05], navy, m, side, 10)
+	var root_pts: Array = DW._curve([Vector3(-0.08, -0.04, 0.05), Vector3(-0.02, 0.0, 0.0), E * 0.45], 6)
+	DW._tube(bone, root_pts, [0.084, 0.078, 0.071, 0.066, 0.058, 0.053, 0.05], navy, m, side, 10)
 	var upper: Array = DW._curve([E * 0.4, E * 0.75, E], 6)
 	DW._tube(bone, upper, [0.042, 0.0485, 0.0475, 0.0455, 0.043, 0.0415, 0.04], navy, m, side, 9)
 	var fore: Array = DW._curve([E, E.lerp(W, 0.5) + Vector3(-0.01, 0.02, 0.01), W], 8)
@@ -123,10 +126,13 @@ static func mesh(side: float) -> ArrayMesh:
 # The stretch between two rays: pleats running out from the wrist, deeper toward the edge, which swells out past the rays' ends
 # in a loose wave. UV.x along the rays (0 the wrist .. 1 the edge), UV.y stretch + across, COLOR.r how far from a ray, COLOR.g
 # how far down in a pleat.
+const FOLDS := 5.0           # curtain folds between two rays (FIN draws and lifts the same ones)
+
+
 static func _pleats(st: SurfaceTool, a: Array, b: Array, panel: int, inner: bool, m: Vector3, side: float) -> void:
-	var rows := 10
-	var cols := 16
-	var folds := 4.0
+	var rows := 8
+	var cols := 20
+	var folds := FOLDS
 	var grid := []
 	var root: Vector3 = a[0]
 	for r in rows + 1:
@@ -169,7 +175,7 @@ static func _pleats(st: SurfaceTool, a: Array, b: Array, panel: int, inner: bool
 
 static func _wrist_shell(st: SurfaceTool, face: float, m: Vector3, side: float, col: Color) -> void:
 	var c := W + Vector3(-0.03, -0.016, face * 0.022)
-	var ribs := 9
+	var ribs := 7
 	var n := ribs * 3
 	var grid := []
 	for i in 6:
@@ -207,19 +213,33 @@ vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void vertex() {
 	pv = UV;
 	vc = COLOR.rgb;
+	// the curtain's folds again, lifted here so that they stay when the wing is shut (its shut shape is smooth)
+	float v = fract(UV.y);
+	VERTEX += NORMAL * sin(v * 6.2832 * 5.0) * sin(3.1416 * v) * 0.017 * smoothstep(0.05, 0.7, UV.x);
 }
 void fragment() {
 	float panel = floor(pv.y);
 	float v = pv.y - panel;
 	float u = pv.x;
-	float ndv = clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
+	// each fold rounds the light
+	float h = sin(v * 6.2832 * 5.0) * sin(3.1416 * v) * 0.017 * smoothstep(0.05, 0.7, u) * (1.0 - smoothstep(0.12, 0.35, fwidth(v) * 5.0));
+	vec3 px = dFdx(VERTEX);
+	vec3 py = dFdy(VERTEX);
+	vec3 nb = normalize(NORMAL);
+	vec3 r1 = cross(py, nb);
+	vec3 r2 = cross(nb, px);
+	float det = dot(px, r1);
+	vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	nb = normalize(abs(det) * nb - 0.9 * gr + nb * 1e-9);
+	NORMAL = nb;
+	float ndv = clamp(abs(dot(nb, normalize(VIEW))), 0.0, 1.0);
 	// navy at the wrist, through a royal blue to violet, a clear pale hem
 	vec3 c = mix(deep_col, mid_col, smoothstep(0.08, 0.52, u));
 	c = mix(c, violet_col, smoothstep(0.42, 0.86, u));
 	float edge = u + 0.014 * sin(v * 6.2832 * 6.0 + panel) + 0.006 * sin(v * 6.2832 * 14.0 + panel * 2.0);
 	float hem = smoothstep(0.885, 0.965, edge);
 	// satin: the pleats' crowns light, their beds deep
-	c *= mix(0.55, 1.14, smoothstep(0.1, 0.95, vc.g));
+	c *= mix(0.42, 1.18, smoothstep(0.05, 0.95, vc.g));
 	c = mix(c, c * 1.5 + vec3(0.03, 0.05, 0.1), 0.5 * smoothstep(0.55, 0.0, ndv));
 	// fine soft rays between the brass ones (finer toward the edge)
 	float fx = v * mix(20.0, 40.0, step(0.5, u));

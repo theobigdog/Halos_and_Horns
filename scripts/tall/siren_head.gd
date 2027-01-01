@@ -460,7 +460,7 @@ static func _hair_mesh() -> ArrayMesh:
 	b.paint(Color(0, 0, 0, 0), P_HAIR)
 	# (one smooth surface over her head: the strands and their waves are the shader's, flowing out from the parting; no
 	# locks laid over it, whose edges stepped)
-	_cap(b, 17, 76)
+	_cap(b, 15, 64)
 	_grow(b, 0)
 	_cache["hair"] = _renormal(b.commit())
 	return _cache["hair"]
@@ -500,7 +500,7 @@ const WAVE_K := 34.0
 #   - in front of each shoulder two full soft-waved locks (_lock): thick, rounded, lobed along their length like
 #     brushed-out waves, lying on her chest and falling to a point under her waist;
 #   - behind her neck a layer of hair close round it (_nape), so nothing dark shows between her neck and the falls.
-const LONG := {"front": false, "back_end": 1.2, "back_side_end": 1.76, "rows": 30, "cols": 28, "wave": 0.018, "wave_l": 0.25,
+const LONG := {"front": false, "back_end": 1.2, "back_side_end": 1.44, "rows": 27, "cols": 26, "wave": 0.018, "wave_l": 0.25,
 		"hang": 0.036}
 # How far behind her the lengths down her back hang: [y, z of their outer face at the middle]. Off her shoulder blades, then nearly
 # plumb, clear of the back of every gown and coat it was measured against (they stand out most at her hips).
@@ -517,15 +517,24 @@ const LOCKS := [
 			[1.82, 0.13, 0.124], [1.9, 0.129, 0.098], [1.96, 0.123, 0.082], [2.02, 0.116, 0.071], [2.08, 0.11, 0.064], [2.16, 0.102, 0.06]],
 		"hw": [[1.27, 0.004], [1.33, 0.02], [1.45, 0.042], [1.62, 0.05], [1.82, 0.048], [1.95, 0.041], [2.05, 0.036], [2.2, 0.024]],
 		"th": [[1.27, 0.003], [1.4, 0.022], [1.6, 0.031], [1.8, 0.03], [1.95, 0.026], [2.05, 0.019], [2.14, 0.009], [2.22, 0.001]],
-		"az": 1.13, "azw": 0.24, "ph": 0.4, "top": 2.22, "end": 1.27, "rows": 40, "seed": 0.5},
+		"az": 1.13, "azw": 0.24, "ph": 0.4, "top": 2.22, "end": 1.27, "rows": 34, "seed": 0.5},
 	{"path": [[1.46, 0.162, 0.115], [1.58, 0.168, 0.13], [1.68, 0.174, 0.135], [1.76, 0.179, 0.124], [1.83, 0.18, 0.105], [1.9, 0.171, 0.081],
 			[1.96, 0.152, 0.06], [2.02, 0.13, 0.044], [2.1, 0.113, 0.038]],
 		"hw": [[1.46, 0.003], [1.52, 0.016], [1.66, 0.034], [1.82, 0.041], [1.95, 0.037], [2.03, 0.028], [2.1, 0.02]],
 		"th": [[1.46, 0.002], [1.55, 0.016], [1.7, 0.025], [1.9, 0.022], [2.0, 0.015], [2.1, 0.004]],
-		"ph": 0.9, "top": 2.1, "end": 1.46, "rows": 26, "seed": 0.44},
+		"ph": 0.9, "top": 2.1, "end": 1.46, "rows": 24, "seed": 0.44},
+	# two loose ones over the shoulder, thin, each its own way
+	{"path": [[1.6, 0.2, 0.142], [1.7, 0.206, 0.15], [1.78, 0.204, 0.142], [1.85, 0.194, 0.116], [1.92, 0.172, 0.072], [1.99, 0.145, 0.036], [2.08, 0.118, 0.018]],
+		"hw": [[1.6, 0.002], [1.66, 0.011], [1.78, 0.019], [1.9, 0.019], [2.0, 0.018], [2.08, 0.014]],
+		"th": [[1.6, 0.002], [1.68, 0.009], [1.8, 0.014], [1.95, 0.013], [2.02, 0.01], [2.08, 0.003]],
+		"ph": 2.3, "top": 2.08, "end": 1.6, "rows": 16, "out": 4, "in": 2, "seed": 0.36},
+	{"path": [[1.72, 0.226, 0.13], [1.79, 0.228, 0.128], [1.85, 0.21, 0.106], [1.9, 0.186, 0.064], [1.96, 0.158, 0.022], [2.06, 0.126, -0.002]],
+		"hw": [[1.72, 0.002], [1.77, 0.007], [1.86, 0.012], [1.96, 0.014], [2.06, 0.012]],
+		"th": [[1.72, 0.002], [1.78, 0.006], [1.88, 0.01], [1.98, 0.009], [2.06, 0.003]],
+		"ph": 4.0, "top": 2.06, "end": 1.72, "rows": 13, "out": 4, "in": 2, "seed": 0.58},
 ]
 const WAVE_L := 0.25         # one wave of them, top to bottom
-const LOCK_OUT := 10        # spans over a lock's outer face
+const LOCK_OUT := 8        # spans over a lock's outer face
 const LOCK_IN := 3         # and back along its inner one
 
 
@@ -592,6 +601,8 @@ static func _lock(b, side: float, l: Dictionary) -> void:
 	b.group()
 	b.paint(Color(l["seed"], 0, 0, 0.9), P_FALL)
 	var n: int = l["rows"]
+	var n_out: int = l.get("out", LOCK_OUT)
+	var n_in: int = l.get("in", LOCK_IN)
 	var px := (l["path"] as Array).map(func(r): return [r[0], r[1]])
 	var pz := (l["path"] as Array).map(func(r): return [r[0], r[2]])
 	var ph0: float = l["ph"]
@@ -626,9 +637,9 @@ static func _lock(b, side: float, l: Dictionary) -> void:
 		var row := []
 		var ur := []
 		var u2 := []
-		for j in LOCK_OUT + LOCK_IN:
-			var outer := j <= LOCK_OUT
-			var u := -1.0 + 2.0 * j / LOCK_OUT if outer else 1.0 - 2.0 * (j - LOCK_OUT) / LOCK_IN
+		for j in n_out + n_in:
+			var outer := j <= n_out
+			var u := -1.0 + 2.0 * j / n_out if outer else 1.0 - 2.0 * (j - n_out) / n_in
 			var s := _across(field[i], u)
 			var at: Vector3 = (cen[i] as Vector3) + tan * u * hw + out * s
 			var od := (out + tan * u * 0.55).normalized()
@@ -704,7 +715,7 @@ static func _nape(b) -> void:
 		var ur := []
 		var u2 := []
 		for j in 25:
-			var a := lerpf(-1.8, 1.8, j / 24.0)
+			var a := lerpf(-1.0, 1.0, j / 24.0) * lerpf(1.25, 1.8, smoothstep(1.89, 2.05, float(e[0])))   # (its front edge drawn back as it falls)
 			var rip := 1.0 + 0.03 * cos(a * 14.0 + float(e[0]) * 9.0)
 			row.append(Vector3(sin(a) * float(e[1]) * rip, e[0], -0.008 - cos(a) * float(e[2]) * rip))
 			ur.append(Vector2(a * 0.09, 0.4))
@@ -718,17 +729,21 @@ static func _nape(b) -> void:
 # Where a point of the sheet goes: the hair down her back drawn in and hung at HANG_Z (an even, shallow curve across it, the
 # waves kept: `crest`).
 static func _long_pt(p: Vector3, crest: float) -> Vector3:
-	# (over her shoulders it goes down into them, behind the locks, and ends there: any lower it came out under her arms)
-	var sh := smoothstep(-0.075, -0.02, p.z) * smoothstep(1.9, 1.75, p.y)
-	if sh > 0.0:
-		p = p.lerp(Vector3(p.x * 0.84, p.y - 0.03, p.z), sh)
-	var bk := smoothstep(0.02, -0.05, p.z) * smoothstep(1.84, 1.6, p.y)
+	# (at the sides it is swept back behind her shoulders, over them in the air and never into them: its edge is its own)
+	var sd := smoothstep(0.07, 0.15, absf(p.x))
+	var bk := smoothstep(lerpf(1.84, 2.02, sd), lerpf(1.6, 1.84, sd), p.y)
 	if bk <= 0.0:
 		return p
 	var x := p.x * K.curve(HANG_W, p.y)
 	var u := x / 0.13
 	var z := K.curve(HANG_Z, p.y) + 0.026 * u * u + 0.014 * (1.0 - crest)
-	return p.lerp(Vector3(x + 0.007 * sin(p.y * 17.0 + 0.6) * smoothstep(1.6, 1.3, p.y), p.y, z), bk)
+	var q := p.lerp(Vector3(x + 0.007 * sin(p.y * 17.0 + 0.6) * smoothstep(1.6, 1.3, p.y), p.y, z), bk)
+	# (off her shoulder blades straight back, not out to the side: it stood round her like a cape)
+	q.x *= 1.0 - 0.1 * bk * sd
+	if q.z < 0.0:
+		for k in 4:
+			q.z -= DH.clear(q, 0.024).distance_to(q)
+	return q
 
 
 # Head, chest, spine and hips by height, as the body under it goes, so the lengths lie on her back in every lean.
@@ -1371,9 +1386,9 @@ void fragment() {
 				// (its ends: a little lighter)
 				float along = UV.y;
 				hc_cap *= 1.0 + 0.08 * smoothstep(0.5, 1.0, along);
-				// (and not one blunt edge: in pointed tufts, each its own length; over her shoulders it ends inside them)
+				// (and not one blunt edge: in pointed tufts, each its own length)
 				float tuft = 1.0 - abs(2.0 * fract(s2 * 0.11 + 0.35 * sin(s2 * 0.07)) - 1.0);
-				if (rp.y < 1.62 && along > mix(0.9, 1.03, tuft) - 0.03 * vnoise1(s2 * 0.1)) { discard; }
+				if (along > mix(0.9, 1.03, tuft) - 0.03 * vnoise1(s2 * 0.1)) { discard; }
 			}
 		}
 		if (cap || bshell) {
