@@ -173,7 +173,7 @@ func _ride(p, t: float) -> void:
 		if p.is_on_floor() and p.global_position.y < 0.3:
 			_done["down"] = true
 	elif p.is_on_floor() and p.global_position.y > 0.5:
-		if p.ride_at >= 0.0 and absf(_s(p.global_position).y) < 0.3:
+		if p.ride_at >= 0.0 and absf(_s(p.global_position).y) < 0.1:   # (the hatch leaves him 0.25 m to each side: further off he stood at its frame till the next goods pushed him through)
 			_done["on"] = t
 			print("movers-probe: Cal is on at %.1f" % t)
 		else:
