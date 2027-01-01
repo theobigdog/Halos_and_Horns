@@ -24,6 +24,7 @@ const AMBER := "#ffb070"         # the front of the house
 
 var k: RefCounted
 var ceilings := 0
+var coffers := []                # the front rooms' ceilings: [its floor (Rect2), how high its sheet is]
 var gaps := []                   # openings: [along x?, the line, its middle on it, how wide the piece is, hatch?]
 var Shapes: GDScript = load("res://scripts/well_done_shapes.gd")
 
@@ -131,9 +132,28 @@ func _shell(x0: float, z0: float, x1: float, z1: float, h: float, look: int, ski
 func _ceiling(x0: float, z0: float, x1: float, z1: float, h: float, look: int, lamps := [8.0, 1.7]) -> void:
 	ceilings += 1 if look == DINING else 0   # (two rooms' beams share a wall: each room's a hair wider and higher than the last one's)
 	var hair := ceilings * 0.008 if look == DINING else 0.0
+	if look == DINING:
+		coffers.append([Rect2(x0, z0, x1 - x0, z1 - z0), h + hair * 0.5 + Shapes.ceiling_up(look)])
 	k.b("wd_ceiling", (x0 + x1) * 0.5, (z0 + z1) * 0.5, 0, {"loose": true, "look": look, "y": h + hair * 0.5, "size": [snappedf((x1 - x0 + hair) / 3.0, 0.0001), 1.0, snappedf((z1 - z0 + hair) / 3.0, 0.0001)]})
 	for p: Vector2 in Shapes.ceiling_lamps(x1 - x0, z1 - z0, look):
 		k.light((x0 + x1) * 0.5 + p.x, F + h - float(Shapes.LAMP_DROP[look]) - 0.12, (z0 + z1) * 0.5 + p.y, [WARM, AMBER, ICE, WARM][look], lamps[0], lamps[1])
+
+
+# Something that hangs, at the gilt boss of the coffer nearest to (x, z), or where two beams cross: nothing else up there holds it (Ted, Dec 31:
+# they hung in the air, 4 to 30 cm short). tall: from its origin to its top. Answers where its origin came to be.
+func _hang(kind: String, x: float, z: float, scale: float, tall: float, beam := false, more := {}) -> Vector3:
+	for c: Array in coffers:
+		var r: Rect2 = c[0]
+		if r.has_point(Vector2(x, z)):
+			var bay := Vector2(r.size.x / roundi(r.size.x / 3.0), r.size.y / roundi(r.size.y / 3.0))
+			var at := (Vector2(x, z) - r.position) / bay
+			at = r.position + (at.round() if beam else at.floor() + Vector2(0.5, 0.5)) * bay
+			var d := {"y": snappedf(float(c[1]) - (0.255 if beam else 0.02) - tall * scale, 0.001), "size": [scale, scale, scale]}   # (the boss goes into its plate, its plate a hair into the beams)
+			d.merge(more, true)
+			B(kind, at.x, at.y, 0, d)
+			return Vector3(at.x, d["y"], at.y)
+	assert(false, "no ceiling over %s, %s" % [x, z])
+	return Vector3.ZERO
 
 
 func _tiles(x0: float, z0: float, x1: float, z1: float, id: String, top: float, more := {}) -> void:
@@ -651,9 +671,9 @@ func _dining() -> void:
 	P("cupcake_giant", 6.55, 0.75, 0, t)
 	P("furniture/table_small", -6.55, 0.75, 0)
 	P("dungeon/plate_stack", -6.55, 0.75, 0, t)
-	for e: Array in [[-5.6, 4.0], [5.6, 4.0], [-5.6, 10.6], [5.6, 10.6]]:
-		B("hell_chandelier", e[0], e[1], 0, {"y": 3.55, "size": [2.2, 2.2, 2.2]})
-		k.light(e[0], F + 3.3, e[1], AMBER, 9.0, 2.6)
+	for e: Array in [[-4.5, 4.5], [4.5, 4.5], [-4.5, 10.5], [4.5, 10.5]]:
+		var at := _hang("hell_chandelier", e[0], e[1], 2.2, 1.215)
+		k.light(at.x, F + at.y - 0.25, at.z, AMBER, 9.0, 2.6)
 	for e: Array in [[11.83, 1.0, 270.0], [11.83, 7.5, 270.0], [-6.2, 14.83, 180.0], [6.2, 14.83, 180.0], [4.85, 0.17, 0.0], [-4.85, 0.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
 	D("furniture/pictureframe_large_B", 11.8, 13.85, 270, {"y": 1.6, "size": [1.3, 1.3, 1.3]})
@@ -691,8 +711,8 @@ func _balcony() -> void:
 	k.b("uc_runner", -18.0, 10.36, 0, {"loose": true, "look": 1, "y": y})
 	for e: Array in [[-23.83, 6.2, 90.0], [-23.83, 9.4, 90.0], [-16.3, 0.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": y + 1.75, "size": [1.3, 1.3, 1.3]})
-	B("hell_chandelier", -18.0, 6.4, 0, {"y": 4.2, "size": [1.7, 1.7, 1.7]})
-	k.light(-18.0, F + 5.2, 6.4, AMBER, 9.0, 2.4)
+	var at := _hang("hell_chandelier", -18.0, 6.0, 1.7, 1.215, true)
+	k.light(at.x, F + at.y + 1.0, at.z, AMBER, 9.0, 2.4)
 	D("furniture/pictureframe_large_A", -23.8, 7.8, 90, {"y": y + 1.5, "size": [1.4, 1.4, 1.4]})
 
 
@@ -748,8 +768,8 @@ func _stairs() -> void:
 	P("med_candles", -12.75, 18.3, 0)
 	P("dungeon/trunk_large_A", -22.9, 13.4, 90)
 	P("dungeon/trunk_medium_C", -22.9, 13.4, 80, 0.755)
-	B("hell_chandelier", -18.0, 19.8, 0, {"y": 3.7, "size": [2.0, 2.0, 2.0]})
-	k.light(-18.0, F + 3.4, 19.4, AMBER, 9.0, 2.4)
+	var at := _hang("hell_chandelier", -18.0, 18.0, 2.0, 1.215, true)
+	k.light(at.x, F + at.y - 0.3, at.z, AMBER, 9.0, 2.4)
 	k.b("uc_runner", -18.0, 19.1, 0, {"loose": true, "look": 0})
 	for e: Array in [[-23.83, 15.4, 90.0], [-23.83, 21.4, 90.0], [-12.17, 16.2, 270.0], [-20.0, 23.83, 180.0], [-16.0, 23.83, 180.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
@@ -775,9 +795,9 @@ func _foyer() -> void:
 	k.b("uc_runner", 0, 21.9, 0, {"loose": true, "look": 1})
 	k.b("uc_runner", 0, 18.9, 0, {"loose": true, "look": 0})
 	k.b("uc_runner", 0, 15.9, 0, {"loose": true, "look": 0})
-	for x: float in [-4.0, 4.0]:
-		B("hell_chandelier", x, 19.6, 0, {"y": 2.55, "size": [1.4, 1.4, 1.4]})
-		k.light(x, F + 2.2, 19.6, AMBER, 7.0, 1.6)
+	for x: float in [-3.0, 3.0]:
+		var at := _hang("hell_chandelier", x, 19.5, 1.4, 1.215)
+		k.light(at.x, F + at.y - 0.35, at.z, AMBER, 7.0, 1.6)
 	for e: Array in [[-7.33, 17.2, 90.0], [7.33, 17.2, 270.0], [-7.33, 22.4, 90.0], [7.33, 22.4, 270.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
 
@@ -826,9 +846,9 @@ func _bar() -> void:
 	P("band_synth", 12.75, 7.5, 90)
 	B("neon_sign", 12.17, 7.5, 90, {"look": 0, "y": 2.2})
 	k.light(13.2, F + 2.7, 7.5, "#ff5aa8", 5.0, 0.9)
-	for z: float in [3.6, 11.4]:
-		B("hell_chandelier", 16.0, z, 0, {"y": 2.3, "size": [1.4, 1.4, 1.4]})
-		k.light(16.0, F + 2.0, z, AMBER, 7.5, 1.8)
+	for z: float in [4.5, 10.5]:
+		var at := _hang("hell_chandelier", 16.5, z, 1.4, 1.215)
+		k.light(at.x, F + at.y - 0.3, at.z, AMBER, 7.5, 1.8)
 	for z: float in [4.5, 10.5]:
 		k.light(21.6, F + 2.6, z, AMBER, 6.5, 1.5)
 	for e: Array in [[16.9, 0.17, 0.0], [19.6, 0.17, 0.0], [14.0, 14.83, 180.0], [21.8, 14.83, 180.0], [23.83, 2.6, 270.0], [23.83, 12.6, 270.0]]:
@@ -864,13 +884,13 @@ func _lounge() -> void:
 	P("furniture/cactus_medium_B", 23.2, 15.8, 0)
 	# the show: pull the cord by the stage
 	B("power_lever_floor_medieval", 19.2, 23.0, 200, {"power": 2})
-	B("disco_ball", 16.4, 19.5, 0, {"y": 4.48, "power": 2, "power_start": "off"})
+	_hang("disco_ball", 16.4, 19.5, 1.0, 0.05, false, {"power": 2, "power_start": "off"})   # (under the boss)
 	k.fx("notes", 22.0, F + 1.7, 19.5, {"scale": 1.3, "power": 2, "power_start": "off"})
 	for e: Array in [["#ff4d6a", 18.2], ["#ffd27a", 20.8]]:
 		k.pieces.append({"type": "light", "pos": [19.6, 3.9, e[1]], "color": e[0], "range": 6.0, "energy": 2.6, "always": true, "power": 2, "power_start": "off"})
 	k.light(21.2, F + 1.4, 19.5, AMBER, 5.0, 1.6)
-	B("hell_chandelier", 11.8, 19.5, 0, {"y": 2.8, "size": [1.5, 1.5, 1.5]})
-	k.light(11.8, F + 2.5, 19.5, AMBER, 8.0, 2.0)
+	var at := _hang("hell_chandelier", 11.8, 19.5, 1.5, 1.215)
+	k.light(at.x, F + at.y - 0.3, at.z, AMBER, 8.0, 2.0)
 	for e: Array in [[7.67, 16.6, 90.0], [7.67, 22.6, 90.0], [12.2, 23.83, 180.0], [16.6, 23.83, 180.0], [13.4, 15.17, 0.0]]:
 		B("sconce_modern_shade", e[0], e[1], e[2], {"y": 1.85, "size": [1.3, 1.3, 1.3]})
 	D("furniture/pictureframe_large_B", 14.4, 23.77, 180, {"y": 1.55, "size": [1.4, 1.4, 1.4]})
