@@ -10,6 +10,12 @@
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+# (Read when it is first asked for: boot.gd reads this script before the first picture, and a preload of that one brought 130 more. Dec 31)
+static var Graphics: GDScript:
+	get:
+		if Graphics == null:
+			Graphics = load("res://scripts/graphics.gd")
+		return Graphics
 const SLOW_MS := 60        # a frame longer than this, and three times the usual, had to wait for something...
 const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at a time from there on
 const MOST := 8            # at most this many new things in one frame...
@@ -173,7 +179,7 @@ static func _number_of(its: String, view: Viewport) -> int:
 
 static func _set_up(view: Viewport) -> String:
 	var v := view if view != null else (Engine.get_main_loop() as SceneTree).root as Viewport
-	return "|%d|%d|%s" % [preload("res://scripts/graphics.gd").quality, v.msaa_3d, how]
+	return "|%d|%d|%s" % [Graphics.quality, v.msaa_3d, how]
 
 
 static func _shown() -> PackedStringArray:
@@ -182,7 +188,7 @@ static func _shown() -> PackedStringArray:
 
 # (other graphics settings, other pipelines)
 static func _line(what: String) -> String:
-	return "%s | %d" % [what, preload("res://scripts/graphics.gd").quality]
+	return "%s | %d" % [what, Graphics.quality]
 
 
 static func parts(root: Node) -> Array:
@@ -403,7 +409,7 @@ static func _keep_eye(open: bool) -> void:
 		_eye.positional_shadow_atlas_size = 0
 		var cam := Camera3D.new()
 		_eye.add_child(cam)
-		preload("res://scripts/graphics.gd").as_the_game(_eye)
+		Graphics.as_the_game(_eye)
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_eye)
 	if is_instance_valid(_eye):
 		_eye.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED

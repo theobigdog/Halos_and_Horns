@@ -7,6 +7,7 @@ const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const MemoryMark = preload("res://scripts/memory_mark.gd")
 const LONG := 3.0   # (seconds) one long frame
+const FIRST_SCRIPTS := 20   # no more than these are read before the first picture
 
 var failures := 0
 
@@ -22,6 +23,7 @@ func check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	await _few_scripts()   # (first: what is read later in here stays read)
 	_memory_mark()
 	_pictures()
 	await _screen()
@@ -30,6 +32,22 @@ func _run() -> void:
 	await _boot()
 	print("%d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# The first picture waits for all that boot.gd and the loading screen preload, and for what those do: one preload of graphics.gd in a small
+# script of theirs, inside a function, had brought 130 more and 1.3 s (Dec 31). Whatever is big is read by `load` when it is needed.
+func _few_scripts() -> void:
+	load("res://scripts/boot.gd")
+	var s := LoadingScreen.new()
+	root.add_child(s)
+	await process_frame
+	s.free()
+	var read := []
+	for n in DirAccess.get_files_at("res://scripts"):
+		if n.ends_with(".gd") and ResourceLoader.has_cached("res://scripts/" + n):
+			read.append(n.trim_suffix(".gd"))
+	check("boot" in read and "loading_screen" in read and read.size() <= FIRST_SCRIPTS,
+			"few scripts are read before the first picture: %d of at most %d (%s)" % [read.size(), FIRST_SCRIPTS, ", ".join(read.slice(0, 40))])
 
 
 # Linux ends the game before anything else when memory runs out (memory_mark.gd). A file stands in for the system's.
