@@ -711,6 +711,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			try_transform()
 
 
+# ---- Out of a flight we go on the way we were going (Ted: "you should always maintain some momentum ... when flying, you keep going forward") ----
+# In the air nobody brakes who lets go of every key. What was left: a flier still holding a key was braked from running to walking speed in a third of a
+# second as soon as the flying ended, and whoever touched down stopped within a step or two. Any key, or Ctrl, and the feet have us again at once.
+# First guesses, both.
+const GLIDE_DRAG := 1.0        # m/s lost each second in the air after a flight, steering on (a dash's: dash_air_drag)
+const GLIDE_DECEL := 14.0      # m/sÂ² that the ground takes off us then (walking: ground_decel, 35)
+var _flown := false            # we flew, and haven't come to rest or walked since
+
+
 # ---- Drawn smoothly on any screen (Ted, Dec 17: "There is a bit of skipping, as a demon falls. It's pretty bad") ----
 # The game moves you 60 times a second (the physics step), but a screen draws 144 times a second on a fast PC, or
 # 40 on a slow one: drawn where the last step left you, your view stood still for two or three pictures and then
@@ -990,16 +999,27 @@ func _physics_step(delta: float) -> void:
 		# Accelerate toward the wanted speed instead of snapping to it: gives weight.
 		var target := Vector2(direction.x, direction.z) * speed
 		var rate: float
-		if not on_floor and input_dir == Vector2.ZERO:
+		if flying:
+			_flown = true
+		elif on_floor and (input_dir != Vector2.ZERO or sneaking or current.length() < 0.1):
+			_flown = false
+		if (not on_floor or _flown) and input_dir == Vector2.ZERO:
 			rate = 0.0                     # no keys held in the air: keep your momentum
 			target = current
-			if flying and current.length() > speed:
+			if on_floor and _flown:
+				target = Vector2.ZERO
+				rate = GLIDE_DECEL
+			elif flying and current.length() > speed:
 				# (...but flying isn't free running: with Shift let go you ease back to flying speed, Dec 20. A run-up
 				# used to carry you at running speed for the whole flight, and cost no running stamina at all)
 				target = current.limit_length(speed)
 				rate = tuning["air_accel"]
 		elif not on_floor:
 			rate = Skills.LEAP_AIR_ACCEL if _leaping else (Skills.LEAPER_AIR_ACCEL if _is_leaper() else tuning["air_accel"])
+			if _flown and not flying and current.length() > speed and current.dot(target) > 0.0:
+				# (still holding the way we fly: we come round to where we steer, and lose the speed only slowly)
+				current = current.limit_length(maxf(current.length() - GLIDE_DRAG * delta, speed))
+				target = target.normalized() * current.length()
 		elif target.length() < current.length():
 			rate = tuning["ground_decel"]
 		else:
