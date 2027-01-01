@@ -66,6 +66,7 @@ var _crouch: Node
 var tall := false                 # a tall body (scripts/tall_rig.gd): set before setup()
 var tall_body: Script = null      # its script (scripts/tall/), which may bring its own crouch
 var _sk: Skeleton3D
+const CROUCH_QUICK := 14.0       # down, or up again, in a fourteenth of a second (Ted: "occur more quickly so you can look like you're dancing almost"; it was a fifth). First guess
 var _own := [{}, {}]      # (_measure's answers for this body) standing, crouched: animation name -> [the animation, its stride]
 var _hip_rest := -1.0     # the hips' height at rest (_cadence; -1: not looked up yet)
 var _last := Vector3.ZERO
@@ -351,7 +352,7 @@ func _process(delta: float) -> void:
 	if _wm:
 		_wm.update(delta, grounded, own, pos)
 	if _crouch:
-		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * 5.0)
+		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * CROUCH_QUICK)
 	_mind_your_head(pos, delta)
 	if _wm and (_wing_room < INF or _wings_low != null):
 		if _wings_low == null:
