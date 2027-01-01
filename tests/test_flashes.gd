@@ -12,6 +12,8 @@ const DemonBlast = preload("res://scripts/demon_blast.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Neon = preload("res://scripts/neon_signs.gd")
+const Finished = preload("res://scripts/finished_pieces.gd")
+const Writer = preload("res://scripts/finished_writer.gd")
 
 var main
 var m
@@ -328,5 +330,22 @@ func _neon() -> void:
 					quick.append([kind, look, v])
 			s.free()
 	check(quick.is_empty(), "no sign there is flickers or blinks quickly then %s" % [quick])
+	# A sign that comes with the game or off the player's disk (finished_pieces.gd) has materials of its own, and its script was never read.
+	SoftFlashes.put(false)
+	var data = Writer.write(func(): return Neon.make("neon_sign", 0))
+	var got := {}   # (materials of its own, as in a game that hasn't built one itself)
+	var c: Node3D = Finished.read(data, got) if data != null else null
+	check(c != null and moves(c, 1) == as_made[1], "a sign off the disk moves as the one it was written from")
+	if c != null:
+		SoftFlashes.put(true)
+		check([moves(c, 0), moves(c, 1)] == calm, "...and with the switch on it is as calm")
+		var later := {}
+		var d: Node3D = Finished.read(Writer.write(func(): return Neon.make("neon_blade", 3)), later)
+		await frames(2)
+		check(not moves(d, 1).any(func(v): return v.x == 2.0), "...one that comes later too")
+		SoftFlashes.put(false)
+		check([moves(c, 0), moves(c, 1)] == as_made and moves(d, 1).any(func(v): return v.x == 2.0), "...and with it off again both are as they were")
+		c.free()
+		d.free()
 	a.free()
 	b.free()

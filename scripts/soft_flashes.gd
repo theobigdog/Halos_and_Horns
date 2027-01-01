@@ -9,7 +9,8 @@
 extends RefCounted
 
 const Effects = preload("res://scripts/effects.gd")
-const SIGNS := "res://scripts/neon_signs.gd"          # (not loaded before a map has any)
+const Ahead = preload("res://scripts/finished_ahead.gd")
+const SIGNS := "res://scripts/neon_signs.gd"          # (not loaded before one is built; a map off the disk needs neither: Ahead.neon)
 const WELL_DONE := "res://scripts/well_done_pieces.gd"   # (its sign has materials of its own)
 
 const LEFT := 0.22        # how much is left of a light that would go off all at once
@@ -66,17 +67,23 @@ static func _stars() -> void:
 
 # Every frame (main.gd): a map may just have got a sign. The tubes' lights on the metal go by the same numbers.
 static func tick() -> void:
-	if not (on or _signs < 0) or not ResourceLoader.has_cached(SIGNS):
+	if not (on or _signs < 0):
 		return
-	var N: GDScript = load(SIGNS)
+	var N: GDScript = load(SIGNS) if ResourceLoader.has_cached(SIGNS) else null
 	var W: GDScript = load(WELL_DONE) if ResourceLoader.has_cached(WELL_DONE) else null
-	var there: int = N._built.size() + (0 if W == null or W._neon.is_empty() else 1)
-	if there == _signs or not N._guard.try_lock():   # (a thread is drawing one: the next frame)
+	var there: int = (0 if N == null else N._built.size()) + (0 if W == null or W._neon.is_empty() else 1) + Ahead.neon_made
+	if there == _signs or N != null and not N._guard.try_lock():   # (a thread is drawing one: the next frame)
 		return
 	var all := []
-	for parts: Array in N._built.values():
-		all.append_array(parts.slice(1))
-	N._guard.unlock()
+	if N != null:
+		for parts: Array in N._built.values():
+			all.append_array(parts.slice(1))
+		N._guard.unlock()
+	Ahead._names.lock()
+	Ahead.neon = Ahead.neon.filter(func(w): return w.get_ref() != null)
+	for w: WeakRef in Ahead.neon:
+		all.append(w.get_ref())
+	Ahead._names.unlock()
 	if W != null and not W._neon.is_empty():
 		all.append_array([W._neon["metal"], W._neon["glass"]])
 	for m: ShaderMaterial in all:
