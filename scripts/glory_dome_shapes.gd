@@ -3,6 +3,8 @@
 # Angles run from +z toward +x: a place is (r sin a, y, r cos a). Vertex color as seen; its alpha is the shader's pattern.
 extends RefCounted
 
+const RoundFloor = preload("res://scripts/round_floor.gd")
+
 
 class Buf:
 	var v := PackedVector3Array()
@@ -385,6 +387,10 @@ class Kit:
 		x.radius = r
 		x.height = h
 		shapes.append([x, Transform3D(Basis(), c)])
+
+	# A round floor or step to stand on (round_floor.gd). Never solid_cyl for one: wide things sink into it.
+	func solid_disc(r: float, y0: float, y1: float, segs: int, hole := 0.0) -> void:
+		shapes.append_array(RoundFloor.solids(r, y0, y1, segs, hole))
 
 	func hull(pts: PackedVector3Array) -> void:
 		var x := ConvexPolygonShape3D.new()
