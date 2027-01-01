@@ -35,6 +35,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")
 const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water: _through_it)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
@@ -1797,6 +1798,7 @@ func _roster_for(viewer_id: int) -> Array:
 
 func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 	var rec: Dictionary = peers[id]
+	rec["bonk_wait"] = phase_time if phase == "hiding" else 0.0
 	send_map(id)   # (the map goes first: same channel, so it always arrives before the round)
 	if id != 1:
 		s_rules.rpc_id(id, GameRules.current)   # (and the rules: the same channel, so before the round too)
@@ -2537,12 +2539,16 @@ func _broadcast_count() -> void:
 		s_count.rpc_id(id, n)
 
 
+var _hunt_from := 0.0        # when the hunt began
+
 func _set_phase(new_phase: String, seconds: float) -> void:
 	var was := phase
 	phase = new_phase
 	phase_time = seconds
 	if new_phase == "hunting":
+		_hunt_from = now()
 		for id in peers:
+			peers[id]["may_bonk"] = was == "hiding" and peers[id]["role"] == "angel"
 			if peers[id]["role"] == "angel":
 				peers[id]["late_swap"] = now() + LATE_SWAP
 	main.online_phase(new_phase, seconds)
@@ -5074,6 +5080,51 @@ func give_powerup(id: int, kind: String) -> void:
 func s_powerup(kind: String) -> void:
 	if PowerUps.LABELS.has(kind):
 		main.player.apply_powerup(kind)
+
+
+# ---- a good game of Whack-an-Imp (bonk_bonus.gd) ----
+const BONKS_BY := 8.0        # s into the hunt the word of it may come (a slow line; its map may still have been loading)
+const BONKS_MOST := 6.0      # a second: more than there are to hit
+
+# Ours is over.
+func bonked(bonks: int, wait: float) -> void:
+	if is_host:
+		_bonk_bonus(1, bonks, wait)
+	else:
+		t_bonks.rpc_id(1, bonks, wait)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func t_bonks(bonks, wait) -> void:
+	var id := _asks_few("bonks", 0.2, 2.0)
+	if is_host and peers.has(id) and typeof(bonks) == TYPE_INT and typeof(wait) == TYPE_FLOAT and is_finite(wait):
+		_bonk_bonus(id, bonks, wait)
+
+
+# Once a round, for an angel who waited for this hunt, as it begins.
+# (`wait`: how long theirs was. Shorter than the host's for one whose map was still loading.)
+func _bonk_bonus(id: int, bonks: int, wait: float) -> void:
+	var rec: Dictionary = peers[id]
+	if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "angel" or not rec.get("may_bonk", false) or now() > _hunt_from + BONKS_BY:
+		return
+	rec["may_bonk"] = false
+	wait = clampf(wait, 1.0, maxf(float(rec.get("bonk_wait", 0.0)), 1.0))
+	if bonks > wait * BONKS_MOST:
+		return
+	var secs := BonkBonus.seconds()
+	for kind: String in BonkBonus.earned(bonks, wait):
+		if kind == "quick_throw":
+			rec["quick_throw_until"] = maxf(float(rec.get("quick_throw_until", 0.0)), now() + secs + 0.5)
+		if id == 1:
+			main.player.apply_powerup(kind, secs)
+		else:
+			t_bonus.rpc_id(id, kind, secs)
+
+
+@rpc("authority", "call_remote", "reliable")
+func t_bonus(kind: String, secs: float) -> void:
+	if PowerUps.LABELS.has(kind) and is_finite(secs):
+		main.player.apply_powerup(kind, clampf(secs, 0.0, BonkBonus.LONGEST))
 
 
 @rpc("any_peer", "call_remote", "reliable")

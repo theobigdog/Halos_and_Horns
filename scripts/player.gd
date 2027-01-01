@@ -3168,12 +3168,12 @@ var sense_alarm := false      # Cherub Sense: the host says a demon is close to 
 signal powerup_taken(kind)
 
 
-func apply_powerup(kind: String) -> void:
+func apply_powerup(kind: String, seconds := -1.0) -> void:
 	if kind == "vanish":
 		vanish_time = PowerUps.vanish_time()
 	if kind == "quick_skills":
 		skill_cd.clear()   # all your skills ready right now, so none of the power-up is wasted on a cooldown
-	powerups[kind] = PowerUps.duration(kind)
+	powerups[kind] = PowerUps.duration(kind) if seconds < 0.0 else maxf(seconds, powerup_left(kind))
 	powerup_taken.emit(kind)
 
 

@@ -76,6 +76,7 @@ const RULES := {
 	"angel_jump": ["angels", "Movement", "Jump height", 0.5, 2.0, 0.1, 1.0, "x", "How high angels jump (Leap of Faith jumps too)."],
 	"angel_sprint": ["angels", "Movement", "Running stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast an angel's running stamina comes back."],
 	"angel_size": ["angels", "Body", "Size", 0.7, 1.4, 0.05, 1.0, "x", "How big angels are."],
+	"bonk_bonus": ["angels", "Body", "Whack-an-Imp bonus", 0.0, 3.0, 0.5, 1.0, "x", "How long a good game of Whack-an-Imp helps that angel as the hunt begins (x1: 10 s of Endless Sprint, and of Quick Blessings for a really good one. x0: no bonus)."],
 	"angel_pitch": ["angels", "Voice", "Voice pitch", 0.6, 1.6, 0.05, 1.0, "x", "Angels' taunts, higher or deeper."],
 	# ---------------- Skills (angels) ----------------
 	"cd_dash": ["skills", "Flying Dash", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],

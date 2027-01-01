@@ -70,6 +70,7 @@ const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted 
 const Rides = preload("res://scripts/rides.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")   # (a good game of Whack-an-Imp)
 const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water)
 const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
@@ -987,6 +988,7 @@ func _tick_waiting_game() -> void:
 				_save_settings()   # (a new Whack-an-Imp best, kept between games)
 			# how it went, against the record (Ted, Nov 26)
 			var got: int = waiting_game.score
+			_bonks_done(got, waiting_game.wait)
 			if got > 0:
 				if got > old_best and old_best > 0:
 					_toast("Whack-an-Imp: %d bonks. NEW RECORD! (beat %d)" % [got, old_best], 4.0)
@@ -997,6 +999,17 @@ func _tick_waiting_game() -> void:
 		_refresh_mouse()
 	elif on:
 		waiting_game.set_seconds_left(time_left)
+
+
+# A good game is worth something (bonk_bonus.gd).
+func _bonks_done(bonks: int, wait: float) -> void:
+	if state != State.HUNTING or player.role != "angel" or BonkBonus.earned(bonks, wait).is_empty():
+		return
+	if mode == "online":
+		net.bonked(bonks, wait)
+		return
+	for kind: String in BonkBonus.earned(bonks, wait):
+		player.apply_powerup(kind, BonkBonus.seconds())
 
 
 var mouse_hold := preload("res://scripts/mouse_hold.gd").new()   # (lets go of it while another window is in front)

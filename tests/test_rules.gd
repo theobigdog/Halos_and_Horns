@@ -18,6 +18,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const SetBonuses = preload("res://scripts/set_bonuses.gd")
 const Skills = preload("res://scripts/skills.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")
 
@@ -412,6 +413,7 @@ func plain_reads() -> Dictionary:
 		"hold_back": [SCALES, func(): return player.hold_to_return()],   # (held for real: test_turn_back.gd)
 		"kick_range": [SCALES, func(): return Skills.kick_range()],
 		"kick_slam": [SCALES, func(): return Skills.kick_damage(true) - Skills.kick_damage(), WHOLE],   # (a real wall: test_kick_wall.gd)
+		"bonk_bonus": [SCALES, func(): return BonkBonus.seconds()],   # (test_bonk_bonus.gd)
 		"blessing_damage": [SCALES, func(): return Projectile.blessing_damage(), WHOLE],
 		"dash_speed": [SCALES, func(): return Skills.dash_speed_mult()],
 		"dash_damage": [SCALES, func(): return Skills.dash_damage(), WHOLE],
