@@ -263,16 +263,21 @@ func set_name_for_teammate(n: String) -> void:
 
 
 func _shown_name() -> String:
-	return str(guise["as"]) if guise_seen else "" if role != "" and team != "" and team != role else player_name
+	return (str(guise["as"]) if guise_named else "") if guise_seen else "" if role != "" and team != "" and team != role else player_name
 
 
 # Skin Swap, on the host's own screen (net_game.gd "a borrowed skin"; the others' games are simply told of an angel): this demon is as tall as an angel, for
-# whatever hits it; and, `seen`, looks like the one in `as_who` ({"as": name, "outfit": ...}; {}: itself again).
+# whatever hits it; and, `seen`, looks like the one in `as_who` ({"as": name, "outfit": ...}; {}: itself again). `named`: the name as well (not
+# through a wall: net_game.gd _who_sees).
 var guise := {}
 var guise_seen := false
+var guise_named := false
 
-func set_guise(as_who: Dictionary, seen: bool) -> void:
+func set_guise(as_who: Dictionary, seen: bool, named: bool) -> void:
 	seen = seen and not as_who.is_empty()
+	if named != guise_named:
+		guise_named = named
+		_nameplate.text = _shown_name()
 	if as_who == guise and seen == guise_seen:
 		return
 	guise = as_who
