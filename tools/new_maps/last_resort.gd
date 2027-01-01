@@ -36,7 +36,8 @@ const PARTY := Vector2(12.6, 4.4)
 const STAGE := Vector2(-2.0, 22.0)              # the landing stage: the angels' start
 # paved ways on the headland: [half their width, points...]
 const WAYS := [[2.0, Vector2(3.0, -8.6), Vector2(6.2, -5.0)], [1.2, Vector2(-9.0, -9.6), Vector2(-15.6, -9.9), Vector2(-20.6, -9.7)], [1.5, Vector2(-16.0, -9.9), Vector2(-16.0, -6.0)],
-		[1.2, Vector2(4.0, -11.4), Vector2(9.4, -12.2), Vector2(14.0, -10.0)], [1.1, Vector2(9.4, -12.2), Vector2(12.4, -17.0)], [1.1, Vector2(-14.4, -9.9), Vector2(-15.4, -16.6)], [1.3, Vector2(-9.6, -8.4), Vector2(-11.2, -7.6)]]
+		[1.2, Vector2(4.0, -11.4), Vector2(9.4, -12.2), Vector2(14.0, -10.0)], [1.1, Vector2(9.4, -12.2), Vector2(12.4, -17.0)], [1.1, Vector2(-14.4, -9.9), Vector2(-15.4, -16.6)], [1.3, Vector2(-9.6, -8.4), Vector2(-11.2, -7.6)],
+		[1.4, Vector2(-14.0, -8.5), Vector2(-13.8, -6.95), Vector2(-11.6, -7.0)]]      # (Jan 1 2027: the corner between the diving board, the rock and the steps was a scrap of lawn with stairs for an edge)
 const TERRACE := Rect2(-10.6, -17.6, 18.8, 11.4)   # round the pool and before the hotel
 var k
 var front := PackedVector2Array()       # FRONT, rounded
