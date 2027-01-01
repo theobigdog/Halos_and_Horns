@@ -12,7 +12,7 @@ beach_water 34 60
 boat 29 17
 body_pack 12 24
 body_rest 6 24
-boot 64 14
+boot 65 14
 box27 270 36
 breath 23 4
 bright_days 99 15
