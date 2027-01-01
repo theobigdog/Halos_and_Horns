@@ -447,8 +447,8 @@ func _loft() -> void:
 	P("med_cauldron", -1.5, -15.9, 0, y)
 	P("restaurant/crate_carrots", 1.5, -16.6, 90, y, {"scale": 0.8})
 	P("med_sack", 4.4, -17.1, 100, y)
-	P("dungeon/box_small", 11.2, -15.8, 30, y)
-	pile(["dungeon/box_small", "dungeon/box_small"], 11.2, -16.9, 4, y)
+	P("dungeon/box_small", 10.85, -15.85, 30, y)   # (clear of the train's shelf on the wall: their corners stood in it)
+	pile(["dungeon/box_small", "dungeon/box_small"], 10.9, -16.95, 4, y)
 	P("med_casks", 6.0, -15.6, 180, y)
 
 
