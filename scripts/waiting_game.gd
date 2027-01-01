@@ -796,7 +796,7 @@ func _draw_overlay() -> void:
 		o.draw_style_box(_box, Rect2(bx + inset, by + inset, maxf((bw - inset * 2.0) * frac, bh - inset * 2.0), bh - inset * 2.0))
 		o.draw_rect(Rect2(bx + inset + bh * 0.3, by + inset + 2.0 * _s, maxf((bw - inset * 2.0) * frac - bh * 0.6, 0.0), 3.0 * _s), Color(1, 1, 1, 0.45))
 	var secs := int(ceil(_seconds_left))
-	var msg := "The hunt begins in %d…" % secs if secs > 0 else "HERE WE GO!"
+	var msg := "The exorcism begins in %d…" % secs if secs > 0 else "HERE WE GO!"
 	var ms := 1.0
 	if secs <= 3:
 		ms = 1.0 + 0.25 * maxf(0.0, 1.0 - (fmod(_seconds_left, 1.0) if secs > 0 else 0.0) * 4.0) * (1.0 if secs > 0 else 0.0)

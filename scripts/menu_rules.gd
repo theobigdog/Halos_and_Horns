@@ -26,7 +26,7 @@ const TEAMS := {"skills": "angel", "dskills": "demon"}
 const ROOM := ["angels"]             # rules that stand under Teams & rounds
 const STEPS := {"hide": 5.0, "hunt": 30.0, "idle": 60.0, "next": 5.0}     # s, one click (first guesses)
 # The first page: [what, its name there, what it says]. ("next": the seconds till the next round, 0 while it doesn't start by itself.)
-const MAIN := [["hunt", "Hunting time", "How long the angels have."], ["hide", "Hiding time", "The head start the demons get."],
+const MAIN := [["hunt", "Exorcising time", "How long the angels have."], ["hide", "Hiding time", "The head start the demons get."],
 		["angels", "Angels at the start", "By itself it is about one for every three players."], ["damage", "Angel damage", "How much every hit on a demon does."],
 		["angel_speed", "Angel speed", "How fast angels move."], ["demon_speed", "Demon speed", "As themselves and as props."],
 		["pu_rate", "Power-ups", "How often they turn up."]]

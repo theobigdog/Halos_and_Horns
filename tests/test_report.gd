@@ -94,7 +94,7 @@ func _lines() -> void:
 	s.shipped = {"Battleground": true, "Cloud Nine": true}
 	var bad := []
 	for who: String in NAMES:
-		for line: String in ["[host] %s joined", "[host] %s left (connection lost, last heard 3.2 s before)", "[host] %s was caught", "[host] %s +12 Hatred: Standing near an angel", "[news] %s was redeemed!",
+		for line: String in ["[host] %s joined", "[host] %s left (connection lost, last heard 3.2 s before)", "[host] %s was caught", "[host] %s +12 Hatred: Standing near an angel", "[news] %s was exorcised!", "[news] %s was redeemed!",
 				"[host] blocked %s: throwing while exhausted", "[host] kicked %s: The host kicked you.", "[host] %s's hit claim on %s accepted", "[chat] (All) %s: come to my place", "[note] %s may be cheating: the host keeps having to refuse their moves. (Esc, Players)"]:
 			var said := s.clean(line.replace("%s", who))
 			if said == "" or not tells(said).is_empty() or who.to_lower() in said.to_lower():
@@ -310,7 +310,7 @@ func _hosted(who: Array, code: String) -> String:
 	for n in who:
 		t += "[host] %s joined\n[chat] (All) %s: my number is 203.0.113.9 and I am %s\n[bump] player 1882737 shoved crate_12\n[bump] player 1882737 shoved crate_13\n" % [n, n, n]
 		t += "[host] %s +5 Hatred: Taunting\n[note] %s reported %s: he said bad things\n[host] %s left\n" % [n, n, who[0], n]
-	t += "[news] %s redeemed %s!\n[net] map: Moated Grange (2.0 s)\nWARNING: [net] rescued the map to C:/Users/Gertrude Snodgrass/maps/Moated Grange.json\n" % [who[0], who[1]]
+	t += "[news] %s exorcised %s!\n[net] map: Moated Grange (2.0 s)\nWARNING: [net] rescued the map to C:/Users/Gertrude Snodgrass/maps/Moated Grange.json\n" % [who[0], who[1]]
 	t += "SCRIPT ERROR: Invalid type in function 'x'. Cannot convert '%s' to int.\n   at: x (res://scripts/net_game.gd:12)\n" % who[1]
 	t += "WARNING: [relay] closed []: hosting, room %s, 3 player(s), connected 2473 s, quiet for 12000 ms before, 0 failed send(s), longest standstill 0.3 s (4 s ago): The connection was lost\n" % code
 	t += "ERROR: Key HHV1|for Gertrude|all|2026-12-01 kQ9zTq8LmN3xVb7RwYp2Ds5Fg6Hj1Kc4 and deadbeefdeadbeefdeadbeef 76561198000000000 00-1A-2B-3C-4D-5E secret-lair@exampleton.net fe80::1\n"

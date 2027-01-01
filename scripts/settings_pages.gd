@@ -57,7 +57,7 @@ const PAGES := {
 		{"key": "sneak", "name": "Sneak", "says": "Hold it to creep along, crouched."},
 		{"key": "toggle_view", "name": "First / third person", "says": "See through your own eyes, or from behind."},
 	]},
-	"angel": {"name": "Playing an angel", "says": "What your hands do while you hunt.", "rows": [
+	"angel": {"name": "Playing an angel", "says": "What your hands do while you exorcise.", "rows": [
 		{"key": "shoot", "name": "Throw a blessing", "says": "Throws what you hold at whatever you aim at."},
 		{"key": "skill_1", "name": "Skill 1", "says": "The first of the two skills you picked."},
 		{"key": "rmb", "name": "Skill 2", "says": "The second."},
@@ -82,7 +82,7 @@ const PAGES := {
 		{"head": "Practice only"},
 		{"key": "switch_role", "name": "Switch sides", "says": "Play on as the other team."},
 		{"key": "restart", "name": "Start over", "says": "A new round at once."},
-		{"key": "skip_hiding", "name": "Skip the wait", "says": "Testing a map from Creative: begin the hunt without waiting."},
+		{"key": "skip_hiding", "name": "Skip the wait", "says": "Testing a map from Creative: begin the exorcism without waiting."},
 	]},
 	"online": {"name": "Talking & voting", "says": "Online, the same for both teams.", "rows": [
 		{"key": "chat_all", "name": "Chat to everyone", "says": "Type, then press Enter to send it."},

@@ -40,14 +40,14 @@ const RULES := {
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],
 	# (team ahead, Dec 13: team_lean.gd; the help sizes there are x1 here)
-	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the hunt the game says which team is ahead and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
-	"lean_helps": ["general", "Team ahead", "...most helps at once", 0, 3, 1, 3, "n", "The most helps the team that's behind can have at once (0: none, just the sky and the 'ahead' line)."],
+	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the exorcising the game says which team is ahead (Angels' Grace or Demonic Presence) and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
+	"lean_helps": ["general", "Team ahead", "...most helps at once", 0, 3, 1, 3, "n", "The most helps the team that's behind can have at once (0: none, just the sky and the line that says who's ahead)."],
 	"lean_boost": ["general", "Team ahead", "...help strength", 0.25, 3.0, 0.25, 1.0, "x", "How big each help is (x1: +10% running stamina refill, 10% shorter skill cooldowns, +5% speed, +15% Blessing or Hatred refill)."],
 	"lean_sky": ["general", "Team ahead", "Sky shows who's ahead", 0, 0, 0, true, "check", "The sky slowly warms to gold while the angels are ahead, or dims to an ember haze while the demons are."],
 	# (Ted, Dec 17: full sets give their team a small bonus, on as standard: set_bonuses.gd)
 	"set_bonuses": ["general", "Set bonuses", "Full sets give team bonuses", 0, 0, 0, true, "check", "A player wearing a whole matching set with its own crown and blessing or flame (the sets that show an aura) gives their team that set's small bonus for as long as it's worn, or weakens one of the other team's skills. The same set worn twice counts once; different sets add up. The bonuses are listed by set name as the round starts and under the roster (Tab)."],
 	# ---------------- Demons ----------------
-	"demon_health": ["demons", "Body", "Starting health", 0.5, 3.0, 0.1, 1.0, "x", "How much a demon can take before it's caught (x2: twice the hits)."],
+	"demon_health": ["demons", "Body", "Starting health", 0.5, 3.0, 0.1, 1.0, "x", "How much a demon can take before it's exorcised (x2: twice the hits)."],
 	"demon_size": ["demons", "Body", "Size", 0.6, 1.6, 0.05, 1.1, "x", "How big a demon is out of disguise (x1.1, the standard: 66% of an angel; above about 1.18 a demon no longer fits the gaps only demons can use). Disguises keep the prop's size."],
 	"demon_speed": ["demons", "Movement", "Speed", 0.5, 1.8, 0.05, 1.0, "x", "How fast demons move, as themselves and as props."],
 	"demon_jump": ["demons", "Movement", "Jump height", 0.5, 2.0, 0.1, 1.0, "x", "How high demons jump."],
@@ -60,10 +60,10 @@ const RULES := {
 	"fly_lift": ["demons", "Flying", "Lift-off strength", 0.5, 2.0, 0.1, 1.0, "x", "How hard flying pushes up against gravity (higher: quicker lift-off, gravity matters less)."],
 	"fly_rise": ["demons", "Flying", "Top climbing speed", 0.5, 2.0, 0.1, 1.0, "x", "How fast a demon can climb while flying."],
 	"demon_pitch": ["demons", "Voice", "Voice pitch", 0.6, 1.6, 0.05, 1.0, "x", "Demons' taunts, higher or deeper (x0.7: a big deep voice)."],
-	"still_taunt": ["demons", "Voice", "Forced taunt after sitting still", 10.0, 120.0, 5.0, 30.0, "s", "A demon that doesn't move for this long during the hunt taunts anyway, and again every time this passes."],
+	"still_taunt": ["demons", "Voice", "Forced taunt after sitting still", 10.0, 120.0, 5.0, 30.0, "s", "A demon that doesn't move for this long while the angels are exorcising taunts anyway, and again every time this passes."],
 	# ---------------- Angels ----------------
 	"damage": ["angels", "Blessings", "All angel damage", 0.25, 3.0, 0.25, 1.0, "x", "How much every angel hit on a demon does (blessings, skills, melee), on top of each one's own damage rule."],
-	"blessing_damage": ["angels", "Blessings", "Blessing damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a thrown blessing hurts a demon (x1: 20, five hits catch a demon)."],
+	"blessing_damage": ["angels", "Blessings", "Blessing damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a thrown blessing hurts a demon (x1: 20, five hits exorcise a demon)."],
 	"throw_cost": ["angels", "Blessings", "Stamina per throw", 0.25, 3.0, 0.25, 1.0, "x", "How much blessing stamina each throw uses (x1: 10 throws from full)."],
 	"throw_regen": ["angels", "Blessings", "Throwing stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast blessing stamina comes back."],
 	"throw_speed": ["angels", "Blessings", "Blessing speed", 0.4, 2.0, 0.1, 1.0, "x", "How fast thrown blessings fly."],
@@ -85,7 +85,7 @@ const RULES := {
 	"vacuum_radius": ["skills", "Vacuum Orb", "Reach", 0.5, 2.0, 0.1, 1.0, "x", "How far the vortex sucks from (x1: 4.5 m, shrinking to 1.75 m)."],
 	"vacuum_time": ["skills", "Vacuum Orb", "Sucks for", 0.4, 3.0, 0.1, 1.0, "x", "How long the vortex keeps sucking (x1: 2.5 s)."],
 	"vacuum_pull": ["skills", "Vacuum Orb", "Pull strength", 0.25, 2.0, 0.05, 1.0, "x", "How hard it drags demons (and props) to its middle (x1: a demon up to 7 or 8 m/s near the middle, about 1 at the rim)."],
-	"vacuum_drain": ["skills", "Vacuum Orb", "Hatred drained", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it drains from a caught demon."],
+	"vacuum_drain": ["skills", "Vacuum Orb", "Hatred drained", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it drains from a demon caught in it."],
 	"vacuum_lock": ["skills", "Vacuum Orb", "Skill lock afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long a vacuumed demon can't use skills or fly after it lets go (x1: 2 s)."],
 	"cd_leap": ["skills", "Leap of Faith", "Stomp cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before Cloud Stomp can be used again."],
 	"leap_jump": ["skills", "Leap of Faith", "Jump height", 0.5, 1.6, 0.05, 1.0, "x", "How high Leap of Faith jumps go."],
@@ -114,7 +114,7 @@ const RULES := {
 	"cd_neutralize": ["skills", "Hatred Neutralizer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"neutralize_range": ["skills", "Hatred Neutralizer", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far the pulse reaches (x1: 10 m)."],
 	"neutralize_exhaust": ["skills", "Hatred Neutralizer", "Exhausted afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long the angel who used it has no blessing stamina and can't throw (x1: 2 s; 0: not at all)."],
-	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits catch a demon)."],
+	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits exorcise a demon)."],
 	# ---------------- Skills (demons) ----------------
 	"cd_minion": ["dskills", "Minion", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"hc_minion": ["dskills", "Minion", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],

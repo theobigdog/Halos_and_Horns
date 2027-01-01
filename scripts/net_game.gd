@@ -2572,7 +2572,7 @@ func _check_round_over(went := "", side := "") -> void:
 	elif out == "demon" and side == out and went == "left":
 		_end_round("The last demon left. Angels win!")
 	elif out == "demon":
-		_end_round("Every demon was redeemed! Angels win!")
+		_end_round("Every demon was exorcised! Angels win!")
 	elif out == "angel":
 		_end_round("All the angels left. Demons win!")
 
@@ -4874,8 +4874,8 @@ func _catch(id: int, how := "") -> void:
 	else:
 		s_you_were_caught.rpc_id(id, rec["pos"], by_name)
 	_show_team_powerups(id)   # (their old team's power-ups vanish on their side)
-	# Everyone hears about it: "Ava redeemed Ben!"
-	var news := ("%s redeemed %s!" % [by_name, rec["name"]]) if by_name != "" else ("%s was redeemed!" % rec["name"])
+	# Everyone hears about it: "Ava exorcised Ben!"
+	var news := ("%s exorcised %s!" % [by_name, rec["name"]]) if by_name != "" else ("%s was exorcised!" % rec["name"])
 	if how != "":
 		news = how
 	print("[host] " + news)

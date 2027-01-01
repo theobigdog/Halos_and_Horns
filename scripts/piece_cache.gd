@@ -63,16 +63,26 @@ static var built_ms := 0.0   # ...and building the rest
 
 # ---------------- what the body builder calls ----------------
 
+# (a starter set's piece worn on a man's or a woman's body: moved onto it. Loaded only then, it brings all four figures along)
+const REFIT := "res://scripts/tall/starter/refit.gd"
+
+
 # A skin script's piece on this skeleton, from the cache if it was built before (else built, and kept).
 static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex: String) -> void:
 	var src := _src(s)
+	var refit = load(REFIT) if s.resource_path.contains("/tall/starter/") and str(sk.get_meta("hh_body", "")) in ["man", "woman"] else null
 	if not enabled or src == "":
+		var had := sk.get_children()
 		s.add(sk, slot, role, skin_hex)
+		if refit != null:
+			refit.settle(s, sk.get_children().filter(func(c): return not c in had), sk)
 		return
 	var sig := _skeleton_sig(sk)
 	var k := "piece|%s|%s|%s|%s|%s|%s" % [s.resource_path, slot, role, skin_hex, sig, src]
 	if s.resource_path.contains("/basics/"):
 		k += "|" + str(sk.get_meta("hh_body", ""))   # (a basic piece is cut for the body it goes on)
+	if refit != null:
+		k += "|%s %d %s" % [sk.get_meta("hh_body"), refit.V, source_hash(REFIT)]
 	var t := Time.get_ticks_usec()
 	if asked != null and not skeletons.has(sig):
 		skeletons[sig] = skeleton_numbers(sk)
@@ -82,11 +92,13 @@ static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex:
 		hits += 1
 		kept_ms += (Time.get_ticks_usec() - t) / 1000.0
 		return
+	var kids := sk.get_children()
 	if _never.has(k):
 		s.add(sk, slot, role, skin_hex)
+		if refit != null:
+			refit.settle(s, sk.get_children().filter(func(c): return not c in kids), sk)
 		return
 	var before := _state(sk)
-	var kids := sk.get_children()
 	var metas := {}
 	for m in sk.get_meta_list():
 		var v = sk.get_meta(m)
@@ -95,6 +107,8 @@ static func add(s: Script, sk: Skeleton3D, slot: String, role: String, skin_hex:
 	s.add(sk, slot, role, skin_hex)
 	built_ms += (Time.get_ticks_usec() - t) / 1000.0
 	var added: Array = sk.get_children().filter(func(c): return not c in kids)
+	if refit != null:
+		refit.settle(s, added, sk)
 	for c in added:
 		_one_shaders(c)
 	var after := _state(sk, kids)

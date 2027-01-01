@@ -13,6 +13,7 @@ extends SceneTree
 
 const HALF := 32.5
 const HEDGE := 30.9               # its inner face
+const HEDGE_TALL := 3.4
 const DIRT := 0.03                # tops
 const SAWDUST := 0.05
 const TURF := 0.06
@@ -137,10 +138,12 @@ func _ground() -> void:
 func _edges() -> void:
 	var c := (HEDGE + HALF + 0.7) * 0.5
 	var deep := HALF + 0.7 - HEDGE
+	# (one height all round, Ted, Dec 31: three heights read as a mistake. The two sides fit in between the other two, so no corner is there twice)
+	var inside := HEDGE * 2.0 / 3.0
 	for i in 3:
-		var a := -22.2 + 22.2 * i
-		for e: Array in [[a, -c, 0.0], [a, c, 180.0], [-c, a, 90.0], [c, a, 270.0]]:
-			k.g("hedge_tall_thorn", e[0], e[1], 22.2, deep, {"thick": [3.4, 3.1, 3.6][i], "yaw": e[2]})
+		for s: float in [-1.0, 1.0]:
+			k.g("hedge_tall_thorn", 22.2 * (i - 1), c * s, 22.2, deep, {"thick": HEDGE_TALL, "yaw": 90.0 + 90.0 * s})
+			k.g("hedge_tall_thorn", c * s, inside * (i - 1), inside, deep, {"thick": HEDGE_TALL, "yaw": 180.0 + 90.0 * s})
 
 
 # ---------------------------------------------------------------- hands

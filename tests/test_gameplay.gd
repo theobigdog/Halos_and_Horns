@@ -96,7 +96,7 @@ func _run() -> void:
 	await frames(2)
 	check(main.bots_left == 0, "no demons left")
 	check(main.state == main.State.ENDED, "round ends when every demon is caught")
-	check(main.center_label.text.begins_with("All demons caught"), "win message shown")
+	check(main.center_label.text.begins_with("Every demon was exorcised"), "win message shown")
 	check(needed > 0 and hits[0] == needed, "every catching hit confirmed back to the angel (got %d of %d)" % [hits[0], needed])
 
 	# ---- View toggle ----

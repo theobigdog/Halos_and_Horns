@@ -205,6 +205,9 @@ const TALL_FIGURE := {
 # a team's first top and bottom are what a basic head from another body comes with. Never a matching set, never an aura.
 const ANY_BODY := "any"
 const CUT_BODIES := ["man", "woman", "angel_starter", "demon_starter"]
+# The starter sets go with a man's and a woman's pieces too (Ted, Dec 31): a body of their own among themselves, moved onto the other
+# one's with anything of his or hers on (tall/starter/refit.gd; worn_body says which).
+const STARTER_BODIES := ["angel_starter", "demon_starter"]
 const BASICS := {"angel": [["TeeAngel", "upper"], ["HoodieAngel", "upper"], ["HenleyAngel", "upper"], ["SweaterAngel", "upper"], ["ShirtAngel", "upper"], ["JeansAngel", "lower"], ["ShortsAngel", "lower"], ["JoggersAngel", "lower"], ["PleatsAngel", "lower"]], "demon": [["TeeDemon", "upper"], ["HoodieDemon", "upper"], ["TankDemon", "upper"], ["FlannelDemon", "upper"], ["ZipDemon", "upper"], ["JeansDemon", "lower"], ["ShortsDemon", "lower"], ["CargoDemon", "lower"], ["LeggingsDemon", "lower"]]}
 const BASIC_HEADS := ["BasicManAngel", "BasicWomanAngel", "BasicGlowAngel", "BasicManDemon", "BasicWomanDemon", "BasicEmberDemon", "BasicElderAngel", "BasicBuzzAngel", "BasicPonyAngel", "BasicCurlsAngel", "BasicDustAngel", "BasicBruiserDemon", "BasicLocsDemon", "BasicWildDemon", "BasicPonyDemon", "BasicBurnDemon"]   # the ordinary heads that go with them (LISTED_HEADS lists them; on a man's or woman's body)
 const BODY_LABELS := {"any": "any body but a creature's own", "classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
@@ -701,28 +704,46 @@ static func basics(slot: String, role: String) -> Array:
 	return BASICS[role].filter(func(e): return e[1] == slot and is_tall(e[0])).map(func(e): return e[0])
 
 
-# Do an upper or lower made for `piece_kind` and a body of `kind` go together (a basic: with any body it is cut for)?
+# The bodies a piece made for `kind` can be on, its own first: a basic top or bottom on any it is cut for, a starter's piece on its own,
+# a man's and a woman's, a skull on the bones' own and a man's (v0.15, Dec 17: the owner-only set's note, Ted's yes; one way
+# across: a man's head on the bones' body took the bones' colour and looked wrong).
+static func bodies_for(kind: String, head := false) -> Array:
+	if kind == ANY_BODY:
+		return CUT_BODIES
+	if kind in STARTER_BODIES:
+		return [kind, "man", "woman"]
+	if kind == "skeleton" and head:
+		return ["skeleton", "man"]
+	return [kind]
+
+
+# The one body all of an outfit's pieces can be on (its head's own, if they can), or "".
+static func body_of(o: Dictionary) -> String:
+	var upper := bodies_for(body_kind(str(o.get("upper", ""))))
+	var lower := bodies_for(body_kind(str(o.get("lower", ""))))
+	for b in bodies_for(body_kind(str(o["head"])), true):
+		if b in upper and b in lower:
+			return b
+	return ""
+
+
+# Do an upper or lower made for `piece_kind` and pieces made for `kind` go together?
 static func piece_fits(piece_kind: String, kind: String) -> bool:
-	return piece_kind == kind or (piece_kind == ANY_BODY and kind in CUT_BODIES)
+	return bodies_for(piece_kind).any(func(b): return b in bodies_for(kind))
 
 
-# The body an outfit is really on: its head's, but a skull with anything other than bones under it is on the men's
-# (head_fits), and so is a skull with only basics.
+# The body an outfit is really on.
 static func worn_body(o: Dictionary) -> String:
-	var kind := body_kind(str(o["head"]))
-	if kind == "skeleton":
-		for s in ["upper", "lower"]:
-			if body_kind(str(o.get(s, ""))) in ["man", ANY_BODY]:
-				return "man"
-	return kind
+	var b := body_of(o)
+	if b != "":
+		return b
+	var kind := body_kind(str(o["head"]))   # (pieces that don't go together, on their way to one body: _fit_body)
+	return "man" if kind == "skeleton" and ["upper", "lower"].any(func(s): return body_kind(str(o.get(s, ""))) in ["man", ANY_BODY]) else kind
 
 
-# May a head made for body `head_kind` sit on body `body_kind`? Its own, and (v0.15, Dec 17: the owner-only set's note,
-# Ted's yes) one way across: a skull on any men's body (the bones' own body keeps skulls only: a man's head on it took
-# the bones' colour and looked wrong).
+# May a head made for body `head_kind` sit on pieces made for `kind`?
 static func head_fits(head_kind: String, kind: String) -> bool:
-	return head_kind == kind or (head_kind == "skeleton" and kind == "man") \
-			or (kind == ANY_BODY and (head_kind == "skeleton" or head_kind in CUT_BODIES))
+	return bodies_for(head_kind, true).any(func(b): return b in bodies_for(kind))
 
 
 static func body_label(kind: String) -> String:
@@ -835,11 +856,8 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 	var kind := body_kind(v)
 	var d := classic_outfit(role)
 	var c := v.get_slice(":", 0)
-	if by == "head" and kind != "classic":
-		# (a head that fits the body already worn, its upper and lower one body: a skull on a man's, head_fits)
-		var bu := body_kind(str(o["upper"]))
-		if bu != kind and bu == body_kind(str(o["lower"])) and head_fits(kind, bu):
-			return o
+	if kind != "classic" and body_of(o) != "":
+		return o   # (one body holds all of it)
 	if kind == ANY_BODY:   # (a basic: it takes the body of the head worn; no head it can go under: a basic head's)
 		if not head_fits(body_kind(str(o["head"])), kind):
 			o["head"] = _basic_head(role)
@@ -860,6 +878,10 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 			o[s] = c if s == "head" or (_piece_ok(s, c, role) and piece_fits(body_kind(c), kind) and not is_basic(c)) else _first_piece(s, kind, role, c)
 		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
+	if kind != "classic" and body_of(o) == "":   # (a starter's piece goes with a man's and with a woman's, but those two not with each other)
+		for s in BODY_SLOTS:
+			if s != by:
+				o[s] = c if s == "head" or _piece_ok(s, c, role) else _first_piece(s, body_kind(str(o[by])), role, c)
 	return o
 
 
@@ -1413,7 +1435,7 @@ static var yield_build := Callable()
 
 
 static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
-	TallRig.apply(base, TallRig.WOMAN_IN if body_kind(str(outfit["head"])) == "woman" else 0.0)
+	TallRig.apply(base, TallRig.WOMAN_IN if worn_body(outfit) == "woman" else 0.0)
 	base.scale *= TALL_SIZE
 	_helper_bones(sk)
 	sk.set_meta("hh_body", worn_body(outfit))   # (what a basic piece cuts itself for)
@@ -1432,6 +1454,8 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 		PieceCache.add(ps[slot], sk, slot, role, skin_col if ps[slot] == s else natural)
 	_move_legs(sk, role, str(outfit["upper"]), str(outfit["lower"]), skin_col if ps["lower"] == s else natural)
 	_ensure_sway(sk, [ps["upper"], ps["lower"]])
+	if worn_body(outfit) in ["man", "woman"] and body_kind(str(outfit["upper"])) in STARTER_BODIES:
+		load(PieceCache.REFIT).finish(sk, ps["upper"], ps["lower"])
 	# (a basic piece settles over what it is worn with, once all of it is on: here, on the worker, not as it is shown)
 	for n in sk.get_children():
 		if n.has_method("fit_now"):

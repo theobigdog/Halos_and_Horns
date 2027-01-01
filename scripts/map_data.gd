@@ -868,7 +868,7 @@ static func clean_piece(p) -> Dictionary:
 static func too_big(half: float) -> String:
 	if half <= BIG_HALF:
 		return ""
-	return "This map is %d m across. Over %d m makes for long, empty hunts: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
+	return "This map is %d m across. Over %d m makes for long, empty rounds: try a smaller Size." % [roundi(half * 2.0), roundi(BIG_HALF * 2.0)]
 
 
 const SETTING_KEYS := ["name", "author", "size", "ceiling", "ground_color", "wall_color", "random_props", "time", "weather", "snowed", "mood", "sky", "cycle", "backdrop", "terrain", "outline"]

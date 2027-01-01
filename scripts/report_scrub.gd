@@ -29,7 +29,9 @@ const ROWS := [
 	"[note] {p} may be cheating: the host keeps having to refuse their moves. (Esc, Players)",
 	"[note] {p} is still loading the map, and comes in as an angel when it's there.",
 	"[note] {x}",
-	"[news] {p} redeemed {p}!",
+	"[news] {p} exorcised {p}!",
+	"[news] {p} was exorcised!",
+	"[news] {p} redeemed {p}!",   # (till v0.25.0)
 	"[news] {p} was redeemed!",
 	"[news] {p} was kicked.",
 	"[news] {p} is the LAST demon standing!",
@@ -107,7 +109,9 @@ const ROWS := [
 	"[host] {p} was in the ground at {v}: put on top of it",
 	"[host] {p} sent out a minion",
 	"[host] {p} was caught",
-	"[host] {p} redeemed {p}!",
+	"[host] {p} exorcised {p}!",
+	"[host] {p} was exorcised!",
+	"[host] {p} redeemed {p}!",   # (till v0.25.0)
 	"[host] {p} was redeemed!",
 	"[host] {p} was kicked.",
 	"[host] {p} is the LAST demon standing!",

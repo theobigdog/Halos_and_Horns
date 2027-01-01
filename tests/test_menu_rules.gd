@@ -134,7 +134,7 @@ func _first_page() -> void:
 	await go_there()
 	check(menus.at("rules") and pages.page == "main", "Custom Server > Change the rules: the page with the main ones")
 	var words: String = menus.words()
-	check(["Hunting time", "Hiding time", "Angels at the start", "Angel damage", "Angel speed", "Demon speed", "Power-ups", "Skills"].all(func(w): return w in words)
+	check(["Exorcising time", "Hiding time", "Angels at the start", "Angel damage", "Angel speed", "Demon speed", "Power-ups", "Skills"].all(func(w): return w in words)
 			and menus._page.find_children("Set_*", "", true, false).size() == 8, "its eight lines")
 	check("3:00" in words and "0:30" in words and "By itself" in words and "All 16 allowed" in words and "Everything is standard." in words and "Nothing changed" in words, "all of it as it comes")
 	check(menus._page.find_children("Usual", "", true, false).all(func(b): return not b.visible), "...so nothing says what the standard would be")

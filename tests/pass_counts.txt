@@ -130,7 +130,7 @@ maps.sh 76 944
 menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
-menu_wardrobe 74 120
+menu_wardrobe 79 120
 menus 148 115
 models 2284 263
 mouse_hold 14 8
@@ -245,7 +245,7 @@ twin_props_net.sh 216 347
 twin_props_net.sh:relay 216 341
 umbrellas 80 27
 underfoot 22 19
-unlocks 132 19
+unlocks 133 13
 village_street 97 15
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
@@ -259,6 +259,6 @@ water_net.sh 17 51
 water_net.sh:relay 17 56
 wedged 20 42
 wedged_net.sh 9 65
-wings 7 38
+wings 8 38
 worn_and_shrunk 24 25
 yard 18 20

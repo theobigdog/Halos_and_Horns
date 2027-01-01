@@ -252,7 +252,7 @@ static func main_tick(main, delta: float) -> void:
 static func hud_text(role: String) -> String:
 	var parts := []
 	if absf(lean) >= SHOW_AHEAD:
-		parts.append("Angels ahead" if lean > 0.0 else "Demons ahead")
+		parts.append("Angels' Grace" if lean > 0.0 else "Demonic Presence")
 	if role != "" and role == helped and not helps.is_empty():
 		var bits := []
 		for id in helps:

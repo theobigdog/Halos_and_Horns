@@ -104,6 +104,6 @@ func _step_out() -> void:
 func draw_over(over: Control) -> void:
 	if t < COPY:
 		return
-	var text := "Hunting  0:%02d" % maxi(ceili(UP - t), 0) if t < UP else "Time's up! Demons win!"
+	var text := "Exorcising  0:%02d" % maxi(ceili(UP - t), 0) if t < UP else "Time's up! Demons win!"
 	var dark := Color(0.05, 0.04, 0.08, 0.82) if t < UP else Color(0.55, 0.07, 0.03, 0.92)
 	over.text_tag(Vector2(over.size.x / 2.0, 52.0), text, dark, Color(1, 1, 1) if t < UP else Color(1.0, 0.9, 0.7), smoothstep(COPY, COPY + 0.3, t), 24)

@@ -170,7 +170,7 @@ func _facts() -> String:
 		if main._house_told.is_empty():
 			return "The host picks the map and the rules"
 	var h: Dictionary = main.house_here()
-	return "Hide %s \u00b7 Hunt %s \u00b7 %s" % [main.menu_pages["play"].clock(h["hide"]), main.menu_pages["play"].clock(h["hunt"]), GameRules.summary(h["rules"])]
+	return "Hide %s \u00b7 Exorcise %s \u00b7 %s" % [main.menu_pages["play"].clock(h["hide"]), main.menu_pages["play"].clock(h["hunt"]), GameRules.summary(h["rules"])]
 
 
 func _different() -> void:

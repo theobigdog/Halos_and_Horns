@@ -25,6 +25,9 @@
 # (SetBonuses.describe, the same text the HUD and Tab roster use); (2) a Sets tab for the
 # built-in full sets, so Saved looks holds only your own looks (and the sets you add: "Add this set to my looks"), which
 # is what the random look each round picks from; (4) a small "x2" on a card says how many of that item you own.
+# Ted, Dec 31: (21) "all owned items should be at the top, sorted. The rest below, sorted" (_fill, _fill_skins, _fill_sets); (23) a locked
+# card can be tried on: a click puts it on the figure here and nowhere else (`trying`), and more can be added to it, yours or not. Your own
+# outfit stays as it was, nothing of it can be saved or worn until every piece is yours, and the button under the figure takes it off.
 extends HBoxContainer
 
 const Characters = preload("res://scripts/characters.gd")
@@ -51,6 +54,7 @@ const LOOKS_TAB := 7
 const ORDER := [SETS_TAB, 0, 1, 2, 3, 4, 5, LOOKS_TAB]   # as they stand from the top down
 const MAX_LOOKS := 60
 const SWAP_TEXT := "FULL OUTFIT SWAP"
+const TRY := "\nClick to see how it looks on you."
 const SWAP_CYAN := Color(0.3, 1.0, 1.0)
 # In the drawing's pixels (menu_kit.gd): how wide the figure and the tabs' names are, how high a tab's cards.
 const FIGURE := 580.0
@@ -65,6 +69,7 @@ var main
 var team := "angel"
 var tab := SETS_TAB              # the one it opens on
 var outfits := {}                # being edited: {"angel": {...}, "demon": {...}}
+var trying := {}                 # what the figure tries on, with something in it that isn't yours ({}: nothing, it wears your outfit)
 var presets := []                # [{"name", "team", "outfit", "v"}], saved in settings (LookBackups.clean)
 var thumbs                       # an OutfitThumbs (main's, or our own)
 var figure: Preview              # the big one: the page's, which keeps it from one visit to the next, or our own
@@ -141,7 +146,7 @@ func _figure_side() -> Control:
 	_aura_text.max_lines_visible = lines
 	_aura_text.custom_minimum_size.y = ceilf(_aura_text.get_theme_font("font").get_height(Kit.f(24)) + _aura_text.get_theme_constant("line_spacing")) * lines
 	all.add_child(_aura_text)
-	_save = Kit.btn("Save this look", func(): _ask("save"), "go")
+	_save = Kit.btn("Save this look", func(): _ask("save") if trying.is_empty() else stop_trying(), "go")
 	_save.name = "SaveLook"
 	_save.custom_minimum_size.y = Kit.r(56)
 	all.add_child(_save)
@@ -230,6 +235,7 @@ func _process(_delta: float) -> void:
 
 func open(current: Dictionary, saved: Array) -> void:
 	outfits = current.duplicate(true)
+	trying = {}
 	presets = saved.duplicate(true)
 	for p in presets:   # (your saved looks are the only pictures drawn here: started now, ready by the time you look)
 		var r := str(p.get("team", ""))
@@ -241,6 +247,9 @@ func open(current: Dictionary, saved: Array) -> void:
 # Shut, whichever way: nothing more drawn or built in the background.
 func leave() -> void:
 	_unqueue_looks()
+	if not trying.is_empty():   # (the page keeps its figure: your own outfit on it again)
+		trying = {}
+		figure.show_outfit(team, outfits[team])
 	if thumbs != null:
 		thumbs.drop_queue(true)
 
@@ -261,6 +270,7 @@ func _ask(what: String) -> void:
 
 func _set_team(t: String) -> void:
 	_unqueue_looks()
+	trying = {}
 	team = t
 	for k in _team_buttons:
 		var b: Kit.Btn = _team_buttons[k]
@@ -275,7 +285,7 @@ func _set_team(t: String) -> void:
 
 
 func _sync(clicked_look := false) -> void:
-	figure.show_outfit(team, outfits[team], _pic)
+	figure.show_outfit(team, shown(), _pic)
 	_pic = null
 	_show_aura()
 	_show_called()
@@ -288,14 +298,57 @@ func _sync(clicked_look := false) -> void:
 # they do have all the pieces currently equipped, it describes the effect". The words are set_bonuses.gd's own (the HUD's
 # and the Tab roster's), for the outfit as you'd wear it (anything you don't own swapped, as in a round).
 func _show_aura() -> void:
-	var d := SetBonuses.describe(Characters.own_outfit(outfits[team], team), team)
+	var d := SetBonuses.describe(Characters.own_outfit(outfits[team], team) if trying.is_empty() else trying, team)
 	_aura_text.text = "" if d.is_empty() else "Full set: %s%s" % [d[1], "" if SetBonuses.enabled() else " (off in your own rules)"]
 	_aura_text.mouse_filter = Control.MOUSE_FILTER_IGNORE if d.is_empty() else Control.MOUSE_FILTER_PASS
 	_aura_text.tooltip_text = "" if d.is_empty() else "Wearing every piece of this set gives your team this for the round (once, however many wear it)."
 
 
+# What the figure has on: your outfit, or what it tries on.
+func shown() -> Dictionary:
+	return outfits[team] if trying.is_empty() else trying
+
+
+# A locked card clicked: `o` on the figure only. Once all of it is yours it is an outfit like any other.
+func _try_on(o: Dictionary, pic: Texture2D = null) -> void:
+	_unqueue_looks()
+	if all_mine(o):
+		_wear(o, pic)
+		return
+	trying = o.duplicate()
+	_pic = pic
+	_sync(true)
+
+
+# Is every part of this outfit yours?
+func all_mine(o: Dictionary) -> bool:
+	return Unlocks.all_unlocked() or (Unlocks.look_owned(o, team) and ["crown", "trail", "skin"].all(func(s):
+		return Unlocks.owns(team, s, o.get(s, "")) or (s == "trail" and str(o.get(s, "")) == Characters.locked_trail(o, team))))
+
+
+func stop_trying() -> void:
+	if trying.is_empty():
+		return
+	trying = {}
+	_sync(true)
+
+
+# The parts of what it tries on that you don't have yet, in the tabs' words: "Head, Halo".
+func _missing() -> String:
+	var out := PackedStringArray()
+	for i in SLOTS.size():
+		var s: String = SLOTS[i][0]
+		if not Unlocks.owns(team, s, trying.get(s, "")) and not (s == "trail" and str(trying.get(s, "")) == Characters.locked_trail(trying, team)):
+			out.append(_names[i].text)
+	return ", ".join(out) if not ["head", "upper", "lower"].all(func(s): return not Unlocks.owns(team, s, trying[s])) else "the whole outfit"
+
+
 # What the figure is: the set you wear, else your own look, else the piece worn of the slot looked at.
 func _show_called() -> void:
+	if not trying.is_empty():
+		_show_trying()
+		return
+	Kit.dress(_save, "go", 11.0, Vector2(18, 9))
 	var kept := is_saved()
 	var named := kept and LookBackups.called(worn_look()) != ""
 	_save.text = "Rename this look" if named else "Name this look" if kept else "Save this look"
@@ -313,6 +366,17 @@ func _show_called() -> void:
 		size = _fit(font, what[0], most, Kit.f(30))
 	_called.text = what[0]
 	_called.add_theme_font_size_override("font_size", size)
+
+
+func _show_trying() -> void:
+	_save.text = "Take it off again"
+	_save.tooltip_text = "Back to the outfit you wear. This one can't be worn or saved until all of it is yours."
+	Kit.dress(_save, "hl", 11.0, Vector2(18, 9))
+	_pill.visible = false
+	if _aura_text.text == "":   # (here and not at the foot of the screen, where it would lie over the button)
+		_aura_text.text = "Every level brings a voucher, and a voucher lets you pick one of three things to keep."
+	_called.text = "Trying on. Not yours yet: " + _missing()
+	_called.add_theme_font_size_override("font_size", _fit(_called.get_theme_font("font"), _called.text, _side.custom_minimum_size.x - Kit.r(40), Kit.f(30)))
 
 
 # What the figure wears: its name, its tier (and a piece's name without what kind of thing it is).
@@ -345,7 +409,7 @@ func _relight_looks() -> bool:
 	for c in grid.get_children():
 		if c is Button and c.has_meta("look"):
 			any = true
-			c.set_pressed_no_signal(c.get_meta("look") == outfits[team])
+			c.set_pressed_no_signal(c.get_meta("look") == shown())
 			c.choose(c.button_pressed)
 	return any
 
@@ -389,30 +453,29 @@ func _fill(slot: String, grid: GridContainer) -> void:
 	if slot == "looks":
 		_fill_looks(grid)
 		return
-	var cur: Dictionary = outfits[team]
+	var cur := shown()
 	var body := slot in Characters.BODY_SLOTS
-	# (the body worn: its upper's; a head fits it by Characters.head_fits, a skull on a man's body too)
-	var kind := Characters.body_kind(str(cur["upper"]))
-	if kind == Characters.ANY_BODY:   # (a basic top: the other piece's body, or the head's)
-		kind = Characters.body_kind(str(cur["lower"]))
-		if kind == Characters.ANY_BODY and slot != "head":
-			kind = Characters.worn_body(cur)
 	if slot == "skin":
 		_fill_skins(grid, cur)
 		return
-	var mine := []    # [tier, name, option]: for your body (and every halo, horns, blessing, flame)
-	var later := []   # on another body (FULL OUTFIT SWAP): after the rest, from a new row
+	# [tier, name, option] in four groups, each from a new row: yours for the body you have on (and every halo, horns, blessing, flame of
+	# yours), yours on another body (FULL OUTFIT SWAP), then the same two of what isn't yours yet
+	var groups := [[], [], [], []]
 	for o in Characters.options(slot, team):
-		var ok := Characters.body_kind(str(o[0]))
-		var fits := not body or (Characters.head_fits(ok, kind) if slot == "head" else Characters.piece_fits(ok, kind))
-		(mine if fits else later).append([WardrobeTiers.option_tier(team, slot, o[0], fits), o[1], o])
-	for e in WardrobeTiers.sort(mine):   # (Ted, Dec 17: highest tier first, then by name)
-		_option_card(grid, slot, e[2], cur, true, null, e[0])
-	if later.is_empty():
-		return
-	_new_row(grid)
-	for e in WardrobeTiers.sort(later):   # (rated by the outfit they put on)
-		_option_card(grid, slot, e[2], cur, false, null, e[0])
+		var fits := true
+		if body:
+			var on := cur.duplicate()
+			on[slot] = o[0]
+			fits = Characters.body_of(on) != ""
+			if not fits and Unlocks.owns(team, slot, o[0]):   # (your starter set's pieces make room for it: nothing you lack comes along)
+				fits = Unlocks.dress(cur, slot, str(o[0]), team) != Characters.with_body(cur, slot, str(o[0]), team)
+		groups[(0 if Unlocks.owns(team, slot, o[0]) else 2) + (0 if fits else 1)].append([WardrobeTiers.option_tier(team, slot, o[0], fits), o[1], o])
+	for i in groups.size():
+		if groups[i].is_empty():
+			continue
+		_new_row(grid)
+		for e in WardrobeTiers.sort(groups[i]):   # (Ted, Dec 17: highest tier first, then by name; a swap's rated by the outfit it puts on)
+			_option_card(grid, slot, e[2], cur, i % 2 == 0, null, e[0])
 
 
 # The rest of the grid's row left empty (what follows starts a new row).
@@ -433,10 +496,16 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	# ("natural", the head's own colour, also lights the plain card it folds into: Characters.SKIN_TWINS)
 	var folds := Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))
 	var sorted := []
+	var rest := []
 	for o in Characters.options("skin", team):
 		if str(o[0]) != "natural":
-			sorted.append([WardrobeTiers.option_tier(team, "skin", o[0]), o[1], o])
-	for e in WardrobeTiers.sort(sorted):   # (Ted, Dec 17: by tier, then name; plain and outfit colours mixed)
+			(sorted if Unlocks.owns(team, "skin", o[0]) else rest).append([WardrobeTiers.option_tier(team, "skin", o[0]), o[1], o])
+	var yours := sorted.size()
+	sorted = WardrobeTiers.sort(sorted) + WardrobeTiers.sort(rest)
+	for i in sorted.size():   # (Ted, Dec 17: by tier, then name; plain and outfit colours mixed)
+		var e: Array = sorted[i]
+		if i == yours:
+			_new_row(grid)
 		var o: Array = e[2]
 		var id := str(o[0])
 		var hex := Characters.skin_hex_of(id)
@@ -448,11 +517,17 @@ func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 			card.tooltip_text += "\n(Not on this outfit: its own fur, scales or armor keep their colors.)"
 
 
+# A locked card the figure tries on has the horns as well (lock_card took them off).
+func _keep_lit(card: Button, on: bool) -> void:
+	card.set_pressed_no_signal(on)
+	card.choose(on)
+
+
 # One option's card. A piece for your body (and any halo or horns): that piece alone. `fits` false: made for another
 # body (marked FULL OUTFIT SWAP: picking it puts on that outfit), so the card shows that whole outfit. A skin: one
 # plain head in it (wardrobe_pieces.gd SKIN_HEAD, skin_slot). The frame is `tier`'s colour (wardrobe_tiers.gd).
 func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, fits: bool, lit = null, tier := WardrobeTiers.NONE) -> void:
-	var wear := Characters.with_body(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
+	var wear := Unlocks.dress(cur, slot, str(o[0]), team) if slot in Characters.BODY_SLOTS else cur.duplicate()
 	if not slot in Characters.BODY_SLOTS:
 		wear[slot] = o[0]
 	var tex: Texture2D
@@ -514,7 +589,9 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 		card.add_child(tag)
 		_tip_count.call_deferred(card, count)   # (after the tooltip below is written)
 	if locked:   # (unlocks: still listed, dimmed, a padlock; a click says how to get it)
-		VoucherPanel.lock_card(card, tell, Unlocks.how_to_get(team, slot, o[0]), down)
+		var to_try := wear if slot in Characters.BODY_SLOTS else Characters.with_body(cur, slot, str(o[0]), team)
+		VoucherPanel.lock_card(card, func(_how): _try_on(to_try, whole_pic), Unlocks.how_to_get(team, slot, o[0]) + TRY, down)
+		_keep_lit(card, on)
 	if slot == "trail" and Characters.locked_trail(cur, team) != "":
 		_lock_card(card, o[0] == Characters.locked_trail(cur, team))
 	if not slot in Characters.BODY_SLOTS:
@@ -524,7 +601,9 @@ func _option_card(grid: GridContainer, slot: String, o: Array, cur: Dictionary, 
 	var other := Characters.body_label(k)
 	var piece := "head" if slot == "head" else ("upper body" if slot == "upper" else "lower body")
 	if fits:
-		card.tooltip_text = "%s%s\nFor %s, like yours: picking it changes only your %s." % [o[1], rarity, other, piece]
+		var along := Characters.BODY_SLOTS.filter(func(s): return s != slot and wear[s] != cur[s]).map(func(s): return "head" if s == "head" else ("upper body" if s == "upper" else "lower body"))
+		card.tooltip_text = "%s%s\nFor %s, like yours: picking it changes only your %s." % [o[1], rarity, other, piece] if along.is_empty() \
+				else "%s%s\nFor %s: your starter set's %s comes with it." % [o[1], rarity, other, " and ".join(along)]
 		return
 	var comes := []
 	for s in Characters.BODY_SLOTS:
@@ -684,18 +763,26 @@ func _pencil(p: Dictionary, tip: String) -> Button:
 # looks carry a small "In my looks".
 func _fill_sets(grid: GridContainer) -> void:
 	var sets := []   # (Dec 17: rated by the set's own items, sorted by tier then name)
+	var rest := []
 	for m in Characters.matching_sets(team):
-		sets.append([WardrobeTiers.set_tier(team, Unlocks.clean_set(m[1], team)), m[0], m])
-	for e in WardrobeTiers.sort(sets):
+		var clean := Unlocks.clean_set(m[1], team)
+		(sets if Unlocks.all_unlocked() or Unlocks.look_owned(clean, team) else rest).append([WardrobeTiers.set_tier(team, clean), m[0], m])
+	var yours := sets.size()
+	sets = WardrobeTiers.sort(sets) + WardrobeTiers.sort(rest)
+	for i in sets.size():
+		if i == yours:   # (Ted, Dec 31: yours first)
+			_new_row(grid)
+		var e: Array = sets[i]
 		var m: Array = e[2]
 		var o := Unlocks.set_look(m[1], team, outfits[team])   # (as the shrine: Dec 26)
 		var locked := not Unlocks.look_owned(o, team)
-		var card := _card(grid, _thumb(o, "body"), m[0], o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"), e[0])
+		var card := _card(grid, _thumb(o, "body"), m[0], o == shown(), func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"), e[0])
 		card.tooltip_text = "Matching set: " + m[0] + ("\n%s (its pieces on average)" % WardrobeTiers.tier_name(e[0]) if e[0] != WardrobeTiers.NONE else "")   # (the card says just the name: Ted, Dec 10)
 		card.set_meta("look", o)
 		card.set_meta("set_name", m[0])
 		if locked:   # (unlocks)
-			VoucherPanel.lock_card(card, tell, Unlocks.how_to_get(team, "head", o["head"]))
+			VoucherPanel.lock_card(card, func(_how): _try_on(o, _thumb(o, "body")), Unlocks.how_to_get(team, "head", o["head"]) + TRY)
+			_keep_lit(card, o == shown())
 			continue
 		_build_ahead(card, o)
 		if _in_looks(o):
@@ -885,7 +972,10 @@ func _on_thumb(key: String, tex: Texture2D) -> void:
 
 func _pick(slot: String, value, pic: Texture2D = null) -> void:
 	# (only that piece changes; a piece for another body is a full outfit swap: its outfit's other pieces come with it)
-	outfits[team] = Characters.with_body(outfits[team], slot, str(value), team)
+	if not trying.is_empty():   # (added to what it tries on)
+		_try_on(Unlocks.dress(trying, slot, str(value), team), pic)
+		return
+	outfits[team] = Unlocks.dress(outfits[team], slot, str(value), team)
 	_say_random()   # (no line saying what a FULL OUTFIT SWAP brought: Ted, Dec 10, "remove the 'Full outfit swap: that...' line")
 	_pic = pic
 	_sync()
@@ -894,6 +984,7 @@ func _pick(slot: String, value, pic: Texture2D = null) -> void:
 
 func _wear(o: Dictionary, pic: Texture2D = null) -> void:
 	_unqueue_looks()   # (the looks the mouse passed over: this one now comes first)
+	trying = {}
 	outfits[team] = o.duplicate()
 	_say_random()
 	_pic = pic
