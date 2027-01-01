@@ -88,10 +88,10 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
-	# As a windowed start leaves it: only the built-in map's ground, till the last map is there.
+	# As a windowed start leaves it: no map at all, only what is asked about one, till the last map is there.
 	main._first_map(true)
 	await frames(4)
-	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up the ground and the spawns only")
+	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up nothing: it only says where the two sides would begin")
 	_pend(a)
 	check(await until(func(): return not main.map_pending()), "...and the last map takes its place")
 	await frames(4)
@@ -209,6 +209,15 @@ func _run() -> void:
 	ahead._next = 0
 	ahead.tick(main.PLACED_PROPS)
 	check(none.call() >= 1, "...and after it they are made again")   # (the menu may have made one more by then)
+
+	# What a start says of a map before one is made is what the small map's own file says (main._first_map), and the game begins with its sizes.
+	var first: Dictionary = MapData.load_file(MapData.BUILT_IN[0])
+	first["pieces"] = first["pieces"].filter(func(p): return p["type"] in ["angel_spawn", "demon_spawn"])
+	check(var_to_str(main.NO_MAP_YET) == var_to_str(first) and var_to_str(MapData.clean(main.NO_MAP_YET)) == var_to_str(first), "the map a start begins with, in a few words, is the small one without its pieces")
+	var fresh: Node = main.get_script().new()
+	var at: Array = first["pieces"].map(func(p): return MapData.vec(p["pos"]))
+	check(fresh.MAP_HALF == first["size"] and fresh.CEILING == first["ceiling"] and fresh.PROP_COUNT == first["random_props"] and [fresh.ANGEL_SPAWN, fresh.DEMON_SPAWN] == at, "...and as large, and with its starts")
+	fresh.free()
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a))
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])

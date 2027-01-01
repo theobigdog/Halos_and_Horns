@@ -54,10 +54,6 @@ var _steer_send := 0.0
 var showcase := false            # the wardrobe's preview (blessing_preview.gd) moves it: no flight, hits or sounds of its own
 var bounces_on_pads := false     # Vacuum Orb: a bouncy pad flings it back up instead of setting it off
 var _pad_bounces := 0
-# Host / practice: main's hook for a blessing hitting a loose prop (it gets shoved).
-static var prop_hit: Callable
-# ...and for anything thrown hitting the map itself (a building's window breaks).
-static var world_hit: Callable
 var _life := LIFETIME
 
 
@@ -142,10 +138,11 @@ func _physics_process(delta: float) -> void:
 		get_tree().call_group("main_game", "shove_hit", collider, velocity * (2.0 if book else 1.0))
 		if is_instance_valid(shooter) and shooter.has_method("confirm_hit"):
 			shooter.confirm_hit()
-	if not visual_only and prop_hit.is_valid() and collider is StaticBody3D and collider.is_in_group("prop"):
-		prop_hit.call(collider, velocity * (2.0 if book else 1.0), hit["position"])
-	elif not visual_only and world_hit.is_valid() and collider is StaticBody3D:
-		world_hit.call(collider, hit["position"])
+	# (host and practice: a loose prop is shoved, and anything that hits the map itself may break a window)
+	if not visual_only and collider is StaticBody3D and collider.is_in_group("prop"):
+		get_tree().call_group("main_game", "_on_blessing_hit_prop", collider, velocity * (2.0 if book else 1.0), hit["position"])
+	elif not visual_only and collider is StaticBody3D:
+		get_tree().call_group("main_game", "_on_world_hit", collider, hit["position"])
 	# A demon hit gets a red puff; anything else gets this kind's own flourish and sound,
 	# and chips off whatever it hit.
 	var normal: Vector3 = hit.get("normal", Vector3.UP)

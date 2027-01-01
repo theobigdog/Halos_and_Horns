@@ -4,7 +4,11 @@
 # Other snowy maps are left as they were. First guesses, all of them.
 extends RefCounted
 
-const CP = preload("res://scripts/classic_props.gd")
+static var CP: GDScript:
+	get:
+		if CP == null:
+			CP = load("res://scripts/classic_props.gd")
+		return CP
 const KEYS := ["top", "mid", "horizon", "ground", "cloud", "fog"]
 # by the time of day's own `stars` (0 day, 0.25 dusk, 1 night)
 const LIGHT := {

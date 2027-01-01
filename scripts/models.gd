@@ -19,7 +19,11 @@ static var _shapes := {}       # "id@scale" -> shared collision shape
 # Turned off on Low graphics (it's an extra pass for every model).
 const Brush = preload("res://scripts/brush.gd")   # (Dec 20: water plants and wheat you push through)
 const LookLayer = preload("res://scripts/look_layer.gd")   # (Dec 24: the moss, soot, ice and blood a look lays on)
-const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 29: the medieval street's signs in any color)
+static var ChoirColors: GDScript:   # (Dec 29: the medieval street's signs in any color)
+	get:
+		if ChoirColors == null:
+			ChoirColors = load("res://scripts/choir_colors.gd")
+		return ChoirColors
 const GRIME_SHADER := """
 shader_type spatial;
 render_mode blend_mul, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
@@ -630,7 +634,7 @@ static func _raw(id: String, extra_scale := Vector3.ONE) -> Node3D:
 	if e.is_empty():
 		return holder
 	if Refined.has(id):   # (rebuilt in code with real detail: refined_models.gd, Ted's wife's Nov 27 list)
-		var built := Refined.build(id)
+		var built: Node3D = Refined.build(id)
 		built.scale = extra_scale
 		holder.add_child(built)
 		return holder
@@ -872,11 +876,27 @@ static func _street_signs(id: String, extra_scale: Vector3) -> Node3D:
 # small patches (big green patches are street signs). Each red lamp pairs with the nearest green.
 const TrafficSignal = preload("res://scripts/traffic_signal.gd")
 const Lamp = preload("res://scripts/lamp.gd")
-const Refined = preload("res://scripts/refined_models.gd")
-const NatureLook = preload("res://scripts/nature_look.gd")
+static var Refined: GDScript:
+	get:
+		if Refined == null:
+			Refined = load("res://scripts/refined_models.gd")
+		return Refined
+static var NatureLook: GDScript:
+	get:
+		if NatureLook == null:
+			NatureLook = load("res://scripts/nature_look.gd")
+		return NatureLook
 const StructureLook = preload("res://scripts/structure_look.gd")
-const ModelSmooth = preload("res://scripts/model_smooth.gd")
-const TownFronts = preload("res://scripts/town_fronts.gd")
+static var ModelSmooth: GDScript:
+	get:
+		if ModelSmooth == null:
+			ModelSmooth = load("res://scripts/model_smooth.gd")
+		return ModelSmooth
+static var TownFronts: GDScript:
+	get:
+		if TownFronts == null:
+			TownFronts = load("res://scripts/town_fronts.gd")
+		return TownFronts
 static var _lamp_cache := {}
 static var _images := {}
 

@@ -8,15 +8,24 @@ extends CanvasLayer
 
 const GroundMix = preload("res://scripts/ground_mix.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
-const TitleStage = preload("res://scripts/title_stage.gd")
+static var TitleStage: GDScript:
+	get:
+		if TitleStage == null:
+			TitleStage = load("res://scripts/title_stage.gd")
+		return TitleStage
 const FirstDraw = preload("res://scripts/first_draw.gd")
-const PlainFirst = preload("res://scripts/plain_first.gd")
+static var PlainFirst: GDScript:
+	get:
+		if PlainFirst == null:
+			PlainFirst = load("res://scripts/plain_first.gd")
+		return PlainFirst
 const Graphics = preload("res://scripts/graphics.gd")
 const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const Bodies = preload("res://scripts/bodies.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
 
 var main: Node                  # main.gd
-var stage: TitleStage
+var stage: Node3D
 var _vp: SubViewport
 var _root: Control
 var _logo: TitleArt.Logo
@@ -77,11 +86,12 @@ func _ready() -> void:
 	visible = false
 
 
-# Built during startup (main's "title" step): the set, and the bodies in the player's own looks.
+# Built once the menu is up (main._behind_menu): the set, and the bodies in the player's own looks.
 func build_stage() -> void:
 	if stage != null:
 		return
 	stage = TitleStage.new()
+	stage.process_mode = Node.PROCESS_MODE_INHERIT if _on else Node.PROCESS_MODE_DISABLED
 	stage.covered = _held
 	stage.waits = paused
 	GroundMix.title_view = _vp   # (its ground is not the map's)
@@ -164,8 +174,9 @@ func _set_on(on: bool) -> void:
 	models.set_snow(main.graphics.snow_cover)
 	if _built:   # (till then first_draw.gd decides when the set is drawn)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _held else SubViewport.UPDATE_DISABLED
-	stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	main.get_viewport().disable_3d = on or PlainFirst.begun   # (begun: somebody waits for a map, and nothing is drawn)
+	if stage != null:
+		stage.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	main.get_viewport().disable_3d = on or Kits.there("plain_first") and PlainFirst.begun   # (begun: somebody waits for a map, and nothing is drawn)
 	if on:
 		_refresh_bodies()
 		_logo.reveal = 0.0

@@ -97,7 +97,7 @@ func _ready() -> void:
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_4X
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	Builder.PlainFirst.rests(_view)
+	Builder.FirstDraw.rests(_view)
 	add_child(_view)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -241,6 +241,19 @@ func wants_main() -> bool:
 
 
 var _busy_main := false
+
+
+# Whoever shows these pictures calls this every frame. A piece's picture (through wardrobe_pieces.gd: only the owner-only set's, or one not baked yet) is
+# built right here on the main thread, with the same skin scripts the background builder (scripts/body_builder.gd)
+# uses, whose caches aren't safe to share at once: while one waits, the builder starts nothing new, and it is only
+# drawn once the builder is between bodies. A saved look's picture is built by the builder itself (Dec 10).
+# In the game this goes on with the Wardrobe shut too (menu_wardrobe.gd Rest): the lobby and the shrine have such pictures as well.
+static func pace(of) -> void:
+	if of == null or not is_instance_valid(of) or DisplayServer.get_name() == "headless":
+		return
+	var main_build: bool = of.wants_main()
+	Builder.set_paused(main_build)
+	of.set_process(not main_build or Builder.idle())
 
 
 func _make(k: String, team: String, outfit: Dictionary, show: String) -> void:

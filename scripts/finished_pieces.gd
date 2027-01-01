@@ -25,7 +25,12 @@ const Ids = preload("res://scripts/finished_ids.gd")
 
 const FORMAT := 4   # (another one whenever finished_ahead.gd comes to read them another way: files outlive an update, and an old one is told by nothing else)
 static var _engine: int = Engine.get_version_info()["hex"]
-static var BOOKS: int = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
+static var _books := -1
+static var BOOKS: int:   # (asked when a ground comes: nobody reads ground_block.gd for a menu)
+	get:
+		if _books < 0:
+			_books = load("res://scripts/ground_block.gd").KINDS.keys().find("edge_books")
+		return _books
 
 # What a written piece is: [nodes, resources].
 # a node: [class, its parent's number, name, place, plain values [name, value, ...], values with something in them [name, value, ...], notes, notes with something in

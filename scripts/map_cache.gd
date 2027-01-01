@@ -20,7 +20,11 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
-const MultiFill = preload("res://scripts/multi_fill.gd")
+static var MultiFill: GDScript:
+	get:
+		if MultiFill == null:
+			MultiFill = load("res://scripts/multi_fill.gd")
+		return MultiFill
 const PieceCopies = preload("res://scripts/piece_copies.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
 

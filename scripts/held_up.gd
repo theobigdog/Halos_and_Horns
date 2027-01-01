@@ -14,8 +14,16 @@ extends Node
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
-const DoorLeaf = preload("res://scripts/door_leaf.gd")
-const Rides = preload("res://scripts/rides.gd")
+static var DoorLeaf: GDScript:
+	get:
+		if DoorLeaf == null:
+			DoorLeaf = load("res://scripts/door_leaf.gd")
+		return DoorLeaf
+static var Rides: GDScript:
+	get:
+		if Rides == null:
+			Rides = load("res://scripts/rides.gd")
+		return Rides
 
 # All first guesses.
 const EVERY := 6             # physics steps between looks
@@ -120,9 +128,9 @@ static func _middle(n: Node3D) -> Transform3D:
 # Where would a belt or a cabin have who looked like that thing by now, if they did nothing? [their middle, how far off that is still nothing]
 func _taken_along(type: String, mid: Transform3D, from: float, t: float) -> Array:
 	var up := Vector3(0.0, PropLib.height(type) * 0.5, 0.0)
-	var box := Rides.box_of(type)
+	var box: Array = Rides.box_of(type)
 	var foot := Transform3D(mid.basis, mid * -up)
-	var got := Rides.brought(main.get_tree(), foot, box[0], box[1], from, t)
+	var got: Dictionary = Rides.brought(main.get_tree(), foot, box[0], box[1], from, t)
 	if got.is_empty():
 		return [mid, MOVED]
 	return [Transform3D(Basis(Vector3.UP, got["turn"]) * mid.basis, Vector3(got["to"]) + Basis(Vector3.UP, got["turn"]) * (mid.origin - foot.origin)), RIDES]
@@ -130,8 +138,8 @@ func _taken_along(type: String, mid: Transform3D, from: float, t: float) -> Arra
 
 func _look_at_them() -> void:
 	var here := {}
-	var paths := not Rides.with_paths(main.get_tree()).is_empty()
-	var clock := Rides.host_now()
+	var paths: bool = not Rides.with_paths(main.get_tree()).is_empty()
+	var clock: float = Rides.host_now()
 	for e: Array in LookAlikes.all(get_tree()):
 		if not is_instance_valid(e[0]):
 			continue

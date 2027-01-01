@@ -12,7 +12,11 @@ extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
-const PlainFirst = preload("res://scripts/plain_first.gd")
+static var PlainFirst: GDScript:
+	get:
+		if PlainFirst == null:
+			PlainFirst = load("res://scripts/plain_first.gd")
+		return PlainFirst
 
 const SPARES := 1          # finished bodies kept ready per look
 const KEEP := 40           # ...and in all (the longest unused go first)
@@ -580,7 +584,7 @@ static func _views() -> Array:
 		v.transparent_bg = i == 0
 		v.msaa_3d = Viewport.MSAA_4X if i == 0 else root.msaa_3d
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		PlainFirst.rests(v)
+		FirstDraw.rests(v)
 		var stage := Node3D.new()
 		v.add_child(stage)
 		var sun := DirectionalLight3D.new()

@@ -119,7 +119,7 @@ func _meanwhile() -> void:
 	var views: Array[SubViewport] = []
 	for i in 3:
 		views.append(SubViewport.new())
-		PlainFirst.rests(views[i])
+		FirstDraw.rests(views[i])
 	root.add_child(views[0])
 	PlainFirst.begun = true
 	PlainFirst._hold(game)
@@ -144,7 +144,7 @@ func _meanwhile() -> void:
 	var builder: GDScript = load("res://scripts/body_builder.gd")
 	var of_builder: Array = builder._views()
 	var figure = load("res://scripts/wardrobe.gd").Preview.new()
-	check(of_builder.size() == 2 and (of_builder + [figure._view]).all(func(v): return v.is_in_group(PlainFirst.RESTS)), "...the lobby's figures are among them, and where a body is drawn for the first time")
+	check(of_builder.size() == 2 and (of_builder + [figure._view]).all(func(v): return v.is_in_group(FirstDraw.RESTS)), "...the lobby's figures are among them, and where a body is drawn for the first time")
 	figure.free()
 	thumbs.free()
 	# (a body that is just being drawn for the first time as somebody begins to wait, at whatever moment of it: not one of its views is through with it before that is over)

@@ -12,9 +12,17 @@ const Models = preload("res://scripts/models.gd")
 # mass: how hard it is to shove (knock.gd). round: it rolls instead of tipping.
 # lying: already on its side, so it only slides.
 const PropAnims = preload("res://scripts/prop_anims.gd")
-const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 28: the opera house's chairs in any color)
+static var ChoirColors: GDScript:   # (Dec 28: the opera house's chairs in any color)
+	get:
+		if ChoirColors == null:
+			ChoirColors = load("res://scripts/choir_colors.gd")
+		return ChoirColors
 const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
-const FlowerColors = preload("res://scripts/flower_colors.gd")
+static var FlowerColors: GDScript:
+	get:
+		if FlowerColors == null:
+			FlowerColors = load("res://scripts/flower_colors.gd")
+		return FlowerColors
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
 # The scripts that make the props, TYPES_OF and MAKERS below, are read when somebody first wants one (prop_kits.gd). These few are asked for by name as well.
 const Kits = preload("res://scripts/prop_kits.gd")

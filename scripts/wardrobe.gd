@@ -29,6 +29,7 @@ extends HBoxContainer
 
 const Characters = preload("res://scripts/characters.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
+const Facts = preload("res://scripts/menu_facts.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const Builder = preload("res://scripts/body_builder.gd")
 const BlessingPreview = preload("res://scripts/blessing_preview.gd")
@@ -45,7 +46,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const SLOTS := [["crown", "Halo / Horns"], ["head", "Head"], ["upper", "Upper body"],
 		["lower", "Lower body"], ["skin", "Skin"], ["trail", "Blessing / Flame"]]
 const TABS := SLOTS + [["sets", "Sets"], ["looks", "Saved looks"]]   # (Sets: Ted, Dec 21)
-const SETS_TAB := 6
+const SETS_TAB := Facts.SETS_TAB
 const LOOKS_TAB := 7
 const ORDER := [SETS_TAB, 0, 1, 2, 3, 4, 5, LOOKS_TAB]   # as they stand from the top down
 const MAX_LOOKS := 60
@@ -221,21 +222,8 @@ static func _light(b: Kit.Btn, on: bool) -> void:
 	b.choose(on)
 
 
-# A piece's picture (outfit_thumbs.gd, through wardrobe_pieces.gd: only the owner-only set's, or one not baked yet) is
-# built right here on the main thread, with the same skin scripts the background builder (scripts/body_builder.gd)
-# uses, whose caches aren't safe to share at once: while one waits, the builder starts nothing new, and it is only
-# drawn once the builder is between bodies. A saved look's picture is built by the builder itself (Dec 10).
-# In the game this goes on with the Wardrobe shut too (menu_wardrobe.gd Rest): the lobby and the shrine have such pictures as well.
-static func pace(of) -> void:
-	if of == null or not is_instance_valid(of) or DisplayServer.get_name() == "headless":
-		return
-	var main_build: bool = of.wants_main()
-	Builder.set_paused(main_build)
-	of.set_process(not main_build or Builder.idle())
-
-
 func _process(_delta: float) -> void:
-	pace(thumbs)
+	OutfitThumbs.pace(thumbs)
 
 
 func open(current: Dictionary, saved: Array) -> void:
@@ -1030,7 +1018,7 @@ class Preview extends SubViewportContainer:
 		_view.own_world_3d = true
 		_view.transparent_bg = true
 		_view.msaa_3d = Viewport.MSAA_4X
-		Builder.PlainFirst.rests(_view)
+		Builder.FirstDraw.rests(_view)
 		add_child(_view)
 		_stage = Node3D.new()
 		_view.add_child(_stage)

@@ -10,6 +10,7 @@
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
 # (Read when it is first asked for: boot.gd reads this script before the first picture, and a preload of that one brought 130 more. Dec 31)
 static var Graphics: GDScript:
 	get:
@@ -57,6 +58,15 @@ static func now_known(what: String) -> void:
 static func forget_shown() -> void:
 	if FileAccess.file_exists(shown_file):
 		DirAccess.remove_absolute(shown_file)
+
+
+# A small view with a world of its own (the lobby's two figures, whoever takes the outfits' pictures or has a body drawn for the first time) draws nothing either while
+# somebody waits for a map that is new to this PC (plain_first.gd `_hold`): a friend who joined waited 12 s for a map that takes 3 alone (Dec 31). They come and go with the
+# lobby's page. (Here, as some of them are there before that script is read.)
+const RESTS := &"rests meanwhile"
+static func rests(view: SubViewport) -> void:
+	view.add_to_group(RESTS)
+	view.tree_entered.connect(func(): view.disable_3d = Kits.there("plain_first") and load("res://scripts/plain_first.gd").begun)
 
 
 # ---- what this PC has drawn already, look by look (Dec 30) ----

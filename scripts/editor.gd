@@ -620,7 +620,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 
 # What a worker may make ahead: the kinds it makes for a round too (main.gd MADE_AHEAD, props_ahead.gd).
 func ahead_of(p: Dictionary) -> bool:
-	return p["type"] == "prop" or p["type"] in main.MADE_AHEAD
+	return p["type"] == "prop" or p["type"] in main.MapPieces.MADE_AHEAD
 
 
 # A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it. (Dec 31: a building or a piece of ground that was made for a round is

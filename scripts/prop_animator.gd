@@ -7,8 +7,16 @@ extends Node3D
 # (load(), not preload: these have all been read by the time the first prop moves, and a preload reads the whole text of each once more)
 static var PropAnims: GDScript = load("res://scripts/prop_anims.gd")
 const Look = preload("res://scripts/prop_anim_look.gd")
-static var Sounds: GDScript = load("res://scripts/prop_anim_sounds.gd")
-static var Refined: GDScript = load("res://scripts/refined_models.gd")
+static var Sounds: GDScript:
+	get:
+		if Sounds == null:
+			Sounds = load("res://scripts/prop_anim_sounds.gd")
+		return Sounds
+static var Refined: GDScript:
+	get:
+		if Refined == null:
+			Refined = load("res://scripts/refined_models.gd")
+		return Refined
 static var Models: GDScript = load("res://scripts/models.gd")
 static var Surfaces: GDScript = load("res://scripts/surfaces.gd")
 static var Sfx: GDScript = load("res://scripts/sfx.gd")

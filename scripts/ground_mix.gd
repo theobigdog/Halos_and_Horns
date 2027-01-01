@@ -21,8 +21,16 @@
 # show_title): on the one map its lawn and cinders were painted over the land of whatever was being played (Lava Swamp, Dec 23).
 extends RefCounted
 
-const Terrain = preload("res://scripts/terrain.gd")
-const Outline = preload("res://scripts/ground_outline.gd")
+static var Terrain: GDScript:
+	get:
+		if Terrain == null:
+			Terrain = load("res://scripts/terrain.gd")
+		return Terrain
+static var Outline: GDScript:
+	get:
+		if Outline == null:
+			Outline = load("res://scripts/ground_outline.gd")
+		return Outline
 
 const TEXEL := 0.25
 const MAX_TEX := 1024
