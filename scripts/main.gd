@@ -527,6 +527,7 @@ func _ready() -> void:
 	Models.grime_material()
 	GroundMix.globals()
 	graphics.CloudBank.globals()
+	preload("res://scripts/cloth_give.gd").globals()
 	ShaderAhead.globals()   # (all the game-wide values shaders look at are there)
 	if DisplayServer.get_name() != "headless":
 		_use_steam_name()

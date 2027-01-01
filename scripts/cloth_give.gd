@@ -21,9 +21,9 @@ const FASTEST := 1.5     # m in one step: more than that was a portal or a telep
 const ROUND := 0.6       # m: nobody is taken for wider than this, half across
 
 const GIVE := """
-uniform vec4 cloth_who = vec4(0.0, -999.0, 0.0, 0.4);   // the feet of whose game this is, and half their width
-uniform vec4 cloth_way = vec4(0.0, 1.0, 1.8, 0.0);      // where they are going (x, z), how tall they are, how much of it all
-uniform float cloth_late = 0.0;                          // m: how far behind them the cloth still follows
+global uniform vec4 cloth_who;     // the feet of whose game this is, and half their width
+global uniform vec4 cloth_way;     // where they are going (x, z), how tall they are, how much of it all
+global uniform float cloth_late;   // m: how far behind them the cloth still follows
 uniform float cloth_top = 2.0;
 uniform float cloth_foot = 0.0;
 vec3 give(vec3 v, mat4 m) {
@@ -67,13 +67,28 @@ const BEND := """
 
 static var _given := {}      # "material's id|top|foot" -> the one that gives
 static var _all: Array[ShaderMaterial] = []
+static var _ready := false
+static var who := Vector4(0, -999, 0, 0.4)   # (the three values as last told)
+static var way := Vector4(0, 1, 1.8, 0)
+static var late := 0.0
 static var _last := Vector3(0, -999, 0)
 static var _way := Vector2(0, 1)
 static var _much := 0.0
 static var _late := 0.0
 
 
+# Values for the whole game (once; main.gd as it starts), not each material's own: a banner off the disk (finished_pieces.gd) wears copies nobody here knows.
+static func globals() -> void:
+	if _ready:
+		return
+	_ready = true
+	RenderingServer.global_shader_parameter_add("cloth_who", RenderingServer.GLOBAL_VAR_TYPE_VEC4, who)
+	RenderingServer.global_shader_parameter_add("cloth_way", RenderingServer.GLOBAL_VAR_TYPE_VEC4, way)
+	RenderingServer.global_shader_parameter_add("cloth_late", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, late)
+
+
 static func give(m: ShaderMaterial, top: float, foot: float) -> ShaderMaterial:
+	globals()
 	var key := "%d|%.3f|%.3f" % [m.get_instance_id(), top, foot]
 	if not _given.has(key):
 		var out: ShaderMaterial = m.duplicate()
@@ -97,7 +112,7 @@ static func bent(code: String) -> String:
 
 # The player whose game this is, each step: their feet, half their width, their height. `there`: in a body that can push cloth at all.
 static func feel(feet: Vector3, half: float, tall: float, there: bool, delta: float) -> void:
-	if _all.is_empty():
+	if not _ready:
 		return
 	var went := feet - _last
 	_last = feet
@@ -112,14 +127,14 @@ static func feel(feet: Vector3, half: float, tall: float, there: bool, delta: fl
 				_way = to.normalized()
 	_late = lerpf(_late, minf(Vector2(went.x, went.z).length() / maxf(delta, 0.001) * LATE, LATEST) if there and not far else 0.0, 1.0 - exp(-TURNS * delta))
 	_much = move_toward(_much, 1.0 if there and not far else 0.0, delta * (EASE_IN if there else EASE_OUT))
-	_tell(feet, half, tall)
-
-
-static func _tell(feet: Vector3, half: float, tall: float) -> void:
-	for m: ShaderMaterial in _all:
-		m.set_shader_parameter("cloth_who", Vector4(feet.x, feet.y, feet.z, clampf(half, 0.05, ROUND)))
-		m.set_shader_parameter("cloth_late", _late)
-		m.set_shader_parameter("cloth_way", Vector4(_way.x, _way.y, tall, _much))
+	if _much <= 0.0 and way.w <= 0.0:
+		return   # (it all hangs straight, and knows)
+	who = Vector4(feet.x, feet.y, feet.z, clampf(half, 0.05, ROUND))
+	way = Vector4(_way.x, _way.y, tall, _much)
+	late = _late
+	RenderingServer.global_shader_parameter_set("cloth_who", who)
+	RenderingServer.global_shader_parameter_set("cloth_way", way)
+	RenderingServer.global_shader_parameter_set("cloth_late", late)
 
 
 # What Creative clicks a cloth by: a box that is on no layer in a game.

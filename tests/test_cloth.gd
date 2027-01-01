@@ -187,11 +187,31 @@ func _gives() -> void:
 	b.global_position = ORG + Vector3(0, 0.3, 0)
 	check(Give._all.size() >= 3, "its cloth, lace and cords give way (%d materials)" % Give._all.size())
 	check(Give._all.all(func(m: ShaderMaterial) -> bool: return "vec3 give(vec3 v, mat4 m)" in m.shader.code and "VERTEX = g;" in m.shader.code and "lp = VERTEX;" in m.shader.code), "...in their own shaders, patterns and all")
-	var m: ShaderMaterial = Give._all[0]
+	# one off the disk wears materials of its own: it has to be told all the same
+	var Finished = load("res://scripts/finished_pieces.gd")
+	var made := func() -> Node3D: return Models.make_structure("dungeon/banner_red")
+	var data = load("res://scripts/finished_writer.gd").write(made, made)
+	check(data is Array, "a banner can be written down for the next time")
+	if data is Array:
+		var back: Node = Finished.read(data, {})
+		var own := 0
+		var deaf := []
+		for mi: MeshInstance3D in back.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count() if mi.mesh != null else 0:
+				var w := mi.get_active_material(i) as ShaderMaterial
+				if w == null or w.shader == null or not "vec3 give(vec3 v, mat4 m)" in w.shader.code:
+					continue
+				own += 0 if w in Give._all else 1
+				for u in w.shader.get_shader_uniform_list():
+					if u["name"] in ["cloth_who", "cloth_way", "cloth_late"] and not w in Give._all and not u["name"] in deaf:
+						deaf.append(u["name"])
+		check(own >= 3, "...and back off the disk its cloth is in materials of its own (%d)" % own)
+		check(deaf.is_empty(), "...which are told where we are like any other (on their own: %s)" % [deaf])
+		back.free()
 	_role("demon")
 	await _cross()
-	var way: Vector4 = m.get_shader_parameter("cloth_way")
-	var who: Vector4 = m.get_shader_parameter("cloth_who")
+	var way: Vector4 = Give.way
+	var who: Vector4 = Give.who
 	check(way.w > 0.9 and way.y < -0.9, "it knows where its own player is going (%s)" % way)
 	check(Vector3(who.x, who.y, who.z).distance_to(player.global_position) < 0.3, "...and is")
 	# turned right round in one step: it follows within a quarter of a second
@@ -205,11 +225,11 @@ func _gives() -> void:
 	# a crate, a decoy, a bot: nothing of theirs gets there
 	player.global_position = ORG + Vector3(20, 0.1, 20)
 	await frames(30)
-	who = m.get_shader_parameter("cloth_who")
+	who = Give.who
 	main._spawn_prop("crate", ORG + Vector3(0, 0, 0.9), Vector3.ZERO)
 	main.knock_prop(main.props[main.props.size() - 1].get_meta("prop_index"), Vector3(0, 0, -7.0))
 	await frames(60)
-	check(who.is_equal_approx(m.get_shader_parameter("cloth_who")), "a crate sliding through doesn't stir it")
+	check(who.is_equal_approx(Give.who), "a crate sliding through doesn't stir it")
 	var src := FileAccess.get_file_as_string("res://scripts/cloth_give.gd")
 	var asks := []
 	for w: String in ["get_nodes_in_group", "RemotePlayer", "remote", "minion", "intersect", "get_overlapping", "net."]:
