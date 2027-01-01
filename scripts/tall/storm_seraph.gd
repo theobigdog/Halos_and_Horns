@@ -767,7 +767,10 @@ void fragment() {
 		c = mix(glow_col, hot_col, core * core);
 		a = on * ends * (0.35 + 1.4 * core);
 	}
-	ALBEDO = pow(max(c, vec3(0.0)), vec3(2.2)) * a;
+	vec3 lit = pow(max(c, vec3(0.0)), vec3(2.2)) * a;
+	// there is as much of it as it shows: with nothing behind it, in the Wardrobe, it stood there black (the light it adds is lit, whatever ALPHA is)
+	ALPHA = pow(clamp(max(lit.r, max(lit.g, lit.b)), 0.000001, 1.0), 0.227);
+	ALBEDO = lit / ALPHA;
 }
 """
 

@@ -463,6 +463,9 @@ void fragment() {
 		float f = 1.0 - abs(2.0 * fbm(vec3(w * vec2(2.6, 1.5), num * 30.0 + TIME * 0.1)) - 1.0);
 		e = vec3(0.17, 0.045, 0.34) * pow(f, 3.6) * pow(max(1.0 - r, 0.0), 1.7) * 0.72;
 	}
-	ALBEDO = e * life;
+	vec3 lit = e * life;
+	// there is as much of it as it shows: with nothing behind it, in the Wardrobe, it stood there black (the light it adds is lit, whatever ALPHA is)
+	ALPHA = pow(clamp(max(lit.r, max(lit.g, lit.b)), 0.000001, 1.0), 0.227);
+	ALBEDO = lit / ALPHA;
 }
 """

@@ -1260,7 +1260,10 @@ void fragment() {
 	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	float behind = cv.z - sp.z / sp.w;
 	halo *= smoothstep(rv * 1.1, rv * 1.7, behind);
-	ALBEDO = L(glow_col) * halo * 0.55 * (0.85 + 0.15 * sin(TIME * 2.1));
+	vec3 lit = L(glow_col) * halo * 0.55 * (0.85 + 0.15 * sin(TIME * 2.1));
+	// there is as much of it as it shows: with nothing behind it, in the Wardrobe, it stood there black (the light it adds is lit, whatever ALPHA is)
+	ALPHA = pow(clamp(max(lit.r, max(lit.g, lit.b)), 0.000001, 1.0), 0.227);
+	ALBEDO = lit / ALPHA;
 }
 """
 
