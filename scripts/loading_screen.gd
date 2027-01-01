@@ -46,6 +46,7 @@ const NIGHT := 1.5            # a load that is over sooner than this has no sunr
 const EVENING := 0.35         # (seconds) the night before that, at least
 const DAWN_QUICK := 0.7       # such a sunrise takes as long as there is time for, from this much to DAWN_TIME
 const DAWN_EARLY := 0.15      # so much before the end it is over
+const MELT := 0.5             # ...but most starts are shorter than that by now (Jan 1: a second). Then the screen begins to fade with the sun so far up, and the rest of the sunrise goes on meanwhile
 static var took_file := "user://start_took.txt"
 const FADE := 0.5             # (seconds) how long it takes to fade away
 # It starts to fade once the game runs smoothly: a stall halfway would leave the menu showing through it like a ghost.
@@ -266,7 +267,7 @@ func _process(delta: float) -> void:
 	_lamps(d)
 	_sunrise(minf(delta, DAWN_STEP), goal)
 	_calm = _calm + 1 if delta <= CALM else 0
-	if _closing and (_left <= 0.0 or _dawn >= 1.0):
+	if _closing and (_left <= 0.0 or _dawn >= (MELT if due > 0.0 else 1.0)):
 		_waited += delta
 		if _fade > 0.0 or _calm >= 3 or _waited >= CALM_WAIT:
 			_fade += minf(delta, DAWN_STEP) / FADE

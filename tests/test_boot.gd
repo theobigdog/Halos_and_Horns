@@ -223,6 +223,23 @@ func _in_time() -> void:
 			waited += 1
 		check(waited <= 18, "...which waits %.2f s for the rest" % (waited / 60.0))
 		s.free()
+	var q: CanvasLayer = await _made()
+	q.due = 0.7
+	q.step(0.5, "scripts")
+	for i in 42:
+		q._process(1.0 / 60.0)
+	q.finish()
+	var half := -1.0   # when the screen began to fade
+	var up := -1.0     # how far it had faded as the sun was up
+	var all := 0
+	while not q.is_queued_for_deletion() and all < 600:
+		all += 1
+		q._process(1.0 / 60.0)
+		if half < 0.0 and q._fade > 0.0:
+			half = all / 60.0
+		if up < 0.0 and q._dawn >= 1.0:
+			up = q._fade
+	check(half > 0.0 and half <= 0.25 and up > 0.2 and up < 0.9 and all <= 50, "a start of 0.7 s is shorter than the sunrise: the screen fades after %.2f s, the sun is up when %.0f %% of it is gone, and all is gone after %.2f s" % [half, up * 100.0, all / 60.0])
 
 
 func _night_to_dawn() -> void:
