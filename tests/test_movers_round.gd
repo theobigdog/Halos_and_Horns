@@ -993,7 +993,8 @@ func _many_waiting() -> void:
 	main.round_root.child_entered_tree.connect(func(n: Node) -> void: tries[0] += 1 if n is StaticBody3D and n.collision_layer == 0 else 0)
 	var went := [[], [], [], []]
 	var longest := 0.0
-	var on := func(w: Node3D) -> bool: return Rides.with_paths(self).any(func(r) -> bool: return r.part_at(w.global_position, clock) > -2)
+	# (by its middle: one that lies on the heap beside the belt may have its foot over the rail)
+	var on := func(w: Node3D) -> bool: return Rides.with_paths(self).any(func(r) -> bool: return r.part_at(main._solid_of(w)[1].origin, clock) > -2)
 	for i in 1200:
 		await step(3)
 		tries[0] = 0

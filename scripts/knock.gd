@@ -574,7 +574,7 @@ func step(delta: float) -> void:
 	# Tipping over: it falls faster the further it leans.
 	if _tilt_vel > 0.0:
 		_tilt_vel += 9.0 * sin(_tilt + 0.2) * delta
-		if not _held_by(_tilt + _tilt_vel * delta, delta):
+		if not on_ground or not _held_by(_tilt + _tilt_vel * delta, delta):   # (on its way down it turns on: it lies against something only once it stands on something)
 			_tilt += _tilt_vel * delta
 		vel.x *= 0.96
 		vel.z *= 0.96
