@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_koi"
-const CROWN_LABEL := "Koi in water"
+const CROWN_LABEL := "Koi Pond"
 
 const R := 0.158
 const WATER := 0.0265          # the water's thickness (radius of its section)

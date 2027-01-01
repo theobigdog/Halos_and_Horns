@@ -27,7 +27,7 @@ const NAME := "ElementalFire"
 const LABEL := "Fire Elemental"
 const ROLE := "demon"
 const CROWN := "horns_fire"
-const CROWN_LABEL := "Flame-tipped horns"
+const CROWN_LABEL := "Flame-tipped"
 const PALETTE := FH.PALETTE
 
 const P_SKIN := FH.P_SKIN

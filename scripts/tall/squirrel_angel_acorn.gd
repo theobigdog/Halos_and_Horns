@@ -1,4 +1,4 @@
-# The acorn halo (crown id "acorn_halo", "Acorn halo"): a gold halo wreathed in oak leaves with three gold-capped acorns,
+# The acorn halo (crown id "acorn_halo", "Acorn Circlet"): a gold halo wreathed in oak leaves with three gold-capped acorns,
 # DJ Sqrltail_'s crown from Dec 10 until the Equalizer halo (eq_halo.gd) took its place on Dec 13. It stays in the game
 # as a crown of its own (Characters lists it through this script). Any angel can wear it: set over whatever head the
 # hull describes (scaled to its width, the ring wide enough to let a squirrel's ears through), as the Pearly-gates
@@ -8,7 +8,7 @@ extends RefCounted
 const SH = preload("res://scripts/tall/squirrel_angel_head.gd")
 
 const CROWN := "acorn_halo"
-const CROWN_LABEL := "Acorn halo"
+const CROWN_LABEL := "Acorn Circlet"
 
 const HALO_CLEAR := 0.075
 const HALO_TILT := 0.1

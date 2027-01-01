@@ -34,7 +34,7 @@ const NAME := "TheoDemon"
 const LABEL := "The Griefer"
 const ROLE := "demon"
 const CROWN := "horns_theo"
-const CROWN_LABEL := "Rift horns"
+const CROWN_LABEL := "Rift"
 const PALETTE := {"skin": H.SKIN}
 
 # How much of the animated leg swing he keeps under the long coat, standing and crouched (gown_modifier.gd).

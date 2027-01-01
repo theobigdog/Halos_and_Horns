@@ -10,7 +10,7 @@
 #   - silver flower-stars: at her breast (with three drops), at her waist on an engraved girdle (two strands with a star
 #     and a crescent hanging down the gown), and a small one on a fine chain at her throat; silver cuffs;
 #   - silver slippers and pale stockings under the gown;
-#   - wings: moon_priestess_wings.gd; crown "Moon-phase halo": moon_priestess_halo.gd.
+#   - wings: moon_priestess_wings.gd; crown "Lunar Circlet": moon_priestess_halo.gd.
 # Her figure is tall_figure.gd's (F). The robe's skirt and the girdle belong to the LOWER, the robe's shoulders, back and
 # sleeves to the UPPER (it ends in a silver edge at the waist, under the girdle when both are worn), so either mixes.
 # Model space at rest (tall_kit.gd: KayKit units, +Z her front, +X her left, the T-pose), skinned by K's Bag.
@@ -28,7 +28,7 @@ const NAME := "MoonPriestess"
 const LABEL := "Moon Priestess"
 const ROLE := "angel"
 const CROWN := "moon_phase_halo"
-const CROWN_LABEL := "Moon-phase halo"
+const CROWN_LABEL := "Lunar Circlet"
 
 # Her crouch (TallRig.crouch): the sinking curtsey of the other floor-length gowns (glass_saint.gd).
 const CROUCH := {

@@ -23,7 +23,7 @@ const NAME := "Treetopper"
 const LABEL := "Tree-topper angel"
 const ROLE := "angel"
 const CROWN := "tree_star"
-const CROWN_LABEL := "Tree-topper star"
+const CROWN_LABEL := "Tree-topper's Star"
 
 # Her crouch (TallRig.crouch): a sinking curtsey. The thighs come forward only 22 degrees, so the knees stay inside
 # the skirt; the hips drop as far as the bent legs shorten (thigh 0.567, shin 0.463: 1.03 -> 0.935), feet flat.

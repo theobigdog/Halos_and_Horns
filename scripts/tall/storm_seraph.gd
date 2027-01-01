@@ -28,7 +28,7 @@ const NAME := "StormSeraph"
 const LABEL := "Storm Seraph"
 const ROLE := "angel"
 const CROWN := "storm_halo"
-const CROWN_LABEL := "Storm halo"
+const CROWN_LABEL := "Stormy Circlet"
 
 # Her crouch (TallRig.crouch): a sinking curtsey (the Tree-topper's): the thighs come forward only 22 degrees, so the
 # knees stay inside the gown; the hips drop as far as the bent legs shorten, feet flat.

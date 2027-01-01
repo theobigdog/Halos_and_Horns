@@ -9,7 +9,7 @@ const Tank = preload("res://scripts/tall/basics/tank.gd")
 const DB = preload("res://scripts/tall/starter/demon_body.gd")
 
 const NAME := "TankDemon"
-const LABEL := "Clawed tank top"
+const LABEL := "Clawed Tank Top"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

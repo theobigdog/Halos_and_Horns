@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_moose"
-const CROWN_LABEL := "Burnt moose"
+const CROWN_LABEL := "Burnt Moose"
 
 const DIR := Vector3(0.66, 0.75, 0.04)
 const WIDEST := 0.39           # no wider than this to each side as worn (m), on any head: he has to see round himself

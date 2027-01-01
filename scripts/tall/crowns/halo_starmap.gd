@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_starmap"
-const CROWN_LABEL := "Star map"
+const CROWN_LABEL := "Constellation"
 
 const IN := 0.0965             # the enamel runs from here ...
 const OUT := 0.1615            # ... to here

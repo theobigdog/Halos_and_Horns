@@ -7,7 +7,7 @@ extends RefCounted
 const Cloth = preload("res://scripts/tall/basics/cloth.gd")
 
 const NAME := "JeansDemon"
-const LABEL := "Black jeans"
+const LABEL := "Black Jeans"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

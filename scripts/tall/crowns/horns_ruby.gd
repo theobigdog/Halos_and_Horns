@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_ruby"
-const CROWN_LABEL := "Blood rubies"
+const CROWN_LABEL := "Blood Rubies"
 
 const DIR := Vector3(0.6, 0.8, 0.03)
 # the great crystals (his left): [which way, length, half-width]

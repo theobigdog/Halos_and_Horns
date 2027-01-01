@@ -35,7 +35,7 @@ const NAME := "PanTrickster"
 const LABEL := "Pan-Pipe Prankster"
 const ROLE := "demon"
 const CROWN := "horns_pan"
-const CROWN_LABEL := "Ram curls"
+const CROWN_LABEL := "Ram Curls"
 const PALETTE := {
 	"skin": "#b65b42",
 	"gi": "#24563a", "gi_dark": "#163a26", "gold": "#e2b23c", "gold_dark": "#8e6414", "leaf": "#6fa83c",

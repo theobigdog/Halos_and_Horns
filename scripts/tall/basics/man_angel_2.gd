@@ -7,7 +7,7 @@ extends RefCounted
 const H = preload("res://scripts/tall/basics/man_head.gd")
 
 const NAME := "BasicElderAngel"
-const LABEL := "Silver Beard"
+const LABEL := "Silver Top"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""

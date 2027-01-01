@@ -7,7 +7,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_kudu"
-const CROWN_LABEL := "Gilded kudu"
+const CROWN_LABEL := "Gilded Kudu"
 
 const CUFFS := [[0.045, 0.115], [0.215, 0.255], [0.375, 0.43], [0.565, 0.6], [0.735, 0.775]]
 

@@ -29,7 +29,7 @@ const NAME := "DeepLure"
 const LABEL := "Deep Lure"
 const ROLE := "demon"
 const CROWN := "anglers_lure"
-const CROWN_LABEL := "Angler's lure"
+const CROWN_LABEL := "Angler's Lure"
 const LURE_LIFT := 0.075     # bulb lift on a head without ANCHORS (Vesper)
 
 const HEAD_SCRIPT := "res://scripts/tall/deeplure_head.gd"

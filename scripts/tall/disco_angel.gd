@@ -27,7 +27,7 @@ const NAME := "DiscoAngel"
 const LABEL := "Disco Angel"
 const ROLE := "angel"
 const CROWN := "mirror_ball_halo"
-const CROWN_LABEL := "Mirror-ball halo"
+const CROWN_LABEL := "Party Hat"
 const PALETTE := {
 	"skin": "#a88067",
 	"white": "#dbd8d2", "white_shade": "#868a9b", "enamel": "#f2f3f6", "sole": "#c98f28", "under": "#26262b",

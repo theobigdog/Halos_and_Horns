@@ -30,7 +30,7 @@ const NAME := "Gargoyle"
 const LABEL := "Cathedral Gargoyle"
 const ROLE := "demon"
 const CROWN := "horns_gargoyle"
-const CROWN_LABEL := "Gargoyle horns"
+const CROWN_LABEL := "Gargoyle"
 const PALETTE := GH.PALETTE
 
 const P_STONE := GH.P_STONE

@@ -39,7 +39,7 @@ const NAME := "FrostDemon"
 const LABEL := "Frost Demon"
 const ROLE := "demon"
 const CROWN := "frost_crown"
-const CROWN_LABEL := "Ice crown"
+const CROWN_LABEL := "Ice Crown"
 const PALETTE := FH.PALETTE
 
 const P_FUR := FH.P_FUR

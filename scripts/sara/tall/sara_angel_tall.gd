@@ -32,7 +32,7 @@ const NAME := "SaraAngel"
 const LABEL := "Purple Pixie"
 const ROLE := "angel"
 const CROWN := "sara_tall_halo"
-const CROWN_LABEL := "Purple Pixie's halo"
+const CROWN_LABEL := "Purple Pixie's Halo"
 
 const HEAD_SCRIPT := "res://scripts/sara/tall/angel_head.gd"
 const FALLBACK := "res://scripts/tall/treetopper.gd"

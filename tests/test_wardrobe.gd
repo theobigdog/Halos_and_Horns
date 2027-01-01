@@ -423,7 +423,9 @@ func _skin_cards() -> void:
 		var card: Array = Characters.options("skin", team).filter(func(o): return o[0] == id)
 		var it: Dictionary = load("res://scripts/unlocks.gd").item("%s:skin:%s" % [team, id])
 		var steam: Array = items.filter(func(d): return ("game_id:%s/skin/own/%s" % [team, head]) in str(d.get("tags", "")))
-		check(card.size() == 1 and card[0][1] == called and it.get("label", "") == called and steam.size() == 1 and steam[0]["name"] == called,
+		check(card.size() == 1 and card[0][1] == called and it.get("label", "") == called
+				and steam.filter(func(d): return d["name"] == called + " (%s Skin Color)" % team.capitalize()).size() == 1
+				and steam.all(func(d): return str(d["name"]).begins_with(called + " (")),   # (a starter color has a second one, "..., Starter)")
 				"the skin color %s is called %s on its card, in vouchers and the Inventory, and on Steam" % [id, called])
 		check(Characters.head_label(head, team) != called and Characters.clean_outfit({"skin": id}, team)["skin"] == id, "...the head it is drawn from keeps its own name, and a look saved with the color its color")
 		var tab: Array = [called.to_lower()] + Characters.options("skin", team).map(func(o): return str(o[1]).to_lower())
@@ -431,7 +433,7 @@ func _skin_cards() -> void:
 	var demon_ids: Array = Characters.options("skin", "demon").map(func(o): return o[0])
 	check(["pale", "peach", "tan", "bronze", "brown", "dark", "ghost", "ember"].all(func(i): return i in demon_ids)
 			and not "ember" in Characters.options("skin", "angel").map(func(o): return o[0]),
-		"demons have the Fair -> Dark flesh tones, Ghostly white and the Ember glow")
+		"demons have the Fair -> Dark flesh tones, Ghostly White and the Ember Glow")
 	check(Characters.clean_outfit({"skin": "a_colour_from_the_future"}, "demon")["skin"] == Characters.default_outfit("demon")["skin"]
 			and Characters.clean_outfit({"skin": "rainbow"}, "angel")["skin"] == "rainbow",
 		"an unknown skin (a newer game's) becomes the default, never an error; the rainbow is kept")

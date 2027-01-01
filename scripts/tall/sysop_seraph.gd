@@ -37,7 +37,7 @@ const NAME := "SysopSeraph"
 const LABEL := "Sysop Seraph"
 const ROLE := "angel"
 const CROWN := "uptime_halo"
-const CROWN_LABEL := "Uptime halo"
+const CROWN_LABEL := "Seraph's Server"
 const PALETTE := {
 	"skin": "#eabb9a",
 	"shirt": "#f7f8fb", "stripe": "#6f9fd8", "shirt_shade": "#c9d3e0",

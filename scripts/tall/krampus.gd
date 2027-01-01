@@ -18,7 +18,7 @@ const NAME := "Krampus"
 const LABEL := "Krampus"
 const ROLE := "demon"
 const CROWN := "horns_krampus"
-const CROWN_LABEL := "Krampus horns"
+const CROWN_LABEL := "Krampus' Horns"
 
 # Colours as seen (the shader turns them linear).
 const PALETTE := {

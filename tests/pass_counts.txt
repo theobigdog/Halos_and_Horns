@@ -243,14 +243,14 @@ twin_props_net.sh 216 347
 twin_props_net.sh:relay 216 341
 umbrellas 80 27
 underfoot 22 19
-unlocks 129 13
+unlocks 132 19
 village_street 97 15
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
 walls 5 23
-wardrobe 58 71
-wardrobe_tiers 24 16
+wardrobe 97 71
+wardrobe_tiers 25 16
 wardrobe_view 43 27
 water 134 29
 water_net.sh 17 51

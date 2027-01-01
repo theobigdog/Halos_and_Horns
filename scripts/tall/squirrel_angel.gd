@@ -1,4 +1,4 @@
-# The Squirrel Angel, "DJ Sqrltail_" (angel; the Squirrel Angel / Skunk Demon pair, Dec 10: Ted's "A squirrel angel and
+# The Squirrel Angel, "The Great Equalizer" (DJ Sqrltail_ until Dec 30; angel; the Squirrel Angel / Skunk Demon pair, Dec 10: Ted's "A squirrel angel and
 # a matching skunk demon for mr squirrel tail and his wife"). A tribute to a friend who DJs, by theme and props only: an
 # ORIGINAL anthropomorphic red squirrel, never anyone's likeness.
 #   - (Dec 13, the note with its picture: "share the same upper body model as winter, amari, rowan") he is on the SHARED
@@ -39,10 +39,10 @@ const WINGS = preload("res://scripts/tall/squirrel_angel_wings.gd")
 const GK = preload("res://scripts/tall/garment_kit.gd")
 
 const NAME := "SquirrelAngel"
-const LABEL := "DJ Sqrltail_"
+const LABEL := "The Great Equalizer"
 const ROLE := "angel"
 const CROWN := "eq_halo"
-const CROWN_LABEL := "Equalizer halo"
+const CROWN_LABEL := "Equalizer"
 const PALETTE := SH.PALETTE
 
 static var _cache := {}

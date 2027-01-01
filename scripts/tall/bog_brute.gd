@@ -39,7 +39,7 @@ const NAME := "BogBrute"
 const LABEL := "Bog Brute"
 const ROLE := "demon"
 const CROWN := "horns_bog"
-const CROWN_LABEL := "Muddy ram horns"
+const CROWN_LABEL := "Muddy"
 const PALETTE := BH.PALETTE
 
 const WING_ROOT := Vector3(0.14, 1.79, -0.35)

@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_kintsugi"
-const CROWN_LABEL := "Mended porcelain"
+const CROWN_LABEL := "Mended Porcelain"
 
 const R := 0.156               # the ring's radius
 const T := 0.034               # the porcelain's thickness (radius of its section)

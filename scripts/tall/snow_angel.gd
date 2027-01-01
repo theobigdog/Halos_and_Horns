@@ -17,7 +17,7 @@
 #     out just as far as the coat pushes them, and no further;
 #   - Knees (a modifier) and CROUCH: her sneak in a long coat, with any lower under it: the knees lift less high, the
 #     planted step untouched, so nothing comes through the coat and no foot slides;
-#   - her crown (snow_angel_halo.gd, "snowflake_halo", "Snowflake halo") and wings (snow_angel_wings.gd).
+#   - her crown (snow_angel_halo.gd, "snowflake_halo", "Snowflake Circlet") and wings (snow_angel_wings.gd).
 # Kept apart from Winter (season_winter.gd: an armoured ice knight, hard and sharp): everything here is soft and round.
 # Model space at rest (tall_kit.gd: +Z her front, +X her left, the T-pose), skinned by K's Bag; one shader (SHADER)
 # paints everything but her head, crown and wings, from part ids, UVs and COLOR.
@@ -37,7 +37,7 @@ const NAME := "SnowAngel"
 const LABEL := "Snow Angel"
 const ROLE := "angel"
 const CROWN := "snowflake_halo"
-const CROWN_LABEL := "Snowflake halo"
+const CROWN_LABEL := "Snowflake Circlet"
 
 # Colours as seen (sent as Vector3, so they arrive as they are; the skin as a Color, as every other skin's).
 const PALETTE := {

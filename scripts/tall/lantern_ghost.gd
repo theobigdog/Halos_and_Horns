@@ -37,7 +37,7 @@ const NAME := "LanternGhost"
 const LABEL := "Lantern Ghost"
 const ROLE := "demon"
 const CROWN := "ghost_flames"
-const CROWN_LABEL := "Ghost-flame horns"
+const CROWN_LABEL := "Ghost-flame"
 const PALETTE := LGH.PALETTE
 
 const P_FLESH := LGH.P_FLESH

@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_eyes"
-const CROWN_LABEL := "Wheel of eyes"
+const CROWN_LABEL := "Wheel of Eyes"
 
 # [radius, how many eyes, tilt, which way it is tilted]: far enough apart that no eye ever touches the wheel outside it
 const WHEELS := [[0.172, 13, 0.12, 0.0], [0.1445, 12, -0.52, 0.5], [0.1165, 10, 0.85, -0.6]]

@@ -9,7 +9,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_icon"
-const CROWN_LABEL := "Gold icon disc"
+const CROWN_LABEL := "Gold Icon Disc"
 
 # The disc stands in the xy plane, its front to +z. (Measures in meters, on a plain head; wide hair gets a bigger one.)
 const ROPE := 0.187            # the rope's middle; it is 0.0078 thick

@@ -40,7 +40,7 @@ const TALL_CROWN := {"angel": "sara_tall_halo", "demon": "sara_tall_horns"}
 const TALL_PATHS := {"angel": "res://scripts/sara/tall/sara_angel_tall.gd", "demon": "res://scripts/sara/tall/sara_demon_tall.gd"}
 # What the Wardrobe calls each team's set (Dec 17, its owner's names; the ids above are unchanged).
 const LABELS := {"angel": "Purple Pixie", "demon": "Violet Vixen"}
-const CROWN_LABELS := {"angel": "Purple Pixie's halo", "demon": "Violet Vixen's horns"}
+const CROWN_LABELS := {"angel": "Purple Pixie's Halo", "demon": "Violet Vixen's Horns"}
 
 
 static func has_tall(role: String) -> bool:
@@ -94,14 +94,14 @@ static func options(slot: String, role: String) -> Array:
 	var tall := has_tall(role)
 	match slot:
 		"head", "upper", "lower":
-			return ([[TALL_BODY[role], LABELS[role]]] if tall else []) + [[NAME, LABELS[role] + " (classic)"]]
+			return ([[TALL_BODY[role], LABELS[role]]] if tall else []) + [[NAME, LABELS[role] + " (Classic)"]]
 		"crown":
 			var classic: String = CROWN_LABELS[role]
-			return ([[TALL_CROWN[role], classic]] if tall else []) + [[CROWN, classic + " (classic)"]]
+			return ([[TALL_CROWN[role], classic]] if tall else []) + [[CROWN, classic + " (Classic)"]]
 		"skin":
 			return [[SKIN, LABELS[role]]]
 		"trail":
-			return [[TRAILS[role], "Pixie dust" if role == "angel" else "Hearts"]]
+			return [[TRAILS[role], "Pixie Dust" if role == "angel" else "Hearts"]]
 	return []
 
 
@@ -119,7 +119,7 @@ static func tall_outfit(role: String) -> Dictionary:
 static func matching_sets(role: String) -> Array:
 	if not owned():
 		return []
-	return ([[LABELS[role], tall_outfit(role)]] if has_tall(role) else []) + [[LABELS[role] + " (classic)", outfit(role)]]
+	return ([[LABELS[role], tall_outfit(role)]] if has_tall(role) else []) + [[LABELS[role] + " (Classic)", outfit(role)]]
 
 
 # Does this outfit wear any of it? (OutfitThumbs won't draw such a picture in anyone else's game.)

@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_cloud"
-const CROWN_LABEL := "Silver-lining cloud"
+const CROWN_LABEL := "Silver-lining Cloud"
 
 const R := 0.158               # the ring's radius
 const FLOOR := -0.0225          # where its underside goes flat
