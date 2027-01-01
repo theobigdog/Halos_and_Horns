@@ -521,7 +521,6 @@ class Logo extends Control:
 class Motes extends Control:
 	var density := 1.0
 	var speed := 1.0
-	var forks := false
 	var longest_step := INF   # (as the Logo's)
 	var _p: Array = []      # [pos, vel, age, life, kind, size, phase]
 	var _rng := RandomNumberGenerator.new()
@@ -533,6 +532,11 @@ class Motes extends Control:
 		_rng.seed = 7
 		for i in int(60 * density):
 			_add(true)
+
+	# What rises is embers and little pitchforks, about as many of each, wherever the chapel and the Den stand behind. Which it is
+	# comes with it and never changes on its way up.
+	static func is_fork(p: Array) -> bool:
+		return p[4] == 1 and fposmod(p[6] * 7.0, 1.0) < 0.5
 
 	func _add(anywhere: bool) -> void:
 		var ember := _rng.randf() < 0.5
@@ -569,7 +573,7 @@ class Motes extends Control:
 		for p in _p:
 			var life_a := clampf(p[2] / 0.8, 0.0, 1.0) * clampf((p[3] - p[2]) / 1.5, 0.0, 1.0)
 			var at := Vector2(p[0].x * s.x, p[0].y * s.y)
-			if p[4] == 1 and forks:
+			if is_fork(p):
 				# swaying as it goes up, turned a little to one side and the other, glowing and fading like a coal
 				var hot := 0.82 + 0.18 * sin(_t * 3.1 + p[6] * 5.0)
 				var high: float = FORK_HIGH * p[5] * unit

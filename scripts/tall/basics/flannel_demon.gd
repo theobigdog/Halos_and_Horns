@@ -8,7 +8,7 @@ const Fronts = preload("res://scripts/tall/basics/fronts.gd")
 const DB = preload("res://scripts/tall/starter/demon_body.gd")
 
 const NAME := "FlannelDemon"
-const LABEL := "Singed flannel shirt"
+const LABEL := "Singed Flannel Shirt"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

@@ -156,17 +156,7 @@ func _about_look() -> void:
 		var o: Dictionary = shown._saved(look, look["team"])
 		var line := Kit.row(34)
 		box.add_child(line)
-		var p := Kit.picture(null, Vector2(250, 330))
-		p.name = "LookPicture"
-		line.add_child(p)
-		if not Kit.plain:
-			var all = main.outfit_thumbs
-			p.texture = all.texture(look["team"], o, "body")
-			var k: String = all.key(look["team"], o, "body")
-			var keep: WeakRef = weakref(p)
-			all.made.connect(func(which, t):
-				if which == k and keep.get_ref() != null:
-					keep.get_ref().texture = t)
+		line.add_child(_look_picture(look["team"], o))
 		var side := Kit.col(24)
 		side.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_child(Kit.fill(side))
@@ -180,7 +170,39 @@ func _about_look() -> void:
 		typed[0].select_all_on_focus = true
 		side.add_child(typed[0])
 		_type_in.call_deferred(typed[0])
-		box.add_child(m.answers([["Keep the name", func(): shown.name_look(look, typed[0].text), "go"], ["Delete this look", func(): shown.delete_look(look), "hl"], ["Never mind"]])), 980.0)
+		box.add_child(m.answers([["Keep the name", func(): shown.name_look(look, typed[0].text), "go"], ["Delete this look", _sure.bind(look), "hl"], ["Never mind"]])), 980.0)
+
+
+# Before a saved look goes: which one it is, by its picture and its name. Esc and "Keep it" leave it alone.
+func _sure(look: Dictionary) -> void:
+	m.window("Delete This Look?", func(box: VBoxContainer):
+		if shown == null:
+			return
+		var p := _look_picture(look["team"], shown._saved(look, look["team"]))
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(p)
+		var called := LookBackups.called(look)
+		for words in [["\"%s\"" % called if called != "" else "This one has no name.", 34.0, Kit.GOLD], ["Are you sure? It goes from your saved looks, the lobby and the shrine.", 28.0, Kit.CREAM]]:
+			var l := Kit.label(words[0], words[1], words[2], true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(l)
+		var foot: Control = m.answers([["Keep it", Callable(), "go"], ["Yes, delete it", func(): shown.delete_look(look), "hl"]])
+		foot.name = "Foot"
+		box.add_child(foot), 840.0, "hl")
+
+
+func _look_picture(team: String, o: Dictionary) -> Control:
+	var p := Kit.picture(null, Vector2(250, 330))
+	p.name = "LookPicture"
+	if not Kit.plain:
+		var all = main.outfit_thumbs
+		p.texture = all.texture(team, o, "body")
+		var k: String = all.key(team, o, "body")
+		var keep: WeakRef = weakref(p)
+		all.made.connect(func(which, t):
+			if which == k and keep.get_ref() != null:
+				keep.get_ref().texture = t)
+	return p
 
 
 func _type_in(e: LineEdit) -> void:
@@ -297,7 +319,7 @@ func _voucher(box: VBoxContainer) -> void:
 	for it in offer:
 		var c := VoucherPanel.choice_card(it)
 		c.set_meta("id", it["id"])
-		c.set_meta("label", it["label"])
+		c.set_meta("label", VoucherPanel.named(it))
 		c.pressed.connect(func():
 			_picked = it["id"]
 			light.call())
@@ -373,6 +395,9 @@ func _won(box: VBoxContainer, it: Dictionary, chosen := false) -> void:
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, roundi(Kit.r(12)))
 	CardFrame.behind(card, pic)
 	box.add_child(card)
+	var what := Kit.label(VoucherPanel.kind_text(it), 26.0, Kit.DIM)   # (the window's title is only its name)
+	what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(what)
 	var n := Unlocks.copies(str(it["id"]))
 	var line := Kit.row(16)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER

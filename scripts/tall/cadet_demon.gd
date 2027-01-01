@@ -15,7 +15,7 @@ const NAME := "CadetDemon"
 const LABEL := "The Oddest Cadet"
 const ROLE := "demon"
 const CROWN := "horns_patch"
-const CROWN_LABEL := "Patch-cable horns"
+const CROWN_LABEL := "Patch-cable"
 const VARIANT := "demon"                 # cadet_look.gd VARIANTS
 const PALETTE := {"skin": "#b8281e"}
 

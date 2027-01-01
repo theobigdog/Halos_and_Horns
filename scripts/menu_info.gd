@@ -1,4 +1,4 @@
-# Information (Dec 28): its four doors, the Tutorials and one lesson of them, the Lore, the News. menu_frame.gd says how a page is made.
+# Information (Dec 28): its four doors (and the way to the Credits, menu_credits.gd), the Tutorials and one lesson of them, the Lore, the News. menu_frame.gd says how a page is made.
 #   main.open_tutorial()            all the lessons
 #   main.open_tutorial("leap")      one of them, straight from a "?" beside a skill: in the menus, the lobby, or over a round at the shrine.
 #                                   Esc goes back to where that "?" was, the window it stood in included
@@ -46,6 +46,10 @@ func _doors(ui: Control, _arg) -> void:
 			["&", "world", "Map", "The three lands and everything on them", main.open_maps],
 			["&", "undercroft", "Lore", "A book by an angel and her inkwell", m.go.bind("lore")],
 			["hl", "museum", "News", "What changed lately", m.go.bind("news")]], 300.0, size)
+	var b := Kit.link("Credits: who made what, and with whose sounds", m.go.bind("credits"))
+	m.put(ui, b, 0, m.high() - 158.0, 10, 50)
+	b.reset_size()
+	b.position.x = (Kit.r(m.wide()) - b.size.x) * 0.5
 
 
 # Is one of these pages up? (No key pressed while one is reads something may reach the round behind it.)

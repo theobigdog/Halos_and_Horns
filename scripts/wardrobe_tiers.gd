@@ -144,12 +144,16 @@ static func card_name(words: String, wide: float, size := 24.0) -> Label:
 	l.max_lines_visible = 2
 	l.add_theme_constant_override("line_spacing", 0)
 	l.custom_minimum_size.x = wide - Kit.r(20)
-	# a name of one's own may be longer than two lines hold: smaller letters then, and not its last word gone (Dec 29)
+	# a name of one's own may be longer than two lines hold: smaller letters then, and not its last word gone (Dec 29);
+	# the same for one word wider than the card, which was broken anywhere ("Constellatio", "n": Dec 30)
 	var font := l.get_theme_font("font")
 	var s := l.get_theme_font_size("font_size")
 	var least := ceili(s * 0.7)
-	while s > least and font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, wide - Kit.r(20), s, -1,
-			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y > font.get_height(s) * 2.5:
+	var room := wide - Kit.r(20)
+	var parts := Array(words.replace("-", "- ").split(" "))
+	while s > least and (font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, room, s, -1,
+			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y > font.get_height(s) * 2.5
+			or parts.any(func(w): return font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > room)):
 		s -= 1
 		l.add_theme_font_size_override("font_size", s)
 	return l

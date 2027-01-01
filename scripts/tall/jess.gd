@@ -31,7 +31,7 @@ const NAME := "Jess"
 const LABEL := "Vintage Virago"   # (renamed, Dec 11: Street Rat, then Vintage Vixen; Dec 26: Vintage Virago, one Vixen is enough; NAME stays "Jess" so saved looks still work)
 const ROLE := "demon"
 const CROWN := "horns_sass"
-const CROWN_LABEL := "Sass horns"
+const CROWN_LABEL := "Sassy"
 
 # Colours as seen (the shaders turn them linear). Her skin is her head's (H.PALETTE).
 const PALETTE := {

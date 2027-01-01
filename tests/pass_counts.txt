@@ -35,6 +35,7 @@ copy_paste 16 25
 corners 104 32
 creative_menus 178 45
 creative_saves 190 221
+credits 31 38
 crouch_look 387 56
 cut_shader 10 3
 cutouts 71 10
@@ -63,10 +64,11 @@ fall_smooth 10 16
 finished_ids 49 42
 finished_pieces 39 26
 fire_lay 39 4
-flat_faces 21 73
+flashes 52 29
+flat_faces 51 100
 flat_tv 40 9
 foam_cloud 61 37
-gameplay 178 31
+gameplay 177 31
 gate_net.sh 35 66
 gate_net.sh:relay 35 71
 grant_codes 288 5
@@ -128,7 +130,7 @@ maps.sh 76 944
 menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
-menu_wardrobe 67 120
+menu_wardrobe 74 120
 menus 148 115
 models 2284 263
 mouse_hold 14 8
@@ -155,7 +157,7 @@ own_fade 17 7
 paintings 22 16
 password_net.sh 17 45
 password_net.sh:relay 17 45
-piece_cache 26 39
+piece_cache 29 39
 piece_copies 63 62
 ping_true 9 54
 place_front 513 45
@@ -208,7 +210,7 @@ shrine_solid 32 30
 skill_sounds 103 28
 skills 280 168
 snow_and_rain 441 54
-soft_props 124 26
+soft_props 125 26
 sounds 57 34
 sports 18 16
 stack_net.sh 11 32
@@ -243,14 +245,14 @@ twin_props_net.sh 216 347
 twin_props_net.sh:relay 216 341
 umbrellas 80 27
 underfoot 22 19
-unlocks 129 13
+unlocks 132 19
 village_street 97 15
 visitors_net.sh 18 122
 visitors_net.sh:relay 18 130
 volley 70 46
 walls 5 23
-wardrobe 58 71
-wardrobe_tiers 24 16
+wardrobe 97 71
+wardrobe_tiers 25 16
 wardrobe_view 43 27
 water 134 29
 water_net.sh 17 51

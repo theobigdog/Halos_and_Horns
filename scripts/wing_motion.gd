@@ -952,10 +952,11 @@ func _ground_pose(delta: float, speed: float) -> PackedFloat32Array:
 					add = _pose_of(0.0, 0.05 * up, 0.03 * up, 0.0, 0.0)
 					_rustle = maxf(0.0, 0.09 * up + 0.012 * shake) * still
 			else:
-				# the stretch: out and up, held, one slow beat, folded back with a shake
+				# the stretch: out and a little up, held, one slow beat, folded back with a shake (Dec 30: it went up to 0.75, where the wings
+				# stood upright beside the head and came through any hair to the shoulders: scraps of it hung in the air by the ear)
 				var open := smoothstep(0.0, 0.3, f) * (1.0 - smoothstep(0.72, 0.95, f))
 				var beat := sin(clampf((f - 0.42) / 0.25, 0.0, 1.0) * TAU) * open
-				add = _pose_of(-0.55 * open + 0.15 * beat, 0.5 * open - 0.25 * beat, 0.25 * open, -0.25 * open, -0.7 * open, 0.1 * open,
+				add = _pose_of(-0.55 * open + 0.15 * beat, 0.12 * open - 0.14 * beat, 0.25 * open, -0.25 * open, -0.7 * open, 0.1 * open,
 						0.08 * beat + 0.1 * sin(_event_t * TAU * 10.0) * smoothstep(0.82, 0.88, f) * (1.0 - smoothstep(0.9, 1.0, f)))
 			for s in 2:
 				var sd := -1 if s == 0 else 1

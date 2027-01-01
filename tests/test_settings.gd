@@ -100,7 +100,7 @@ func _words() -> void:
 	main._show_menu("")
 
 
-const OTHER := {"graphics": 1, "render_scale": 0.75, "fullscreen": true, "show_fps": true, "music": 0.25, "sound": 0.35, "tutorial_voice": false,
+const OTHER := {"graphics": 1, "render_scale": 0.75, "fullscreen": true, "show_fps": true, "soft_flashes": true, "music": 0.25, "sound": 0.35, "tutorial_voice": false,
 		"ui_scale": 1.3, "chat_size": 31, "mouse_speed": 1.6, "invert_look": true, "shared_maps": "C:/nowhere/maps"}
 
 

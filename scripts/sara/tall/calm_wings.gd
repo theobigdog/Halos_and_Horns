@@ -13,11 +13,12 @@
 #   fold      how far elbow and wrist may close on a beat's way up
 #   burst     seconds a beat of a jump or dash takes (then only one of them)
 #   swing     how wide that beat is, times this;   drop   how much lower every beat is held (radians)
+#   hz        beats a second in flight (else 2.2, a demon's 2.6); with `push` as well, both
 #   push      in flight the body bobs up and down: the wings beat against that and nothing else, down as it rises, as if
 #             they carried it (radians for a meter: 1.7 keeps the wrist where it is); hopping about, the same
 #   open      how quickly the wings follow a change of pose (a second: 4 is soft);   close   ...shutting, within a second of a
-#             jump: somebody who hops about does not have them open and shut all the time
-#   rush      1: tells the wings' skin how fast they move ("rush" in its shader), see _soften
+#             jump: somebody who hops about does not have them open and shut all the time;   follow   ...and a beat (14)
+#   rush      1: tells the wings' skin how fast they move ("rush" in its shader), see _soften (jointed wings, or a fairy's pairs)
 #   ride      how much of the running body's rocking the wings ride out where they are fixed (0..1): they hang still
 #             behind her instead of shaking with every step
 #   stretch   seconds a stretch takes;    still   1: no quick shakes and flutters
@@ -48,6 +49,7 @@ var _rush := 0.0
 var _rush_set := 0.0
 var _lift_was := 0.0
 var _soft := [0.0, 0.0]            # the trailing edges' flutter, smoothed: on the ground, in the air
+var _slow := 0.0                   # where a beat of their own pace is (`hz`)
 static var _thinned := {}
 
 
@@ -173,10 +175,10 @@ func _soften(delta: float) -> void:
 		return
 	_rush_set = _rush
 	for e: Dictionary in _wings + (_second if _second != null else []):
-		var sk := e.get("sk") as Skeleton3D
-		var mi := sk.get_node_or_null("Membrane") as MeshInstance3D if sk != null else null
-		if mi != null:
-			mi.set_instance_shader_parameter("rush", _rush)
+		for at: Node in e["pair"]["nodes"] if e.has("pair") else [e.get("sk")]:
+			var mi := at.get_node_or_null("Membrane") as MeshInstance3D if at != null else null
+			if mi != null:
+				mi.set_instance_shader_parameter("rush", _rush)
 
 
 # The chest's turning ridden out the same way (wing_motion.gd's own does 0.8 of it).
@@ -242,13 +244,22 @@ func _ease() -> void:
 		_eased_fold = _fold
 		return
 	var beating := _burst_t >= 0.0 or _fly_w > 0.5
-	var rate: float = lerpf(maxf(float(limits["open"]), 3.0), limits.get("close", 4.0), smoothstep(0.1, 0.5, _hop)) if _fold > _eased_fold else (14.0 if beating and _eased_fold < 0.02 else float(limits["open"]))
+	var rate: float = lerpf(maxf(float(limits["open"]), 3.0), limits.get("close", 4.0), smoothstep(0.1, 0.5, _hop)) if _fold > _eased_fold else (float(limits.get("follow", 14.0)) if beating and _eased_fold < 0.02 else float(limits["open"]))
 	if _age < 0.6 or _tuck_w > 0.3:
 		rate = 12.0
 	var k := 1.0 - exp(-_dt * rate)
 	for i in NP:
 		_eased[i] = lerpf(_eased[i], _pose[i], k)
 	_eased_fold = lerpf(_eased_fold, _fold, k)
+
+
+# A fairy's lower pair trails the shoulder as it really goes (softly), not the quick pose behind that.
+func _remember(delta: float) -> void:
+	super(delta)
+	if _easing and _wings[0].has("pair"):
+		_ease()
+		_hist[_hist_at * 2] = _eased[P_LIFT]
+		_hist[_hist_at * 2 + 1] = _eased[P_SWEEP]
 
 
 func _shut_wings() -> void:
@@ -263,7 +274,10 @@ func _shut_wings() -> void:
 
 
 func _beat_pose(f: float, amp: float, bat: bool) -> PackedFloat32Array:
-	var p := super(f, 0.0 if limits.has("push") and _burst_t < 0.0 else amp * float(limits.get("swing", 1.0)), bat)
+	if limits.has("hz") and _burst_t < 0.0:
+		_slow = fposmod(_slow + _dt * float(limits["hz"]), 1.0)
+		f = _slow
+	var p := super(f, 0.0 if limits.has("push") and not limits.has("hz") and _burst_t < 0.0 else amp * float(limits.get("swing", 1.0)), bat)
 	var fold: float = limits.get("fold", INF)
 	p[P_LIFT] -= float(limits.get("drop", 0.0))
 	p[P_ELBOW] = minf(p[P_ELBOW], fold)

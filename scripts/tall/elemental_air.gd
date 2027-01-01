@@ -30,7 +30,7 @@ const NAME := "ElementalAir"
 const LABEL := "Air Elemental"
 const ROLE := "demon"
 const CROWN := "horns_storm"
-const CROWN_LABEL := "Storm horns"
+const CROWN_LABEL := "Stormy"
 const PALETTE := EAH.PALETTE
 
 const P_SKIN := EAH.P_SKIN

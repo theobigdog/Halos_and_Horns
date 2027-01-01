@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_candle"
-const CROWN_LABEL := "Black candles"
+const CROWN_LABEL := "Black Candles"
 
 const DIR := Vector3(0.52, 0.85, 0.08)       # where on the head they stand
 const SINK := 0.018

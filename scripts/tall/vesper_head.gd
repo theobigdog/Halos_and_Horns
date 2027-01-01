@@ -766,7 +766,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	float cov = 0.0;
 	if (din < 0.004) {
 		// the white: warm, shaded toward the corners and under the upper lid; a deep rosy inner corner
-		vec3 white = vec3(0.84, 0.8, 0.76) * (1.0 - 0.28 * smoothstep(0.3, 1.0, abs(t)));
+		vec3 white = vec3(0.873, 0.886, 0.877) * (1.0 - 0.28 * smoothstep(0.3, 1.0, abs(t)));
 		white = mix(white, vec3(0.62, 0.36, 0.34), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.8);
 		vec2 ic = vec2(0.0001, 0.0001);
 		vec2 iq = (q - ic) / vec2(0.0143, 0.0145);
@@ -787,7 +787,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 		emit += eye_glow_col * in_iris * lidded * (0.07 + 0.2 * ring) * smoothstep(0.27, 0.34, r) * (1.0 - smoothstep(0.85, 1.0, r));
 		col = mix(white, iris, in_iris);
 		// the upper lid's soft, warm shadow over the eye
-		col *= mix(vec3(1.0), vec3(0.72, 0.6, 0.56), smoothstep(-0.0038, 0.0, q.y - up));
+		col *= mix(vec3(1.0), vec3(0.72, 0.66, 0.65), smoothstep(-0.0038, 0.0, q.y - up));
 		// catchlights: a round one up toward the light, a small soft one low
 		vec2 g1 = ic + vec2(-0.0034 * side, 0.0042);
 		vec2 g2 = ic + vec2(0.0036 * side, -0.0038);

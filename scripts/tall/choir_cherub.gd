@@ -30,7 +30,7 @@ const NAME := "ChoirCherub"
 const LABEL := "Choir Cherub"
 const ROLE := "angel"
 const CROWN := "choir_halo"
-const CROWN_LABEL := "Choir halo"
+const CROWN_LABEL := "Choir"
 
 # Her crouch (TallRig.crouch): a sinking curtsey, as the other floor-length gowns'. The thighs come forward only 22
 # degrees, so the knees stay inside the robe; the hips drop as far as the bent legs shorten, feet flat.

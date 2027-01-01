@@ -9,6 +9,7 @@
 extends Node3D
 
 const Effects = preload("res://scripts/effects.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 
 const LIFE := 2.6
 const HIT_LIFE := 0.6
@@ -27,7 +28,7 @@ func _start() -> void:
 	if small:
 		var at := pos + Vector3.UP * 0.35
 		Effects.flash(self, at, Color(1.0, 0.75, 0.4), 1.7, 0.16, 2.2)
-		Effects.shockwave(self, at, Color(1.0, 0.5, 0.15), 0.9, 0.28, true, 1.6)
+		Effects.shockwave(self, at, Color(1.0, 0.5, 0.15), 0.9, 0.28, true, SoftFlashes.light(1.6))
 		Effects.burst(self, at, Color(1.0, 0.55, 0.12), 14, 8.0, 0.45, 9.0, 0.045)
 		Effects.fireball(self, at, 0.38, 0.45, 0.55)
 		if q >= 2:
@@ -40,8 +41,8 @@ func _start() -> void:
 	Effects.fireball(self, c, 1.25, 1.1, 0.6)
 	Effects.fireball(self, c + Vector3.UP * 0.4, 0.8, 0.8, 0.8, false, 0.06)
 	Effects.smoke(self, pos + Vector3.UP * 1.0, Color(0.1, 0.06, 0.06), 2.6, 2.0, 0.35)
-	Effects.shockwave(self, pos + Vector3.UP * 0.08, Color(1.0, 0.6, 0.25), 7.0, 0.6, false, 1.8)
-	Effects.shockwave(self, c, Color(1.0, 0.7, 0.4), 2.2, 0.3, true, 0.8)
+	Effects.shockwave(self, pos + Vector3.UP * 0.08, Color(1.0, 0.6, 0.25), 7.0, 0.6, false, SoftFlashes.light(1.8))
+	Effects.shockwave(self, c, Color(1.0, 0.7, 0.4), 2.2, 0.3, true, SoftFlashes.light(0.8))
 	Effects.burst(self, c, Color(1.0, 0.8, 0.3), 26, 14.0, 1.0, 9.0, 0.06)
 	Effects.debris(self, c, Vector3.UP, Color(0.12, 0.05, 0.04), 22, 0.85, 1.0, 9.0, 0.15, 1.6)
 	Effects.dust(self, pos, 1.6, 22)
@@ -56,7 +57,7 @@ func _light_up(color: Color, energy: float, reach: float) -> void:
 	_light.shadow_enabled = false
 	_light.position.y = 1.0
 	_energy = energy
-	_light.light_energy = energy
+	_light.light_energy = energy * SoftFlashes.pop(0.0)
 	add_child(_light)
 
 
@@ -71,7 +72,6 @@ func _process(delta: float) -> void:
 	if _light:
 		# Flash bright, then flicker down like a dying fire.
 		var span := 0.2 if small else 0.7
-		var k := maxf(0.0, 1.0 - _t / span)
-		var flicker := 1.0 + 0.15 * sin(_t * 47.0) + 0.1 * sin(_t * 23.0 + 1.3)
-		_light.light_energy = _energy * k * k * flicker
-		_light.visible = k > 0.0
+		var flicker := 1.0 + SoftFlashes.beat(0.15 * sin(_t * 47.0) + 0.1 * sin(_t * 23.0 + 1.3))
+		_light.light_energy = _energy * SoftFlashes.pop(minf(_t / span, 1.0)) * flicker
+		_light.visible = _t < span

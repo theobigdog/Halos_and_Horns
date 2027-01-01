@@ -32,7 +32,7 @@ const NAME := "SeasonWinter"
 const LABEL := "Winter"
 const ROLE := "angel"
 const CROWN := "ice_spire_crown"
-const CROWN_LABEL := "Halo of ice spires"
+const CROWN_LABEL := "Winter's Ice Spires"
 # (his skin as drawn: another man's upper or lower under his head takes it)
 const PALETTE := {
 	"skin": "#eccdb8",

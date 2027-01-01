@@ -368,7 +368,7 @@ func _windows() -> void:
 	var three: Array = m.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("label") and b.is_visible_in_tree())
 	check(three.map(func(b): return b.get_meta("id")) == offer.map(func(i): return i["id"]) and three.size() == 3, "the three of Unlocks.voucher_offer, in order")
 	three[1].pressed.emit()
-	check(not keep.disabled and keep.text == "Keep %s" % offer[1]["label"] and Progress.data()["vouchers"] == 2 and Unlocks.copies(offer[1]["id"]) == 0, "clicking one only chooses it: \"%s\"" % keep.text)
+	check(not keep.disabled and keep.text == "Keep %s  (%s)" % [offer[1]["label"], load("res://scripts/voucher_panel.gd").kind_name(offer[1]).to_lower()] and Progress.data()["vouchers"] == 2 and Unlocks.copies(offer[1]["id"]) == 0, "clicking one only chooses it: \"%s\"" % keep.text)
 	three[2].pressed.emit()
 	m.shut()
 	check(Progress.data()["vouchers"] == 2 and m.at("inventory"), "shut without keeping: the voucher is still there")
@@ -380,7 +380,8 @@ func _windows() -> void:
 	three[1].pressed.emit()
 	m.find_child("Keep", true, false).pressed.emit()
 	await process_frame
-	check(Progress.data()["vouchers"] == 1 and Unlocks.copies(offer[1]["id"]) == 1 and "It's yours." in m.words() and offer[1]["label"] in m.words(), "kept: it's yours, for one voucher")
+	check(Progress.data()["vouchers"] == 1 and Unlocks.copies(offer[1]["id"]) == 1 and "It's yours." in m.words() and offer[1]["label"] in m.words()
+			and load("res://scripts/voucher_panel.gd").kind_text(offer[1]) in m.words(), "kept: it's yours, for one voucher, and the window says what kind of thing it is")
 	page = m.find_children("Inventory", "", true, false).filter(func(c): return c.get_script() == OwnedPage and not c.is_queued_for_deletion())[0]
 	check(OwnedPage.listed().any(func(e): return e["item"]["id"] == offer[1]["id"]) and "1 voucher ready" in _texts(page), "...the Inventory under it has it already")
 	check(m.button("Use the next voucher") != null and m.button("Wear it now") != null, "...the next voucher and wearing it are one click away")
@@ -404,4 +405,4 @@ func _name() -> void:
 	Unlocks.force_all = false
 	check(o["head"] == "Jess" and o["upper"] == "Jess" and o["lower"] == "Jess", "a look saved as her is still her %s" % [o])
 	var steam: Array = JSON.parse_string(FileAccess.get_file_as_string("res://steam/itemdefs.json"))["items"]
-	check(steam.filter(func(i): return i.get("name", "") == "Vintage Virago").size() == 3, "her three pieces have the new name for Steam")
+	check(steam.filter(func(i): return str(i.get("name", "")).begins_with("Vintage Virago (Demon ")).size() == 3, "her three pieces have the new name for Steam")

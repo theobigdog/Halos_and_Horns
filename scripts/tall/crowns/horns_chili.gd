@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_chili"
-const CROWN_LABEL := "Chili peppers"
+const CROWN_LABEL := "Chili Peppers"
 
 # the middle of each chili from under its cap to its tip (his left; x is mirrored for his right, which is a little fatter)
 const PATHS := {1.0: [Vector3(0.0165, 0.0325, 0.002), Vector3(0.046, 0.062, 0.005), Vector3(0.0735, 0.108, 0.006), Vector3(0.0815, 0.160, 0.002), Vector3(0.0680, 0.2085, -0.004), Vector3(0.0465, 0.2415, -0.004), Vector3(0.0390, 0.2715, 0.004)],

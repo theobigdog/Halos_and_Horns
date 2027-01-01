@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_feather"
-const CROWN_LABEL := "Feather ring"
+const CROWN_LABEL := "Feather Ring"
 
 const R := 0.158
 const RR := 0.0046             # half the gold ring's thickness

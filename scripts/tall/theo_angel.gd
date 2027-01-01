@@ -24,7 +24,7 @@ const NAME := "TheoAngel"
 const LABEL := "Master Crafter"
 const ROLE := "angel"
 const CROWN := "circuit_halo"
-const CROWN_LABEL := "Circuit halo"
+const CROWN_LABEL := "Complete Circuit"
 const PALETTE := {"skin": "#ecd0bb"}   # (written lighter than it is seen, as every angel set writes it: man_head.gd PAL)
 
 # (the long coat shortens his stride a little: gown_modifier.gd, before the rig's crouch)

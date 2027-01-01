@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_armillary"
-const CROWN_LABEL := "Armillary sphere"
+const CROWN_LABEL := "Armillary Sphere"
 
 const R := 0.158               # the horizon's middle; it runs from 0.147 to 0.1695
 # The rings inside it, each in a shell of its own so none can touch the next however they turn:

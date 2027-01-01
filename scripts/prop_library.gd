@@ -56,7 +56,7 @@ const CLASSIC := {
 	"books": {"shape": "box", "size": Vector3(0.44, 0.28, 0.3), "label": "Stack of books", "hp": 50, "speed": 7.5, "mass": 0.6},
 	"hay": {"shape": "box", "size": Vector3(1.2, 0.8, 0.8), "label": "Hay bale", "hp": 150, "speed": 4.5, "mass": 3.0},
 	"apple": {"shape": "box", "size": Vector3(0.26, 0.28, 0.26), "label": "Apple", "hp": 30, "speed": 8.0, "mass": 0.3, "round": true},
-	"pickle": {"shape": "box", "size": Vector3(0.5, 0.42, 1.5), "label": "Big floppy pickle", "hp": 90, "speed": 5.5, "mass": 1.4, "lying": true},
+	"pickle": {"shape": "box", "size": Vector3(0.54, 0.42, 1.5), "label": "Big floppy pickle", "hp": 90, "speed": 5.5, "mass": 1.4, "lying": true},
 }
 
 const DEMON_FORM_HP := 100

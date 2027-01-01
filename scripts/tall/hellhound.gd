@@ -36,7 +36,7 @@ const NAME := "Hellhound"
 const LABEL := "Hellhound"
 const ROLE := "demon"
 const CROWN := "horns_hellhound"
-const CROWN_LABEL := "Hellhound horns"
+const CROWN_LABEL := "Horns of the Hellhound"
 const PALETTE := HH.PALETTE
 
 const P_FUR := HH.P_FUR

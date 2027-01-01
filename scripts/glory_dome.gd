@@ -572,8 +572,8 @@ static func _filigree(k, P: Dictionary) -> void:
 
 
 static func _rotunda_solids(k) -> void:
-	k.solid_cyl(Vector3(0, 0.0875, 0), 4.995, 0.175)
-	k.solid_cyl(Vector3(0, FLOOR * 0.5, 0), 4.595, FLOOR)
+	k.solid_disc(5.0, 0.0, 0.175, 72, 4.5)   # (as _steps draws them)
+	k.solid_disc(4.6, 0.0, FLOOR, 72)
 	for i in N:
 		var b := Basis(Vector3.UP, HALF + TAU * i / N)
 		k.solid_box(b * Vector3(0, 0.561, RING), Vector3(0.935, 0.424, 0.535), b)
@@ -681,7 +681,7 @@ static func _cupola(k, P: Dictionary) -> void:
 	else:
 		_wings(k, P, Vector3(0, 7.96, 0), 0.6)
 	# solids
-	k.solid_cyl(Vector3(0, C_FLOOR * 0.5, 0), 2.195, C_FLOOR)
+	k.solid_disc(2.2, 0.0, C_FLOOR, 48)
 	for i in C_N:
 		var b := Basis(Vector3.UP, C_HALF + TAU * i / C_N)
 		k.solid_box(b * Vector3(0, 0.262, C_RING), Vector3(0.355, 0.165, 0.355), b)

@@ -612,7 +612,7 @@ const TitleArt = preload("res://scripts/title_art.gd")
 const MenuFrame = preload("res://scripts/menu_frame.gd")
 const PAGES := {"play": preload("res://scripts/menu_play.gd"), "lobby": preload("res://scripts/menu_lobby.gd"), "players": preload("res://scripts/players_panel.gd"),
 		"rules": preload("res://scripts/menu_rules.gd"), "maps": preload("res://scripts/menu_maps.gd"), "realm": preload("res://scripts/menu_realm.gd"), "wardrobe": preload("res://scripts/menu_wardrobe.gd"),
-		"info": preload("res://scripts/menu_info.gd"), "settings": preload("res://scripts/menu_settings.gd"), "report": preload("res://scripts/menu_report.gd"), "box27": preload("res://scripts/menu_box27.gd")}
+		"info": preload("res://scripts/menu_info.gd"), "credits": preload("res://scripts/menu_credits.gd"), "settings": preload("res://scripts/menu_settings.gd"), "report": preload("res://scripts/menu_report.gd"), "box27": preload("res://scripts/menu_box27.gd")}
 const Report = preload("res://scripts/report.gd")
 const CharacterRig = preload("res://scripts/character_rig.gd")   # (body_builder.gd loads it for the player's own body)
 signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
@@ -681,8 +681,7 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	_map_may_in = true
 	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
-		_offer_tutorial()
-		_tell_of_kept_save()
+		_first_words()
 		if not report.crashed.is_empty():
 			offer_report()
 
@@ -1453,6 +1452,40 @@ func close_tutorial() -> void:
 		menus.close()
 
 
+# What the main menu says by itself as it comes up, one window at a time: the warning about flashing light, and once that has been read the rest.
+func _first_words() -> void:
+	_warn_of_flashes()
+	_offer_tutorial()
+	_tell_of_kept_save()
+
+
+const FlashWarning = preload("res://scripts/flash_warning.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")
+var _warned := false   # the warning about flashing light has been read (saved)
+
+# Once, at the first start; whoever has played before it was there (Dec 30) sees it once as well.
+func _warn_of_flashes() -> void:
+	if _warned or mode != "menu" or not menus.windows.is_empty():
+		return
+	menus.window(FlashWarning.HEAD, _flash_window, 900.0, "seam", _flashes_read)
+
+
+func _flash_window(box: VBoxContainer) -> void:
+	for words in [FlashWarning.WHAT, FlashWarning.CARE]:
+		var l: Label = menus.Kit.label(words, 28.0, menus.Kit.CREAM, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	box.add_child(menus.Kit.setting("Softer flashes", "Explosions and neon stay calm, and Blinding Powder turns the screen a soft gray instead of white. You can change it in the settings too.",
+			menus.Kit.switch(setting("soft_flashes"), func(on: bool): set_setting("soft_flashes", on))))
+	box.add_child(menus.answers([["Got it", _flashes_read, "go"]]))
+
+
+func _flashes_read() -> void:
+	_warned = true
+	_save_settings()
+	_first_words()
+
+
 func _offer_tutorial() -> void:
 	if not _offer_due or mode != "menu" or not menus.windows.is_empty():
 		return
@@ -1520,6 +1553,8 @@ func _build_shrine_panel() -> void:
 	lscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lcol.add_child(lscroll)
+	load("res://scripts/menu_kit.gd").show_bar(lscroll)
+	lscroll.name = "ShrineLooks"
 	_shrine_look = GridContainer.new()
 	outfit_thumbs.made.connect(func(k: String, tex: Texture2D):
 		var tr = _shrine_cards.get(k)
@@ -3466,6 +3501,7 @@ func setting(id: String) -> Variant:
 		"render_scale": return load("res://scripts/perf.gd").render_scale
 		"fullscreen": return fullscreen
 		"show_fps": return fps_label.visible
+		"soft_flashes": return SoftFlashes.on
 		"music": return _music_volume
 		"sound": return _sound_volume
 		"tutorial_voice": return tutorial_voice
@@ -3485,6 +3521,7 @@ func set_setting(id: String, value: Variant) -> void:
 		"render_scale": load("res://scripts/perf.gd").set_render_scale(value, get_viewport())
 		"fullscreen": _set_fullscreen(value)
 		"show_fps": fps_label.visible = value
+		"soft_flashes": SoftFlashes.put(value)
 		"music", "sound":
 			if id == "music":
 				_music_volume = value
@@ -3839,6 +3876,8 @@ func _load_settings() -> void:
 		shuffle_skills[team] = by_chance is Dictionary and by_chance.get(team) == true
 	_apply_loadout()
 	tutorial_voice = bool(_settings.get_value("tutorial", "voice", true))
+	_warned = bool(_settings.get_value("tutorial", "warned", false))
+	SoftFlashes.put(bool(_settings.get_value("options", "soft_flashes", false)))
 	_offer_due = bool(_settings.get_value("tutorial", "offer", not _settings.has_section("player")))   # (nothing saved yet: a first start)
 	var saved_keys := {}
 	if _settings.has_section("keys"):
@@ -4032,6 +4071,8 @@ func _save_settings() -> void:
 	_settings.set_value("skills", "shuffle", shuffle_skills)
 	_settings.set_value("tutorial", "voice", tutorial_voice)
 	_settings.set_value("tutorial", "offer", _offer_due)
+	_settings.set_value("tutorial", "warned", _warned)
+	_settings.set_value("options", "soft_flashes", SoftFlashes.on)
 	for a in Keybinds.ACTIONS:
 		_settings.set_value("keys", a[0], Keybinds.current(a[0]))
 	_settings.set_value("options", "music", _music_volume)
@@ -5109,6 +5150,7 @@ func _process(delta: float) -> void:
 	_tick_map_later()
 	Kits.busy = mode != "menu" or _map_screen != null
 	_tick_graphics()
+	SoftFlashes.tick()
 	if _still and (mode != _still_in or state != State.LOBBY):
 		_loading_up(false)   # (joined a game from behind the loading screen, or a guest's round has begun: physics at once)
 	else:
@@ -5610,11 +5652,13 @@ func _firework_break(at: Vector3, pattern: int, cols: Array, big: float, seed_v:
 	MapFx.burst(parent, at, pattern, cols, big, seed_v)
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(str(cols[0])) if not cols.is_empty() else Color.WHITE
-	flash.light_energy = 5.0
+	flash.light_energy = 0.0 if SoftFlashes.on else 5.0
 	flash.omni_range = 26.0 * big
 	parent.add_child(flash)
 	flash.global_position = at
 	var t := flash.create_tween()
+	if SoftFlashes.on:
+		t.tween_property(flash, "light_energy", SoftFlashes.light(5.0), 0.35)
 	t.tween_property(flash, "light_energy", 0.0, 0.9)
 	t.tween_callback(flash.queue_free)
 	_play_at(PropAnimSounds.get_sound("kaboom"), at, 1.5, 6.0)      # a sharper, higher bang than the powder keg's
@@ -9137,17 +9181,15 @@ func _update_hud(delta: float) -> void:
 		status_label.text = text
 
 	_hurt_time -= delta
-	hurt_rect.color.a = clampf(_hurt_time, 0.0, 0.25) * 1.4
+	hurt_rect.color.a = clampf(_hurt_time, 0.0, 0.25) * (0.6 if SoftFlashes.on else 1.4)
 	heat_rect.visible = player.burning > 0.0
 	white_rect.visible = player.blinded > 0.0 and role == "angel" and state == State.HUNTING
 	if white_rect.visible:
-		var sight := Skills.blind_look(player.blinded, player.blind_fade)
-		(white_rect.material as ShaderMaterial).set_shader_parameter("white", sight.x)
-		(white_rect.material as ShaderMaterial).set_shader_parameter("grey", sight.y)
+		BlindPowder.veil(white_rect, Skills.blind_look(player.blinded, player.blind_fade))
 	if heat_rect.visible:
 		(heat_rect.material as ShaderMaterial).set_shader_parameter("strength", clampf(player.burning / Skills.fire_linger(), 0.25, 1.0))
 	if player.burning > 0.0:   # standing in demon fire: orange glow at the edges of sight
-		hurt_rect.color = Color(1.0, 0.45, 0.05, maxf(hurt_rect.color.a, 0.18 + sin(Time.get_ticks_msec() * 0.02) * 0.05))
+		hurt_rect.color = Color(1.0, 0.45, 0.05, maxf(hurt_rect.color.a, 0.18 + SoftFlashes.beat(sin(Time.get_ticks_msec() * 0.02) * 0.05)))
 	else:
 		hurt_rect.color = Color(0.9, 0.05, 0.05, hurt_rect.color.a)
 	hurt_rect.visible = hurt_rect.color.a > 0.0   # (a see-through one is still blended over the whole screen)

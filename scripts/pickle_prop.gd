@@ -1,21 +1,22 @@
 # The big floppy pickle, made anew from a picture of real dill pickles (Dec 27; the fourth try, so nothing of the older ones is kept).
-# A fat dill lying on its side, a little bent and a little settled where it lies: the same thickness nearly all the way and round, blunt
-# ends (a superellipse, not a point), the stem's scar at one end and the blossom's at the other. Low warts in loose rows are shaped into
-# the mesh; the skin between them, wrinkled lengthwise and finely pebbled, is the shader's. Olive to yellow-green, and damp, not varnished:
-# the shine is broken up by the skin's own grain. classic_props.gd "pickle" asks here. Its box (0.5 x 0.42 x 1.5), its slime trail and
+# A fat dill lying on its side, in a gentle curve and a little settled where it lies: the same thickness nearly all the way and round, blunt
+# ends (a superellipse, not a point), the stem's scar at one end and the blossom's at the other. Warts of all sizes, each with a low collar
+# round it, are shaped into the mesh; the skin between them, wrinkled lengthwise and finely pebbled, is the shader's. Olive to yellow-green,
+# and damp, not varnished: a thin film in patches, broken up by the skin's own grain (Dec 30). classic_props.gd "pickle" asks here. Its box (0.54 x 0.42 x 1.5; 0.5 wide till Dec 30), its slime trail and
 # how it slides are where they were (prop_library.gd CLASSIC, slime_trail.gd).
 extends RefCounted
 
 const FS = preload("res://scripts/fine_shaders.gd")
 
-const HALF := 0.728        # from its middle to the tip of an end (m)
+const HALF := 0.725        # from its middle to the tip of an end (m)
 const WIDE := 0.212        # half its width and half its height
 const TALL := 0.198
 const CAP := 0.185         # how much of its length an end takes to close
 const BLUNT := 2.5         # 2: a ball's end; more: flatter across, rounder at the shoulder
-const RINGS := 60          # (50 along the body, 5 to an end)
-const AROUND := 46
-const WARTS := 90
+const BEND := 0.160        # how far its middle stands to the side of its ends
+const RINGS := 50          # (38 along the body, 6 to an end)
+const AROUND := 32
+const WARTS := [[42, 0.029, 0.040, 12, 5], [72, 0.019, 0.028, 12, 3], [58, 0.012, 0.018, 10, 2]]   # how many, their radius from and to (m), sides, rings
 
 static var _mesh: ArrayMesh
 static var _mat: ShaderMaterial
@@ -50,10 +51,16 @@ static func material() -> ShaderMaterial:
 
 # ---------------------------------------------------------------- its shape
 
-# The line through its middle: bent a little to one side, its ends hanging down a little.
+# The line through its middle: bent to one side, its ends hanging down a little.
 static func _middle(z: float) -> Vector3:
 	var v := z / HALF
-	return Vector3(0.052 * (1.0 - v * v) - 0.026 + 0.012 * sin(v * 2.6 + 0.7), TALL + 0.006 - 0.012 * v * v, z)
+	return Vector3(BEND * (1.0 - v * v) - 0.123 + 0.004 * sin(v * 2.6 + 0.7), TALL + 0.006 - 0.012 * v * v, z)
+
+
+# Which way is across it there (it is cut square to that line, so a bent one is as thick as a straight one).
+static func _across(z: float) -> Vector3:
+	var on := Vector3(-2.0 * BEND * z / (HALF * HALF), 0.0, 1.0).normalized()
+	return Vector3(on.z, 0.0, -on.x)
 
 
 # How thick it is there, 0 (the tip) to about 1. The stem's end (z > 0) is a shade slimmer.
@@ -75,7 +82,7 @@ static func _skin(z: float, a: float) -> Vector3:
 	var up := sin(a)
 	var y := up * TALL * t * r
 	y = maxf(y, -TALL * 0.965 * t) if up < 0.0 else y      # (settled where it lies)
-	return _middle(z) + Vector3(cos(a) * WIDE * t * r, y, 0.0)
+	return _middle(z) + _across(z) * (cos(a) * WIDE * t * r) + Vector3(0.0, y, 0.0)
 
 
 static func _bump(x: float, y: float, sx: float, sy: float) -> float:
@@ -84,7 +91,7 @@ static func _bump(x: float, y: float, sx: float, sy: float) -> float:
 
 static func _normal(z: float, a: float) -> Vector3:
 	if absf(z) > HALF - 0.0004:
-		return Vector3(0, 0, signf(z))
+		return _across(z).cross(Vector3.UP) * signf(z)
 	var e := minf(0.004, (HALF - absf(z)) * 0.4)
 	var dz := _skin(z + e, a) - _skin(z - e, a)
 	var da := _skin(z, a + 0.02) - _skin(z, a - 0.02)
@@ -128,32 +135,45 @@ static func _build() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var spots := []
-	var tries := 0
-	while spots.size() < WARTS and tries < 4000:   # (loose rows down its length, as they grow; none on another)
-		tries += 1
-		var row := rng.randi() % 11
-		var a := TAU * (row + rng.randf_range(-0.3, 0.3)) / 11.0
-		var z := rng.randf_range(-0.6, 0.62)
-		var size := rng.randf_range(0.013, 0.024)
-		var here := _skin(z, a)
-		if spots.any(func(s: Array) -> bool: return (s[0] as Vector3).distance_to(here) < (float(s[1]) + size) * 1.15):
-			continue
-		spots.append([here, size])
-		at = _wart(st, at, z, a, size, rng.randf_range(0.26, 0.42) * size, rng.randf_range(0.9, 1.35))
+	for kind: Array in WARTS:   # (the big ones first; loose rows down its length, as they grow; none on another)
+		var got := 0
+		var tries := 0
+		while got < int(kind[0]) and tries < 3000:
+			tries += 1
+			var row := rng.randi() % 11
+			var a := TAU * (row + rng.randf_range(-0.42, 0.42)) / 11.0
+			var z := rng.randf_range(-0.63, 0.64)
+			var size := rng.randf_range(kind[1], kind[2])
+			var here := _skin(z, a)
+			if spots.any(func(s: Array) -> bool: return (s[0] as Vector3).distance_to(here) < (float(s[1]) + size) * 1.02):
+				continue
+			spots.append([here, size])
+			got += 1
+			var high := rng.randf_range(0.34, 0.50) * size
+			at = _wart(st, at, z, a, size, minf(high, 0.006) if sin(a) < -0.6 else high, rng.randf_range(0.95, 1.22), int(kind[3]), int(kind[4]), rng.randf() * TAU)
 	return st.commit()
 
 
-# One wart: a low swelling of the skin, drawn as a patch over it that runs out flat into it (its rim just under the skin).
-static func _wart(st: SurfaceTool, at: int, z: float, a: float, size: float, high: float, long: float) -> int:
+# How high a wart stands at q of its radius (0 its middle, 1 its rim): a round knob, and a low collar that runs out into the skin.
+static func _knob(q: float) -> float:
+	var k := maxf(1.0 - q * q / 0.56, 0.0)
+	var c := maxf(1.0 - q * q, 0.0)
+	return 0.76 * k * sqrt(k) + 0.24 * c * c
+
+
+# One wart, drawn as a patch over the skin (its rim just under it).
+static func _wart(st: SurfaceTool, at: int, z: float, a: float, size: float, high: float, long: float, sides: int, rings: int, turn: float) -> int:
 	var r0: float = maxf((_skin(z, a) - _middle(z)).length(), 0.02)
-	var sides := 12
-	var rings := 4
 	var here := func(x: float, y: float) -> Array:   # (x along, y round, meters from its middle)
-		var q := Vector2(x / long, y).length() / size
-		var up := high * pow(maxf(1.0 - q * q, 0.0), 2.0)
 		var zz := z + x
 		var aa := a + y / r0
-		return [_skin(zz, aa) + _normal(zz, aa) * up, zz, aa, up]
+		var d := Vector2(x / long, y) / size
+		var q := d.length()
+		var way := d.angle() + turn
+		var lumpy := 1.0 + (0.13 * sin(2.0 * way) + 0.09 * sin(3.0 * way + turn * 5.0)) * smoothstep(0.0, 0.3, q) * (1.0 - smoothstep(0.75, 1.0, q))   # (no two alike, none quite round)
+		var p: Vector3 = _skin(zz, aa) + _normal(zz, aa) * high * _knob(minf(q * lumpy, 1.0)) * (1.0 + 0.22 * d.dot(Vector2.from_angle(turn * 3.0)))
+		p.y = maxf(p.y, 0.001)   # (it lies on some of them)
+		return [p, zz, aa]
 	for i in rings + 1:
 		for j in sides:
 			var q := float(i) / rings
@@ -166,7 +186,8 @@ static func _wart(st: SurfaceTool, at: int, z: float, a: float, size: float, hig
 			var nn := dy.cross(dx).normalized()
 			var flat := _normal(c[1], c[2])
 			nn = nn if nn.dot(flat) > 0.0 else -nn
-			_corner(st, (c[0] as Vector3) - (flat * 0.0007 if i == rings else Vector3.ZERO), nn, c[1], c[2], float(c[2]) / TAU, pow(maxf(1.0 - q * q, 0.0), 2.0))
+			nn = nn if nn.length() > 0.5 else flat
+			_corner(st, (c[0] as Vector3) - (flat * 0.0007 if i == rings else Vector3.ZERO), nn, c[1], c[2], float(c[2]) / TAU, 1.0 - q)
 			if i == 0:
 				break
 	for i in rings:
@@ -187,10 +208,12 @@ static func _face(st: SurfaceTool, a: int, b: int, c: int) -> void:
 		st.add_index(k)
 
 
-# COLOR.r how much of a wart it is; UV round it (0 to 1) and along it (m); the tips' share in COLOR.g.
+# COLOR.r how far in from a wart's rim (1 its top); UV round it (0 to 1) and along it (m); UV2 from the line through its middle, across
+# and up (m); the tips' share in COLOR.g.
 static func _corner(st: SurfaceTool, p: Vector3, n: Vector3, z: float, _a: float, u: float, wart: float) -> void:
 	st.set_color(Color(wart, clampf((absf(z) - (HALF - CAP * 0.9)) / (CAP * 0.9), 0.0, 1.0), 1.0 if z > 0.0 else 0.0))
 	st.set_uv(Vector2(u, z))
+	st.set_uv2(Vector2((p - _middle(z)).dot(_across(z)), p.y - _middle(z).y))
 	st.set_normal(n)
 	st.add_vertex(p)
 
@@ -289,15 +312,17 @@ void fragment() {
 	col = mix(col, ink(SPECK), specks * 0.58);
 	col *= 0.93 + 0.09 * mix(0.5, peb2, seen(95.0, w)) + 0.05 * mix(0.5, peb, near);
 
-	// warts: a shade paler on top, a soft darker ring where they rise
-	float ring = smoothstep(0.02, 0.22, wart) * (1.0 - smoothstep(0.22, 0.75, wart));
+	// warts: a shade paler on top, a soft darker ring where the knob rises, a paler one round that on its collar
+	float ring = smoothstep(0.16, 0.32, wart) * (1.0 - smoothstep(0.32, 0.62, wart));
+	float collar = smoothstep(0.06, 0.18, wart) * (1.0 - smoothstep(0.18, 0.30, wart));
+	col = mix(col, ink(PALE), collar * 0.07);
 	col = mix(col, deep, ring * 0.24);
-	col = mix(col, ink(WART), smoothstep(0.45, 1.0, wart) * 0.34);
+	col = mix(col, ink(WART), smoothstep(0.50, 0.95, wart) * 0.38);
 
 	// the ends: paler, with the stem's round corky scar at one and the blossom's small brown one at the other
 	col = mix(col, ink(TIPS), end * end * 0.30);
 	float stem = COLOR.b;
-	vec2 out_ = lp.xy - vec2(stem > 0.5 ? -0.0279 : -0.0374, 0.192);
+	vec2 out_ = UV2;
 	float rr = length(out_) * (1.0 + 0.22 * (n3(vec3(normalize(out_ + 1e-5) * 2.2, 2.0)) - 0.5));
 	float size = stem > 0.5 ? 0.031 : 0.016;
 	float scar = (1.0 - smoothstep(size * 0.80, size, rr)) * smoothstep(0.55, 0.75, end);
@@ -312,8 +337,13 @@ void fragment() {
 	nn = bump(nn, VERTEX, peb * 0.00030 * near + peb2 * 0.0007 * seen(95.0, w) + specks * 0.0002 - scar * 0.003 + lip * 0.0016);
 	NORMAL = nn;
 	ALBEDO = col;
-	ROUGHNESS = clamp(0.56 + 0.20 * peb2 - 0.06 * ripe + 0.16 * scar + 0.08 * crease, 0.0, 1.0);
-	SPECULAR = mix(0.38, 0.12, scar);
+	// damp: a thin film that lies in patches and on the warts, and has dried between them. Far off, where the grain can't be drawn, the
+	// grain's scatter goes into the roughness instead, or it would look varnished from there
+	float film = smoothstep(0.30, 0.66, n3(vec3(lp.xy * 9.0, z * 5.0) + 21.0) + 0.22 * (n3(lp * 34.0) - 0.5));
+	film = max(film, 0.8 * smoothstep(0.35, 0.8, wart)) * (1.0 - scar);
+	float grainy = 0.12 * mix(0.5, peb2, seen(95.0, w)) + 0.05 * (1.0 - near);
+	ROUGHNESS = clamp(mix(0.54, 0.27, film) + grainy + 0.16 * scar + 0.06 * crease, 0.0, 1.0);
+	SPECULAR = mix(mix(0.40, 0.52, film), 0.12, scar);
 	EMISSION = col * edge * 0.05;   // (the light goes a little way in at the edges, as it does in anything steeped)
 }
 """

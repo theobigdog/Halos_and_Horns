@@ -24,7 +24,7 @@
 #   - a little cream felt satchel at her right hip, hung from the sash on two short straps, a rainbow and cloud sewn on
 #     its front; a baby hedgehog peeking out of it, and a fluffy yellow duckling sitting on her left shoulder
 #     (rainbow_keeper_pets.gd: rigid on the hips and chest bones, alive in their shader on their own clock);
-#   - her crown (crown(), "rainbow_halo", "Rainbow halo": rainbow_keeper_halo.gd): a ring of rainbow bands with two
+#   - her crown (crown(), "rainbow_halo", "Rainbow Crown": rainbow_keeper_halo.gd): a ring of rainbow bands with two
 #     puffy clouds on it and a little butterfly resting on its front, slowly opening and closing its wings;
 #   - wings that are all rainbow (Dec 16, Ted: "no white at all"; they had soft white coverts): one bright rainbow ARC
 #     across the whole wing, cherry red at every flight feather's tip to violet along the leading edge, so the bands
@@ -54,7 +54,7 @@ const NAME := "RainbowKeeper"
 const LABEL := "Rainbow Keeper"
 const ROLE := "angel"
 const CROWN := "rainbow_halo"
-const CROWN_LABEL := "Rainbow halo"
+const CROWN_LABEL := "Rainbow Crown"
 
 # Colours as seen (the shaders turn them linear). Her skin is her head's (so nothing parts at the neck or wrists): an even
 # sun-kissed tan (Dec 16). "dress" / "dress_shade" are her shirt's old sky-blue (the shader's shirt() goes through it). Dec 15: the

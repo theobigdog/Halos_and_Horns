@@ -46,6 +46,7 @@ const P = preload("res://scripts/kitchen_parts.gd")
 const CP = preload("res://scripts/classic_props.gd")
 const DK = preload("res://scripts/door_kit.gd")
 const K = preload("res://scripts/house_kit.gd")
+const RoundFloor = preload("res://scripts/round_floor.gd")
 const DD = preload("res://scripts/demon_den.gd")
 const DenSkull = preload("res://scripts/den_skull.gd")
 const StoneGlsl = preload("res://scripts/stone_glsl.gd")
@@ -284,10 +285,8 @@ static func open_windows(_look: int) -> Array:
 
 static func build(b, look: int, _HB) -> void:
 	look = clampi(look, 0, 3)
-	var cyl := CylinderShape3D.new()
-	cyl.radius = TER_R
-	cyl.height = PL
-	b.shapes.append([cyl, Transform3D(Basis(), Vector3(0, PL * 0.5, 0))])
+	# the plinth: the terrace and the tower's floor are its top
+	b.shapes.append_array(RoundFloor.solids(TER_R, 0.0, PL, 72))
 	var zt := sqrt(TER_R * TER_R - 0.8 * 0.8) - 0.05
 	var ramp := PackedVector3Array()
 	for x: float in [-0.8, 0.8]:

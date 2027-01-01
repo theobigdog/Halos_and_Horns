@@ -35,7 +35,7 @@ const NAME := "BrimstoneSaucier"
 const LABEL := "Brimstone Saucier"
 const ROLE := "demon"
 const CROWN := "horns_toque"
-const CROWN_LABEL := "Toque horns"
+const CROWN_LABEL := "Brimstone Toque"
 const PALETTE := {
 	"skin": "#e9b99c",
 	"jacket": "#1f1b1b", "jacket_hi": "#3b3331", "piping": "#d8391a", "ember": "#ff6a1a", "ash": "#7c7672",

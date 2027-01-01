@@ -34,7 +34,7 @@ const NAME := "MummyDemon"
 const LABEL := "Mummy Demon"
 const ROLE := "demon"
 const CROWN := "horns_mummy"
-const CROWN_LABEL := "Mummy's ram horns"
+const CROWN_LABEL := "Mummified Horns"
 const PALETTE := MH.PALETTE
 
 const P_WRAP := MH.P_WRAP

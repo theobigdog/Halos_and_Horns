@@ -10,7 +10,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_king"
-const CROWN_LABEL := "King's crown"
+const CROWN_LABEL := "King's Crown"
 const LIES_ON_HEAD := true       # (fitted over hair and shell too: Characters.crown_hull)
 
 const HORNS := 13

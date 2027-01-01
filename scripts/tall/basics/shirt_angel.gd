@@ -8,7 +8,7 @@ const Fronts = preload("res://scripts/tall/basics/fronts.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 
 const NAME := "ShirtAngel"
-const LABEL := "Open striped shirt"
+const LABEL := "Blue Stripes"
 const ROLE := "angel"
 const CROWN := ""
 const CROWN_LABEL := ""

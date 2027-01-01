@@ -461,9 +461,9 @@ func _kept_from_shared() -> void:
 		check(blocks_in(copy) == 2, "...they are in a map in the player's own folder %s" % [came])
 		ed._refresh_open_list()
 		var listed := ""
-		for k in ed._open_pick.item_count:
-			if copy != "" and ed._open_pick.get_item_metadata(k) == copy:
-				listed = ed._open_pick.get_item_text(k)
+		for e in ed.open_listed():
+			if copy != "" and e[1] == copy:
+				listed = e[0]
 		check(listed == "Closing with frien (unsaved changes)" + ["", " 2"][i], "...the Open list has it: \"%s\"" % listed)
 		check(ed.open(copy) and ed.path == copy and not ed.shared_save and blocks_in(copy) == 2, "...and opens it, as a map of the player's own")
 	ed.place("block", Vector3(3, 0, 0))

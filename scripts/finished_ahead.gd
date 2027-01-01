@@ -35,7 +35,9 @@ static var broken := 0         # parts that weren't there, or were damaged
 static var tried_again := 0    # (store_file)
 static var live := {}          # a resource's name -> it, for every piece that has it
 static var _making := {}       # names somebody is making just now
-static var _names := Mutex.new()   # for these two
+static var neon := []          # neon tubes' materials (weak) that came off the disk: soft_flashes.gd calms them...
+static var neon_made := 0      # ...and how many ever did
+static var _names := Mutex.new()   # for these four
 
 static var _todo := []         # files to read, the next one last
 static var _state := {}        # file -> 0: still to read, 1: a thread is at it, else what is in it (false: nothing that can be used)
@@ -436,6 +438,11 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 				m.shader = got[with[e[0]]]
 			for i in range(0, e[1].size(), 2):
 				m.set_shader_parameter(e[1][i], e[1][i + 1])
+				if e[1][i] == "ganim":   # (neon_shaders.gd: how the tubes move)
+					_names.lock()
+					neon.append(weakref(m))
+					neon_made += 1
+					_names.unlock()
 			for i in range(0, e[2].size(), 2):
 				var v = e[2][i + 1]
 				m.set_shader_parameter(e[2][i], got[with[v]] if v is int else (v as Array).map(func(x): return got[with[x]] if x >= 0 else null))

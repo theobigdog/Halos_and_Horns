@@ -10,7 +10,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_serpent"
-const CROWN_LABEL := "Twin serpents"
+const CROWN_LABEL := "Twin Serpents"
 
 const DIR := Vector3(0.53, 0.85, 0.04)
 # the coil: [degrees round (0 outside, 90 the front), how wide], from the tail's tip lying in front, back round and to the front
