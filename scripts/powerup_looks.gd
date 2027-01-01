@@ -38,6 +38,39 @@ static var _mats := {}
 static var _solid: Shader
 static var _ghost: Shader
 static var _shine: Shader
+static var _through: Shader
+static var _mark: Mesh
+
+const MARK_LEAST := 0.3      # m, half as wide as the mark is from close by...
+const MARK_FAR := 0.02       # ...and at least this share of the distance further off (at 60 m: 1.2 m). First guesses
+const THROUGH := """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
+uniform vec3 hue : source_color = vec3(1.0);
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+varying float away;
+varying vec2 at;
+void vertex() {
+	vec4 mid = MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
+	away = -mid.z;
+	at = VERTEX.xy;
+	float size = max(MARK_LEAST, away * MARK_FAR) * length(MODEL_MATRIX[0].xyz);
+	VERTEX = mid.xyz + vec3(VERTEX.xy * size, 0.0);
+	NORMAL = vec3(0.0, 0.0, 1.0);
+}
+void fragment() {
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	float hidden = smoothstep(0.25, 0.6, away + v.z / v.w);
+	float d = abs(at.x) * 1.25 + abs(at.y);
+	float w = fwidth(d) + 0.01;
+	float rim = smoothstep(0.62 - w, 0.62, d) * (1.0 - smoothstep(0.78, 0.78 + w, d));
+	float stone = 1.0 - smoothstep(0.5, 0.5 + w, d);
+	float cut = 0.75 + 0.25 * step(0.0, at.x) * step(0.0, at.y) - 0.2 * step(at.x, 0.0) * step(at.y, 0.0);
+	float glow = (1.0 - smoothstep(0.0, 1.0, length(at))) * 0.35;
+	float beat = 0.85 + 0.15 * sin(TIME * 3.0);
+	ALBEDO = mix(hue * cut, vec3(1.0), rim * 0.35);
+	ALPHA = clamp(max(max(rim, stone * 0.7) * beat, glow), 0.0, 1.0) * hidden;
+}
+"""
 
 
 static func color_of(kind: String) -> Color:
@@ -77,6 +110,24 @@ static func make(kind: String) -> MeshInstance3D:
 	return mi
 
 
+# What shows of a pickup through whatever stands in the way (Ted: "Power Ups should show through all walls and props ... if they're across the map"): a
+# cut stone's outline in its color, drawn only where something solid is in front of it, and never smaller than a fingertip however far off.
+# Whoever is sent a pickup at all (their own team's only: powerups.gd) sees this. Turned to the eye by its shader.
+static func through_walls(kind: String) -> MeshInstance3D:
+	if _mark == null:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * 2.0
+		_mark = q
+	var mi := MeshInstance3D.new()
+	mi.name = "ThroughWalls"
+	mi.mesh = _mark
+	mi.material_override = material("mark", color_of(kind))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 8.0   # (its shader makes it bigger far away)
+	mi.sorting_offset = 50.0
+	return mi
+
+
 static func material(bucket: String, hue: Color) -> ShaderMaterial:
 	var key := bucket + hue.to_html()
 	if not _mats.has(key):
@@ -85,6 +136,11 @@ static func material(bucket: String, hue: Color) -> ShaderMaterial:
 			if _ghost == null:
 				_ghost = load("res://scripts/shader_ahead.gd").of(GHOST.replace("NOISE", FS.NOISE))
 			m.shader = _ghost
+		elif bucket == "mark":
+			if _through == null:
+				_through = load("res://scripts/shader_ahead.gd").of(THROUGH.replace("MARK_LEAST", str(MARK_LEAST)).replace("MARK_FAR", str(MARK_FAR)))
+			m.shader = _through
+			m.render_priority = 4
 		elif bucket == "shine":
 			if _shine == null:
 				_shine = load("res://scripts/shader_ahead.gd").of(SHINE)
@@ -109,6 +165,9 @@ static func warm_node() -> Node3D:
 		mi.extra_cull_margin = 4.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+	var mark := through_walls(KINDS[0])   # (its shader sizes it by itself: a spot, drawn for the moment the rest is)
+	mark.scale = Vector3.ONE * 0.004
+	root.add_child(mark)
 	return root
 
 

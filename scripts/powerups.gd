@@ -248,7 +248,9 @@ func show_item(id: int, kind: String, pos: Vector3, from: Vector3 = pos, left :=
 	tag.position.y = 0.6
 	tag.render_priority = 6   # (read the same inside a walk-through cloud: cloud_bank.gd)
 	tag.outline_render_priority = 5
+	tag.no_depth_test = true   # (read through walls and props as well: PowerUpLooks.through_walls)
 	n.add_child(tag)
+	n.add_child(PowerUpLooks.through_walls(kind))
 	n.set_meta("t", randf() * 10.0)
 	n.set_meta("kind", kind)
 	n.set_meta("expires", _now() + clampf(left, 0.0, LIFETIME * 3.0))
@@ -271,10 +273,20 @@ func hide_item(id: int, taken: bool) -> void:
 	n.queue_free()
 
 
+const TAG_SIZE := 0.008      # its name, as it was from close by...
+const TAG_FAR := 0.0006      # ...and never smaller to the eye than from TAG_SIZE / TAG_FAR m (13) off (first guess)
+
+
 func _process(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d() if not items.is_empty() else null
 	for n in items.values():
 		if not is_instance_valid(n):
 			continue
+		if eye != null:
+			var k := maxf(eye.global_position.distance_to(n.global_position) * TAG_FAR / TAG_SIZE, 1.0)
+			var name_tag: Label3D = n.get_meta("tag")
+			name_tag.pixel_size = TAG_SIZE * k
+			name_tag.position.y = 0.6 * lerpf(1.0, k, 0.6)
 		var t: float = n.get_meta("t") + delta
 		n.set_meta("t", t)
 		n.rotation.y += delta * 1.6

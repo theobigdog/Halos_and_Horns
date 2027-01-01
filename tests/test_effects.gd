@@ -67,7 +67,30 @@ func _power_up_looks() -> void:
 	main.powerups.show_item(901, "heal", Vector3(0, 0.45, 0))
 	var n: Node3D = main.powerups.items[901]
 	check(n.get_child(0) is MeshInstance3D and (n.get_child(0) as MeshInstance3D).mesh == meshes.find_key("heal"), "...and it is what blinks before one goes")
+	# through walls and props (Ted: so everybody knows where to go for one): a mark of its color that looks past what is in front of it, its name too,
+	# neither ever too small to see; and only what their own side is told of (who is told what: test_seen_online.gd)
+	var mark: MeshInstance3D = n.get_node_or_null("ThroughWalls")
+	var tag: Label3D = n.get_meta("tag")
+	check(mark != null and "depth_test_disabled" in (mark.material_override as ShaderMaterial).shader.code and tag.no_depth_test, "...its mark and its name show through walls and props")
+	check(pu.ANGEL_KINDS.all(func(k): return pu.team_of(k) == "angel") and "* hidden;" in looks.THROUGH, "...the mark only where something is in front of it")
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var was := root.get_camera_3d()
+	eye.current = true
+	var sizes := []
+	for far: float in [3.0, 60.0]:
+		eye.global_position = n.global_position + Vector3(0, 0, far)
+		main.powerups._process(0.0)
+		sizes.append(tag.pixel_size / far)
+	check(is_equal_approx(sizes[0] * 3.0, pu.TAG_SIZE) and sizes[1] > pu.TAG_SIZE / 15.0, "...its name as big as it was close by, and never smaller to the eye than from 13 m")
+	eye.free()
+	if was != null:
+		was.make_current()
 	main.powerups.hide_item(901, false)
+	main.powerups.forget_other_team("angel")
+	main.powerups.show_item(902, "heal", Vector3(0, 0.45, 0))
+	main.powerups.forget_other_team("angel")
+	check(not main.powerups.items.has(902), "...and it goes with the rest of it for somebody who changes sides")
 
 
 # The synth cadet's blessing (Dec 26): a look of its own, wired everywhere a blessing is, and nothing but a look.
