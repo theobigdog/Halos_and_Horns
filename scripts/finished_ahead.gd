@@ -473,12 +473,39 @@ static func make(r: Array, got: Array, ahead := false) -> Resource:
 			var t3 := ImageTexture3D.new()
 			t3.create(e[0], e[1], e[2], e[3], e[4], layers)
 			return named(t3, e[6], e[7])
-	var o: Resource = ClassDB.instantiate(e[0])
+	var o: Resource = small(ClassDB.instantiate(e[0]))
+	var size := NOISE_SIZE
 	for i in range(0, e[1].size(), 2):
-		o.set(e[1][i], e[1][i + 1])
+		if small_first and o is NoiseTexture2D and e[1][i] in ["width", "height"]:
+			size[int(e[1][i] == "height")] = e[1][i + 1]
+		else:
+			o.set(e[1][i], e[1][i + 1])
 	for i in range(0, e[2].size(), 2):
 		o.set(e[2][i], got[with[e[2][i + 1]]])
+	grow(o, size)
 	return named(o, e[3], e[4])
+
+
+# Godot makes the first picture of a NoiseTexture2D on the main thread, whoever asked for it: the fourteen that come with a map's stone and ground held one frame for 0.33 s, right before
+# the menu (Dec 31). So it is given a few points first and its real size right after: for that one the engine takes a thread (surfaces.gd _sized does the same).
+const NOISE_SIZE := Vector2i(512, 512)   # (the engine's own, if a stored one says nothing)
+static var small_first := DisplayServer.get_name() != "headless"
+
+static func small(o: Resource) -> Resource:
+	if small_first and o is NoiseTexture2D:
+		o.width = 4
+		o.height = 4
+	return o
+
+
+static func grow(o: Resource, size: Vector2i) -> void:
+	if small_first and o is NoiseTexture2D:
+		_grow.call_deferred(o, size)   # (after the small one: that was asked for just above)
+
+
+static func _grow(o: NoiseTexture2D, size: Vector2i) -> void:
+	o.width = size.x
+	o.height = size.y
 
 
 # (`own`: the next copy is made from the same `e`)

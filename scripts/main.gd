@@ -389,10 +389,8 @@ func _ready() -> void:
 	_build_chat()
 	next_round = NextRound.new()
 	next_round.main = self
-	menus = load("res://scripts/menu_frame.gd").new()
-	menus.setup(self, {"play": "res://scripts/menu_play.gd", "lobby": "res://scripts/menu_lobby.gd", "players": "res://scripts/players_panel.gd",
-			"rules": "res://scripts/menu_rules.gd", "maps": "res://scripts/menu_maps.gd", "realm": "res://scripts/menu_realm.gd", "wardrobe": "res://scripts/menu_wardrobe.gd",
-			"info": "res://scripts/menu_info.gd", "settings": "res://scripts/menu_settings.gd", "report": "res://scripts/menu_report.gd", "box27": "res://scripts/menu_box27.gd"})
+	menus = MenuFrame.new()
+	menus.setup(self, PAGES)
 	players_panel = menu_pages["players"]
 	_build_wardrobe()
 	_build_shrine_panel()
@@ -408,7 +406,7 @@ func _ready() -> void:
 	ShaderAhead.globals()   # (all the game-wide values shaders look at are there)
 	if DisplayServer.get_name() != "headless":
 		_use_steam_name()
-	report = load("res://scripts/report.gd").new()
+	report = Report.new()
 	report.main = self
 	add_child(report)
 	var watch := Standstill.new()
@@ -456,6 +454,14 @@ const Standstill = preload("res://scripts/standstill.gd")
 const PlainFirst = preload("res://scripts/plain_first.gd")
 const TitleScreen = preload("res://scripts/title_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
+# What the menu is made of, read along with this script, on the loader's thread. By load() in _ready they took 0.43 s of the main thread: once this script is read, the
+# engine has let go of everything the 14 preload themselves, and goes through each of those again for every one of them (389,000 words; Dec 31).
+const MenuFrame = preload("res://scripts/menu_frame.gd")
+const PAGES := {"play": preload("res://scripts/menu_play.gd"), "lobby": preload("res://scripts/menu_lobby.gd"), "players": preload("res://scripts/players_panel.gd"),
+		"rules": preload("res://scripts/menu_rules.gd"), "maps": preload("res://scripts/menu_maps.gd"), "realm": preload("res://scripts/menu_realm.gd"), "wardrobe": preload("res://scripts/menu_wardrobe.gd"),
+		"info": preload("res://scripts/menu_info.gd"), "settings": preload("res://scripts/menu_settings.gd"), "report": preload("res://scripts/menu_report.gd"), "box27": preload("res://scripts/menu_box27.gd")}
+const Report = preload("res://scripts/report.gd")
+const CharacterRig = preload("res://scripts/character_rig.gd")   # (body_builder.gd loads it for the player's own body)
 signal boot_done                    # _ready has finished (a windowed _ready waits between its steps)
 var booted := false
 var loading: CanvasLayer = null      # the loading screen, while it's up (never headless)
@@ -466,7 +472,7 @@ var _boot_ms := 0
 
 
 # A loading screen is up (or gone). The main thread has little else to do, so it answers the worker for most of a frame
-# (off_main.gd). And physics stands still: it shares its sums out over the engine's thread pool and waited there behind
+# (off_main.gd; not while the game starts: then the menu is what somebody waits for). And physics stands still: it shares its sums out over the engine's thread pool and waited there behind
 # the pipelines being made, up to 6.5 s in one frame (Dec 20). Nobody is playing.
 var _still := false
 var _still_in := ""             # (the mode it began in)
@@ -474,7 +480,7 @@ var _still_in := ""             # (the mode it began in)
 func _loading_up(on: bool) -> void:
 	_still = on
 	_still_in = mode
-	OffMain.serve_ms = 14.0 if on else 3.0
+	OffMain.serve_ms = 14.0 if on and booted else 3.0
 	FirstDraw.hurry = on
 	_rest_physics()
 
@@ -489,7 +495,7 @@ func _rest_physics() -> void:
 		PhysicsServer3D.set_active(not rest)
 
 
-# One startup step done: the loading screen gets a couple of frames and its bar moves. Headless: nothing, no wait.
+# One startup step done: the loading screen gets a frame (two were a quarter of a second in all, on a screen with 60 pictures a second). Headless: nothing, no wait.
 func _boot_step(done: float, until: float, what: String) -> void:
 	FrameProbe.note("")
 	if loading == null:
@@ -497,7 +503,6 @@ func _boot_step(done: float, until: float, what: String) -> void:
 		return
 	print("boot: %s at %d ms%s" % [what, Time.get_ticks_msec() - _boot_ms, " (the engine started %d ms before)" % _boot_ms if what == "start" else ""])
 	loading.step(done, what, until)
-	await get_tree().process_frame
 	await get_tree().process_frame
 	FrameProbe.note("boot " + what)
 
@@ -510,6 +515,7 @@ func _finish_loading() -> void:
 		get_tree().process_frame.disconnect(_tick_map_later)
 	var screen := loading
 	if loading != null:
+		loading.note_took()
 		loading.finish()
 		loading = null
 		_loading_up(false)

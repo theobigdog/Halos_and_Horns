@@ -35,6 +35,8 @@ func _ready() -> void:
 	# is on disk, Godot would work it out on the spot. None does (materials are made when somebody first wants one).
 	var t := Time.get_ticks_msec()
 	_asked = ResourceLoader.load_threaded_request(GAME) == OK
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)   # (project.godot has it off: why, is there)
+	_screen.due = LoadingScreen.last_took()
 	add_child(_screen)
 	_screen.step(0.5, "scripts")
 	set_process(false)   # (not before the first picture: that would come later for it)

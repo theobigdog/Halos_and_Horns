@@ -12,6 +12,7 @@
 extends Control
 
 const Sfx = preload("res://scripts/sfx.gd")
+const BgTasks = preload("res://scripts/bg_tasks.gd")
 
 signal finished_score(score: int)
 
@@ -119,7 +120,6 @@ func _ready() -> void:
 	_overlay.draw.connect(_draw_overlay)
 	for i in 16:
 		_bg_clouds.append(Vector4(_rng.randf(), _rng.randf_range(0.12, 0.95), _rng.randf_range(0.6, 1.4), float(i % 3)))
-	_make_sounds()
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = VOLUME_DB
@@ -148,6 +148,7 @@ func start(seconds_left: float) -> void:
 		h.kind = NONE
 		h.state = HIDDEN
 	_running = true
+	_make_sounds()
 	visible = true
 	set_process(true)
 	_layout()
@@ -839,40 +840,53 @@ func _play(sound: String, pitch: float) -> void:
 	p.play()
 
 
+# As the game first comes up, on a worker: 27 ms, and every start of Halos & Horns paid them.
+static var _making := false
+
 func _make_sounds() -> void:
-	if not _sounds.is_empty():
+	if _making:
 		return
+	_making = true
+	if DisplayServer.get_name() == "headless":
+		_sounds = _all_sounds()
+	else:
+		BgTasks.add(func(): _sounds = _all_sounds(), "waiting game sounds")
+
+
+static func _all_sounds() -> Dictionary:
+	var all := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
 	# BONK: a hollow woody knock with a falling pitch.
-	_sounds["bonk"] = _synth(0.26, func(t: float, ph: Array) -> float:
+	all["bonk"] = _synth(0.26, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * (95.0 + 260.0 * exp(-t * 30.0)) / 22050.0
 		ph[1] += TAU * 720.0 / 22050.0
 		var knock := sin(ph[1]) * exp(-t * 60.0) * 0.5
 		var noise := rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.35
 		return (sin(ph[0]) * exp(-t * 14.0) + knock + noise) * 0.55)
 	# BOING: a springy wobble rising up out of the cloud.
-	_sounds["boing"] = _synth(0.3, func(t: float, ph: Array) -> float:
+	all["boing"] = _synth(0.3, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * (240.0 + 280.0 * t / 0.3 + 30.0 * sin(t * 70.0)) / 22050.0
 		return sin(ph[0]) * minf(t / 0.01, 1.0) * exp(-t * 9.0) * 0.18)
 	# The golden imp's shimmer, a run of hits, the cherub's "uh-oh": files. Its jackpot ding.
-	_sounds["shine"] = Sfx.file("mini_shine")
-	_sounds["combo"] = Sfx.file("mini_combo")
-	_sounds["ouch"] = Sfx.file("mini_ouch")
-	_sounds["ding"] = _synth(0.9, func(t: float, ph: Array) -> float:
+	all["shine"] = Sfx.file("mini_shine")
+	all["combo"] = Sfx.file("mini_combo")
+	all["ouch"] = Sfx.file("mini_ouch")
+	all["ding"] = _synth(0.9, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * 1046.5 / 22050.0
 		ph[1] += TAU * 1568.0 / 22050.0
 		ph[2] += TAU * 2093.0 / 22050.0
 		var s := sin(ph[0]) * 0.5 + sin(ph[1]) * 0.35 * float(t > 0.08) + sin(ph[2]) * 0.25 * float(t > 0.16)
 		return s * minf(t / 0.005, 1.0) * exp(-t * 4.0) * 0.3)
 	# Whiff: a quick airy swish.
-	_sounds["whiff"] = _synth(0.18, func(t: float, ph: Array) -> float:
+	all["whiff"] = _synth(0.18, func(t: float, ph: Array) -> float:
 		ph[0] = lerpf(ph[0], rng.randf_range(-1.0, 1.0), 0.25)
 		return ph[0] * sin(t / 0.18 * PI) * 0.35)
 	# Countdown tick.
-	_sounds["tick"] = _synth(0.12, func(t: float, ph: Array) -> float:
+	all["tick"] = _synth(0.12, func(t: float, ph: Array) -> float:
 		ph[0] += TAU * 880.0 / 22050.0
 		return sin(ph[0]) * exp(-t * 40.0) * 0.25)
+	return all
 
 
 static func _synth(seconds: float, fn: Callable) -> AudioStreamWAV:

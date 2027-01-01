@@ -33,8 +33,10 @@ extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const MB := 1024 * 1024
-const PIPELINE_CAP := 768 * MB   # (Godot keeps a copy of the whole file in memory all game, and the driver its own:
-                                 # measured, a 340 MB cache = +610 MB private memory. 768 MB caps that near 1.4 GB.)
+const PIPELINE_CAP := 512 * MB   # (Godot keeps a copy of the whole file in memory all game, and the driver its own:
+                                 # measured, a 340 MB cache = +610 MB private memory. And every start hands all of it to
+                                 # the driver before our first line: 0.9 s for a GB. Every map of the game on High and then
+                                 # on Medium makes 450 MB; the rest is what older versions drew. Dec 31, it was 768.)
 const TRIM_EVERY := 86400
 const STAMP := "user://cache_guard.cfg"
 # [folder, unused this many days goes, over this many MB..., ...trim down to this many]

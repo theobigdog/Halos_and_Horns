@@ -29,6 +29,7 @@ func _run() -> void:
 	_pictures()
 	await _screen()
 	await _night_to_dawn()
+	await _in_time()
 	await _soon_over()
 	await _boot()
 	print("%d failures" % failures)
@@ -186,6 +187,42 @@ func _made() -> CanvasLayer:
 
 func _on(s: CanvasLayer) -> int:
 	return s._lit.filter(func(l): return l >= 0.0).size()
+
+
+# As the game starts, the sun is up when the menu is there: nobody waits for it any more.
+func _in_time() -> void:
+	LoadingScreen.took_file = "user://start_took_test.txt"
+	DirAccess.remove_absolute(LoadingScreen.took_file)
+	check(LoadingScreen.last_took() == 0.0, "how long the very first start takes, nobody knows")
+	for took in [1.2, 4.0, 1.9]:
+		var s := LoadingScreen.new()
+		s._t = took
+		s.note_took()
+		s.free()
+	check(is_equal_approx(LoadingScreen.last_took(), 1.9), "of the last two starts the quicker one counts (%.2f s)" % LoadingScreen.last_took())
+	DirAccess.remove_absolute(LoadingScreen.took_file)
+	for due: float in [1.2, 1.9, 5.0]:
+		var s: CanvasLayer = await _made()
+		s.due = due
+		s.step(0.5, "scripts")
+		var was := 0.0
+		var most := 0.0
+		var began := 0.0
+		for i in int(due * 60.0):
+			s._process(1.0 / 60.0)
+			most = maxf(most, s._dawn - was)
+			was = s._dawn
+			if began == 0.0 and was > 0.0:
+				began = s._t
+		check(s._bar.filled > 0.8 and s._bar.filled < 1.0, "...the bar is nearly full then (%.2f)" % s._bar.filled)
+		check(began >= LoadingScreen.EVENING and began > due - 1.8 and was > 0.8 and most < 1.0 / 60.0 / LoadingScreen.DAWN_QUICK + 0.0001, "a start of %.1f s: night till %.2f s, and the sun is up (%.2f) as the menu comes" % [due, began, was])
+		s.finish()
+		var waited := 0
+		while s._fade == 0.0 and waited < 600:
+			s._process(1.0 / 60.0)
+			waited += 1
+		check(waited <= 18, "...which waits %.2f s for the rest" % (waited / 60.0))
+		s.free()
 
 
 func _night_to_dawn() -> void:
