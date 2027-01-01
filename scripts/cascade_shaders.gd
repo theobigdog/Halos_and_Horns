@@ -149,6 +149,7 @@ void fragment() {
 const POOL := """
 shader_type spatial;
 render_mode cull_back, depth_draw_never, diffuse_burley;
+uniform vec2 basin = vec2(3.38, 3.18);   // the water's edge: half across, and along
 uniform float lava = 0.0;
 varying vec2 pp;
 varying vec3 vx;
@@ -162,7 +163,7 @@ void vertex() {
 void fragment() {
 	float t = TIME * (lava > 0.5 ? 0.3 : 1.0);
 	vec2 p = pp;
-	float rim = (1.0 - length(vec2(p.x / 3.38, (p.y + 1.8) / 3.18))) * 3.1;      // metres to the edge, near enough
+	float rim = (1.0 - length(vec2(p.x, p.y + 1.8) / basin)) * min(basin.x, basin.y) * 0.975;      // metres to the edge, near enough
 	float d = length(vec2(max(abs(p.x) - 0.78, 0.0), p.y + 1.74));                 // metres from where the fall lands
 	float w1 = vn(p * 2.3 + vec2(t * 0.22, -t * 0.3));
 	float w2 = vn(p * 5.1 + vec2(-t * 0.4, t * 0.33) + w1 * 1.4);

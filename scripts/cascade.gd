@@ -3,6 +3,8 @@
 #                  swoop down from a pier with a golden ball to a pier with an urn of flowers. Top y 1.5, back z -1.2, foot z 1.2.
 #   cascade_rill   a shallow channel that lies on a terrace and carries the water from one stair to the next.
 #   cascade_pool   a half-round basin: a broad rim, a floor of glass tiles, clear water to wade in, water lilies.
+#   cascade_pool_slim  the same, only as wide as the fall: the steps on both sides of it lead past the water, not into it (Jan 1 2027, for Cloud Nine).
+# The pools' floor lies 3 cm up: paving round one must end under its rim, or it covers the tiles.
 # They join: the stair's foot (z 1.2) on the pool's back (z -1.8) or a rill's end; a rill's far end on the next stair's back (z -1.2).
 # The fall itself reaches 0.15 m past the stair's foot, into the pool or the rill.
 # Looks: white marble and gold, rose marble and rose gold, basalt and lava (looks only: nobody is hurt).
@@ -17,8 +19,8 @@ const CS = preload("res://scripts/cascade_shapes.gd")
 const SH = preload("res://scripts/cascade_shaders.gd")
 const Falls = preload("res://scripts/waterfall.gd")
 
-const KINDS := {"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)"}
-const SIZES := {"cascade_stair": Vector3(7.6, 2.5, 2.4), "cascade_rill": Vector3(2.34, 0.1, 2.3), "cascade_pool": Vector3(7.6, 0.5, 3.6)}   # x, y, z in metres; origin = bottom middle, front +z
+const KINDS := {"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)", "cascade_pool_slim": "Turquoise pool (narrow: the steps go past it)"}
+const SIZES := {"cascade_stair": Vector3(7.6, 2.5, 2.4), "cascade_rill": Vector3(2.34, 0.1, 2.3), "cascade_pool": Vector3(7.6, 0.5, 3.6), "cascade_pool_slim": Vector3(3.32, 0.5, 3.6)}   # x, y, z in metres; origin = bottom middle, front +z
 const _L := ["White marble and gold", "Rose marble and rose gold", "Hellish: basalt and lava"]
 const LOOKS := {"cascade_stair": _L, "cascade_rill": _L, "cascade_pool": _L}
 
@@ -29,6 +31,7 @@ const FAR := 0.37                      # a drop of h metres carries the water FA
 const IN := 0.95                       # half the width between the inner cheeks
 const RX := 3.8                        # the pool's outline: half an ellipse
 const RZ := 3.6
+const SLIM := Vector2(1.66, 3.3)        # ...the narrow one's: as wide as the fall, so the steps beside it come down past it
 
 static var _built := {}
 static var _mats := {}
@@ -53,7 +56,7 @@ static func cats(_kind: String) -> Array:
 # Every material a piece here may use (fx_warmup.gd draws each once behind the menus).
 static func materials() -> Array:
 	var out := []
-	for b in ["marble", "gilt", "paint", "basalt", "run", "run_lava", "pool", "pool_lava", "tiles", "tiles_lava"]:
+	for b in ["marble", "gilt", "paint", "basalt", "run", "run_lava", "pool", "pool_lava", "pool_slim", "pool_slim_lava", "tiles", "tiles_lava"]:
 		out.append(material(b))
 	return out
 
@@ -65,12 +68,14 @@ static func material(bucket: String) -> Material:
 		return FT.mat(2)
 	if not _mats.has(bucket):
 		var m := ShaderMaterial.new()
-		var what := bucket.trim_suffix("_lava")
+		var what := bucket.trim_suffix("_lava").trim_suffix("_slim")
 		if not _mats.has("sh_" + what):
 			var s: Shader = load("res://scripts/shader_ahead.gd").of({"run": SH.RUN, "pool": SH.POOL, "tiles": SH.TILES}[what])
 			_mats["sh_" + what] = s
 		m.shader = _mats["sh_" + what]
 		m.set_shader_parameter("lava", 1.0 if bucket.ends_with("_lava") else 0.0)
+		if what == "pool":   # (where its edge is: foam and shallows go by it)
+			m.set_shader_parameter("basin", (SLIM if bucket.contains("_slim") else Vector2(RX, RZ)) - Vector2(0.42, 0.42))
 		_mats[bucket] = m
 	return _mats[bucket]
 
@@ -113,6 +118,9 @@ static func make(kind: String, look := 0) -> Node3D:
 static func _build(kind: String, look: int) -> Dictionary:
 	var k := PG.Kit.new()
 	var P := _pal(look)
+	var slim := kind == "cascade_pool_slim"
+	P["out"] = SLIM if slim else Vector2(RX, RZ)
+	P["slim"] = slim
 	match kind:
 		"cascade_stair": _stair(k, P)
 		"cascade_rill": _rill(k, P)
@@ -125,7 +133,7 @@ static func _build(kind: String, look: int) -> Dictionary:
 		var st: SurfaceTool = k.sts[b]
 		st.generate_normals()
 		st.index()
-		var mesh := wet if b in ["run", "run_lava", "pool", "pool_lava"] else solid
+		var mesh := wet if b.begins_with("run") or b.begins_with("pool") else solid
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material(b))
 	return {"Mesh": solid, "Water": wet, "shapes": k.shapes}
@@ -528,12 +536,12 @@ static func _rill(k, P: Dictionary) -> void:
 # ---------------------------------------------------------------- the pool
 
 # A point of the basin's outline, u metres in (minus) from it, at an angle 0 (right end) .. PI (left end).
-static func _rim(a: float, u := 0.0) -> Vector3:
-	return Vector3(cos(a) * RX, 0, sin(a) * RZ - 1.8) + _rim_out(a) * u
+static func _rim(o: Vector2, a: float, u := 0.0) -> Vector3:
+	return Vector3(cos(a) * o.x, 0, sin(a) * o.y - 1.8) + _rim_out(o, a) * u
 
 
-static func _rim_out(a: float) -> Vector3:
-	return Vector3(cos(a) / RX, 0, sin(a) / RZ).normalized()
+static func _rim_out(o: Vector2, a: float) -> Vector3:
+	return Vector3(cos(a) / o.x, 0, sin(a) / o.y).normalized()
 
 
 static func _pool(k, P: Dictionary) -> void:
@@ -541,23 +549,23 @@ static func _pool(k, P: Dictionary) -> void:
 	var g: SurfaceTool = k.st("gilt")
 	var prof := [[-0.42, 0.0, 0.8], [0.0, 0.0, 0.8], [0.0, 0.045, 0.9, true], [-0.012, 0.062, 0.95], [-0.044, 0.074, 0.8], [-0.055, 0.098, 0.8], [-0.055, 0.168, 0.9], [-0.04, 0.192, 0.75], [-0.012, 0.206, 0.85],
 			[0.0, 0.222, 0.97], [0.0, 0.258, 1.0], [-0.007, 0.272, 1.0], [-0.022, 0.28, 1.0, true], [-0.438, 0.28, 1.0, true], [-0.453, 0.272, 1.0], [-0.46, 0.255, 0.97], [-0.455, 0.232, 0.9], [-0.42, 0.21, 0.8]]
-	var stones := 11
+	var stones := 9 if P["slim"] else 11
 	for i in stones:
 		var a := PI * i / stones
 		var b := PI * (i + 1) / stones
-		var bev := 0.006 / RX
+		var bev := 0.006 / float(P["out"].x)
 		var fr := []
 		for q: Array in [[a, 0.006 if i > 0 else 0.0], [a + bev, 0.0], [lerpf(a, b, 0.25), 0.0], [lerpf(a, b, 0.5), 0.0], [lerpf(a, b, 0.75), 0.0], [b - bev, 0.0], [b, 0.006 if i < stones - 1 else 0.0]]:
-			fr.append([_rim(q[0]), _rim_out(q[0]), Vector3.UP, q[1]])
+			fr.append([_rim(P["out"], q[0]), _rim_out(P["out"], q[0]), Vector3.UP, q[1]])
 		CS.run(k, st, prof, fr, CS.dim(P["stone"], 0.965 + 0.035 * CS.h(i * 3 + 2)), true, i in [0, stones - 1])
 		_shell(k, P, lerpf(a, b, 0.5))
 		for h in 2:   # (two solids a stone: their straight edges stay within a centimetre of the curve)
 			var hull := []
 			for f: float in [0.0, 0.25, 0.5]:
 				for y: float in [0.0, 0.28]:
-					hull.append(_rim(lerpf(a, b, 0.5 * h + f)) + Vector3(0, y, 0))
+					hull.append(_rim(P["out"], lerpf(a, b, 0.5 * h + f)) + Vector3(0, y, 0))
 					if f != 0.25:
-						hull.append(_rim(lerpf(a, b, 0.5 * h + f), -0.455) + Vector3(0, y, 0))
+						hull.append(_rim(P["out"], lerpf(a, b, 0.5 * h + f), -0.455) + Vector3(0, y, 0))
 			_hull(k, hull)
 	# gold let into the rim: a broad band between two lines
 	for e: Array in [[-0.23, 0.016], [-0.1, 0.006], [-0.36, 0.006]]:
@@ -565,22 +573,23 @@ static func _pool(k, P: Dictionary) -> void:
 		var line := []
 		for i in 45:
 			var a := PI * i / 44.0
-			line.append([_rim(a, e[0]) + Vector3(0, 0.28, 0), _rim_out(a), Vector3.UP, 0.0])
+			line.append([_rim(P["out"], a, e[0]) + Vector3(0, 0.28, 0), _rim_out(P["out"], a), Vector3.UP, 0.0])
 		CS.run(k, g, [[-w, -0.01, 1.0], [w, -0.01, 1.0], [w, 0.002, 1.0], [w - 0.003, 0.005, 1.0, true], [-w + 0.003, 0.005, 1.0, true], [-w, 0.002, 1.0]], line, P["gold"], true, true)
 	# the back: a low curb in front of the stair's first step on each side, a sill under the water where the fall comes in
 	for s: float in [-1.0, 1.0]:
 		var curb := [[-1.8, 0.0, 0.8], [-1.63, 0.0, 0.8], [-1.63, 0.252, 0.95], [-1.636, 0.266, 1.0], [-1.65, 0.274, 1.0, true], [-1.8, 0.274, 1.0, true]]
-		var xs := [1.0, 1.8, 2.6, 3.36]
-		for i in 3:
+		var end: float = P["out"].x - 0.44   # (into the rim)
+		var xs := [1.0, lerpf(1.0, end, 0.34), lerpf(1.0, end, 0.68), end] if not P["slim"] else [1.0, end]
+		for i in xs.size() - 1:
 			CS.run(k, st, curb, CS.along_x(minf(s * xs[i], s * xs[i + 1]), maxf(s * xs[i], s * xs[i + 1])), CS.dim(P["stone"], 0.965 + 0.035 * CS.h(i + 60)), true, i == 0)
-		k.bar(g, Vector3(s * 1.02, 0.2735, -1.7), Vector3(s * 3.35, 0.2735, -1.7), 0.0065, P["gold"], 6)
-		k.box_shape(Vector3(s * 2.2, 0.137, -1.715), Vector3(2.4, 0.274, 0.17))
+		k.bar(g, Vector3(s * 1.02, 0.2735, -1.7), Vector3(s * (end - 0.01), 0.2735, -1.7), 0.0065, P["gold"], 6)
+		k.box_shape(Vector3(s * (end + 1.04) * 0.5, 0.137, -1.715), Vector3(end - 0.96, 0.274, 0.17))
 	CS.run(k, st, [[-1.8, 0.0, 0.7], [-1.64, 0.0, 0.7], [-1.64, 0.13, 0.85], [-1.66, 0.15, 0.9, true], [-1.8, 0.15, 0.9, true]], [[Vector3(-1.0, 0, 0), Vector3.BACK, Vector3.UP, 0.0], [Vector3(1.0, 0, 0), Vector3.BACK, Vector3.UP, 0.0]],
 			CS.dim(P["stone"], 0.95))
 	k.box_shape(Vector3(0, 0.075, -1.72), Vector3(2.02, 0.15, 0.16))
 	# the floor and the water
 	var floor_st: SurfaceTool = k.st("tiles" + P["lava"])
-	var w_st: SurfaceTool = k.st("pool" + P["lava"])
+	var w_st: SurfaceTool = k.st("pool" + ("_slim" if P["slim"] else "") + P["lava"])
 	k.grp(floor_st)
 	k.grp(w_st)
 	var slab := []
@@ -589,27 +598,28 @@ static func _pool(k, P: Dictionary) -> void:
 		var b := PI * (i + 1) / 40.0
 		for e: Array in [[floor_st, 0.03, -0.41, -1.65], [w_st, 0.2, -0.412, -1.8]]:
 			var c := Vector3(0, e[1], e[3])
-			var p := _rim(a, e[2]) + Vector3(0, e[1], 0)
-			var q := _rim(b, e[2]) + Vector3(0, e[1], 0)
+			var p := _rim(P["out"], a, e[2]) + Vector3(0, e[1], 0)
+			var q := _rim(P["out"], b, e[2]) + Vector3(0, e[1], 0)
 			k.tri(e[0], c, p, q, Color.WHITE, Vector3.UP, Vector2(c.x, c.z), Vector2(p.x, p.z), Vector2(q.x, q.z))
 		if i % 2 == 0:
 			for y: float in [0.0, 0.03]:
-				slab.append(_rim(a, -0.4) + Vector3(0, y, 0))
+				slab.append(_rim(P["out"], a, -0.4) + Vector3(0, y, 0))
 	for y: float in [0.0, 0.03]:
-		slab.append(_rim(PI, -0.4) + Vector3(0, y, 0))
+		slab.append(_rim(P["out"], PI, -0.4) + Vector3(0, y, 0))
 	_hull(k, slab)
 	# lilies along the edge
-	for e: Array in [[0.62, -0.78, 0.17, -1, 1], [0.72, -0.66, 0.11, 0, 2], [0.53, -0.62, 0.1, -1, 3], [2.3, -0.72, 0.16, 1, 4], [2.42, -0.6, 0.1, -1, 5], [2.2, -0.62, 0.12, 0, 6], [1.86, -0.6, 0.1, -1, 7], [2.86, -0.7, 0.12, 1, 8],
-			[2.78, -0.58, 0.085, -1, 9]]:
-		_lily(k, P, _rim(e[0], e[1]) + Vector3(0, 0.2, 0), e[2], e[3], e[4])
+	var lilies := [[1.05, -0.64, 0.14, -1, 1], [1.2, -0.56, 0.09, 0, 2], [2.0, -0.62, 0.13, 1, 4], [1.86, -0.54, 0.085, -1, 7], [2.6, -0.58, 0.09, -1, 9]] if P["slim"] else [[0.62, -0.78, 0.17, -1, 1], [0.72, -0.66, 0.11, 0, 2], [0.53, -0.62, 0.1, -1, 3], [2.3, -0.72, 0.16, 1, 4], [2.42, -0.6, 0.1, -1, 5], [2.2, -0.62, 0.12, 0, 6], [1.86, -0.6, 0.1, -1, 7], [2.86, -0.7, 0.12, 1, 8],
+			[2.78, -0.58, 0.085, -1, 9]]
+	for e: Array in lilies:
+		_lily(k, P, _rim(P["out"], e[0], e[1]) + Vector3(0, 0.2, 0), e[2], e[3], e[4])
 
 
 # A little gilt shell on the face of one of the rim's stones.
 static func _shell(k, P: Dictionary, a: float) -> void:
 	var g: SurfaceTool = k.st("gilt")
-	var n := _rim_out(a)
+	var n := _rim_out(P["out"], a)
 	var u := Vector3.UP.cross(n).normalized()
-	var o := _rim(a, -0.052) + Vector3(0, 0.084, 0)
+	var o := _rim(P["out"], a, -0.052) + Vector3(0, 0.084, 0)
 	for i in 5:
 		var t := (i - 2) * 0.52
 		var d := u * sin(t) + Vector3.UP * cos(t)
