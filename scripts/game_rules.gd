@@ -25,7 +25,7 @@ const TABS := [["general", "General"], ["demons", "Demons"], ["angels", "Angels"
 		["dskills", "Demon skills"], ["powerups", "Power-ups"]]
 
 # How a number shows: "x" a multiplier (x1 = standard), "s" seconds, "m" metres, "n" a plain count,
-# "check" an on/off box (standard: RULES[k][6], true or false).
+# "%" a share, "check" an on/off box (standard: RULES[k][6], true or false).
 # key -> [tab, section, label, min, max, step, standard, unit, help]
 # A "choice" rule's min/max/step are unused: its standard is an index into CHOICES[key].
 const RULES := {
@@ -38,6 +38,8 @@ const RULES := {
 	"angels": ["general", "Teams", "Angels at the start", 0, 8, 1, 0, "n", "How many players start the round as angels. By itself: about one for every three. At least one always starts as a demon."],
 	"blast": ["general", "Everyone", "Blast range", 0.5, 2.5, 0.25, 1.0, "x", "Multiplies how far blasts reach (x1 = standard): an explosive prop going off (a TNT crate, dynamite or a powder keg dazes angels within 6 m, and shoves props and breaks windows a little further), the Fire Burst power-up (7 m), and how far Hellfire's extra splash pools hop from the first one (2.5 to 5 m)."],
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
+	"lava_slow": ["general", "Everyone", "Lava slows angels", 0.0, 0.8, 0.05, 0.4, "%", "The share of their speed lava takes from angels who run through it (standard: 40%. 0: lava is just ground)."],
+	"holy_slow": ["general", "Everyone", "Holy water slows demons", 0.0, 0.8, 0.05, 0.4, "%", "The share of their speed holy water takes from demons who run through it, as themselves or as a prop (standard: 40%. 0: just ground)."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],
 	# (team ahead, Dec 13: team_lean.gd; the help sizes there are x1 here)
 	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the hunt the game says which team is ahead and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
@@ -315,6 +317,8 @@ static func show_value(key: String, v) -> String:
 			return "%s s" % str(v)
 		"m":
 			return "%s m" % str(v)
+		"%":
+			return "%d%%" % roundi(float(v) * 100.0)
 	return str(v)
 
 

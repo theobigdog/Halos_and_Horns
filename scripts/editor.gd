@@ -5542,6 +5542,8 @@ func _build_ui(slow := false) -> void:
 			gcats = GroundBlock.EDGE_CATS.get(gk, ["Ground", "Plants/landscaping", "Fences/pillars/walls"])   # (the quartz and hellfire ones also in the gardens: Dec 16)
 		elif gk in GroundBlock.HELL:
 			gcats = ["Ground", "Hell garden"]
+		elif gk in GroundBlock.HEAVEN:
+			gcats = ["Ground", "Heavenly garden"]
 		elif gk in ["grass", "landscaping", "flowerbed", "bark_chips"]:
 			gcats = ["Ground", "Plants/landscaping"]
 		built_in.append([GroundBlock.label(gk), "ground:" + gk, gcats])

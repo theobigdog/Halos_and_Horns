@@ -368,6 +368,10 @@ func bonus_seconds() -> float:   # what a set's bonus adds to Fear (0: no bonus)
 	return out
 
 
+func mire(kind: String, who: String) -> float:   # the share of our speed it takes
+	return main.SlowGround.takes(main.get_world_3d().direct_space_state, who, MIRES[kind])
+
+
 func bush_drag() -> float:   # the share of our speed a thick bush takes
 	var ball := SphereShape3D.new()
 	ball.radius = 0.3
@@ -377,6 +381,7 @@ func bush_drag() -> float:   # the share of our speed a thick bush takes
 # ---------------- rule -> [how its number follows it, how to read that number, slack] ----------------
 
 const BUSH_AT := Vector3(-14, 0, 20)
+const MIRES := {"hell_lava": Vector3(-14, 0.1, 26), "holy_pool": Vector3(-20, 0.1, 26)}
 
 
 # Read straight off the function the game calls (these don't care who we are).
@@ -393,6 +398,8 @@ func plain_reads() -> Dictionary:
 	m.merge({
 		"blast": [SCALES, func(): return PowerUps.burst_radius()],
 		"brush": [UP, bush_drag],
+		"lava_slow": [SCALES, func(): return mire("hell_lava", "angel")],   # (really run through: test_slow_ground.gd)
+		"holy_slow": [SCALES, func(): return mire("holy_pool", "demon")],
 		"knock": [SCALES, prop_shove],
 		"angels": [UP, func(): return NetGame.angels_for(16, int(GameRules.current["angels"]))],   # (real rounds: test_room_door.gd)
 		"lean_helps": [SCALES, func(): return leaning()[0]],
@@ -681,6 +688,11 @@ func _run() -> void:
 	var bush := Brush.box_zone(Brush.BUSH, Vector3(3, 2, 3))
 	main.world_root.add_child(bush)
 	bush.global_position = BUSH_AT
+	for k: String in MIRES:
+		var g: Node3D = load("res://scripts/ground_block.gd").make(k, Vector3(4, 0.1, 4))
+		main.add_child(g)
+		g.global_position = MIRES[k] - Vector3(0, 0.1, 0)
+		main.SlowGround.mark(g, k)
 	main.role = "demon"
 	main.start_practice()
 	player = main.player

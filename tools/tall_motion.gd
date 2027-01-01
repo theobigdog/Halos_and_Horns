@@ -24,7 +24,22 @@ func _initialize() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
-	_go.call_deferred()
+	_all.call_deferred()
+
+
+# --jobs=FILE: a strip for each line of it ("--who=... --move=... --out=..."), in one run.
+func _all() -> void:
+	var lines := PackedStringArray([""])
+	if args.has("jobs"):
+		lines = FileAccess.get_file_as_string(args["jobs"]).strip_edges().split("\n")
+	for line in lines:
+		if line != "":
+			args = {}
+			for a in line.strip_edges().split(" ", false):
+				var kv := a.trim_prefix("--").split("=", true, 1)
+				args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+		await _go()
+	quit()
 
 
 func _go() -> void:
@@ -143,4 +158,5 @@ func _go() -> void:
 	var path := "res://tools/previews/tall_m_%s.png" % _arg("out", who + "_" + move)
 	out.save_png(path)
 	print("saved ", path)
-	quit()
+	vp.queue_free()
+	await process_frame

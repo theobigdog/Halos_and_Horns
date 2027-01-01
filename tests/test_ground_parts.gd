@@ -72,7 +72,7 @@ func _initialize() -> void:
 	for q in [0, 2]:
 		g.quality = q
 		for k: String in GB._KIND_ID:
-			if GB._KIND_ID[k] == null or k in ["lava_flags", "lava_pool"]:   # (those two have their own shader: ash_ground.gd)
+			if GB._KIND_ID[k] == null or k in ["lava_flags", "lava_pool", "holy_pool"]:   # (those have their own shaders: ash_ground.gd, holy_water.gd)
 				continue
 			for wear in ([0, 3] if GB.takes_wear(k) else [0]):
 				var m: ShaderMaterial = GB._mat(k, q, Color.WHITE, wear)

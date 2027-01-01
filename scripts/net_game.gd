@@ -35,6 +35,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
+const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water: _through_it)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
 const Bounce = preload("res://scripts/bounce.gd")   # (what a ball does: _hop_top)
@@ -3137,6 +3138,21 @@ func _most_speed(rec: Dictionary, form: String, t: float) -> float:
 	return fast * RUN_SLACK
 
 
+# Lava slows angels and holy water demons (slow_ground.gd): through it nobody is let go faster than it lets them. Once they have been in it from one report
+# to the next for MIRED_AFTER, that is; and not while something else is moving them.
+const MIRED_AFTER := 0.5     # s (they are slowed from the first step: this is for the line)
+
+func _through_it(rec: Dictionary, pos: Vector3, gap: float, t: float) -> float:
+	var world := get_tree().root.world_3d if is_inside_tree() else null
+	var share := SlowGround.takes(world.direct_space_state, rec["role"], pos) if world != null and gap <= WALL_GAP else 0.0
+	if share <= 0.0:
+		rec.erase("mired_at")
+		return 1.0
+	if not rec.has("mired_at"):
+		rec["mired_at"] = t
+	return 1.0 - share if t > float(rec["mired_at"]) + MIRED_AFTER else 1.0
+
+
 # How long nothing had come from somebody before what they say now (s). What comes in a bunch at the end of a silence is still part
 # of it: some of it may be missing.
 func _silence(rec: Dictionary, t: float) -> float:
@@ -3975,7 +3991,7 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 		return "out of bounds %s" % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
 	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()
-	var max_speed := _most_speed(rec, form, t)
+	var max_speed := _most_speed(rec, form, t) * _through_it(rec, pos, gap, t)
 	if t < float(rec.get("flung_until", 0.0)):
 		max_speed = maxf(max_speed, FLUNG_SPEED)
 	# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)

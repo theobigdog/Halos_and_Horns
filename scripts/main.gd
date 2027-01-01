@@ -70,6 +70,7 @@ const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted 
 const Rides = preload("res://scripts/rides.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
+const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water)
 const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
 const GroundMix = preload("res://scripts/ground_mix.gd")
@@ -2214,11 +2215,13 @@ func _build_map(sliced := false) -> void:
 			"ground":
 				var gb: Node3D = _premade_node(built, p) if sliced else _piece_node(p, map_data.get("terrain", {}))
 				world_root.add_child(gb)
+				SlowGround.mark(gb, GroundBlock.kind_of(p))
 				structures.append_array(GroundBlock.border_keep_clear(p))   # (no random props in a tall hedge or wall: Dec 14)
 			"building":
 				var hb: Node3D = _premade_node(built, p) if sliced else _piece_node(p, {})
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
+				SlowGround.mark(hb, p["kind"])
 				var hs := HollowBuildings.size(p["kind"]) * bscale
 				if HollowBuildings.court_floor(p["kind"]) > 0.0:
 					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
@@ -2235,6 +2238,7 @@ func _build_map(sliced := false) -> void:
 						more.rotation = MapData.rot_rad(p)
 						more.scale = bscale
 						world_root.add_child(more)
+						SlowGround.mark(more, p["kind"])
 						structures.append([Vector2(more.position.x, more.position.z), maxf(hs.x, hs.z) * 0.5])
 			"sidewalk":
 				var walk := GroundBlock.make("sidewalk", MapData.vec(p["size"]))

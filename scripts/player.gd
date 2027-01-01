@@ -30,6 +30,7 @@ const PlainFirst = preload("res://scripts/plain_first.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
+const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava slows angels, holy water demons)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
 const Tipping = preload("res://scripts/tipping.gd")   # (a disguise goes over, and falls off what doesn't hold it up: Dec 25)
@@ -2174,7 +2175,7 @@ func _push_through(delta: float) -> float:
 	if free and shape_node.shape != null:
 		here = Brush.loss_at(get_world_3d().direct_space_state, shape_node.shape, shape_node.global_transform)
 	brushing = here if Vector2(velocity.x, velocity.z).length() > 10.0 else move_toward(brushing, here, delta * 6.0)   # (a dash is through it before it could ease in)
-	var wading := 1.0 - (DeepWater.loss(_wet, _form_height) if free else 0.0)
+	var wading := (1.0 - (DeepWater.loss(_wet, _form_height) if free else 0.0)) * (1.0 - _mired(free, delta))
 	velocity.x *= wading
 	velocity.z *= wading
 	if brushing <= 0.0:
@@ -2196,6 +2197,19 @@ func _push_through(delta: float) -> float:
 		_rustle.pitch_scale = 1.25 - brushing * 0.5 + 0.15 * sin(global_position.x * 7.0 + global_position.z * 5.0)
 		_rustle.play()
 	return (1.0 - brushing) * wading
+
+
+# Lava, for an angel, and holy water, for a demon (slow_ground.gd): the share of our speed it takes just now.
+var mired := 0.0
+var _mired_left := 0.0
+var _mired_by := 0.0
+
+func _mired(free: bool, delta: float) -> float:
+	var by := SlowGround.takes(get_world_3d().direct_space_state, role, global_position, [get_rid()]) if free and not flying else 0.0
+	_mired_left = SlowGround.AFTER if by > 0.0 else (maxf(_mired_left - delta, 0.0) if free and not flying else 0.0)
+	_mired_by = by if by > 0.0 else _mired_by
+	mired = move_toward(mired, _mired_by if _mired_left > 0.0 else 0.0, delta * SlowGround.EASE)
+	return mired
 
 
 # Water you wade in (water_deep.gd, Dec 24). You sink to its bed and walk there, slower. Hold Jump and you swim up, and float
