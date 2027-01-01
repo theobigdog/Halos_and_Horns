@@ -22,6 +22,9 @@ const Rides = preload("res://scripts/rides.gd")
 const GRAVITY := 16.0
 const FRICTION := 8.0           # m/s of sliding speed lost per second on the ground
 const ROLL_FRICTION := 1.6      # round things roll on much further
+const ROLL_DOWN := 0.7          # ...and a slope pulls them on with this share of its steepness (the rest goes into the turning). First guesses:
+const ROLL_MOST := 7.0          # m/s a slope gets them to
+const TRUNDLE := Vector2(0.5, 1.1)   # m/s something round that has gone over rolls off at: on the way it fell, and to one side
 const LYING_FRICTION := 5.0     # tipped-over things scrape along
 const WALL_BOUNCE := 0.35       # share of speed kept bouncing off a wall
 const TIP_BASE := 3.0           # push speed (m/s) that tips a prop as wide as it is tall
@@ -56,6 +59,7 @@ var _tip_dir := Vector3.ZERO    # which way it's falling over
 var _tip_reach := 0.0           # how far from the middle the edge it falls over on is
 var _tilt := 0.0
 var _tilt_vel := 0.0
+var held := false               # going over, it is held up by something loose just now
 var _leant := 0.0               # s it has lain against something loose while going over (_held_by)
 const LEAN_FOR := 0.5           # ...and if that doesn't give way within this long, there it leans (first guess)
 var _pivot := Vector3.ZERO
@@ -171,7 +175,7 @@ func _ready() -> void:
 # Something round lying on its side (a tipped-over barrel, keg, bin, candle...): it rolls across its length,
 # and slides along it (Ted, Nov 27: "everything should roll, especially if it's already tipped over").
 func _lying_roller() -> bool:
-	return tipped and PropLib.TYPES.get(type_name, {}).get("shape", "") == "cylinder" and not _round()
+	return tipped and absf(basis.y.y) < 0.7 and not _round() and Settle.rolls(type_name)
 
 
 func _brush_shape() -> Shape3D:
@@ -279,7 +283,8 @@ func follow(keys: Array, offset: float) -> void:
 	_wobble = 0.0
 	_wobble_vel = 0.0
 	_flop = 0.0
-	_rolling = Basis.IDENTITY
+	if by_hand and not _round():   # (the way somebody's look has rolled is in those keys already; a real one's is not)
+		_rolling = Basis.IDENTITY
 	var end: Transform3D = keys[-1][1]
 	pos = end.origin
 	basis = end.basis
@@ -498,7 +503,7 @@ func step(delta: float) -> void:
 	if not steep.is_empty():
 		bottom = minf(steep["y"], maxf(bottom, was_at + speed * delta * 2.0 + STEEP_RISE))
 		on_ground = _down_it_goes(steep["normal"], delta)
-	elif bottom <= floor_y:
+	elif bottom <= floor_y or _keeps_to(floor_y, bottom, speed * delta) and rim.is_empty():
 		bottom = floor_y
 		if ball:
 			on_ground = _bounces(falls, was_at - floor_y, under if rim.is_empty() else {})
@@ -543,6 +548,9 @@ func step(delta: float) -> void:
 		vel.x *= slower
 		vel.z *= slower
 
+	if on_ground and slopes and rim.is_empty() and steep.is_empty() and (_round() or _lying_roller()):
+		vel += _downhill(under) * delta
+
 	_slide_off(rim[1] if on_ground and not rim.is_empty() else Vector3.ZERO, delta)
 
 	# Flopping onto the nearest face it can rest on, its lowest point kept on the floor all the way.
@@ -559,8 +567,7 @@ func step(delta: float) -> void:
 			# ...and something round that went over trundles off the way it fell
 			var lean := Vector3(_flop_from.y.x, 0.0, _flop_from.y.z)
 			if lean.length() > 0.05 and (_lying_roller() or _round()):
-				lean = lean.normalized()
-				vel += lean * 0.5 + Vector3.UP.cross(lean) * 1.1
+				_trundle(lean.normalized())
 		ground_offset = PropLib.origin_height(type_name, basis)
 		pos.y = bottom + ground_offset
 
@@ -637,6 +644,7 @@ func _held_by(tilt: float, delta: float) -> bool:
 		var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), a)
 		return Transform3D(r * basis, _pivot + r * (stood.origin - _pivot)))
 	var on := Beside.falls_on(self, stood, ways[0], ways[1])
+	held = false
 	if on.is_empty():
 		_leant = 0.0
 		return false
@@ -646,7 +654,12 @@ func _held_by(tilt: float, delta: float) -> bool:
 	if fast > Beside.TILTS:
 		_shove_other(on[0], _tip_dir * fast)
 	_tilt_vel = minf(_tilt_vel, 0.5)
-	_leant += delta if not Beside.on_the_move(on[0]) else 0.0
+	var deep := Beside.into(type_name, ways[0], on) - Beside.LEANS
+	if deep > 0.005:   # (that rocked or slid back at it meanwhile: it is pushed up again, not run into)
+		_tilt = maxf(_tilt - minf(deep / maxf(high, 0.3), Beside.PUSHED_UP * delta), 0.05)
+	held = true
+	if not Beside.on_the_move(on[0]) or Beside.held(on[0]):   # (two that go over against each other hold each other up: neither waits for the other)
+		_leant += delta
 	return true
 
 
@@ -656,6 +669,7 @@ func _finish_tipping(flat := true) -> void:
 	_update_pivot()
 	var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), PI / 2.0 if flat else _tilt)
 	_leant = 0.0
+	held = false
 	if not flat:
 		prop.set_meta("leans", true)
 		vel.x = 0.0
@@ -667,6 +681,8 @@ func _finish_tipping(flat := true) -> void:
 	_tilt_vel = 0.0
 	_fell_over = true
 	tipped = PropLib.TYPES.get(type_name, {}).get("lying", false) or basis.y.dot(Vector3.UP) < 0.7
+	if flat and _lying_roller():
+		_trundle(_tip_dir)
 	_thump(0.8)
 	var at := Vector3(pos.x, _pivot.y, pos.z)
 	if tell.is_valid():
@@ -718,7 +734,57 @@ func _apply() -> void:
 	if (_round() or _lying_roller()) and _visual:
 		# Spin the look around its middle; the collision shape stays put.
 		var c := Vector3(0.0, _height() / 2.0, 0.0)
-		_visual.transform = Transform3D(_rolling, c - _rolling * c) * (_visual.get_meta("built", Transform3D.IDENTITY) as Transform3D)
+		_visual.transform = Transform3D(_rolling, c - _rolling * c + basis.inverse() * Vector3.UP * _raised()) * (_visual.get_meta("built", Transform3D.IDENTITY) as Transform3D)
+
+
+# Something round that has gone over trundles off.
+func _trundle(way: Vector3) -> void:
+	vel += way * TRUNDLE.x + Vector3.UP.cross(way) * TRUNDLE.y
+
+
+# Something round that rolls down a slope stays on it, the ground going down under it by as much as it goes along. (It went down in hops, in the air three
+# steps of four. What bounces has a way of its own: bounce.gd.)
+func _keeps_to(floor_y: float, bottom: float, went: float) -> bool:
+	return grounded and slopes and vel.y <= 0.0 and bottom - floor_y < went * 1.2 + 0.01 and not Bounce.bounces(type_name) and (_round() or _lying_roller())
+
+
+# What a slope adds to the speed of something round on it, a second (Jan 1: a ball on a 30 degree bank crept to a stop as on a floor). The ground has to
+# fall away on both sides of it: the flank of a cobble, or a curb beside it, is no slope.
+func _downhill(under: Dictionary) -> Vector3:
+	var at: Vector3 = under["position"]
+	var r := maxf(_radius(), 0.15)
+	var falls := Vector3.ZERO
+	for i: int in [0, 2]:
+		var way := Vector3.ZERO
+		way[i] = r
+		var sides := []
+		for s: float in [-1.0, 1.0]:
+			var from := at + way * s + Vector3.UP * (r * 1.2 + 0.1)
+			var hit := _cast(from, from + Vector3.DOWN * (r * 2.4 + 0.2))
+			sides.append((hit["position"].y - at.y) * s if not hit.is_empty() else 0.0)
+		if sides[0] * sides[1] > 0.0:
+			falls[i] = -signf(sides[0]) * minf(absf(sides[0]), absf(sides[1])) / r
+	if _lying_roller():   # (across its length only)
+		var along := Vector3(basis.y.x, 0.0, basis.y.z).normalized()
+		falls -= along * falls.dot(along)
+	var steep := falls.length()
+	if steep < 0.01 or vel.dot(falls / steep) > ROLL_MOST:
+		return Vector3.ZERO
+	return falls / (1.0 + steep * steep) * GRAVITY * ROLL_DOWN
+
+
+# How far the look of a ball is raised as it has rolled now, so that the lowest part of it is on the ground. (Jan 1: a pumpkin is wider than it is tall.
+# Its middle stayed at one height, and it sank into the floor at every turn.) Halfway between an egg of its size, which knows nothing of stalks and twigs,
+# and its baked shape, which has corners where it has none: measured against the looks of all of them, that is out by the least, 2 cm for a pumpkin.
+func _raised() -> float:
+	var half := PropLib.dims(type_name) * 0.5
+	if not _round() or Bounce.bounces(type_name) or _rolling.is_equal_approx(Basis.IDENTITY) or half.y > half.x * 0.99 and half.y < half.x * 1.01:
+		return 0.0
+	var b := basis * _rolling
+	var low := INF
+	for p: Vector3 in Settle.kind(type_name)["points"]:
+		low = minf(low, (b * (p - Vector3(0.0, half.y, 0.0))).y)
+	return (((b.inverse() * Vector3.UP) * half).length() - low) * 0.5 - half.y
 
 
 # Against something upright, facing us along `n`.
@@ -735,9 +801,11 @@ func bounce_off(n: Vector3) -> void:
 func shown() -> Transform3D:
 	var xf := prop.global_transform
 	var b := xf.basis
+	var mid := xf * Vector3(0.0, _height() * 0.5, 0.0)
 	if _round() or _lying_roller():
 		b = b * _rolling
-	return Transform3D(b.orthonormalized(), xf * Vector3(0.0, _height() * 0.5, 0.0))
+		mid.y += _raised()
+	return Transform3D(b.orthonormalized(), mid)
 
 
 # Its lowest point.
@@ -750,6 +818,9 @@ func _settle(tell := true) -> void:
 	resting = true
 	_wobble = 0.0
 	_tilt = 0.0
+	if _lying_roller() and not PropLib.TYPES[type_name]["shape"] == "box":   # (as far as it has rolled is how it lies: a demon who looks like it is turned so as a whole)
+		basis = (basis * _rolling).orthonormalized()
+		_rolling = Basis.IDENTITY
 	_apply()
 	if tell and _life > 0.0 and _as == null and Beside.in_one(self):
 		prop.set_meta("leans", "in")   # (it came to rest in something loose: out of there it has to go, main._settle_props)
@@ -1377,7 +1448,11 @@ func _under() -> Dictionary:
 		var mid := pos + basis * Vector3(0.0, _height() * 0.5, 0.0)
 		top.x = mid.x
 		top.z = mid.z
-	return _cast(top, top + Vector3.DOWN * 30.0)
+	var hit := _cast(top, top + Vector3.DOWN * 30.0)
+	if not hit.is_empty() and hit["position"].y > pos.y - ground_offset + Beside.OVER_US and Beside.goes_over(hit["collider"]):
+		top.y = hit["position"].y - 0.01   # (that comes down on this one: nothing to climb onto. From inside it the ray doesn't meet it)
+		return _cast(top, top + Vector3.DOWN * 30.0)
+	return hit
 
 
 # How and where would a prop of that kind come to lie, that stands like `at` (its middle) and gets that shove? Worked out here and now, on a

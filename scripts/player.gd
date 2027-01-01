@@ -1813,7 +1813,7 @@ static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_
 	var across := flat
 	if not round and tipped:   # (across its length only)
 		var along := (Basis(Vector3.UP, yaw) * Vector3(b.y.x, 0.0, b.y.z)).normalized()
-		across = flat - along * flat.dot(along) if Tipping.is_tube(type_name) else Vector3.ZERO
+		across = flat - along * flat.dot(along) if Tipping.Settle.rolls(type_name) else Vector3.ZERO
 	var rolled := across.length()
 	if dist < 2.0 and rolled > 0.001 and (round or tipped):
 		var local := Basis(Vector3.UP, -yaw) * (across / rolled)

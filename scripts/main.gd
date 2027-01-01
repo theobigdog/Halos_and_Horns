@@ -7872,7 +7872,12 @@ func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary
 	for e: Array in HeldUp.LookAlikes.all(get_tree()):
 		if is_instance_valid(e[0]) and e[0] != who and not e[0] in going and not held_up._moving(e[0].get_instance_id()):
 			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
-	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
+	var at := HeldUp.LookAlikes.stands(me)
+	if who.has_meta("leans") and who.has_meta("leans_at"):   # (a body stands a hair above the floor, and from a lean that is enough to fall another way than the real one)
+		var left: Transform3D = who.get_meta("leans_at")
+		if left.origin.distance_to(at.origin) < 0.003 and left.basis.get_rotation_quaternion().angle_to(at.basis.get_rotation_quaternion()) < 0.01:
+			at = left
+	s.add("me", me[1], at, who.get_rid(), true)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
 	await s.run(HeldUp.is_in(who))
 	return s.moved.get("me", {})

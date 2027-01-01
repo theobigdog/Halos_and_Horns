@@ -12,6 +12,9 @@ const TOUCH := 0.01          # m in each other before it counts as a meeting
 const WELL_IN := 0.06        # m: further in than this to begin with, they are left to get out of each other (chairs under a table; knock.gd OVERLAP_IN)
 const LEANS := 0.02          # m a falling one may sink into what it comes down on, before it lies against that
 const DEEP := 0.06           # m in something as it comes to rest: the host works out where it goes from there (prop_settle.gd STUCK_ROUND)
+const ON_TOP := 0.1          # m below its top: what stands from there up lies on it
+const PUSHED_UP := 3.0       # rad/s at most, by something that comes at it while it lies against that
+const OVER_US := 0.05        # m above its foot: what goes over there doesn't hold it up
 const TILTS := 0.5           # m/s, the top of it: as fast as it must fall against something to shove that
 
 
@@ -31,8 +34,10 @@ static func near(k: Node, mid: Vector3, reach: float) -> Array:
 		if c.is_in_group("prop") and PropLib.TYPES.has(c.get_meta("prop_type", "")):
 			out.append([c, c.get_meta("prop_type"), LookAlikes.middle(c, c.get_meta("prop_type"))])
 	for e: Array in LookAlikes.all(prop.get_tree()):
-		if is_instance_valid(e[0]) and e[0].is_inside_tree() and e[0] != prop and e[0] != k._as and not e[0].is_ancestor_of(prop) and e[2].origin.distance_to(mid) < reach + e[3]:
-			out.append([e[0], e[1], e[2]])
+		if is_instance_valid(e[0]) and e[0].is_inside_tree() and e[0] != prop and e[0] != k._as and not e[0].is_ancestor_of(prop) and e[2].origin.distance_to(mid) < reach + e[3] + 0.2:
+			var now := LookAlikes.of(e[0])   # (that list is as of the beginning of this step, and a real one is where it is now)
+			if not now.is_empty() and now[2].origin.distance_to(mid) < reach + now[3]:
+				out.append([now[0], now[1], now[2]])
 	return out
 
 
@@ -96,19 +101,42 @@ static func falls_on(k: Node, stood: Transform3D, from: Transform3D, to: Transfo
 		var now := into(type, to, e)
 		if now < LEANS:
 			continue
-		if now <= into(type, from, e) + 0.0001 or into(type, stood, e) > WELL_IN or LookAlikes.under(e[1], e[2], [k.prop, type, stood]):
+		if now <= into(type, from, e) + 0.0001 or into(type, stood, e) > WELL_IN \
+				or e[2].origin.y - PropLib.half_tall(e[1], e[2].basis) > stood.origin.y + PropLib.half_tall(type, stood.basis) - ON_TOP:
 			continue
 		return e
 	return []
 
 
-# Lying still, is it well into something loose that lies still as well? (What is on the move looks to that itself, once it has come to rest.)
+# Lying still, is it well into something loose that lies still as well? (What is on the move looks to that itself, once it has come to rest. And whoever
+# walks about as a prop walks right into others: that is no fall. Nor is it this one that goes out from under what lies on it.)
 static func in_one(k: Node) -> bool:
 	var type: String = k.type_name
 	if not PropLib.TYPES.has(type):
 		return false
 	var mid: Transform3D = Transform3D(k.basis, k.pos + k.basis * Vector3(0.0, PropLib.height(type) * 0.5, 0.0))
-	return near(k, mid.origin, PropLib.dims(type).length() * 0.5).any(func(e: Array) -> bool: return not on_the_move(e[0]) and into(type, mid, e) > DEEP)
+	return near(k, mid.origin, PropLib.dims(type).length() * 0.5).any(func(e: Array) -> bool: return not on_the_move(e[0]) and not e[0].get("_lies_as_left") == false \
+			and e[2].origin.y - PropLib.half_tall(e[1], e[2].basis) < mid.origin.y and into(type, mid, e) > DEEP)
+
+
+# Going over, and held up by something itself (knock.gd _held_by)? Of somebody who looks like a prop his stand-in knows (shoved.gd).
+static func held(n: Node) -> bool:
+	var it := _knock_of(n)
+	return it != null and it.get("held") == true
+
+
+static func goes_over(n: Node) -> bool:
+	var it := _knock_of(n)
+	return it != null and float(it.get("_tilt_vel")) > 0.0
+
+
+static func _knock_of(n: Node) -> Node:
+	var it: Node = n.get_node_or_null("Knock")
+	if it == null and n.get("_shove") != null:
+		it = n.get("_shove").get("_k")
+	elif it != null and not it.is_physics_processing():
+		return null
+	return it if is_instance_valid(it) else null
 
 
 static func on_the_move(n: Node) -> bool:

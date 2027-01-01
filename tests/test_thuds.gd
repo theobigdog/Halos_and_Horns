@@ -166,6 +166,7 @@ func _send_out(type: String, at: Vector3) -> Node3D:
 	player.test_input = {}
 	player.velocity = Vector3.ZERO
 	player.global_position = Vector3(20, 0.02, -20)
+	await frames(2)   # (till their body is gone from there: they may have been left right where it comes)
 	main._spawn_my_minion(at + Vector3.UP * 0.05, PropLib.type_names().find(type))
 	var m: Node3D = player.minion
 	m.rotation.y = 0.0

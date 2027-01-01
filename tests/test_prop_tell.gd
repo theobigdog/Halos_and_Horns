@@ -813,7 +813,10 @@ func _passed_on() -> void:
 				player.global_position = Vector3(16, 0.02, 16)
 				them = [decoy(h, Vector3(-10, 0, LANES[1]))]   # (it is the player's own: they go first, then it)
 				ways += await _shoved_on(them, [real(t, Vector3(x, 0, LANES[1]))], v, angel)
-				same("a %s at %.1f, shoves x %.0f" % [h.get_file(), v, how[0]], ways.map(func(w): return w[0]), 0.12, 0.05, 0.12, FOUR)
+				# (Jan 1: a fridge comes to lean on the barrel it knocked over, and rolls off that again for 2.4 s as prop_settle.gd works it out for each.
+				# All four set off from the same place to the hair, and the last digits make up to 20 cm of it in the end)
+				var rolls_off: bool = h == "restaurant/fridge_B" and t == "barrel"
+				same("a %s at %.1f, shoves x %.0f" % [h.get_file(), v, how[0]], ways.map(func(w): return w[0]), 0.3 if rolls_off else 0.12, 0.3 if rolls_off else 0.05, 0.6 if rolls_off else 0.12, FOUR)
 				same("...into a %s, which goes" % t, ways.map(func(w): return w[1]), 0.12, 0.05, 0.12, FOUR)
 	GameRules.current = GameRules.clean({})
 	angel.queue_free()
