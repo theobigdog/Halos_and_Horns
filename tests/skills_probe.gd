@@ -3,6 +3,7 @@
 # from 23; the host's chains come up under Ben at 27, who runs for it from 28.
 extends RefCounted
 
+const HUNT := 33.0           # (as test_skills_net.sh starts it: a guest isn't told how long the hunt was to be)
 const SPOTS := {"Abe": Vector3(8, 0, 12), "Ben": Vector3(8, 0, 1), "Cal": Vector3(14, 0, 8)}
 
 var main
@@ -27,7 +28,7 @@ func step(p) -> void:
 	p.test_input = {}
 	if main.state != main.State.HUNTING:
 		return
-	var t: float = main.net.hunt_time - main.time_left
+	var t: float = HUNT - main.time_left
 	if t > _next:
 		_next = t + 0.2
 		print("skills-seen %.2f me %s %s %.2f %.2f %.2f %s" % [t, main.my_name, main.role, p.global_position.x, p.global_position.y, p.global_position.z,

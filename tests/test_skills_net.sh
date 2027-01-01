@@ -64,7 +64,7 @@ for who in host Cal; do
 	check "...and fast ($v m/s)" "awk 'BEGIN {exit !($v > 10.0 && $v < 15.5)}'"
 done
 for who in host Ben; do
-	h=$(most $who 24.2 25.2 '$3 == "see" && $4 == "Cal"')
+	h=$(most $who 24.2 25.2 '$3 == "see" && $5 == "angel"')   # (a demon isn't told her name)
 	check "she hangs in the air on $who's screen ($h m up)" "awk 'BEGIN {exit !($h > 2.4)}'"
 done
 v=$(fast host 28.4 29.9 '$3 == "see" && $5 == "demon"')
