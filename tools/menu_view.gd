@@ -316,10 +316,10 @@ func _show(what: String, names: Array) -> void:
 			main.updater.changed.emit()
 		"lobby_host": _room(true, names)
 		"lobby_guest": _room(false, names)
-		"lobby_vote":   # (the map vote over it: nothing of the lobby may show through)
+		"lobby_vote", "lobby_vote_waits":   # (the map vote over it: nothing of the lobby may show through; "waits": we aren't ready yet)
 			_room(true, names)
 			await _wait(3.0)
-			main.next_round.told(1, 24.0, names.slice(0, 2), 0)
+			main.next_round.told(1, 24.0, names.slice(1, 3) if what == "lobby_vote_waits" else names.slice(0, 2), 0)
 			main.vote_screen = load("res://scripts/vote_screen.gd").open(main, main.hud_layer, ["cloud_nine", "battleground_polished", "lava_swamp"].map(func(id): return ["res://maps/%s.json" % id, main.MapData._name_in("res://maps/%s.json" % id), ""]), [1, 2, 0])
 		"lobby_wings":   # (the widest wings there are, in the middle of a stretch)
 			for e in [["angel", "Rowan"], ["demon", "Prismatic Fiend"]]:
