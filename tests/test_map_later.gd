@@ -190,6 +190,8 @@ func _run() -> void:
 	check(got == 7 and jobs.pending() > jobs.pool_size(), "work somebody waits for goes before the rest (%d others still to do)" % jobs.pending())
 	await until(func(): return jobs.pending() == 0, 60000)
 
+	# What a round may ask for is there before it begins, from source too: read in the middle of one, it held the host still, and a disguise slid further than the real crate (Jan 1).
+	check(["minion", "choir_works", "tipping", "knock", "rides", "prop_settle"].all(func(n): return ResourceLoader.has_cached("res://scripts/%s.gd" % n)), "a round's scripts are read at the start")
 	# What moves the props is read when no button of the menu waits for anything any more, and at once where there is an E to press (Jan 1).
 	var kits: GDScript = load("res://scripts/prop_kits.gd")
 	var movers := func() -> int: return jobs._work.values().filter(func(c): return c is Callable and c.is_valid() and c.get_object() == main.PropsAhead).size()

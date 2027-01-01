@@ -76,6 +76,16 @@ static func read_on(all := false) -> void:
 	_go()
 
 
+# From source and without a window (the tests, the bots) there is no such file and nobody waits for a menu: all that a round may ask for is read at once, so a round finds
+# it there as in a finished game. Each at its first use held the game still in the middle of one, from source for a fifth of a second: the host was still reading
+# minion.gd while whoever had just been shoved was on their way, and a disguise slid 20 cm further into a gate than the real crate beside it (test_gate_net.sh, Jan 1).
+static func read_a_rounds() -> void:
+	if _tables.is_empty() and not OS.has_feature("template"):
+		var list: GDScript = load("res://tools/make_prop_tables.gd")
+		for n: String in list.order(list.late() + list.movers()):
+			of(n)
+
+
 static func soon(name: String) -> void:
 	var needs: Array = _tables.get("needs", {}).get(name, [])
 	if needs.is_empty() or there(needs.back()):

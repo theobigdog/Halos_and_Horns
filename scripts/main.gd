@@ -444,6 +444,8 @@ func _ready() -> void:
 		get_viewport().disable_3d = true
 	await _boot_step(0.5, 0.52, "start")
 	Kits.read_on()   # (half of the scripts: they no longer hold up the menu, and what follows here wants none of them, so they may begin: a round is there 0.25 s sooner if somebody presses at once)
+	if DisplayServer.get_name() == "headless":
+		Kits.read_a_rounds()   # (from source only)
 	_build_fps_label()
 	var numbers := Updater.version_numbers(game_version)
 	while numbers.size() < 3:   # "dev" has no numbers and "0.4" has two: the rest count as 0
