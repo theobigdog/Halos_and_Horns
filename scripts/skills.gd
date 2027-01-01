@@ -170,7 +170,7 @@ const NEUTRALIZE_EXHAUST := 2.0    # seconds the angel is exhausted afterwards: 
 const NEUTRALIZE_HOST_SLACK := 0.2 # the host's own copy of the exhaustion ends this much early (its clock starts late)
 const MELEE_RANGE := 2.6
 const MELEE_DAMAGE := int(34 * ANGEL_DAMAGE + 0.5)   # four hits on a full-health demon
-const MELEE_COOLDOWN := 0.6
+const MELEE_COOLDOWN := 0.45   # (Ted: "cut the melee cooldown to about 75% of where it is": it was 0.6 from the start)
 
 
 # Cloud Stomp: how much it hurts a demon this far (sideways) from where it landed,

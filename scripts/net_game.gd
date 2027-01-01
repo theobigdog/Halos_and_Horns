@@ -5788,14 +5788,17 @@ func on_local_melee(origin: Vector3, dir: Vector3, take := 0) -> void:
 		c_melee.rpc_id(1, origin, dir, take)
 
 
+const MELEE_EARLY := 0.15   # s: a swing may be here so much sooner than its turn (the one before it was held up on the way)
+
+
 func _melee_allowed(id: int, origin: Vector3) -> bool:
 	var rec: Dictionary = peers[id]
 	var t := now()
-	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting" or t + 0.15 < rec["melee_ready"]:
+	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting" or t + MELEE_EARLY < rec["melee_ready"]:
 		return false
 	if id != 1 and not _origin_ok(rec, origin):
 		return false
-	rec["melee_ready"] = t + Skills.MELEE_COOLDOWN
+	rec["melee_ready"] = maxf(t, rec["melee_ready"]) + Skills.MELEE_COOLDOWN   # (a swing let in early doesn't bring the one after it forward too)
 	return true
 
 
