@@ -2150,6 +2150,7 @@ func _say_map_ready() -> void:
 	if is_inside_tree() and multiplayer.multiplayer_peer != null and not main.map_pending() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		c_map_ready.rpc_id(1)   # (pending: the host has sent another meanwhile, and that one is the one to be ready with)
+		_ask_time_anew()
 
 
 # A map's text squeezed for sending (Dec 9: a big map went as plain text, close to the relay's 256 KB a packet):
@@ -2628,6 +2629,7 @@ const TIME_GAP := 0.3        # ...this many s apart...
 const TIME_EVERY := 10.0     # ...and then
 var _time_in := 0.0
 var _time_n := 0
+var _time_quick := TIME_QUICK   # the number of the last one that goes out at once
 var _time_asked := {}        # number -> our clock when it went out
 
 func _ask_time(delta: float) -> void:
@@ -2635,11 +2637,19 @@ func _ask_time(delta: float) -> void:
 	if _time_in > 0.0 or not _on_line():
 		return
 	_time_n += 1
-	_time_in = TIME_GAP if _time_n < TIME_QUICK or Rides.clock_rough() else TIME_EVERY   # (some of them get lost)
+	_time_in = TIME_GAP if _time_n < _time_quick or Rides.clock_rough() else TIME_EVERY   # (some of them get lost)
 	if _time_asked.size() > 20:
 		_time_asked.clear()
 	_time_asked[_time_n] = Rides.my_clock()
 	time_ask.rpc_id(1, _time_n)
+
+
+# The host's map is there (rides.gd clock_anew): a few times at once again. (The numbers go on: an old answer still on its way must not pass for a new one's.)
+func _ask_time_anew() -> void:
+	_time_asked.clear()
+	_time_quick = _time_n + TIME_QUICK
+	_time_in = 0.0
+	Rides.clock_anew()
 
 
 func _on_line() -> bool:

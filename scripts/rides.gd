@@ -130,6 +130,14 @@ static func clock_rough() -> bool:
 	return waiting or not _trips.is_empty() and _trips.size() < TRIP_TRIES and _trips.all(func(a: Array) -> bool: return a[0] > TRIP_GOOD)
 
 
+# The host's map has just come (net_game.gd _say_map_ready), and nobody has seen a ride on it go yet. While it was on its way every picture took long,
+# and with it every answer: if none was quick it all begins anew, and the next one is taken at once. (Till Dec 31 a game stood still for the map, and
+# its first quick answer came right behind it.)
+static func clock_anew() -> void:
+	if _trips.all(func(a: Array) -> bool: return a[0] > TRIP_GOOD):
+		_trips = []
+
+
 # One answer: `asked` and `answered` by my_clock(), `host` what the host's host_now() was in between.
 static func clock_measured(asked: float, host: float, answered: float) -> void:
 	var trip := answered - asked

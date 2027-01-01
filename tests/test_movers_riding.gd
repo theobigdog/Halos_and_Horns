@@ -328,6 +328,24 @@ func _the_clock() -> void:
 	clock += 12.0
 	Rides.preview_time = clock + 1.0
 	check(off_by > 0.4 and absf(just - off_by) < 0.01 and absf(Rides.host_now() - clock) < 0.001, "...a quick answer that comes six seconds later doesn't make them jump: it is %.0f ms off, still %.0f, and right twelve seconds on" % [off_by * 1000.0, just * 1000.0])
+	# (the host's map was on its way for a while, and every answer slow. Then it is there, and it begins anew; a clock that was measured well stays)
+	Rides.clock_starts(true)
+	Rides.preview_time = clock + 1.0
+	for i in 5:
+		_ask(1.0, 0.9, 0.9)
+	clock += 6.0
+	Rides.preview_time = clock + 1.0
+	var meanwhile := absf(Rides.host_now() - clock)
+	Rides.clock_anew()
+	var soon: bool = Rides.clock_rough()
+	var none := absf(Rides.host_now() - clock)
+	_ask(1.0, 0.04, 0.5)
+	var there := absf(Rides.host_now() - clock)
+	Rides.clock_anew()
+	_ask(1.0, 0.2, 0.9)
+	var after := absf(Rides.host_now() - clock)
+	check(meanwhile > 0.3 and absf(none - meanwhile) < 0.001 and not soon and there < 0.001 and after < 0.001 and not Rides.waiting,
+			"...once a guest's map is there the next answer sets it at once: it was %.0f ms off, then %.0f; a good one is kept (%.0f)" % [meanwhile * 1000.0, there * 1000.0, after * 1000.0])
 	# nonsense
 	Rides.clock_starts(false)
 	Rides.preview_time = clock
