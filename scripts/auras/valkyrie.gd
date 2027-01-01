@@ -14,7 +14,7 @@
 extends RefCounted
 
 const LABEL := "Battle hymn"
-const PARTS := [13, 18, 11]   # staves 7 + 6 in the wake, notes 10 + 8, feathers 6 + 5 (42)
+const PARTS := [29, 24, 11]   # staves 7 + 22 in the wake, notes 10 + 14, feathers 6 + 5 (64)
 
 const HELPERS := """
 vec2 vk_rot(vec2 p, float a) { return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
@@ -42,20 +42,26 @@ const VERTEX := """
 		float mv = 0.0;      // how far through its motion it is (a short-lived one goes less far, at the same pace)
 		if (part == 0) {
 			// a stave, lying across, drifting up beside or behind her
-			wake = s1 >= 7.0 / 13.0; u = wake ? (s1 * 13.0 - 7.0) / 6.0 : s1 * 13.0 / 7.0;
-			P = wake ? mix(2.0, 2.8, s2) : mix(5.5, 7.2, s2); t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
+			wake = s1 >= 7.0 / 29.0; u = wake ? floor(s1 * 29.0 - 7.0) / 22.0 : s1 * 29.0 / 7.0;
+			P = wake ? 2.6 : mix(5.5, 7.2, s2); t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			born = smoothstep(0.5, 2.0, aura_speed(age * P)); mv = wake ? age * 0.4 : age;
 			// (round her sides and her back, never across her front)
 			float an = mix(-0.75, 3.9, fract(u * 0.618 + 0.37 * cy + 0.2 * rnd)) + mv * 0.5;
 			float r = 0.52 + 0.2 * hf(cy, s3 + 0.3);
 			pc = vec3(cos(an) * r, 0.5 + 0.75 * hf(cy, s3 + 0.5) + mv * 0.75, sin(an) * r);
 			sz = 0.54 + 0.12 * hf(cy, s3 + 0.7);
+			if (wake) {
+				// (one after another at an even pace, all on one slow wave, their ends lapping: one long ribbon of song behind her)
+				float w = (cy - u) * 9.0;
+				pc = vec3(0.1 * sin(w * 1.7), 1.08 + 0.13 * sin(w) + mv * 0.3, 0.1 * cos(w * 1.3));
+				sz = 0.84;
+			}
 			asp = vec2(1.0, 0.5);
-			ex = hf(cy, s3 + 0.9);
+			ex = hf(cy, s3 + 0.9) * 0.5 + (wake ? 0.0 : 0.5);   // (under a half: of the wake)
 			fade = (wake ? born : 1.0) * smoothstep(0.0, mix(0.26, wake ? 0.13 : 0.05, born), age) * (1.0 - smoothstep(0.6, 1.0, age));
 		} else if (part == 1) {
 			// a loose note, up round her in a slow spiral, swaying
-			wake = s1 >= 10.0 / 18.0; u = wake ? (s1 * 18.0 - 10.0) / 8.0 : s1 * 18.0 / 10.0;
+			wake = s1 >= 10.0 / 24.0; u = wake ? (s1 * 24.0 - 10.0) / 14.0 : s1 * 24.0 / 10.0;
 			P = wake ? mix(2.0, 2.8, s2) : mix(4.8, 6.4, s2); t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			born = smoothstep(0.5, 2.0, aura_speed(age * P)); mv = wake ? age * 0.4 : age;
 			float an = mix(-0.5, 3.64, fract(u * 0.618 + 0.29 * cy)) + mv * 0.9;
@@ -87,7 +93,7 @@ const FRAGMENT := """
 			float px = max(fwidth(p.x), 1e-4);
 			float ends = 1.0 - q.x * q.x / 0.85;
 			float ph = q.x * 2.6 - tm * 0.6 + rnd * 20.0;
-			float mid = (0.13 * sin(ph) + 0.04 * sin(q.x * 5.3 + tm * 0.4 + md.z * 9.0)) * (0.55 + 0.45 * ends);
+			float mid = (0.13 * sin(ph) + 0.04 * sin(q.x * 5.3 + tm * 0.4 + md.z * 9.0)) * (0.55 + 0.45 * ends) * (md.z < 0.5 ? 0.4 : 1.0);
 			float sl = 0.3 * cos(ph);
 			float sp = 0.046 * mix(0.25, 1.0, smoothstep(0.0, 0.6, ends));
 			float y = (q.y - mid) / sqrt(1.0 + sl * sl);
@@ -133,6 +139,6 @@ const FRAGMENT := """
 		}
 		// (gone before it reaches the camera, sooner on the run: a thin bright thing sweeping past close by flickers)
 		float run_by = smoothstep(2.0, 5.0, cur_speed);
-		a *= part == 0 ? mix(1.0, 0.45, run_by) : mix(1.0, 0.8, run_by);   // (five lines side by side count five times)
+		a *= part == 0 ? mix(1.0, 0.7, run_by) : mix(1.0, 0.8, run_by);   // (five lines side by side count five times)
 		a *= smoothstep(mix(0.6, 1.4, run_by), mix(1.8, 3.6, run_by), -VERTEX.z);
 """

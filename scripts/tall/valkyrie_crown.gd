@@ -80,8 +80,8 @@ static func _mesh() -> ArrayMesh:
 		b.paint(Color(0, 0.5, 0), 0.0)
 		var from: int = b.v.size()
 		var rings := []
-		for j in 54:
-			var a := TAU * j / 54.0
+		for j in 48:
+			var a := TAU * j / 48.0
 			var ring := []
 			for s in 3:
 				var ph := TAU * (s + 0.5) / 3.0

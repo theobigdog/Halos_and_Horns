@@ -20,7 +20,7 @@ const G = preload("res://scripts/tall/valkyrie_gear.gd")
 const GK = preload("res://scripts/tall/garment_kit.gd")
 const KR = preload("res://scripts/tall/krampus.gd")
 const TH = preload("res://scripts/tall/trim_hidden.gd")
-const OverFit = preload("res://scripts/tall/over_fit.gd")
+const Over = preload("res://scripts/tall/valkyrie_over.gd")
 const HALO = preload("res://scripts/tall/valkyrie_crown.gd")
 const WINGS = preload("res://scripts/tall/valkyrie_wings.gd")
 
@@ -71,8 +71,8 @@ static func _add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) -
 			K.put(sk, "Valk_Belt", _belt_mesh(), G.material(skin))
 			G.put_sword(sk, G.material(skin))
 			K.hang(sk, "hips", "Valk_Quiver", G.quiver_mesh(), G.material(skin))
-			# (her skirts lie over whatever another set's top brings down past the waist)
-			OverFit.attach(sk, ["Valk_Skirt", "Valk_Scales", "Valk_Belt"], "Valk_", 1.2)
+			# (her skirts lie over whatever another set's top brings down past the waist, but for a coat or apron of its own)
+			Over.put(sk, ["Valk_Skirt", "Valk_Scales", "Valk_Belt"], "Valk_", 1.2)
 
 
 static func hull() -> PackedVector3Array:
@@ -127,7 +127,7 @@ static func _body_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(F.rule())
 	b.paint(Color(1, 1, 1), G.P_UNDER)
-	F.torso(b, 36, 1.0, 0.0, 1.3, F.TOP_Y, false)
+	F.torso(b, 36, 1.0, 0.0, 1.34, F.TOP_Y, false)
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1), G.P_SKIN)
@@ -140,7 +140,7 @@ static func _body_mesh() -> ArrayMesh:
 		return cs.all(func(p: Vector3) -> bool:
 			var ax := absf(p.x)
 			if ax > 0.185:
-				return ax < SLEEVE_END - 0.03 or (ax > 0.76 and ax < 0.925)
+				return ax < SLEEVE_END - 0.03 or (ax > 0.745 and ax < 0.94)
 			return p.y > WAIST + 0.012 and p.y < _neck_y(p) - 0.02))
 	_cache["bare"] = both[1]
 	return _cache["body"]
@@ -204,14 +204,14 @@ static func _cuirass_mesh() -> ArrayMesh:
 	b.paint(Color(1, 1, 1, G.A_CUIRASS), G.P_PLATE)
 	# the breast and back: one smooth shell
 	var cols := 42
-	var nr := 15
+	var nr := 13
 	var rows := []
 	for i in nr + 1:
 		var row := []
 		for j in cols:
 			var th := TAU * j / cols
 			var t := float(i) / nr
-			var y := lerpf(1.45, _top_y(th, CUIR_D), t)
+			var y := lerpf(_plack_y(th) - 0.014, _top_y(th, CUIR_D), t)
 			row.append(F.torso_th(y, th, _cuir_d(y), 1.0))
 		rows.append(row)
 	b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.15 if p.y > 1.8 else 0.0, p.z), true)
@@ -256,7 +256,7 @@ static func _cuirass_mesh() -> ArrayMesh:
 		for k in 2:
 			var d := Vector3(s * (0.92 if k == 0 else 0.7), 0.35 if k == 0 else 0.85, 0.0)
 			var n := (gn + Vector3(s * 0.3, 0, 0)).normalized()
-			G.plume(b, gp + Vector3(s * 0.006, 0.0, 0.001), d, n, 0.066 - 0.014 * k, 0.0098, 0.28 * s, 0.2 + 0.3 * k, 0.45, 0.3)
+			G.plume(b, gp + Vector3(s * 0.006, 0.0, 0.001), d, n, 0.066 - 0.014 * k, 0.0098, 0.28 * s, 0.2 + 0.3 * k, 0.45, 0.3, false)
 	G.gem(b, gp + gn * 0.001, gn, Vector3.UP, 0.0115, 0.0155, 0.009)
 	# the armholes' rolled edges, round the root of each arm
 	for side: float in [-1.0, 1.0]:
@@ -527,7 +527,9 @@ static func _skirt_mesh() -> ArrayMesh:
 		var w := 0.6 + 0.34 * smoothstep(1.2, 0.5, y)
 		return [w, TAU - w],
 		func(f: float) -> float: return 0.345 + 0.25 * pow(absf(f * 2.0 - 1.0), 1.7))
-	_cache["skirt"] = b.commit()
+	# (never seen behind the belt and the upper scales)
+	_cache["skirt"] = TH.cull(b.commit(), func(_c: Vector3, _part: float, cs: Array) -> bool:
+		return cs.all(func(p: Vector3) -> bool: return p.y > 1.3))
 	return _cache["skirt"]
 
 
@@ -595,7 +597,7 @@ static func _belt_mesh() -> ArrayMesh:
 	for s: float in [-1.0, 1.0]:
 		for k in 3:
 			var an: float = [0.12, -0.28, -0.72][k]
-			G.plume(b, X * Vector3(0.02 * s, -0.004 * k, 0.0), Vector3(cos(an) * s, sin(an), -0.12), n, 0.094 - 0.014 * k, 0.0125, 0.18 * s, 0.25 * k, 0.35 + 0.25 * k, 0.28)
+			G.plume(b, X * Vector3(0.02 * s, -0.004 * k, 0.0), Vector3(cos(an) * s, sin(an), -0.12), n, 0.094 - 0.014 * k, 0.0125, 0.18 * s, 0.25 * k, 0.35 + 0.25 * k, 0.28, false)
 	b.group()
 	b.paint(Color(1, 1, 1, G.A_PLAIN), G.P_PLATE)
 	var R := X * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
@@ -654,7 +656,7 @@ static func _legs_mesh() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		b.group()
 		b.paint(Color(1, 1, 1), G.P_LEG)
-		F.leg_tube(b, side, F.LEG_TOP, 0.47, 0.003, 16, false)
+		F.leg_tube(b, side, F.LEG_TOP, 0.51, 0.003, 16, false)
 		b.group()
 		F.leg_tube(b, side, 0.13, 0.085, 0.003, 12, false)
 		_greave(b, side)

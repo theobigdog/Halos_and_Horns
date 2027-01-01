@@ -83,10 +83,10 @@ static func gem(b, c: Vector3, n: Vector3, up: Vector3, rx: float, ry: float, h:
 	b.group()
 	b.paint(Color(1, 1, 1, A_PLAIN), P_GOLD if gold else P_PLATE)
 	var rings := []
-	for e in [[1.34, -0.3], [1.36, 0.22], [1.2, 0.42], [1.02, 0.34], [0.98, 0.0]]:
+	for e in [[1.34, -0.3], [1.34, 0.3], [1.14, 0.42], [0.99, 0.05]]:
 		var ring := []
-		for j in 16:
-			var a := TAU * j / 16.0
+		for j in 12:
+			var a := TAU * j / 12.0
 			ring.append(c + ax * cos(a) * rx * float(e[0]) + ay * sin(a) * ry * float(e[0]) + n * h * float(e[1]))
 		rings.append(ring)
 	b.grid(rings, func(p: Vector3) -> Vector3: return (p - c) + n * h * 0.3 if (p - c).length() > minf(rx, ry) * 1.1 else n, true)
@@ -149,7 +149,7 @@ static func scale(b, c: Vector3, dir: Vector3, n: Vector3, len: float, hw: float
 
 # A solid silver feather (her helm's crests, the sword's guard): a long swept blade with a raised shaft on both faces. `curl` bends
 # it toward `n` x dir as it goes; blue as scale().
-static func plume(b, root: Vector3, dir: Vector3, n: Vector3, len: float, hw: float, curl: float, seed: float, blue: float, thick := 0.16) -> void:
+static func plume(b, root: Vector3, dir: Vector3, n: Vector3, len: float, hw: float, curl: float, seed: float, blue: float, thick := 0.16, both := true) -> void:
 	dir = dir.normalized()
 	n = (n - dir * n.dot(dir)).normalized()
 	var sd := n.cross(dir).normalized()
@@ -167,7 +167,7 @@ static func plume(b, root: Vector3, dir: Vector3, n: Vector3, len: float, hw: fl
 		uvs.append([Vector2(-1, u), Vector2(0, u), Vector2(1, u), Vector2(0, u)])
 		uv2s.append([Vector2(seed, blue), Vector2(seed, blue), Vector2(seed, blue), Vector2(seed, blue)])
 	# (each face its own group, or the edges would shade round)
-	for face in 2:
+	for face in (2 if both else 1):
 		b.group()
 		var cols: Array = [0, 1, 2] if face == 0 else [2, 3, 0]
 		var r := rows.map(func(x): return cols.map(func(k): return x[k]))
@@ -300,13 +300,13 @@ static func crossbow_mesh() -> ArrayMesh:
 	# ---- the bow: a golden lyre. Its foot, a shield with a blue stone; its two arms; a yoke across them
 	var L := X * Transform3D(Basis(), Vector3(0.0, 0.075, 0.004))
 	for s: float in [-1.0, 1.0]:
-		lyre_arm(b, L, LYRE_SIZE, s, 0.0115, 7, 26, 1.15)
+		lyre_arm(b, L, LYRE_SIZE, s, 0.0115, 7, 20, 1.15)
 		# (a feather of gold folded along each arm's belly)
 		for k in 3:
 			var q: Vector2 = [Vector2(0.3, 0.07), Vector2(0.43, 0.2), Vector2(0.468, 0.36)][k]
 			var d: Vector2 = [Vector2(0.9, 0.42), Vector2(0.5, 0.86), Vector2(0.12, 0.99)][k]
 			b.group()
-			plume(b, L * Vector3(q.x * LYRE_SIZE * s, q.y * LYRE_SIZE, 0.004), L.basis * Vector3(d.x * s, d.y, 0.12), L.basis.z, 0.085 - 0.012 * k, 0.0115, -0.25 * s, 0.3 * k, 0.0)
+			plume(b, L * Vector3(q.x * LYRE_SIZE * s, q.y * LYRE_SIZE, 0.004), L.basis * Vector3(d.x * s, d.y, 0.12), L.basis.z, 0.085 - 0.012 * k, 0.0115, -0.25 * s, 0.3 * k, 0.0, 0.16, false)
 	b.group()
 	b.paint(Color(1, 1, 1), P_GOLD)
 	lathe(b, L, [[-0.03, 0.007, 0.01], [-0.022, 0.022, 0.0165], [0.0, 0.034, 0.019], [0.018, 0.03, 0.0175], [0.032, 0.012, 0.012]], 14, 2.0)
@@ -494,20 +494,20 @@ static func quiver_mesh() -> ArrayMesh:
 	var X := Transform3D(Basis(l.cross(h).normalized(), l, h), Vector3(-0.318, 1.2, -0.095))
 	b.group()
 	b.paint(Color(0.5, 1, 1), P_LEATHER)
-	lathe(b, X, [[-0.15, 0.03, 0.016], [-0.14, 0.036, 0.021], [-0.05, 0.042, 0.024], [0.06, 0.047, 0.026], [0.07, 0.0475, 0.0265]], 12, 3.0, false)
+	lathe(b, X, [[-0.15, 0.03, 0.016], [-0.14, 0.036, 0.021], [-0.05, 0.042, 0.024], [0.06, 0.047, 0.026], [0.07, 0.0475, 0.0265]], 10, 3.0, false)
 	b.group()
 	b.paint(Color(0.1, 1, 1), P_LEATHER)
-	lathe(b, X, [[0.066, 0.044, 0.023], [0.05, 0.001, 0.001]], 12, 3.0, false)
+	lathe(b, X, [[0.066, 0.044, 0.023], [0.05, 0.001, 0.001]], 10, 3.0, false)
 	b.group()
 	b.paint(Color(1, 1, 1, A_PLAIN), P_PLATE)
-	lathe(b, X, [[0.05, 0.047, 0.026], [0.053, 0.0505, 0.0295], [0.07, 0.052, 0.031], [0.074, 0.049, 0.028], [0.07, 0.044, 0.023]], 12, 3.0, false)
+	lathe(b, X, [[0.05, 0.047, 0.026], [0.053, 0.0505, 0.0295], [0.07, 0.052, 0.031], [0.074, 0.049, 0.028], [0.07, 0.044, 0.023]], 10, 3.0, false)
 	b.group()
-	lathe(b, X, [[-0.168, 0.004, 0.004], [-0.16, 0.024, 0.0135], [-0.14, 0.039, 0.0235], [-0.118, 0.041, 0.0255], [-0.114, 0.038, 0.0225]], 12, 3.0)
+	lathe(b, X, [[-0.168, 0.004, 0.004], [-0.16, 0.024, 0.0135], [-0.14, 0.039, 0.0235], [-0.118, 0.041, 0.0255], [-0.114, 0.038, 0.0225]], 10, 3.0)
 	for i in 4:
 		var a := lerpf(-0.03, 0.03, i / 3.0)
 		bolt(b, X * Transform3D(Basis(Vector3.BACK, -0.1 * (i - 1.5) / 1.5), Vector3.ZERO), -0.03, 0.15 + 0.014 * ((i * 2) % 3), a, 0.006 * (1.0 if i % 2 == 0 else -1.0), false)
 	# a small silver feather on its face, its strap
-	plume(b, X * Vector3(-0.004, 0.035, 0.0235), X.basis * Vector3(0.05, -1, -0.03), X.basis.z, 0.13, 0.0165, 0.06, 0.4, 0.4, 0.3)
+	plume(b, X * Vector3(-0.004, 0.035, 0.0235), X.basis * Vector3(0.05, -1, -0.03), X.basis.z, 0.13, 0.0165, 0.06, 0.4, 0.4, 0.3, false)
 	strap(b, [X * Vector3(0.0, 0.05, -0.02), Vector3(-0.285, 1.33, -0.07), Vector3(-0.255, 1.39, -0.07)], Vector3(-1, 0.3, 0), 0.011)
 	_cache["quiver"] = b.commit_rigid()
 	return _cache["quiver"]
@@ -614,6 +614,8 @@ void fragment() {
 	float side = 0.5 + 0.5 * sin(rf.x * 4.0 + rf.z * 3.0 + 1.0);
 	vec3 silver = mix(mix(silver_dark_col, silver_col, 0.62 + 0.38 * smoothstep(-0.2, -0.95, ry)), silver_hi_col, sky * (0.62 + 0.38 * side));
 	silver = mix(silver, silver_dark_col, hor * 0.5);
+	// (what the sky and the white of her skirts throw back at it, strongest where it turns away: without it silver in shade was gray)
+	vec3 bounce = ice_col * (0.07 + 0.16 * (1.0 - ndv) * (1.0 - ndv)) * (0.6 + 0.4 * wn.y);
 	vec3 gold = mix(mix(gold_dark_col, gold_col, 0.55 + 0.45 * smoothstep(-0.2, -0.95, ry)), gold_hi_col, sky * (0.45 + 0.4 * side));
 	gold = mix(gold, gold_dark_col, hor * 0.5);
 
@@ -730,7 +732,7 @@ void fragment() {
 		vec3 enc = mix(enamel_col * 0.8, enamel_col * 1.25, sky);
 		c = mix(c, enc, en);
 		rough = mix(0.24, 0.14, max(en, gl)); spec = 0.55; metal = 0.32 * (1.0 - max(en, gl));
-		emit = c * mix(0.16, 0.22, max(en, gl));
+		emit = c * mix(0.3, 0.22, max(en, gl)) + bounce * (1.0 - max(en, gl));
 	} else if (part > 2.5 && part < 3.5) {
 		c = gold;
 		rough = 0.26; spec = 0.55; metal = 0.3;
@@ -793,7 +795,7 @@ void fragment() {
 		c *= mix(0.72, 1.0, smoothstep(0.0, 0.3, UV.y)) * (0.94 + 0.12 * fract(UV2.x * 7.13));
 		c = mix(c, c * 0.72, band(w - 0.14, 0.05) * (1.0 - smoothstep(0.8, 1.0, UV.y)));
 		c = mix(c, UV2.y < 0.001 ? gold_hi_col : silver_hi_col, smoothstep(0.86, 0.97, w) * 0.75);
-		emit = c * 0.16;
+		emit = c * 0.26 + bounce * 0.7 * step(0.001, UV2.y);
 		rough = 0.28; spec = 0.5; metal = 0.25;
 		if (!FRONT_FACING) { c = silver_dark_col * 0.8; emit = vec3(0.0); }
 	} else if (part > 7.5 && part < 8.5) {

@@ -323,7 +323,12 @@ static func _hair_mesh() -> ArrayMesh:
 	# locks laid over it, whose edges stepped)
 	_cap(b, 17, 76)
 	_grow(b, 0)
-	_cache["hair"] = _renormal(b.commit())
+	# (not drawn where the hair down her back lies over it, nor under the helm's band)
+	_cache["hair"] = TH.cull(_renormal(b.commit()), func(_c: Vector3, _part: float, cs: Array) -> bool:
+		return cs.all(func(p: Vector3) -> bool: return p.y < 2.165 and absf(atan2(p.x, p.z - HEAD_C.z)) > 1.5) or cs.all(func(p: Vector3) -> bool:
+			var q := PIVOT + (p - PIVOT) / GROW - DC
+			var az := atan2(q.x, q.z)
+			return q.y > K.curve(HELM_LO, absf(az)) + 0.012 and q.y < _helm_hi(az) - 0.014))
 	return _cache["hair"]
 
 
@@ -361,7 +366,7 @@ const WAVE_K := 34.0
 #   - in front of each shoulder two full soft-waved locks (_lock): thick, rounded, lobed along their length like
 #     brushed-out waves, lying on her chest and falling to a point under her waist;
 #   - behind her neck a layer of hair close round it (_nape), so nothing dark shows between her neck and the falls.
-const LONG := {"front": false, "back_end": 1.26, "back_side_end": 1.88, "rows": 30, "cols": 28, "wave": 0.014, "wave_l": 0.24,
+const LONG := {"front": false, "back_end": 1.26, "back_side_end": 1.88, "rows": 22, "cols": 24, "wave": 0.014, "wave_l": 0.24,
 		"hang": 0.036}
 # How far behind her the lengths down her back hang: [y, z of their outer face at the middle]. Off her shoulder blades, then nearly
 # plumb, clear of the back of every gown and coat it was measured against (they stand out most at her hips).
@@ -375,7 +380,7 @@ const HANG_W := [[1.0, 0.26], [1.15, 0.32], [1.25, 0.41], [1.4, 0.54], [1.55, 0.
 const BRAID_GUIDE := [Vector3(0.1135, 2.128, 0.05), Vector3(0.1235, 2.06, 0.058), Vector3(0.1255, 1.98, 0.064), Vector3(0.1215, 1.905, 0.088),
 		Vector3(0.1155, 1.84, 0.12), Vector3(0.1125, 1.775, 0.15), Vector3(0.1115, 1.705, 0.17), Vector3(0.109, 1.635, 0.175),
 		Vector3(0.105, 1.565, 0.165), Vector3(0.1, 1.495, 0.15), Vector3(0.096, 1.43, 0.142)]
-const BRAID_STEPS := 46
+const BRAID_STEPS := 42
 const BRAID_SIDES := 6
 const BRAID_TURN := 0.098       # one round of the plait, along it
 const BRAID_TIE := 0.9          # where along it its last binding sits
@@ -390,6 +395,7 @@ static func _fall_mesh() -> ArrayMesh:
 		_braid(b, side)
 	b.use(_long_w)
 	_nape(b)
+	_locks(b, back)
 	_cache["fall"] = _join([back, DH.renormal(b.commit())])
 	return _cache["fall"]
 
@@ -538,6 +544,66 @@ static func _bindings(b) -> void:
 			b.tube(rings, true)
 
 
+# The locks the hair down her back falls in: each a soft rounded strip lying on the sheet (`m`, _long's: the sheet under them is the
+# dark between), from under the helm's band, waving its own way, to a point of its own length, so the ends are broken and no edge
+# runs straight across.
+static func _locks(b, m: ArrayMesh) -> void:
+	var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var nc := int(LONG["cols"]) + 1
+	var nr := int(LONG["rows"])
+	var at := func(t: float, c: float) -> Vector3:
+		var fc := (clampf(c, -1.1, 1.1) + 1.0) * 0.5 * (nc - 1)
+		var j := clampi(int(fc), 0, nc - 2)
+		var ft := maxf(t, 0.0) * (nr - 1)
+		var i := mini(int(ft), nr - 2)
+		# (past the sheet's end, straight on)
+		return v[i * nc + j].lerp(v[i * nc + j + 1], fc - j).lerp(v[(i + 1) * nc + j].lerp(v[(i + 1) * nc + j + 1], fc - j), ft - i)
+	var count := 16
+	for k in count:
+		var h0 := K.hash1(k * 7.3 + 2.0)
+		var h1 := K.hash1(k * 3.1 + 11.0)
+		var h2 := K.hash1(k * 5.7 + 23.0)
+		var c0 := lerpf(-0.95, 0.95, (k + 0.5 + 0.5 * (h0 - 0.5)) / count)
+		var mid := 1.0 - absf(c0)
+		var top: Vector3 = at.call(0.0, c0)
+		var low: Vector3 = at.call(1.0, c0)
+		var t0 := (top.y - 2.125) / maxf(top.y - low.y, 0.05)
+		var t1 := lerpf(0.84, 1.13, h1) if mid > 0.3 else lerpf(0.9, 1.06, h1)
+		var hw := lerpf(0.075, 0.115, h2) * lerpf(1.0, 0.72, smoothstep(0.45, 0.8, absf(c0)))
+		var thick := (0.0165 if k % 2 == 0 else 0.0105) * (0.75 if absf(c0) < 0.28 else 1.2)
+		b.group()
+		b.paint(Color(0.1 + 0.8 * h0, 0, 0, 1.0), P_FALL)     # (alpha 1: a lock; the sheet and the nape are 0.9)
+		var rows := []
+		var uvs := []
+		var uv2s := []
+		var nn := 12
+		for i in nn + 1:
+			var u := float(i) / nn
+			var t := lerpf(t0, t1, u)
+			var end := 1.0 - 0.96 * pow(smoothstep(0.58, 1.0, u), 1.35)
+			var full := smoothstep(0.0, 0.2, u)
+			var c := c0 + lerpf(0.05, 0.08, absf(c0)) * full * sin(u * lerpf(7.0, 10.0, h1) + h2 * 6.0)
+			var row := []
+			var ur := []
+			var u2 := []
+			for s: float in [-1.0, -0.52, 0.0, 0.52, 1.0]:
+				var cc := c + s * hw * end
+				var p: Vector3 = at.call(t, cc)
+				var n := Vector3(p.x, 0.0, p.z + 0.0).normalized()
+				var dn: Vector3 = (at.call(t, cc + 0.06) as Vector3) - (at.call(t, cc - 0.06) as Vector3)
+				dn = Vector3(-dn.z, 0.0, dn.x)
+				if dn.length_squared() > 1e-8:
+					n = dn.normalized() * (1.0 if dn.dot(n) > 0.0 else -1.0)
+				var lens := 1.0 - s * s
+				row.append(p + n * (thick * lens * full * lerpf(0.45, 1.0, end) + 0.003 * full * sin(u * 9.0 + h0 * 6.0) - 0.0015))
+				ur.append(Vector2(s * hw * 0.62 * lerpf(0.5, 1.0, end) + h0 * 2.0, u))
+				u2.append(Vector2(pow(lens, 0.6), 0.0))
+			rows.append(row)
+			uvs.append(ur)
+			uv2s.append(u2)
+		b.grid(rows, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z + 0.02), false, uvs, uv2s)
+
+
 # The hair close behind her neck, from ear to ear.
 static func _nape(b) -> void:
 	b.group()
@@ -564,6 +630,9 @@ static func _nape(b) -> void:
 # Where a point of the sheet goes: the hair down her back drawn in and hung at HANG_Z (an even, shallow curve across it, the
 # waves kept: `crest`).
 static func _long_pt(p: Vector3, crest: float) -> Vector3:
+	# (held in by the helm's band, it swells out again under it)
+	var full := 0.02 * smoothstep(2.112, 2.045, p.y) * smoothstep(1.84, 1.97, p.y) * smoothstep(0.05, -0.04, p.z)
+	p += Vector3(p.x, 0.0, p.z - HEAD_C.z).normalized() * full
 	# (over her shoulders it ends on top of them, behind the locks: it hung on down inside the sleeves and came out under her arms)
 	var sh := smoothstep(-0.075, -0.02, p.z) * smoothstep(1.92, 1.8, p.y)
 	if sh > 0.0:
@@ -688,7 +757,7 @@ static func _helm_mesh() -> ArrayMesh:
 	b.use(K.HEAD)
 	b.group()
 	b.paint(Color(1, 1, 1, 0.2), G.P_PLATE)
-	var n := 58
+	var n := 52
 	var azs := []
 	for j in n:
 		# (closer together over her brow)
@@ -737,7 +806,7 @@ static func _helm_mesh() -> ArrayMesh:
 		var B := Transform3D(Basis(out.cross(Vector3.BACK).normalized(), out, Vector3.BACK), o)
 		b.group()
 		b.paint(Color(1, 1, 1, G.A_PLAIN), G.P_PLATE)
-		G.lathe(b, B.orthonormalized(), [[-0.004, 0.0195, 0.0195], [0.003, 0.0205, 0.0205], [0.0055, 0.0185, 0.0185], [0.006, 0.0145, 0.0145], [0.0095, 0.0095, 0.0095]], 18, 2.0)
+		G.lathe(b, B.orthonormalized(), [[-0.004, 0.0195, 0.0195], [0.003, 0.0205, 0.0205], [0.0055, 0.0185, 0.0185], [0.006, 0.0145, 0.0145], [0.0095, 0.0095, 0.0095]], 12, 2.0)
 		G.gem(b, o + out * 0.0088, out, Vector3.UP, 0.0066, 0.0066, 0.005)
 	_grow(b, 0)
 	_bindings(b)
@@ -1211,7 +1280,7 @@ void fragment() {
 			if (fall && vcol.a > 0.85) {
 				// the long hair's one sheet (drape_hair.gd): UV.x across it in metres (fine strands), UV2.x the wave's
 				// crest (the troughs a shade deeper), its inner face a little darker
-				expo = mix(0.7, 1.0, UV2.x) * (FRONT_FACING ? 1.0 : 0.9);
+				expo = mix(0.3, 1.0, UV2.x) * (FRONT_FACING ? 1.0 : 0.9);
 				s = UV.x * 230.0;
 			} else if (shingle) {
 				expo = UV2.x;
@@ -1249,6 +1318,13 @@ void fragment() {
 			if (fall && vcol.a < 0.74) { shine = kk(tn, nv, vv, lv, 0.05, 18.0) * 0.38 * (0.5 + 0.7 * strand) * expo; }
 			hc = mix(hc, hc_cap, capw);
 			shine = mix(shine, shine_cap, capw);
+		}
+		if (fall && rp.y < 2.115) {
+			// navy where it comes out from under the helm, paler and paler toward the ends
+			float ends = max(smoothstep(1.86, 1.36, rp.y), vcol.a > 0.95 ? smoothstep(0.4, 1.0, UV.y) : 0.0);
+			hc *= mix(0.66, 1.0, smoothstep(2.11, 1.95, rp.y)) * (bshell ? 0.62 : (vcol.a > 0.95 ? 1.12 * (0.84 + 0.3 * h3(vec3(seed * 31.0, 8.0, 2.0))) : 1.0));
+			hc = mix(hc, mix(hair_col, hair_light_col, 0.55) * (0.45 + 0.55 * hc.b), ends * (bshell ? 0.2 : 0.8));
+			shine *= mix(0.3, 1.0, smoothstep(2.11, 1.98, rp.y));
 		}
 		// a breath of blue toward the ends, brighter in the sheen
 		hc = mix(hc, hc * hair_tip_col * 1.06, tk * 0.75);
