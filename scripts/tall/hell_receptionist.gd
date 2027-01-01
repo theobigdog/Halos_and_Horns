@@ -27,7 +27,7 @@ const NAME := "HellReceptionist"
 const LABEL := "Karen"
 const ROLE := "demon"
 const CROWN := "horns_receptionist"
-const CROWN_LABEL := "Karen's horns"
+const CROWN_LABEL := "Karen's Flair"
 
 # Her crouch (TallRig.crouch): a prim little dip (the pencil skirt allows no more): the thighs come forward only 26
 # degrees, the hips sinking as far as the bent legs shorten, feet flat.

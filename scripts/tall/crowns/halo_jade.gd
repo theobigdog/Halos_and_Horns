@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "angel"
 const CROWN := "halo_jade"
-const CROWN_LABEL := "Carved jade"
+const CROWN_LABEL := "Carved Jade"
 
 const R := 0.154
 const T := 0.0255              # the jade's thickness (radius of its section)

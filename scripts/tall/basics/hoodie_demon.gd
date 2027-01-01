@@ -8,7 +8,7 @@ const Cloth = preload("res://scripts/tall/basics/cloth.gd")
 const DB = preload("res://scripts/tall/starter/demon_body.gd")
 
 const NAME := "HoodieDemon"
-const LABEL := "Oxblood hoodie"
+const LABEL := "Oxblood Hoodie"
 const ROLE := "demon"
 const CROWN := ""
 const CROWN_LABEL := ""

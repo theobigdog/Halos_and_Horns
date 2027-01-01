@@ -81,9 +81,9 @@ func _go() -> void:
 		tail += "_full"
 	for what in only:
 		await _show(what, names)
-		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["looks", "look_save", "look_about", "lobby_chance", "lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
+		await _wait(12.0 if what.begins_with("wardrobe") or what.left(6) in ["angel_", "demon_"] else 5.0 if what in ["looks", "look_save", "look_about", "looks_many", "look_delete", "outfits_many", "shrine_many", "lobby_chance", "lobby_host", "lobby_wings", "lobby_guest", "lobby_built", "outfits", "inventory", "inventory_spares", "voucher", "won"] or what in LANDS else 1.6)
 		await _shot(what)
-		if what == "loading":
+		if what in ["loading", "start"]:
 			_loading.queue_free()
 		elif what == "award":   # (it stays for a while: not over the next page's picture)
 			root.get_meta("award_strip").get_parent().queue_free()
@@ -295,6 +295,19 @@ func _show(what: String, names: Array) -> void:
 					main.menu_pages["maps"]._go_to(what.trim_prefix("maps_"))
 				elif what == "maps_name":
 					main.menus.press("Save as...")
+		"credits", "credits_2", "credits_3", "credits_4":
+			_menu(); main.menus.go("info"); main.menus.go("credits")
+			await _wait(0.5)
+			var s: ScrollContainer = main.menus._page.find_child("Keep_credits", true, false)
+			s.scroll_vertical = roundi((int(what.trim_prefix("credits_")) - 1) * s.size.y * 0.92) if what != "credits" else 0
+		"notices": _menu(); main.menus.go("info"); main.menus.go("credits"); main.menus.go("notices")
+		"flashes", "flashes_on": _menu(); main._warned = false; main.set_setting("soft_flashes", what == "flashes_on"); main._warn_of_flashes()
+		"start":
+			_menu()
+			_loading = load("res://scripts/loading_screen.gd").new()
+			_loading.warns = true
+			root.add_child(_loading)
+			_loading.step(0.5, "scripts", 0.62)
 		"welcome": _menu(); main._offer_due = true; main._offer_tutorial()
 		"update":
 			_menu()
@@ -367,6 +380,27 @@ func _show(what: String, names: Array) -> void:
 				if what == "look_about":
 					w._wear(w._saved(w.presets.filter(func(p): return p["team"] == "demon")[1], "demon"))
 				main.menus.press("Save this look" if what == "look_save" else "Name this look")
+		"looks_many", "look_delete", "outfits_many", "shrine_many":   # (40 saved looks)
+			main.wardrobe_presets = []
+			for i in 40:
+				var sets_: Array = main.Characters.matching_sets("angel")
+				main.wardrobe_presets.append({"name": ["Look %d" % (i + 1), "Sunday Best %d" % (i + 1)][i % 2], "team": "angel", "outfit": sets_[i % sets_.size()][1], "v": 1})
+			if what.begins_with("look"):
+				tab = "looks"
+				_wardrobe("angel", false)
+				tab = "sets"
+				if what == "look_delete":
+					main.menus.main.menu_pages["wardrobe"]._sure(main.wardrobe_presets[1])
+			elif what == "outfits_many":
+				_room(true, names)
+				main.menu_pages["lobby"]._pick_outfit("angel")
+			else:
+				_menu()
+				main.role = "angel"
+				main.start_practice()
+				await _wait(1.0)
+				main._fill_shrine_looks()
+				main.shrine_panel.visible = true
 		"skills", "outfits":
 			main.set_random_skills("angel", false)
 			_room(true, names)

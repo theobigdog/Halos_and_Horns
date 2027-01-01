@@ -30,7 +30,7 @@ const NAME := "SunPriestess"
 const LABEL := "Sun Priestess"
 const ROLE := "angel"
 const CROWN := "sun_star_halo"
-const CROWN_LABEL := "Sun-star halo"
+const CROWN_LABEL := "Solar Circlet"
 
 # Her crouch (TallRig.crouch): a sinking curtsey: the thighs come forward only 22 degrees; the hips drop as far as the
 # bent legs shorten, feet flat.

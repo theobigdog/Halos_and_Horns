@@ -1,4 +1,4 @@
-# The Doom Herald's crown (doom_herald.gd's CROWN "doom_blade_halo", "Halo of blades"): a heavy gold ring set with twelve
+# The Doom Herald's crown (doom_herald.gd's CROWN "doom_blade_halo", "Halo of Blades"): a heavy gold ring set with twelve
 # small swords pointing outward like a sunburst of steel (long and short by turns, gold hilts, each pinned to the ring
 # by its grip), a finer dark-gold ring inside, and over the ring a low band of white-gold holy fire that breathes
 # slowly (well under 1 Hz, soft edges, gentle light: nothing strobes). The whole turns slowly about its upright.

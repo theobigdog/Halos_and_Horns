@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_scorpion"
-const CROWN_LABEL := "Scorpion tails"
+const CROWN_LABEL := "Scorpion Tails"
 
 # the tail's middle, root to bulb (his left; mirrored for his right)
 const PATH := [Vector3(-0.018, -0.02, 0.0), Vector3(0.022, 0.014, 0.004), Vector3(0.07, 0.056, 0.007), Vector3(0.106, 0.114, 0.004), Vector3(0.112, 0.176, -0.004), Vector3(0.088, 0.228, -0.008), Vector3(0.046, 0.253, -0.004), Vector3(0.02, 0.254, 0.0)]

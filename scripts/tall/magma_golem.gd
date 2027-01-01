@@ -31,7 +31,7 @@ const NAME := "MagmaGolem"
 const LABEL := "Magma Golem"
 const ROLE := "demon"
 const CROWN := "horns_magma"
-const CROWN_LABEL := "Obsidian horns"
+const CROWN_LABEL := "Obsidian"
 
 # Colours as seen (the shader turns them linear).
 const PALETTE := {

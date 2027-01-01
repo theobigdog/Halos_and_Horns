@@ -31,7 +31,7 @@ const NAME := "ElementalEarth"
 const LABEL := "Earth Elemental"
 const ROLE := "demon"
 const CROWN := "antlers_earth"
-const CROWN_LABEL := "Mossy antlers"
+const CROWN_LABEL := "Mossy Antlers"
 const PALETTE := EH.PALETTE
 
 const WING_ROOT := Vector3(0.12, 1.72, -0.15)

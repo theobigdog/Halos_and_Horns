@@ -1,4 +1,4 @@
-# The Moon Priestess's crown (moon_priestess.gd's CROWN "moon_phase_halo", "Moon-phase halo"): a polished silver ring lying
+# The Moon Priestess's crown (moon_priestess.gd's CROWN "moon_phase_halo", "Lunar Circlet"): a polished silver ring lying
 # level over her head and carrying the moon's whole month round it, each phase a small upright medallion facing outward
 # (a silver rim, a domed moonstone face lit as far as its phase, the rest midnight enamel): from the front the great
 # crescent, horns up and cut clean through, then on each side the thin crescent, the half moon and the gibbous, and the full

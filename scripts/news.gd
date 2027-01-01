@@ -10,6 +10,12 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.25.2", "date": "January 1", "title": "Fire and song", "look": "hl", "map": "lava_swamp",
+		"says": "Four new Epic sets: two djinn who know their way around a welding torch, a Valkyrie who sings into battle, and a Siren with loudspeakers for horns. Each has its own wings, crown, aura and bonus.",
+		"also": "Also: two new blessings and two new flames to throw."},
+	{"version": "0.25.1", "date": "January 1", "title": "Easy on the eyes", "look": "hv", "map": "well_done",
+		"says": "A new switch, \"Softer flashes\", calms explosions, neon and Blinding Powder for anyone who can't take flashes. Saved looks have a pencil to rename them, and none goes without asking.",
+		"also": "Also: new names in the Wardrobe, whiter eyes, and the wartiest pickle yet."},
 	{"version": "0.25.0", "date": "December 31", "title": "No more waiting", "look": "hv", "map": "holy_haven",
 		"says": "Maps load in about two seconds on most starts, and even the very first visit is many times quicker. Joining a friend is, too.",
 		"also": "Also: the game no longer hangs while closing, and a Minion always has room to appear."},

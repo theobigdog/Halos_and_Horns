@@ -42,7 +42,7 @@ const NAME := "SkunkDemon"
 const LABEL := "Skunk Diva"
 const ROLE := "demon"
 const CROWN := "horns_skunk"
-const CROWN_LABEL := "Skunk Diva horns"
+const CROWN_LABEL := "Potent Diva"
 const PALETTE := {"skin": SF.BLACK}
 
 static var _cache := {}

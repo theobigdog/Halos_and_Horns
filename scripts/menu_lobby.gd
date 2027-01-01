@@ -10,6 +10,7 @@ const SkillPictures = preload("res://scripts/skill_pictures.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const LookBackups = preload("res://scripts/look_backups.gd")
+const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")
 const Keybinds = preload("res://scripts/keybinds.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const MapName = preload("res://scripts/hud_map_name.gd")
@@ -442,7 +443,7 @@ func _on_here(id: String) -> bool:
 
 # The character itself, turning when it is dragged. Kept from page to page: making a body takes a moment.
 # Standing about it stretches its wings now and then, over the panel's edge: the widest whole sets' reach (tests/test_wardrobe_view.gd).
-const WINGS := Vector2(1.3, 1.85)
+const WINGS := Vector2(1.45, 1.85)
 
 func _stand_in(stand: Control, team: String) -> void:
 	var f = _figures.get(team)
@@ -553,7 +554,7 @@ func _outfit_card(team: String, called: String, o, on: bool) -> Button:
 			main.outfit_thumbs.made.connect(func(which, t):
 				if which == k and keep.get_ref() != null:
 					keep.get_ref().texture = t)
-	var l := Kit.label(called, 25.0, Kit.CREAM, true, true)
+	var l := WardrobeTiers.card_name(called, 236.0 * Kit.u + Kit.r(20), 25.0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.max_lines_visible = 2

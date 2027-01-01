@@ -30,7 +30,7 @@ const NAME := "RisingPhoenix"
 const LABEL := "Rising Phoenix"
 const ROLE := "angel"
 const CROWN := "phoenix_halo"
-const CROWN_LABEL := "Halo of fire"
+const CROWN_LABEL := "Ring of Fire"
 
 # Her crouch (TallRig.crouch): a sinking curtsey (the Tree-topper's and the Storm Seraph's): the thighs come forward only
 # 22 degrees, so the knees stay inside the gown; the hips drop as far as the bent legs shorten, feet flat.

@@ -29,6 +29,7 @@ func _ready() -> void:
 	PieceCopies.start()   # (first of all: what they make is what the first visit to somebody's own map waits for)
 	get_tree().set_auto_accept_quit(false)
 	_screen = LoadingScreen.new()
+	_screen.warns = true
 	add_child(_screen)
 	_screen.step(0.5, "scripts")
 	# (two frames first: the screen's own pictures are on the graphics card before the thread starts asking it for things)

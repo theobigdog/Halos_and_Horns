@@ -36,7 +36,7 @@ const NAME := "GloatImp"
 const LABEL := "Trash-Talk Imp"
 const ROLE := "demon"
 const CROWN := "horns_gloat"
-const CROWN_LABEL := "Headset horns"
+const CROWN_LABEL := "RGB"
 const PALETTE := {
 	"skin": "#c9503f",
 	"jersey": "#19131f", "jersey_side": "#3a1232", "magenta": "#ff2aa6", "violet": "#8a3cff", "cyan": "#22d8ff",

@@ -62,6 +62,7 @@ func _go() -> void:
 	m.open("main")
 	await _ways()
 	await _looks()
+	await _many()
 	await _wearing()
 	await _shut_from_outside()
 	await _old_files()
@@ -162,6 +163,14 @@ func _looks() -> void:
 	m.press("Keep the name")
 	await process_frame
 	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["name"] == "Sunday Best" and "Sunday Best" in m.words(), "named: the card says so")
+	check(m.button("Rename this look") != null, "...and the button under the figure offers another name")
+	var pencil := _cards(w)[0].find_child("Pencil", true, false) as Button
+	pencil.pressed.emit()
+	await frames()
+	field = named("LookName") as LineEdit
+	check(m.windows.size() == 1 and field.text == "Sunday Best", "the pencil on its card opens the window with its name")
+	m.press("Never mind")
+	await process_frame
 	await _right_click(w)
 	field = named("LookName") as LineEdit
 	check(m.windows.size() == 1 and field.text == "Sunday Best" and main.wardrobe_presets.size() == 1, "a right-click opens the same window, and deletes nothing by itself")
@@ -199,10 +208,26 @@ func _looks() -> void:
 	await _right_click(w, 1)
 	m.press("Delete this look")
 	await process_frame
-	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["outfit"] == one, "Delete this look: that one, and only that one")
+	check(m.windows.size() == 1 and main.wardrobe_presets.size() == 2 and "Are you sure" in m.words() and "Sunday Best 2" in m.words() and named("LookPicture") != null, "Delete this look asks first, with its picture and its name")
+	m.press("Keep it")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 2, "...Keep it: nothing is gone")
+	await _right_click(w, 1)
+	m.press("Delete this look")
+	await process_frame
+	await esc()
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 2 and m.at("wardrobe"), "...Esc: nothing is gone either")
+	await _right_click(w, 1)
+	m.press("Delete this look")
+	await process_frame
+	m.press("Yes, delete it")
+	await process_frame
+	check(m.windows.is_empty() and main.wardrobe_presets.size() == 1 and main.wardrobe_presets[0]["outfit"] == one, "Yes: that one, and only that one")
 	w._wear(one)
 	await _right_click(w)
 	m.press("Delete this look")
+	await process_frame
+	m.press("Yes, delete it")
 	await process_frame
 	check(main.wardrobe_presets.is_empty() and "backup" in w.said, "...and the last one")
 	m.press("More...")
@@ -221,6 +246,76 @@ func _looks() -> void:
 
 func _cards(w) -> Array:
 	return w._grids["looks"].get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion())
+
+
+# Far more looks than one sees at once: in the Wardrobe, the lobby's list and at the shrine a bar shows it, and the last one can be got to.
+func _many() -> void:
+	Unlocks.force_all = true
+	main.wardrobe_presets = []
+	var slots := {"skin": Characters.options("skin", "angel"), "trail": Characters.options("trail", "angel")}
+	var base: Dictionary = Characters.default_outfit("angel")
+	for i in 40:
+		var o := base.duplicate()
+		o["skin"] = slots["skin"][i % slots["skin"].size()][0]
+		o["trail"] = slots["trail"][(i / slots["skin"].size()) % slots["trail"].size()][0]
+		main.wardrobe_presets.append({"name": "Number %d" % (i + 1), "team": "angel", "outfit": o, "v": LookBackups.V})
+	var bad := []
+	for e in [[Vector2i(1920, 1080), 1.0], [Vector2i(1920, 1080), 1.15], [Vector2i(3440, 1440), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(1280, 720), 1.5]]:
+		root.size = e[0]
+		main.ui_scale = e[1]
+		m.open("main")
+		m.go("wardrobe")
+		await frames()
+		var w = pages.shown
+		w._set_team("angel")
+		m.press(w._names[w.LOOKS_TAB].text)
+		await frames(4)
+		var at := "%dx%d at %d %%" % [e[0].x, e[0].y, e[1] * 100]
+		if _cards(w).size() != 40 or not "40 of 60" in w._looks_say.text:
+			bad.append(at + ": %d cards in the Wardrobe" % _cards(w).size())
+		bad.append_array(await _bar(w._tabs.get_current_tab_control(), _cards(w)[-1], at + ", Wardrobe"))
+		main.menu_pages["lobby"]._pick_outfit("angel")
+		await frames(4)
+		var cards: Array = m.windows[-1]["node"].find_children("*", "Button", true, false).filter(func(b): return b.get_parent() is GridContainer)
+		bad.append_array(await _bar(m.windows[-1]["node"].find_child("Keep_window", true, false), cards[-1], at + ", lobby (%d)" % cards.size()))
+		if cards.size() < 40 or m.overflow() != "":
+			bad.append("%s, lobby: %d cards, %s" % [at, cards.size(), m.overflow()])
+		m._shut_all()
+		pages._about_look.call_deferred() if not w.about.is_empty() else w.ask_about(w.presets[0])
+		await frames()
+		if m.overflow() != "":
+			bad.append(at + ", This Look: " + m.overflow())
+		m.press("Delete this look")
+		await frames()
+		if m.overflow() != "" or m.button("Yes, delete it") == null:
+			bad.append(at + ", Delete: " + m.overflow())
+		m._shut_all()
+	check(bad.is_empty(), "40 saved looks: a bar in the Wardrobe and in the lobby, down to the last one %s" % [bad.slice(0, 6)])
+	root.size = Vector2i(1920, 1080)
+	main.ui_scale = 1.0
+	main.role = "angel"
+	main._fill_shrine_looks()
+	main.set_process(false)   # (_update_shrine closes it outside a round)
+	main.shrine_panel.visible = true
+	await frames(4)
+	var shrine: ScrollContainer = main.shrine_panel.find_child("ShrineLooks", true, false)
+	var last: Array = await _bar(shrine, main._shrine_look.get_child(-1), "shrine")
+	check(main._shrine_look.get_child_count() > 40 and last.is_empty(), "...and at the shrine %s" % [last])
+	main.shrine_panel.visible = false
+	main.set_process(true)
+	main.wardrobe_presets = []
+	Unlocks.force_all = false
+	m.open("main")
+	await frames()
+
+
+func _bar(s: ScrollContainer, last: Control, where: String) -> Array:
+	var bar := s.get_v_scroll_bar()
+	if not bar.is_visible_in_tree() or bar.size.x < 8.0:
+		return ["%s: no bar to see (%s)" % [where, bar.size]]
+	s.scroll_vertical = int(bar.max_value)
+	await frames()
+	return [] if s.get_global_rect().grow(2.0).encloses(last.get_global_rect()) else ["%s: the last one at %s, seen is %s" % [where, last.get_global_rect(), s.get_global_rect()]]
 
 
 func _right_click(w, which := 0) -> void:

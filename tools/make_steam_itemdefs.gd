@@ -6,10 +6,11 @@
 # What it sets up:
 #   - every item is TRADABLE and NOT MARKETABLE: players can swap and gift, nothing sells for money on the Community
 #     Market (which would put a cash value on things in a never-for-profit game);
-#   - the starter sets' pieces have a second, non-tradable definition ("... (starter)") used only for what the first-start
+#   - the starter sets' pieces have a second, non-tradable definition ("Golden (Angel Halo, Starter)") used only for what the first-start
 #     picker gives, so free accounts can't be farmed for tradable starters (the copies that come from vouchers trade);
 #   - one plain generator per rarity tier (equal odds, a full-set card a third: LootTable.share) and a "voucher slot" generator over the
 #     tiers by LootTable.TIER_WEIGHTS, for anything that ever wants Steam to do a plain roll;
+#   - each name says what the thing is, "Golden (Angel Halo)": a trade or a Steam message shows nothing else about it;
 #   - tags team / kind / tier / game_id on each, and the tier colour as its name colour.
 # Item ids are FOREVER: steam/item_ids.json maps each game id to its Steam itemdefid, a new item gets the next free number
 # and nothing is ever renumbered or reused (a removed item keeps its number, marked hidden). Commit both files.
@@ -64,7 +65,7 @@ func _initialize() -> void:
 			var starter: bool = key.ends_with("#starter")
 			items.append({
 				"itemdefid": int(ids[key]), "type": "item",
-				"name": str(it["label"]) + (" (starter)" if starter else ""),
+				"name": "%s (%s %s%s)" % [it["label"], str(it["role"]).capitalize(), VoucherPanel.kind_name(it).capitalize(), ", Starter" if starter else ""],
 				"description": VoucherPanel.kind_text(it) + (". Part of a starter set: can't be traded." if starter else ""),
 				"display_type": "%s %s" % [LT.TIER_NAMES[t], VoucherPanel.kind_text(it).get_slice("·", 1).strip_edges()],
 				"name_color": LT.TIER_COLORS[t].to_html(false), "background_color": "1b1734",

@@ -8,7 +8,7 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 
 const ROLE := "demon"
 const CROWN := "horns_spire"
-const CROWN_LABEL := "Dark spires"
+const CROWN_LABEL := "Dark Spires"
 
 const DIR := Vector3(0.52, 0.85, 0.03)
 # the towers of each side: [x (outward), z (front), radius, top of the wall, tip of the roof, sides, battlements?]

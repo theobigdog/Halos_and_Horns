@@ -30,7 +30,7 @@ const NAME := "Boop"
 const LABEL := "Delivery Boy"
 const ROLE := "angel"
 const CROWN := "messenger_halo"
-const CROWN_LABEL := "Special-delivery halo"
+const CROWN_LABEL := "Special-delivery"
 # (his skin as drawn: another man's upper or lower under his head takes it)
 const PALETTE := {
 	"skin": "#e7b996",

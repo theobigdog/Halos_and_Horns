@@ -33,7 +33,7 @@ const NAME := "RoadCaptain"
 const LABEL := "Heaven's Road Captain"
 const ROLE := "angel"
 const CROWN := "chrome_halo"
-const CROWN_LABEL := "Chain halo"
+const CROWN_LABEL := "Chain Crown"
 
 # Colours as seen (SHADER turns them linear).
 const PALETTE := {

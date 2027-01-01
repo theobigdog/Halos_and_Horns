@@ -262,7 +262,7 @@ var _setting_spins := {}       # "size" / "ceiling" / "random_props" -> SpinBox
 var _size_note: Label          # under Size: how far across the map is, amber once it's too big (MapData.too_big)
 var _ground_pick: ColorPickerButton
 var _wall_pick: ColorPickerButton
-var _open_pick: OptionButton
+var _open_pick: MenuButton
 var _exit_button: Button
 var _portal_channel: SpinBox
 var _portal_radius: SpinBox
@@ -5234,15 +5234,15 @@ func _build_ui(slow := false) -> void:
 		_close_drawers()
 		new_map())
 	_small_button(file_row, "Open maps folder", func(): MemoryMark.open(ProjectSettings.globalize_path(MapData.USER_DIR)))
-	_open_pick = OptionButton.new()
+	_open_pick = MenuButton.new()
+	_open_pick.text = "Open a map..."
+	_open_pick.flat = false
+	_open_pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_open_pick.icon = ThemeDB.get_default_theme().get_icon("arrow", "OptionButton")
+	_open_pick.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_open_pick.custom_minimum_size.x = 260
 	_open_pick.focus_mode = Control.FOCUS_NONE
-	_open_pick.item_selected.connect(func(idx):
-		var p = _open_pick.get_item_metadata(idx)
-		if p is String and p != "":
-			_close_drawers()
-			open_shown(p)
-		_open_pick.select(0))
+	_open_pick.get_popup().index_pressed.connect(func(i): _open_listed(_open_pick.get_popup(), i))
 	_drawer_row(file_box, "Open:").add_child(_open_pick)
 	_shared_check = CheckBox.new()
 	_shared_check.text = "Save into the shared maps folder"
@@ -7145,14 +7145,37 @@ func _arm(kind: String) -> void:
 func _refresh_open_list() -> void:
 	if _open_pick == null:
 		return
-	_open_pick.clear()
-	_open_pick.add_item("Open a map...")
-	_open_pick.set_item_metadata(0, "")
+	var list := _open_pick.get_popup()
+	list.clear(true)   # (the built-in ones' own list too)
+	var built_in := PopupMenu.new()
+	built_in.index_pressed.connect(func(i): _open_listed(built_in, i))
 	for e in MapData.list_maps():
 		var by: String = e.get("open_by", "")
-		_open_pick.add_item(e["name"] + ("  (built in)" if e["built_in"] else (("  (locked: %s has it open)" % by if by != "" else "  (shared)") if e.get("shared", false) else "")))
-		_open_pick.set_item_metadata(_open_pick.item_count - 1, e["path"])
-	_open_pick.select(0)
+		var on: PopupMenu = built_in if e["built_in"] else list
+		on.add_item(e["name"] + (("  (locked: %s has it open)" % by if by != "" else "  (shared)") if e.get("shared", false) else ""))
+		on.set_item_metadata(on.item_count - 1, e["path"])
+	if list.item_count > 0:
+		list.add_separator()
+	list.add_submenu_node_item("Built-ins", built_in)
+
+
+func _open_listed(list: PopupMenu, i: int) -> void:
+	var p = list.get_item_metadata(i)
+	if p is String and p != "":
+		_close_drawers()
+		open_shown.call_deferred(p)   # (the list is still busy with this click, and opening a map makes it anew)
+
+
+# What "Open a map..." holds: [[words, path], ...], yours and the shared ones, or the ones behind "Built-ins".
+func open_listed(built_in := false) -> Array:
+	var list := _open_pick.get_popup()
+	if built_in:
+		list = list.get_item_submenu_node(list.item_count - 1)
+	var out := []
+	for i in list.item_count:
+		if list.get_item_metadata(i) is String:
+			out.append([list.get_item_text(i), list.get_item_metadata(i)])
+	return out
 
 
 func _sync_size_note() -> void:

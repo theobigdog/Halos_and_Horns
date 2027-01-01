@@ -13,7 +13,7 @@
 #     hangs from the crook by a ring: a six-sided brass lantern, worn, with a pierced dome cap, warm glass and a candle
 #     flame inside that breathes and flickers (TIME in the shader); it swings a little on its ring (the shader turns
 #     it about the ring), and a small warm OmniLight (no specular, no fog) sits in it;
-#   - the crown ("thorn_lights_halo", "Wayfinder's wreath"; Ted: "Something like H12 but little lights of some kind
+#   - the crown ("thorn_lights_halo", "Wayfinder's Wrap"; Ted: "Something like H12 but little lights of some kind
 #     instead of the flowers"): a thick floating wreath woven of five gilded thorny twigs, its twig ends and sprigs
 #     poking out, little lanterns hanging under it and firefly glows drifting round it, each twinkling in its own
 #     time (its phase is in its vertex colour). Not the slim braided halo_thorn: this is a nest-thick wreath with

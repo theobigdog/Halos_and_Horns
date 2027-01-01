@@ -31,7 +31,7 @@ const NAME := "SeasonAutumn"
 const LABEL := "Autumn"
 const ROLE := "angel"
 const CROWN := "harvest_wreath"
-const CROWN_LABEL := "Harvest wreath"
+const CROWN_LABEL := "Harvest Wreath"
 
 # Her crouch (TallRig.crouch): a sinking curtsey under a floor-length gown, as glass_saint.gd's.
 const CROUCH := {

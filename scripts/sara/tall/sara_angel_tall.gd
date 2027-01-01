@@ -18,11 +18,12 @@
 #             open in a wave going round, a glowing mote circling it; the halo bobs a breath.
 #   wings   - two pairs of veined, iridescent fairy wings: lilac upper, rose lower, the lower ending in swallowtails
 #             with a glowing drop at the tip and a sparkly green heart on each. Light pulses out along the veins, the
-#             trailing edges ripple, and they flutter all the time with a quick flitter every few seconds (all in the
-#             shader: the rig folds, spreads and flaps them as any wings).
+#             trailing edges ripple, and they flutter all the time with a flitter every few seconds (all in the
+#             shader; calm_wings.gd folds, spreads and beats them, slower and softer than other wings: FLUTTER).
 #   head    - a little posy (two flowers, leaves) at each pigtail tie that nods, its hearts glowing.
 # Everything moves in the vertex shader from rest data (CUSTOM1/2: a hinge and axis, or a push direction, and a
-# motion code), no scripts, no particles, no instance uniforms. Model space as tall_kit.gd: +Z her front, +X her left.
+# motion code), no scripts, no particles; one instance uniform, the wings' "rush". Model space as tall_kit.gd: +Z her
+# front, +X her left.
 extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
@@ -31,7 +32,7 @@ const NAME := "SaraAngel"
 const LABEL := "Purple Pixie"
 const ROLE := "angel"
 const CROWN := "sara_tall_halo"
-const CROWN_LABEL := "Purple Pixie's halo"
+const CROWN_LABEL := "Purple Pixie's Halo"
 
 const HEAD_SCRIPT := "res://scripts/sara/tall/angel_head.gd"
 const FALLBACK := "res://scripts/tall/treetopper.gd"
@@ -1134,6 +1135,14 @@ static func crown(hull: PackedVector3Array) -> Node3D:
 
 const WING_ROOT := Vector3(0.05, 1.62, -0.107)     # (just inside her back: F's back is at z -0.097 there)
 
+# How they move: slowly and softly, so no more of the picture than need be blinks more than twice a second, and at least
+# 19 cm clear of her halo, but with a small quick fairy flitter left. "limits" are calm_wings.gd's (its header says what
+# each does), "skin" the wing shader's own flutter.
+const FLUTTER := {
+	"limits": {"lift": 0.4, "behind": 0.3, "hz": 1.3, "swing": 0.4, "burst": 0.8, "drop": 0.18, "push": 1.7, "open": 2.5,
+		"follow": 8.0, "ride": 1.0, "rush": 1.0, "stretch": 4.8},
+	"skin": {"sway_rate": 1.8, "flit": 0.035, "flit_rate": 22.0, "flit_len": 0.95}}
+
 
 # A "Wings" node with "L" and "R" (the rig turns those: fold, spread, beat). Each: the two membranes (one mesh, the
 # wing shader) and the bud they grow from, sunk into her back.
@@ -1154,7 +1163,7 @@ static func wings(_skin := "") -> Node3D:
 			var mi := MeshInstance3D.new()
 			mi.name = "Membrane"
 			mi.mesh = _wing_mesh(side, k)
-			mi.material_override = K.material("sara_tall_wing", WING_SHADER, {})
+			mi.material_override = K.material("sara_tall_wing", WING_SHADER, FLUTTER["skin"])
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.extra_cull_margin = 0.2
 			pair.add_child(mi)
@@ -1163,8 +1172,7 @@ static func wings(_skin := "") -> Node3D:
 		bud.mesh = _bud_mesh()
 		bud.material_override = material("", false)
 		wing.add_child(bud)
-	# (raised to the height of her halo they stand behind it: at least 4 cm clear of it, on a dash)
-	load("res://scripts/sara/tall/calm_wings.gd").keep(n, {"lift": 0.4, "behind": 0.3})
+	load("res://scripts/sara/tall/calm_wings.gd").keep(n, FLUTTER["limits"])
 	return n
 
 
@@ -1265,6 +1273,11 @@ static func _membrane(b: MBag, side: float, cl: Array, w_out: float, w_in: float
 const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, depth_draw_never, diffuse_burley, specular_schlick_ggx;
+uniform float sway_rate = 1.8;       // the constant small flutter: how quick (radians a second)
+uniform float flit = 0.035;          // the flitter every 7 s: how wide (radians at the root), how quick, how long (seconds)
+uniform float flit_rate = 22.0;
+uniform float flit_len = 0.95;
+instance uniform float rush = 0.0;   // 0 still .. 1 beating or running (calm_wings.gd): fine bright lines sweeping past would flicker, so they soften
 varying float lobe;
 varying float side;
 varying vec2 m;
@@ -1287,12 +1300,12 @@ void vertex() {
 	lobe = COLOR.r;
 	side = COLOR.g * 2.0 - 1.0;
 	m = UV2;
-	// a constant small flutter, and every ~7 s a quick flitter; the lower wing a beat behind
+	// a constant small flutter, and every ~7 s a flitter (FLUTTER); the lower wing a beat behind
 	float t = TIME;
 	float c = mod(t + 3.1, 7.3);
-	float burst = smoothstep(0.0, 0.12, c) * (1.0 - smoothstep(0.5, 0.95, c));
+	float burst = smoothstep(0.0, 0.13 * flit_len, c) * (1.0 - smoothstep(0.53 * flit_len, flit_len, c));
 	float ph = lobe * 1.3;
-	float a = side * (0.05 * sin(t * 2.6 + ph) + 0.11 * burst * sin(t * 36.0 + ph));
+	float a = side * (0.05 * sin(t * sway_rate + ph) + flit * burst * sin(c * flit_rate + ph));
 	vec3 p = VERTEX;
 	VERTEX.x = p.x * cos(a) + p.z * sin(a);
 	VERTEX.z = -p.x * sin(a) + p.z * cos(a);
@@ -1316,7 +1329,7 @@ void fragment() {
 	float cv = line(cu - floor(cu + 0.5), 0.018) * step(0.08, u) * step(u, 0.94);
 	float edge = 1.0 - smoothstep(0.0, 0.045, min(1.0 - abs(s), (1.0 - u) * 3.0));
 	float lead = (1.0 - smoothstep(0.0, 0.08, 1.0 - s)) * 0.6;
-	float vein = clamp(max(max(lv * 0.8, cv * 0.5), max(edge, lead)), 0.0, 1.0);
+	float vein = clamp(max(max(lv * 0.8, cv * 0.5) * (1.0 - 0.6 * rush), max(edge, lead) * (1.0 - 0.36 * rush)), 0.0, 1.0);
 	// a thin film's colours, turning with the angle you see it at
 	float fres = 1.0 - abs(dot(NORMAL, VIEW));
 	float hue = fract(0.56 + 0.5 * fres + 0.25 * u + 0.18 * lobe + 0.05 * sin(v * 6.0 + TIME * 0.3));
@@ -1332,7 +1345,7 @@ void fragment() {
 	vec2 cell = floor(vec2(u * 46.0, v * 14.0));
 	float tw = step(0.93, h21(cell + floor(TIME * 2.0 + h21(cell) * 3.0)));
 	vec2 fc = fract(vec2(u * 46.0, v * 14.0)) - 0.5;
-	float glint = tw * exp(-dot(fc, fc) * 30.0) * (0.3 + 0.7 * pulse) * smoothstep(0.15, 0.5, u);
+	float glint = tw * exp(-dot(fc, fc) * 30.0) * (0.3 + 0.7 * pulse) * smoothstep(0.15, 0.5, u) * (1.0 - rush);
 	vec3 c = mix(col, vcol, vein);
 	float a = 0.3 + 0.32 * fres + 0.7 * vein + pulse * 0.1 + glint;
 	vec3 emit = pow(max(c, vec3(0.0)), vec3(2.2)) * (0.1 + 0.55 * vein * (0.5 + 0.8 * pulse)) + pow(irid, vec3(2.2)) * pulse * 0.16
@@ -1346,7 +1359,7 @@ void fragment() {
 		float rim = 1.0 - smoothstep(0.0024 - fw, 0.0024 + fw, abs(d + 0.0024));
 		vec2 gc = floor(m * 260.0);
 		float r = h21(gc);
-		float sp = pow(max(sin(TIME * (1.3 + 2.2 * r) + r * 40.0), 0.0), 14.0) * step(0.55, r);
+		float sp = pow(max(sin(TIME * (1.3 + 2.2 * r) + r * 40.0), 0.0), 14.0) * step(0.55, r) * (1.0 - rush);
 		vec3 green = mix(vec3(0.05, 0.45, 0.2), vec3(0.35, 0.95, 0.55), clamp(q.y * 0.8 + 0.3, 0.0, 1.0));
 		c = mix(c, green * (0.85 + 0.3 * h21(gc + 7.0)) + vec3(0.7, 1.0, 0.8) * sp, cov);
 		c = mix(c, vec3(1.0, 0.85, 0.45), rim);
@@ -1362,8 +1375,8 @@ void fragment() {
 	}
 	vec3 lin = pow(max(c, vec3(0.0)), vec3(2.2));
 	ALBEDO = lin * 0.45;
-	ROUGHNESS = 0.18;
-	SPECULAR = 0.65;
+	ROUGHNESS = mix(0.18, 0.6, rush);     // (the sun's reflection would sweep over a beating wing as a white flash)
+	SPECULAR = mix(0.65, 0.25, rush);
 	BACKLIGHT = lin * 0.6;
 	EMISSION = emit;
 	ALPHA = clamp(a, 0.0, 0.96);

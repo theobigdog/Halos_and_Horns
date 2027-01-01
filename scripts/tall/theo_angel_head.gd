@@ -16,7 +16,7 @@ const MAN := {
 	"pal": {
 		"skin": "#ecd0bb", "tan": "#b97a55", "lids": "#97654a", "lips": "#99594b", "lips_low": "#a86a59", "blush": "#c4714f",
 		"hair": "#3a291e", "hair_dark": "#150e0a", "hair_light": "#8d8075", "eyes": "#3a86cf", "eyes_ring": "#12386b", "hazel": "#82c4ec",
-		"white": "#ece6df", "brows": "#33231a", "lashes": "#17100b", "stubble": "#4c3b30", "beard": "#463a31",
+		"white": "#f5f9f6", "brows": "#33231a", "lashes": "#17100b", "stubble": "#4c3b30", "beard": "#463a31",
 	},
 	"slope": 0.005, "ridge": 0.0062, "nasion": 0.002, "nose": 1.08, "bump": 0.0012, "nose_w": 0.0012, "tip": 0.0008,
 	"jaw": -0.1, "cheek_x": -0.0055, "jaw_drop": 0.001, "face_l": 0.005, "chin": 0.002, "chin_out": 0.003, "cheek": 0.003, "hollow": 0.0038, "age": 0.6, "sun": 0.3, "contour": 0.75,

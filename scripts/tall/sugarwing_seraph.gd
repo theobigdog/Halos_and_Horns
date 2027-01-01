@@ -36,7 +36,7 @@ const NAME := "SugarwingSeraph"
 const LABEL := "Sugarwing Seraph"
 const ROLE := "angel"
 const CROWN := "toque_halo"
-const CROWN_LABEL := "Toque halo"
+const CROWN_LABEL := "Sugarwing's Toque"
 
 # Colours as seen (the shader turns them linear once). Her skin is her head's.
 const PALETTE := {

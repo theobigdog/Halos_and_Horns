@@ -1,4 +1,4 @@
-# The Snow Angel's crown (snow_angel.gd's CROWN "snowflake_halo", "Snowflake halo"): one big snowflake floating over the
+# The Snow Angel's crown (snow_angel.gd's CROWN "snowflake_halo", "Snowflake Circlet"): one big snowflake floating over the
 # head, its heart left open as the halo's ring: a rounded ring of ice, six branched arms growing out of it and six short
 # points turned inward, a smaller crystal between each pair of arms. It leans back enough to be read from in front and
 # from behind, turns slowly (one turn in 50 s) and glows a soft, steady ice blue (nothing pulses).

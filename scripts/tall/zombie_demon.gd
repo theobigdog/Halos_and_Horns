@@ -42,7 +42,7 @@ const NAME := "ZombieDemon"
 const LABEL := "Zombie Demon"
 const ROLE := "demon"
 const CROWN := "horns_zombie"
-const CROWN_LABEL := "Ember-cracked horns"
+const CROWN_LABEL := "Ember-cracked"
 
 # Colours as seen (the shader turns them linear once).
 const PALETTE := {

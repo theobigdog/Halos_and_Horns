@@ -1,4 +1,4 @@
-# The Night-shift Guardian's crown (night_guardian.gd's CROWN "sleepy_halo", "Crooked halo"; Dec 22): a plain soft-gold halo
+# The Night-shift Guardian's crown (night_guardian.gd's CROWN "sleepy_halo", "Crooked Fit"; Dec 22): a plain soft-gold halo
 # hung askew over his bed-hair and left on all night like a bedside lamp. It is a fat frosted tube of warm light in a thin
 # brass channel, dimmed, breathing very slowly (a ten-second breath, a few percent), and from its low side hangs a bead
 # pull-chain with a little star on the end, swaying gently. Placed from the hull like the other halos.

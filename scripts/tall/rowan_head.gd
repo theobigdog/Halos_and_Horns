@@ -632,7 +632,7 @@ vec4 eye(vec2 q, float side, out float wet) {
 	vec3 col = vec3(0.0);
 	float cov = 0.0;
 	if (din < 0.004) {
-		vec3 white = vec3(0.94, 0.91, 0.88) * (1.0 - 0.14 * smoothstep(0.4, 1.0, abs(t)));
+		vec3 white = vec3(0.977, 0.992, 0.982) * (1.0 - 0.14 * smoothstep(0.4, 1.0, abs(t)));
 		white = mix(white, white * vec3(0.72, 0.66, 0.64), smoothstep(-0.0065, 0.0, q.y - up));
 		vec2 ic = vec2(0.0004 * side, 0.0008);
 		vec2 iq = (q - ic) / vec2(0.0108, 0.0112);

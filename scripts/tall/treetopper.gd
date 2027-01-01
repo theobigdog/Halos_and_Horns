@@ -23,7 +23,7 @@ const NAME := "Treetopper"
 const LABEL := "Tree-topper angel"
 const ROLE := "angel"
 const CROWN := "tree_star"
-const CROWN_LABEL := "Tree-topper star"
+const CROWN_LABEL := "Tree-topper's Star"
 
 # Her crouch (TallRig.crouch): a sinking curtsey. The thighs come forward only 22 degrees, so the knees stay inside
 # the skirt; the hips drop as far as the bent legs shorten (thigh 0.567, shin 0.463: 1.03 -> 0.935), feet flat.
@@ -57,7 +57,8 @@ const P_STOCK := 6.0
 const P_GEM := 7.0
 const P_SATIN := 8.0
 
-const HEAD_C := Vector3(0.0, 2.14, 0.012)
+# (Dec 30: 4.8 cm lower, so her chin is as high above her shoulders as every other woman's: her neck showed twice as long)
+const HEAD_C := Vector3(0.0, 2.092, 0.012)
 const HEAD_R := Vector3(0.11, 0.163, 0.14)
 const EYE := Vector2(0.042, 0.012)      # an eye's middle, from HEAD_C (x out from the nose): closer set (Ted)
 const PART_X := 0.025                     # her parting, a little to her left
@@ -115,7 +116,7 @@ static func hull() -> PackedVector3Array:
 	var to_bone := K.space("head")
 	for mesh in [_head_mesh(), _cap_mesh()]:
 		for p: Vector3 in (mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			if p.y > 1.97:
+			if p.y > 1.922:
 				out.append(to_bone * p)
 	_cache["hull"] = out
 	return out
@@ -196,7 +197,7 @@ static func _neck_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.paint(Color(PALETTE["skin"], 0.5), P_SKIN)
 	b.use(["chest", "head"])
-	F.neck(b, 2.07, 21, 32)
+	F.neck(b, 2.04, 21, 32)
 	_cache["neck"] = F.true_normals(b, b.commit())
 	return _cache["neck"]
 
@@ -885,7 +886,7 @@ varying vec3 rp;
 varying float part;
 varying vec4 vcol;
 
-const vec3 HEAD_C = vec3(0.0, 2.14, 0.012);
+const vec3 HEAD_C = vec3(0.0, 2.092, 0.012);
 const vec2 EYE = vec2(0.042, 0.012);
 const float HL_A[11] = float[11](0.0000, 0.2500, 0.5000, 0.7200, 0.8800, 1.0500, 1.2500, 1.4500, 1.7500, 2.2000, 3.1416);
 const float HL_Y[11] = float[11](0.1183, 0.1137, 0.1010, 0.0746, 0.0424, 0.0056, -0.0289, -0.0634, -0.0979, -0.1439, -0.1704);
@@ -1049,16 +1050,16 @@ void fragment() {
 		if (vcol.a > 0.4 && vcol.a < 0.6) {
 			// (the neck takes no shadows. It is the face's own tone down to the bodice (Ted, Dec 9: the warm jaw's shade
 			// painted here read as a darker, more orange band): only a soft, light, neutral shade just under her chin,
-			// whose underside is at about 2.01 on her bigger head)
-			float sh = smoothstep(1.985, 2.02, rp.y) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, rp.z - HEAD_C.z));
+			// whose underside is at about 1.96)
+			float sh = smoothstep(1.937, 1.972, rp.y) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, rp.z - HEAD_C.z));
 			c *= mix(vec3(1.0), vec3(0.93, 0.9, 0.89), sh);
 		}
-		if (rp.y > 1.97 && rp.z > 0.02) {
+		if (rp.y > 1.922 && rp.z > 0.02) {
 			c = face(c, rp, rough, spec);
 		}
 		// the hairline painted on the skin just under the cap's edge (as _hairline), so the cap's coarse border
 		// fades into fine roots instead of a jagged line
-		if (rp.y > 2.0) {
+		if (rp.y > 1.952) {
 			vec3 q = rp - HEAD_C;
 			float line = hairline(atan(abs(q.x), q.z));
 			float roots = 0.5 + 0.5 * sin(atan(q.x - 0.025, q.z) * 260.0 + n3(rp * 300.0) * 3.0);
@@ -1077,7 +1078,7 @@ void fragment() {
 		float lift = smoothstep(1.45, 2.28, rp.y);
 		c = mix(hair_dark_col, hair_col, 0.5 + 0.5 * lift) * tone * (0.93 + 0.08 * fine);
 		float a = atan(d.x, d.z);
-		float shine = exp(-pow(abs((rp.y - 2.23 + 0.02 * sin(a * 3.0)) / 0.03), 2.0)) * 0.45 + exp(-pow(abs((rp.y - 1.82 - 0.04 * sin(a * 7.0 + rp.x * 30.0)) / 0.05), 2.0)) * 0.2;
+		float shine = exp(-pow(abs((rp.y - 2.182 + 0.02 * sin(a * 3.0)) / 0.03), 2.0)) * 0.45 + exp(-pow(abs((rp.y - 1.82 - 0.04 * sin(a * 7.0 + rp.x * 30.0)) / 0.05), 2.0)) * 0.2;
 		c = mix(c, hair_light_col, shine * (0.6 + 0.4 * fine));
 		if (vcol.a > 0.85) { c *= mix(0.8, 1.0, UV2.x); }   // (the draping sheet's waves: the troughs a shade deeper)
 		if (!FRONT_FACING) { c *= 0.8; }

@@ -1,4 +1,4 @@
-# The Master Crafter's halo (theo_angel.gd's CROWN "circuit_halo", "Circuit halo"): two fine lit red wires plaited round each other in a
+# The Master Crafter's halo (theo_angel.gd's CROWN "circuit_halo", "Complete Circuit"): two fine lit red wires plaited round each other in a
 # ring, cut stones on it, a few loose grains floating by. A current runs round it in soft waves, from its deep red through orange to
 # a pale gold on their crests, each stone taking it in and passing it on (theo_angel_mat.gd CURRENT; how strong: its ENERGY). Any head
 # can wear it: it is fitted to the head's hull like the other crowns. ring() also makes his cat's small one, with the same current.

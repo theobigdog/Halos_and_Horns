@@ -83,7 +83,8 @@ var _prebuilt := []              # [team, outfit] looks built ahead while the Sa
 var _called: Label               # under the figure: what it is...
 var _pill: PanelContainer        # ...how rare...
 var _aura_text: Label            # ...and what a full set does (empty unless every piece is on)
-var _save: Button                # "Save this look", or for one that is saved "Name this look"
+var _save: Button                # "Save this look", or for one that is saved "Name this look" or "Rename this look"
+var _looks_say: Label            # over the saved looks: how many there are, and what one can do
 var _add_set: Button             # under "More...": "Add it" (the set you're wearing)
 var _columns := 4
 var _card_wide := 0.0            # a card, in the screen's pixels
@@ -200,7 +201,8 @@ func _cards_side() -> Control:
 			_columns = clampi(int((wide + gap) / (Kit.r(CARD_WIDE) * lerpf(1.0, Kit.text, 0.5) + gap)), 2, 6)
 			_card_wide = floorf((wide + gap) / _columns - gap)
 		if s[0] == "looks":
-			box.add_child(Kit.label("Click a look to wear it. Right-click one to name or delete it.", 24.0, Kit.DIM, true))
+			_looks_say = Kit.label("", 24.0, Kit.DIM, true)
+			box.add_child(_looks_say)
 		var grid := Kit.grid(_columns, GAP)
 		box.add_child(grid)
 		_grids[s[0]] = grid
@@ -307,18 +309,25 @@ func _show_aura() -> void:
 # What the figure is: the set you wear, else your own look, else the piece worn of the slot looked at.
 func _show_called() -> void:
 	var kept := is_saved()
-	_save.text = "Name this look" if kept else "Save this look"
-	_save.tooltip_text = "It's one of your saved looks. Give it a name, or delete it." if kept else "Keep what you're wearing as a look of its own (you'll find it here, in the lobby and at the shrine)"
+	var named := kept and LookBackups.called(worn_look()) != ""
+	_save.text = "Rename this look" if named else "Name this look" if kept else "Save this look"
+	_save.tooltip_text = "It's one of your saved looks. Give it %s name, or delete it." % ("another" if named else "a") if kept else "Keep what you're wearing as a look of its own (you'll find it here, in the lobby and at the shrine)"
 	var what := _what_it_is()
 	var most := _side.custom_minimum_size.x - Kit.r(40)
 	_pill.visible = what[1] != WardrobeTiers.NONE
 	if _pill.visible:
 		WardrobeTiers.write_pill(_pill, what[1])
 		most -= _pill.get_combined_minimum_size().x + Kit.r(14)
+	var font := _called.get_theme_font("font")
+	var size := _fit(font, what[0], most, Kit.f(30))
+	if what.size() > 2 and size < Kit.f(30) * 0.65:   # (too small to read: without its kind then, the tab says that too)
+		what[0] = what[2]
+		size = _fit(font, what[0], most, Kit.f(30))
 	_called.text = what[0]
-	_called.add_theme_font_size_override("font_size", _fit(_called.get_theme_font("font"), what[0], most, Kit.f(30)))
+	_called.add_theme_font_size_override("font_size", size)
 
 
+# What the figure wears: its name, its tier (and a piece's name without what kind of thing it is).
 func _what_it_is() -> Array:
 	var o: Dictionary = outfits[team]
 	for s in Characters.matching_sets(team):
@@ -331,7 +340,7 @@ func _what_it_is() -> Array:
 		var slot: String = SLOTS[_tabs.current_tab][0]
 		for e in Characters.options(slot, team):
 			if e[0] == o.get(slot):
-				return [e[1], WardrobeTiers.option_tier(team, slot, e[0])]
+				return [e[1] if e[0] in ["none", "natural"] else VoucherPanel.named({"role": team, "kind": slot, "label": e[1]}), WardrobeTiers.option_tier(team, slot, e[0]), e[1]]
 	return ["Your own mix", WardrobeTiers.NONE]
 
 
@@ -427,7 +436,7 @@ func _new_row(grid: GridContainer) -> void:
 
 
 # The Skin tab (Ted, Dec 8): the team's plain colours and each listed outfit's own colour by its name, then the
-# owner-only set's; since Dec 17 all sorted by tier, then name. No "As drawn" card: "natural" (the head's own colour,
+# owner-only set's; since Dec 17 all sorted by tier, then name. No "As Drawn" card: "natural" (the head's own colour,
 # what old settings and other players still send) lights the card of the head you wear's own colour, or none if it hasn't one.
 func _fill_skins(grid: GridContainer, cur: Dictionary) -> void:
 	var own_hex := Characters.skin_hex_of(Characters.skin_card(Characters.OWN_SKIN + str(cur["head"]))).to_lower()
@@ -645,15 +654,41 @@ func _fill_looks(grid: GridContainer) -> void:
 		var pname := LookBackups.called(p)   # (none: the picture alone)
 		var card := _card(grid, _thumb(o, "body"), pname, o == outfits[team], func(): _wear(o, _thumb(o, "body")), OutfitThumbs.key(team, o, "body"))
 		card.tooltip_text = ("Right-click: name or delete this look" if pname == "" else pname + "\nRight-click: rename or delete this look")
+		card.add_child(_pencil(p, "Name or delete this look" if pname == "" else "Rename or delete this look"))
 		_build_ahead(card, o)
 		card.set_meta("look", o)
 		card.gui_input.connect(func(e):
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 				ask_about.call_deferred(p))   # (the card is still busy with this very click)
+	_looks_say.text = "Click a look to wear it, its pencil to name or delete it. You have %d of %d." % [presets.size(), MAX_LOOKS]
 	if mine == 0:
 		var none := Kit.label("None yet. Put something on and press \"Save this look\".", 28.0, Kit.CREAM, true)
 		none.custom_minimum_size.x = (_card_wide + Kit.r(GAP.x)) * _columns - Kit.r(GAP.x)
 		grid.add_child(none)
+
+
+# The little pencil in a saved look's corner: the window with its name.
+func _pencil(p: Dictionary, tip: String) -> Button:
+	var b := Kit.btn("", func(): ask_about.call_deferred(p), "mix", false, tip)
+	b.name = "Pencil"
+	b.focus_mode = Control.FOCUS_NONE   # (with the keyboard: the button under the figure)
+	var s := Kit.r(46)
+	b.custom_minimum_size = Vector2(s, s)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -s - Kit.r(8)
+	b.offset_right = -Kit.r(8)
+	b.offset_top = Kit.r(8)
+	b.offset_bottom = s + Kit.r(8)
+	var ink := Control.new()
+	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(ink)
+	ink.draw.connect(func():
+		ink.draw_set_transform(ink.size * 0.5, PI * 0.25, Vector2.ONE * ink.size.y / 46.0)   # (drawn upright, its point down, then leaned over)
+		ink.draw_rect(Rect2(-4, -16, 8, 5), Color("ff9a8a"))
+		ink.draw_rect(Rect2(-4, -10, 8, 17), Kit.GOLD)
+		ink.draw_colored_polygon(PackedVector2Array([Vector2(-4, 8), Vector2(4, 8), Vector2(0, 16)]), Kit.CREAM))
+	return b
 
 
 # The Sets tab (Ted, Dec 21: "all of the current defaulted 'Saved looks' would move into the Sets tab"): the team's
@@ -721,7 +756,7 @@ func _add_set_to_looks() -> void:
 	if s.is_empty() or _in_looks(s[1]):
 		return
 	if presets.size() >= MAX_LOOKS:
-		tell("That's a lot of looks! Right-click one in Saved looks to delete it first.")
+		tell("That's %d looks, as many as fit. Delete one first: the pencil on its card in Saved looks." % MAX_LOOKS)
 		return
 	presets.append({"name": LookBackups.free_name(s[0], _taken()), "team": team, "outfit": (s[1] as Dictionary).duplicate(), "v": LookBackups.V})
 	thumbs.warm(team, Characters.own_outfit(s[1], team))
@@ -925,7 +960,7 @@ func _save_preset(called := "") -> bool:
 		tell("You've already got this look saved.")
 		return false
 	if presets.size() >= MAX_LOOKS:
-		tell("That's a lot of looks! Right-click one in Saved looks to delete it first.")
+		tell("That's %d looks, as many as fit. Delete one first: the pencil on its card in Saved looks." % MAX_LOOKS)
 		return false
 	presets.append({"name": LookBackups.free_name(called, _taken()), "team": team, "outfit": outfits[team].duplicate(), "v": LookBackups.V})
 	tell("Saved. It's in Saved looks, in the lobby and at the shrine.")

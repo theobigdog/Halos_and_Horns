@@ -17,7 +17,7 @@
 #   - her companions (friskers_pets.gd: rigid on the chest bone, alive in their shader on their own clock): a ginger
 #     kitten sitting on her left shoulder (re-seated where her narrower shoulder is: TallRig.WOMAN_IN), tail curled
 #     round behind her neck, and the bunny in her pocket;
-#   - her crown (crown(), "pawprint_halo", "Paw-print halo": friskers_halo.gd): a gold halo set with paw prints and
+#   - her crown (crown(), "pawprint_halo", "Paw Prints": friskers_halo.gd): a gold halo set with paw prints and
 #     little leaves, a bluebird perched on it;
 #   - soft feathered wings, cream with warm honey bars and caramel tips (season_summer.gd's feather layout, rooted on
 #     her back where the women's wings are, her own paint: WING_SHADER).
@@ -41,10 +41,10 @@ const APRON_MESHES := ["Friskers_Bib", "Friskers_Skirt", "Friskers_Belt"]
 const APRON_HANG := 1.32       # below this the apron's skirt hangs free of her (over a full skirt it falls straight off it)
 
 const NAME := "Friskers"
-const LABEL := "Friskers"
+const LABEL := "Frisky Friend"
 const ROLE := "angel"
 const CROWN := "pawprint_halo"
-const CROWN_LABEL := "Paw-print halo"
+const CROWN_LABEL := "Paw Prints"
 
 # Colours as seen (the shaders turn them linear). Her skin is her head's.
 const PALETTE := {

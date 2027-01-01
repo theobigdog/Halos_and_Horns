@@ -20,7 +20,7 @@ const NAME := "FallenPaladin"
 const LABEL := "Fallen Paladin"
 const ROLE := "demon"
 const CROWN := "horns_fallen_paladin"
-const CROWN_LABEL := "Fallen paladin horns"
+const CROWN_LABEL := "Thorns of the Paladin"
 const PALETTE := GP.PALETTE_FALLEN
 const CROUCH := GP.CROUCH
 

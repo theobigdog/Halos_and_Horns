@@ -752,7 +752,7 @@ func _two_lines() -> void:
 
 # Every page there is, the way the menus open it (the lobby's and the paused menu's own are walked through in _fits). Nothing more to add
 # for a new one but its name here: the check below says when one was forgotten.
-const EVERY := ["join", "create", "custom", "practice", "creative", "quit", "me", "rules", "rotation", "wardrobe", "inventory", "settings", "report", "info", "tutorials", "lesson", "lore", "news", "realm", "land", "next", "surprise"]
+const EVERY := ["join", "create", "custom", "practice", "creative", "quit", "me", "rules", "rotation", "wardrobe", "inventory", "settings", "report", "info", "credits", "notices", "tutorials", "lesson", "lore", "news", "realm", "land", "next", "surprise"]
 const ELSEWHERE := ["main", "play", "lobby", "players", "esc", "maps", "building", "over", "box27"]   # ("maps" leads to "rotation" or the map; "building" and "over" lie under a page of another place; the desk of Box 27 has its own ways out: test_box27.gd)
 
 func open(id: String) -> void:
