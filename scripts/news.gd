@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.25.2", "date": "January 1", "title": "A quicker start", "look": "hv", "map": "take_number",
+		"says": "The menu is there in about two seconds on the PC we measured. It used to take five and a half, and the very first start eight; that one takes four now.",
+		"also": "Also: Join and the Wardrobe open right away, even if you are quick."},
 	{"version": "0.25.1", "date": "January 1", "title": "Easy on the eyes", "look": "hv", "map": "well_done",
 		"says": "A new switch, \"Softer flashes\", calms explosions, neon and Blinding Powder for anyone who can't take flashes. Saved looks have a pencil to rename them, and none goes without asking.",
 		"also": "Also: new names in the Wardrobe, whiter eyes, and the wartiest pickle yet."},
