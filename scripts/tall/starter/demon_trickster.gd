@@ -446,7 +446,23 @@ static func _bell(b, c: Vector3, r: float) -> void:
 static func _leg_rule(side: float) -> Callable:
 	return func(p: Vector3) -> Dictionary:
 		var c := M.leg_center(side, clampf(p.y, M.LEG_BOT, M.LEG_TOP))
-		return M.body_weights(c + (p - c) * 0.35)
+		return M.body_weights(c + (p - c) * lerpf(0.35, 1.0, smoothstep(HIPS_LO, HIPS_HI, p.y)))
+
+
+# A trouser leg runs into the hips: from HIPS_LO up its cloth draws in to the hips' own, just under it by HIPS_HI, and moves as
+# they do. An open top standing off them showed as a ledge on each side at every step (Ted, Jan 1).
+const PANTS_D := 0.024
+const HIPS_LO := 1.0
+const HIPS_HI := 1.13
+
+static func _into_hips(p: Vector3) -> Vector3:
+	var k := smoothstep(HIPS_LO, HIPS_HI, p.y)
+	if k <= 0.0:
+		return p
+	var mid := Vector3(0.0, p.y, K.curve(M._col(M.TORSO, 3), p.y))
+	var d := p - mid
+	var hip := (M.torso_out(p.y, atan2(d.z, d.x), PANTS_D, 0.0) - mid).length() - 0.005
+	return mid + d.normalized() * lerpf(d.length(), minf(d.length(), hip), k)
 
 
 static func _legs_mesh() -> ArrayMesh:
@@ -459,21 +475,21 @@ static func _legs_mesh() -> ArrayMesh:
 	b.use(M.rule())
 	b.group()
 	b.paint(Color(PANTS.r, PANTS.g, PANTS.b, 0.5), DB.P_CLOTH)
-	M.torso(b, 48, 0.0, 0.024, M.CROTCH_Y, DB.WAIST_HI + 0.01, true)
+	M.torso(b, 48, 0.0, PANTS_D, M.CROTCH_Y, DB.WAIST_HI + 0.01, true)
 	for side: float in [-1.0, 1.0]:
 		b.use(_leg_rule(side))
 		var rings := []
 		var n := 20
-		var nr := 18
+		var nr := 20
 		for i in nr + 1:
 			var t := float(i) / nr
-			var y := lerpf(1.14, 0.2, t)
+			var y := lerpf(1.16, 0.2, t)
 			var bil := 0.026 + 0.05 * pow(sin(PI * clampf((1.14 - y) / 0.9, 0.0, 1.0)), 0.7) * smoothstep(0.2, 0.32, y)
 			var ring := []
 			for j in n:
 				var a := TAU * j / n
 				var fold := 0.006 * sin(a * 5.0 + y * 20.0) * smoothstep(1.0, 0.6, y)
-				ring.append(M.leg_point(side, y, a, bil + fold - 0.012 * smoothstep(0.3, 0.2, y)))
+				ring.append(_into_hips(M.leg_point(side, y, a, bil + fold - 0.012 * smoothstep(0.3, 0.2, y))))
 			rings.append(ring)
 		b.group()
 		b.paint(Color(PANTS.r, PANTS.g, PANTS.b, 0.5), DB.P_CLOTH)
