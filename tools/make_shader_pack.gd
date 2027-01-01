@@ -38,7 +38,7 @@ class Main extends "res://scripts/main.gd":
 var main: Node
 var t0 := 0
 var seen := {}
-var engines := {}   # the engine's own few, made before our first line runs: a player's are too, so they don't go in
+var engines := {}   # the engine's own few, made before our first line runs: ours can't bring them in time, so they go another way (_engines_own)
 var steps := []   # [what it was, [files new with it]]
 var first_steps := 0   # so many of them are the first block
 var only := PackedStringArray()   # --maps=
@@ -309,7 +309,27 @@ func _gather() -> void:
 	if not left.is_empty() or engines.size() > 30:
 		_stop("%d shaders would be left out, %d are taken for the engine's own" % [left.size(), engines.size()])
 		return
+	var own := _engines_own()
+	if own < 40:   # (62 on Dec 31)
+		_stop("only %d of the engine's own shaders are there" % own)
+		return
+	_say("%d of the engine's own shaders put aside for the export" % own)
 	await _pack(blocks, size, goes_in.size())
+
+
+# The engine's own as they are, those that don't draw a scene too: addons/engine_shaders puts them into the game where the engine looks for them as it begins.
+func _engines_own() -> int:
+	BodyPack.wipe(ShaderPack.ENGINE)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ShaderPack.ENGINE))
+	FileAccess.open(ShaderPack.ENGINE + ".gdignore", FileAccess.WRITE).close()
+	var them := engines.keys()
+	them.append_array(ShaderPack.on_disk(Array(DirAccess.get_directories_at(ShaderPack.TO)).filter(func(k): return not k in ShaderPack.KINDS)))
+	var n := 0
+	for f: String in them:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path((ShaderPack.ENGINE + f).get_base_dir()))
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(ShaderPack.TO + f), ProjectSettings.globalize_path(ShaderPack.ENGINE + f)) == OK:
+			n += 1
+	return n
 
 
 # Each block packed as tight as it goes by another Godot (the level is a project setting), a few at a time.

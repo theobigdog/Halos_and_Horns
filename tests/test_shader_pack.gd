@@ -23,6 +23,7 @@ func _init() -> void:
 	_pack()
 	_lighter()
 	_ours()
+	_engines_own()
 	load("res://scripts/body_pack.gd").wipe(DIR)
 	print("ALL PASSED" if failures == 0 else "%d FAILURE(S)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -324,3 +325,13 @@ func _ours() -> void:
 		var first := ShaderPack.files_of(ShaderPack.FILE, ours[0])
 		if first.size() != ours[0][3].size() or n < 200:
 			check(false, "the pack made here is whole")
+
+
+# The engine's own shaders get into a finished game by an export plugin. Without it all goes well, only a new player waits longer: nobody would notice.
+func _engines_own() -> void:
+	const PLUGIN := "res://addons/engine_shaders/plugin.cfg"
+	check(PLUGIN in ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray()) and FileAccess.file_exists(PLUGIN), "the plugin that brings the engine's own shaders is there, and on")
+	var text := FileAccess.get_file_as_string(PLUGIN.get_base_dir() + "/plugin.gd")
+	check(text.contains('const FROM := "%s"' % ShaderPack.ENGINE) and text.contains('const TO := "res://.godot/shader_cache/"'), "...takes them where the tool leaves them, and puts them where the engine looks")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(presets.count("addons/*, ") == presets.count("exclude_filter="), "...and isn't in the game itself")

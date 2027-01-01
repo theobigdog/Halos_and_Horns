@@ -9,3 +9,4 @@ override.cfg
 /assets/pieces/
 # The shaders ready made (tools/make_shader_pack.gd; the release workflow does too)
 /assets/shaders/*.pack
+/assets/shaders/engine/

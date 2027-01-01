@@ -32,9 +32,13 @@ file_logging/log_path.editor="user://dev_logs/godot.log"
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
-; The window is made without vsync, and boot.gd switches it on right after that, while a thread is already at the scripts. With NVIDIA's driver it takes
-; 0.2 s (the pictures go through Direct3D then, whose signature is checked first), and the whole start waited for that as the window was made. (Dec 31)
-window/vsync/vsync_mode=0
+; A finished game makes its window without vsync, and boot.gd switches it on right after that, while a thread is already at the scripts. With NVIDIA's driver
+; it takes 0.2 s (the pictures go through Direct3D then, whose signature is checked first), and the whole start waited for that as the window was made. (Dec 31)
+window/vsync/vsync_mode.template=0
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/engine_shaders/plugin.cfg")
 
 [rendering]
 
