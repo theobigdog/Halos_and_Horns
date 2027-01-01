@@ -174,7 +174,7 @@ static func beard_sd(q: Vector3) -> float:
 	var y := q.y
 	var az := atan2(ax, q.z)
 	# a short boxed beard: under a crisp cheek line rising from beside the chin, along the jaw, into the sideburns
-	var sd_a := (-0.086 + 0.094 * pow(smoothstep(0.4, 1.32, az), 3.2)) - y
+	var sd_a := (-0.086 + 0.094 * pow(smoothstep(0.4, 1.16, az), 3.2)) - y
 	# the moustache over the upper lip, carried down past the mouth's corners into the goatee on the chin
 	var mr := minf(ax / MOUTH_W, 1.3)
 	var mtop := minf(NOSE_Y - 0.0112, lip_top(q.x) + 0.0105 * (1.0 - 0.4 * mr * mr))
@@ -193,7 +193,7 @@ static func beard_sd(q: Vector3) -> float:
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.013)
 	# the sideburns stop in front of the ears
-	sd = minf(sd, (1.44 + 0.05 * smoothstep(0.01, -0.03, y) + 0.12 * smoothstep(-0.045, -0.095, y) - az) * 0.1)
+	sd = minf(sd, (1.24 + 0.05 * smoothstep(0.01, -0.03, y) + 0.32 * smoothstep(-0.035, -0.095, y) - az) * 0.1)
 	return sd
 
 
@@ -448,7 +448,7 @@ float beard_sd(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float sd_a = (-0.086 + 0.094 * pw(smoothstep(0.4, 1.32, az), 3.2)) - y;
+	float sd_a = (-0.086 + 0.094 * pw(smoothstep(0.4, 1.16, az), 3.2)) - y;
 	float mr = min(ax / MOUTH_W, 1.3);
 	float mtop = min(NOSE_Y - 0.0112, lip_top(q.x) + 0.0105 * (1.0 - 0.4 * mr * mr));
 	float ex = ax / (MOUTH_W + 0.0062);
@@ -462,7 +462,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - neck_zc(q.y + DC.y);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.013);
-	sd = min(sd, (1.44 + 0.05 * smoothstep(0.01, -0.03, y) + 0.12 * smoothstep(-0.045, -0.095, y) - az) * 0.1);
+	sd = min(sd, (1.24 + 0.05 * smoothstep(0.01, -0.03, y) + 0.32 * smoothstep(-0.035, -0.095, y) - az) * 0.1);
 	return sd;
 }
 

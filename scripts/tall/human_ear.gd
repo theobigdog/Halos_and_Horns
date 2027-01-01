@@ -6,7 +6,7 @@
 #   add(b, c, s, h, w, look)   b a tall_kit.gd Bag (its own group opened by the caller); c the ear's middle, a few mm outside the
 #                              skin; s 1 her left, -1 her right; h, w its half height and half width
 #     look  "lean" how far its top leans back (radians), "flare" how far its back stands off, "tuck" how far its lobe comes in,
-#           "tip" how far its top is drawn up into a point and "back" how far back (metres)
+#           "tip" how far its top is drawn up into a point, "back" how far back and "away" how far out from the head (metres)
 #   seat(at, s, h, w, skin, look)   `at` moved in or out (x) till the ear's front just rests on the skin: what to give add() as c,
 #                              counted from the head's middle. skin(d) -> where the skin is that way, from the head's middle
 #   arm(c, s, h, w, look)      where a pair of glasses' arm runs from `c`, the seated ear's middle: over its root, then down behind it (3 points)
@@ -124,6 +124,7 @@ static func add(b, c: Vector3, s: float, h: float, w: float, look := {}) -> void
 	var fwd: Vector3 = fr[2]
 	var tip: float = look.get("tip", 0.0)
 	var back: float = look.get("back", 0.0)
+	var away: float = look.get("away", 0.0)
 	var mm := h / 37.0 * 0.001
 	var n := EDGE.size()
 	var edge := []
@@ -133,7 +134,7 @@ static func add(b, c: Vector3, s: float, h: float, w: float, look := {}) -> void
 		edge.append((EDGE[i] as Vector2).cubic_interpolate(EDGE[(i + 1) % n], EDGE[(i + n - 1) % n], EDGE[(i + 2) % n], u - i))
 	var put := func(p: Vector2, z: float) -> Vector3:
 		var t := pow(smoothstep(0.2, 1.0, p.y), 1.5)
-		return c + out * z * mm + up * (p.y * h + tip * t) + fwd * (p.x * w * (1.0 - 0.55 * t * signf(tip)) - back * t)
+		return c + out * (z * mm + away * t) + up * (p.y * h + tip * t) + fwd * (p.x * w * (1.0 - 0.55 * t * signf(tip)) - back * t)
 	var rows := []
 	var shade := PackedFloat32Array()
 	for k: float in RINGS:

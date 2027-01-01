@@ -618,7 +618,7 @@ static func _wave(b) -> void:
 				d = (d + Vector3.UP * 0.04).normalized()
 				hp = _head_fast(d)
 				tries += 1
-			seg.append(d)
+			seg.append(_off_ear(d))
 		_drawn(b, seg, seed, 0.0038, 1.5, 0.0042, all)
 	# ---- the hair drawn back over her head: locks along great circles to the braid's gather, from where the fringe
 	# ends (or the hairline) to the gather; a second, shorter layer over the gaps between the first
@@ -652,6 +652,7 @@ static func _wave(b) -> void:
 						tries += 1
 					if hp.y < _hairline(hp) + need:
 						break
+				d = _off_ear(d)
 				var c := _over(d, 0.0)
 				var under := false
 				for cv: Array in cover:
@@ -673,6 +674,20 @@ static func _wave(b) -> void:
 			_drawn(b, seg, seed, (0.0016 + 0.0012 * seed) if layer == 0 else (0.0046 + 0.001 * seed), 1.55 if layer == 0 else 1.25,
 					0.0042 if layer == 0 else 0.0036, all)
 	_cache["wave_pts"] = all
+
+
+# A lock's way `d` kept off her ears: one that would cross an ear runs round it, over its top and down behind it.
+static func _off_ear(d: Vector3) -> Vector3:
+	var p := _head_fast(d)
+	if absf(p.x) < 0.05:
+		return d
+	var r := Vector2((p.z - EAR.z) / 0.036, (p.y - EAR.y) / 0.05)
+	if r.length() >= 1.0:
+		return d
+	if r.x > -0.3:
+		r.y = absf(r.y) + 0.05
+	r = r.normalized()
+	return Vector3(p.x, EAR.y + r.y * 0.05, EAR.z + r.x * 0.036).normalized()
 
 
 # A lock drawn back over her head along `seg` (directions from DC, from its root to its end by the gather), evenly

@@ -168,7 +168,7 @@ static func lip_bot(x: float) -> float:
 # The chin strap's top edge by the angle round the face (az from the front): low along the jaw, rising steeply into a
 # trim sideburn in front of the ear.
 static func strap_top(az: float) -> float:
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az)
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows. The strap along under the jaw, the
@@ -196,7 +196,7 @@ static func _beard_ends(q: Vector3, sd: float, az: float) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
+	sd = minf(sd, (1.26 + 0.29 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
 	return sd
 
 
@@ -670,7 +670,7 @@ vec3 skin_base(vec3 p) { return skin_col * (0.985 + 0.03 * n3(p * 140.0)); }
 
 // ---- the beard's mask (sysop_head.gd's beard_sd)
 float strap_top(float az) {
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az);
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -688,7 +688,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.26 + 0.29 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 
@@ -979,7 +979,7 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.2);
-			c *= 1.0 - 0.2 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.1 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);

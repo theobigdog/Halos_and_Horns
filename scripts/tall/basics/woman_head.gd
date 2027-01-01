@@ -85,6 +85,7 @@ const DEFAULTS := {
 	"ears": 0,             # which ears are built: 0 none (under hair), 1 her left, 2 her right, 3 both
 	"ear_tip": 0.0,        # 0 round .. 1 a demon's point
 	"ear_out": 0.0,        # how far the tops stand off her head (radians; 0 close-set)
+	"ear_away": 0.0,       # how far their points bend out (metres): through hair that lies over them
 	"fangs": 0.0,          # the upper fangs' length below the lip line (0 none; ~0.006)
 	# the painted eyes
 	"lift": 0.0016,        # the outer corners higher than the inner (cat's eyes ~0.0045, sleepy -0.001)
@@ -720,7 +721,7 @@ static func _front_z(x: float, y: float, o: Dictionary) -> float:
 # ---------------- skin, ears, fangs ----------------
 
 static func _skin_mesh(o: Dictionary) -> ArrayMesh:
-	var key: String = o["_face"] + "skin%s" % str([o["ears"], o["ear_tip"], o["ear_out"]])
+	var key: String = o["_face"] + "skin%s" % str([o["ears"], o["ear_tip"], o["ear_out"], o["ear_away"]])
 	if _cache.has(key):
 		return _cache[key]
 	var b := K.Bag.new()
@@ -765,7 +766,7 @@ static func _shell(b, lat: int, lon: int, o: Dictionary) -> void:
 # An ear (jess_head.gd's: a rolled rim, a soft bowl, a round lobe), its top round or drawn up and back to a point, standing
 # off her head by `lean`.
 static func _ear(b, s: float, tip_k: float, lean: float, o: Dictionary) -> void:
-	var look := {"tip": 0.021 * tip_k, "back": 0.007 * tip_k, "flare": 0.31 + 0.3 * lean}
+	var look := {"tip": 0.021 * tip_k, "back": 0.007 * tip_k, "away": float(o["ear_away"]), "flare": 0.31 + 0.3 * lean}
 	HE.add(b, DC + HE.seat(EAR, s, EAR_H, EAR_W, func(d: Vector3) -> Vector3: return _head_r(d, o), look), s, EAR_H, EAR_W, look)
 
 

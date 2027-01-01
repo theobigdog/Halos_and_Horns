@@ -181,7 +181,7 @@ static func _head_r(d: Vector3) -> Vector3:
 # beside the mouth, along the jaw up into short sideburns in front of the ears, the moustache over the upper lip joined
 # round the mouth to the chin, the lips kept clear, a neat line under the jaw.
 static func strap_top(az: float) -> float:
-	return -0.08 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(1.15, 1.4, az)
+	return -0.08 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(1.03, 1.2, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows.
@@ -200,7 +200,7 @@ static func beard_sd(q: Vector3) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
+	sd = minf(sd, (1.27 + 0.28 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
 	return sd
 
 
@@ -621,7 +621,7 @@ float lip_bot(float x) { float m = mm(x); return mline(x) - 0.0072 * pw(max(1.0 
 
 // ---- the beard (v0.15): its mask (beard_sd in the script) and its hair
 float strap_top(float az) {
-	return -0.08 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(1.15, 1.4, az);
+	return -0.08 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(1.03, 1.2, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -639,7 +639,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.27 + 0.28 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 // short, soft white hair in small tufts, a little greyer deep in; ragged at its edge

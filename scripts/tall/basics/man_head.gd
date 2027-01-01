@@ -338,8 +338,8 @@ static func _fold_d(p: Vector2, f: Array) -> Vector2:
 # ---------------- the beard (the same mask is in SHADER) ----------------
 
 static func beard_line(az: float) -> float:
-	var strap := -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az)
-	var cheek := -0.07 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.1, 1.32, az)
+	var strap := -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az)
+	var cheek := -0.07 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.0, 1.15, az)
 	return lerpf(strap, cheek, _f("beard_full"))
 
 
@@ -356,7 +356,7 @@ static func beard_sd(q: Vector3) -> float:
 	sd = minf(sd, off_lips(q.x, y) - 0.0016)
 	var nz := q.z + DC.z - M.neck_zc(y + DC.y)
 	sd = minf(sd, Vector2(q.x, nz / 1.05).length() - 0.085)
-	return minf(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
+	return minf(sd, (1.27 + 0.28 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
 
 
 static func beard_th(q: Vector3) -> float:
@@ -1229,8 +1229,8 @@ vec3 skin_base(vec3 p) { return skin_col * (0.985 + 0.03 * n3(p * 140.0)); }
 
 // ---- the beard's mask (man_head.gd's beard_sd); full: with the whole cheek (for the stubble)
 float beard_line(float az, float full) {
-	float strap = -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az);
-	float cheek = -0.07 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.1, 1.32, az);
+	float strap = -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az);
+	float cheek = -0.07 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.0, 1.15, az);
 	return mix(strap, cheek, full);
 }
 float beard_sd(vec3 q, float full, float strap, float ring) {
@@ -1247,7 +1247,7 @@ float beard_sd(vec3 q, float full, float strap, float ring) {
 	sd = min(sd, off_lips(q.x, y) - 0.0016);
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (y + DC.y - 1.84) / 0.2);
 	sd = min(sd, length(vec2(q.x, nz / 1.05)) - 0.085);
-	return min(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	return min(sd, (1.27 + 0.28 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 }
 
 // the beard's hair: coarse, clumped, falling down and a little out; ragged at its edge
@@ -1695,7 +1695,7 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float er = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, er * 0.2);
-			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
+			if (ear_skin) { c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r); }   // (on the head COLOR.r is the shade under the jaw, below)
 		}
 		if (!neck && !ear_skin) {   // (a soft shade under the jaw, where it runs into the neck)
 			float under = 1.0 - vcol.r;
