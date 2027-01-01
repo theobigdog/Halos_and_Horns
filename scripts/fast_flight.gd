@@ -53,8 +53,9 @@ static func _make(src: Animation, sk: Skeleton3D) -> Animation:
 
 
 # A loop `length` s long that goes to and fro between two poses (written as the dash punch's are), everything else as `src` begins. `how`(bone, time):
-# how far toward the second one (0..1). (The angels' hover has one as well: hover_flap.gd.)
-static func between(src: Animation, sk: Skeleton3D, first: Dictionary, second: Dictionary, length: float, how: Callable) -> Animation:
+# how far toward the second one (0..1). (The angels' hover has one as well: hover_flap.gd; and the demons' hound: hound_form.gd. `hips`: how high up they
+# are in each, in the skeleton's own measure; as `src` has them if not said.)
+static func between(src: Animation, sk: Skeleton3D, first: Dictionary, second: Dictionary, length: float, how: Callable, hips := Vector2.ZERO) -> Animation:
 	var fly := {}
 	for t in src.get_track_count():
 		if src.track_get_type(t) == Animation.TYPE_ROTATION_3D and src.track_get_key_count(t) > 0:
@@ -71,6 +72,11 @@ static func between(src: Animation, sk: Skeleton3D, first: Dictionary, second: D
 		var n := a.add_track(src.track_get_type(t))
 		a.track_set_path(n, src.track_get_path(t))
 		a.track_set_interpolation_type(n, Animation.INTERPOLATION_LINEAR)
+		if hips != Vector2.ZERO and bone == "hips" and src.track_get_type(t) == Animation.TYPE_POSITION_3D:
+			for i in int(ceil(length * FPS)) + 1:
+				var when := minf(i / FPS, length)
+				a.track_insert_key(n, when, Vector3(0.0, lerpf(hips.x, hips.y, how.call("hips", when)), 0.0))
+			continue
 		if src.track_get_type(t) != Animation.TYPE_ROTATION_3D or not one.has(bone):
 			a.track_insert_key(n, 0.0, src.track_get_key_value(t, 0))
 			continue

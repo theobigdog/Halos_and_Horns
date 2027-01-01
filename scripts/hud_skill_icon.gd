@@ -22,7 +22,7 @@ const VIOLET := Color(0.78, 0.5, 1.0)
 enum { READY, COOLING, POOR, LOCKED, OFF, ON }
 const SWEEP_STEPS := 180.0     # how finely the cooling-down shade moves (each step is one redraw)
 const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains", "stomp", "melee"]
-const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
+const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "possess"]
 const SHIELD := "M9 3 C13 14 25 18 50 18 C75 18 87 14 91 3 C98 20 95 34 92 48 C88 72 70 89 50 99 C30 89 12 72 8 48 C5 34 2 20 9 3 Z"
 const SHIELD_IN := "M15 20 C24 24 36 25 50 25 C64 25 76 24 85 20 C88 30 87 38 85 47 C81 68 67 82 50 91 C33 82 19 68 15 47 C13 38 12 30 15 20 Z"
 const WING := "M0 0 C2 -15 14 -25 34 -27 C32 -23 30 -20 27 -18 C30 -17 32 -17 34 -17 C31 -11 27 -9 22 -8 C25 -7 26 -7 28 -7 C24 0 18 2 13 2 C8 5 2 5 0 0 Z"
@@ -316,6 +316,19 @@ func _g_fear() -> void:
 	poly("M34 47 C37 38 46 41 46 50 C43 56 35 55 34 47 Z M66 47 C63 38 54 41 54 50 C57 56 65 55 66 47 Z", {"c1": Color(0.3, 0.03, 0.12), "c2": PITCH, "mat": GLOW, "bevel": 30.0}, 5)
 	poly("M50 59 C57 58 60 64 58 71 C61 77 56 82 50 81 C44 82 39 77 42 71 C40 64 43 58 50 59 Z", {"c1": Color(0.3, 0.03, 0.12), "c2": PITCH, "mat": GLOW, "bevel": 30.0}, 6)
 	stroke("M33 38 L43 34 M67 38 L57 34", [1.0, 2.2], {"c1": Color(0.4, 0.2, 0.18)}, 1)
+
+
+# (a hound at full stretch, a mane of fire down its back, one horn)
+func _g_hound() -> void:
+	_ember("M30 46 C26 36 18 34 13 38 C17 30 27 29 32 34 C31 26 38 22 43 20 C41 26 45 30 49 31 C52 26 58 25 63 26 C59 30 60 35 63 38 L58 50 L34 54 Z", {"mat": GLOW, "c1": Color(1.0, 0.66, 0.18), "bevel": 5.0})
+	stroke("M35 58 L22 68 L12 65", [5.4, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
+	stroke("M40 60 L30 75 L19 78", [5.4, 4.2, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
+	_bone("M27 52 C30 42 44 40 58 41 C66 38 72 34 78 35 L90 43 C92 46 90 50 86 51 L76 53 C72 60 66 64 58 62 C46 60 34 64 28 60 C25 58 25 55 27 52 Z", {"bevel": 7.0})
+	stroke("M62 60 L74 70 L84 68", [5.0, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
+	stroke("M58 61 L66 76 L77 79", [5.0, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
+	_ember("M71 37 C66 31 66 23 73 18 C71 25 75 30 80 35 Z", {"bevel": 3.0, "line": 1.4})
+	poly(ring(Vector2(78, 42), 2.6, 2.2, 10), {"c1": HOT, "c2": EMBER2, "mat": GLOW, "line": 1.0}, 3)
+	stroke("M80 50 L89 48.5", 1.4, {"c1": PITCH}, 1)
 
 
 func _g_pour() -> void:

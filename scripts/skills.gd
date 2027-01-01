@@ -53,6 +53,9 @@ const SKILLS := {
 		"desc": "Pour liquid fire out from under you for 4 seconds: it pools where you stand and leaves a burning trail wherever you run. An angel who sets foot in it loses ALL their Blessing at once, and it comes back slowly until 2 seconds after they're out. It burns for 6 seconds, and angels can jump over it."},
 	"powder": {"team": "demon", "label": "Blinding Powder", "cooldown": 10.0, "hatred": 35.0,
 		"desc": "Leave a cloud of glittering dust hanging in the air where you are, for 8 seconds. It goes off in the face of any angel who walks into it: a fiery flash, and their whole screen goes white, then slowly comes back. Each cloud gets each angel once."},
+	# (Ted, Dec 31: "converts to a hellhound and crawls on all fours", "need a better name", "a decent cd since this could create an imbalance")
+	"hound": {"team": "demon", "label": "Hound Out of Hell", "cooldown": 14.0, "hatred": 30.0,
+		"desc": "Drop on all fours and bolt: for 4 seconds you run a fifth faster, and you're so low that most of what they throw goes over your back. Disguised, you turn back into yourself first. No flying on four legs. Become a prop and it's over."},
 	"possess": {"team": "demon", "label": "Possess", "cooldown": 1.5,
 		"desc": "Become a real prop instead of a copy (press its key while aiming at the prop). The one you leave behind slowly dissolves."},
 }
@@ -116,6 +119,9 @@ const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this 
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
 const STOMP_STUN := 1.0           # s they can't use skills ("STUNNED!")
+# Hound Out of Hell (Dec 31; first guesses)
+const HOUND_TIME := 4.0           # s on all fours
+const HOUND_SPEED := 1.2          # times as fast as on two legs
 # Righteous Chains (Dec 31; first guesses)
 const CHAINS_REACH := 18.0        # m: how far away they can come up
 const CHAINS_RADIUS := 3.5        # m around the middle
@@ -269,6 +275,14 @@ static func kick_range() -> float:
 
 static func kick_damage(slammed := false) -> int:
 	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
+
+
+static func hound_time() -> float:
+	return HOUND_TIME * GameRules.f("hound_time")
+
+
+static func hound_speed() -> float:
+	return 1.0 + (HOUND_SPEED - 1.0) * GameRules.f("hound_speed")
 
 
 static func chains_reach() -> float:

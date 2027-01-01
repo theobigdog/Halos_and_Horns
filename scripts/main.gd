@@ -71,6 +71,7 @@ const Rides = preload("res://scripts/rides.gd")
 const Decor = preload("res://scripts/decor.gd")
 const GroundBlock = preload("res://scripts/ground_block.gd")
 const BonkBonus = preload("res://scripts/bonk_bonus.gd")   # (a good game of Whack-an-Imp)
+const HoundForm = preload("res://scripts/hound_form.gd")
 const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water)
 const Terrain = preload("res://scripts/terrain.gd")
 const Drape = preload("res://scripts/drape.gd")
@@ -5801,6 +5802,10 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				user.confirm_hit()
 			broadcast_fx("word", [origin, aim * reach])
 			print("[decider] holy word struck down %d flier(s)" % n)
+		"hound":
+			# (their own game has them run; everybody sees it, and hears it start)
+			broadcast_fx("hound", [_floor_under(user), net.eid_of(user_key) if net else 0, Skills.hound_time()])
+			print("[decider] hound out of hell")
 		"chains":
 			# Righteous Chains: they come up where the crosshair points, or as far that way as they reach, on whatever ground is there.
 			var aim := dir.normalized()
@@ -6913,6 +6918,12 @@ func fx(kind: String, args: Array) -> void:
 		"firework":
 			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
 				firework_fx(args[0], args[1])
+		"hound":   # (a demon goes down on all fours: hound_form.gd. Our own: player.gd)
+			if args[0] is Vector3:
+				Effects.transform_poof(_fx_parent(), args[0], Bodies.height_for("demon"))
+				HoundForm.growl(_fx_parent(), args[0])
+			if net and net.remotes.has(int(args[1])) and net.remotes[int(args[1])].role == "demon":
+				net.remotes[int(args[1])].hounds(float(args[2]))
 		"hover":   # (an angel flaps for dear life: hover_flap.gd. Our own we know of: player.gd)
 			if net and net.remotes.has(int(args[0])) and net.remotes[int(args[0])].role == "angel":
 				net.remotes[int(args[0])].hovers(float(args[1]))

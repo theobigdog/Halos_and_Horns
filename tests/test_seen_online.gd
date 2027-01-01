@@ -20,6 +20,7 @@ const CANDLE := "dungeon/candle"
 
 class Me extends Node3D:
 	var burning := 0.0
+	func teleport_to(to: Vector3) -> void: position = to   # (the angels are set down where they fall from as the hunt begins)
 
 
 class Ed extends RefCounted:
@@ -38,6 +39,7 @@ class Ed extends RefCounted:
 class Guest extends Node3D:
 	enum State { LOBBY, HIDING, HUNTING, ENDED }
 	var state := State.HIDING
+	var role := "angel"
 	var game_build := 0
 	var game_version := "dev"
 	var loadout := {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]}

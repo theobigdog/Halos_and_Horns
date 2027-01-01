@@ -2826,7 +2826,7 @@ func _host_tick(delta: float) -> void:
 	if me["in_round"]:
 		me["pos"] = main.player.global_position
 		me["ride_at"] = main.player.ride_at
-		me["sneak"] = main.player.sneaking
+		me["sneak"] = main.player.sneaking or main.player.hound_left > 0.0
 		me["at"] = _own_time(me)
 		me["valid_pos"] = me["pos"]
 		me["yaw"] = main.player.shown_yaw()
@@ -2978,7 +2978,7 @@ static func _clean_pose(v, form: String) -> Transform3D:
 func _is_sneaking(id: int) -> bool:
 	if peers[id]["form"] != "":
 		return false   # (a disguised demon: nothing extra goes out about it)
-	return peers[id].get("sneak", false) if id != 1 else main.player.sneaking
+	return peers[id].get("sneak", false) if id != 1 else main.player.sneaking or main.player.hound_left > 0.0
 
 
 # Flying makes a racket of wing beats that everyone nearby hears, even from a demon in disguise.
@@ -3104,7 +3104,7 @@ func _send_state() -> void:
 	if not main.in_online_round():
 		return
 	var p = main.player
-	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time(), p.ride_at, p.shown_look(), p.prop_ride.said())
+	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking or p.hound_left > 0.0, p.prop_pose(), tick_time(), p.ride_at, p.shown_look(), p.prop_ride.said())
 	if is_instance_valid(p.minion):
 		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time(), p.minion.ride_at, p.minion.prop_pose())
 
@@ -3135,7 +3135,7 @@ const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
-const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
+const OF_THE_MOMENT := ["hover_until", "hound_until", "told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
 		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed", "hop", "aboard", "was_aboard", "on"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
@@ -3152,6 +3152,8 @@ func _most_speed(rec: Dictionary, form: String, t: float) -> float:
 	var fast := maxf(run_speed(rec["role"], form), run_speed(rec["role"], rec.get("form", "")))
 	if t < float(rec.get("was_fast_until", 0.0)):
 		fast = maxf(fast, rec["was_fast"])
+	if t < float(rec.get("hound_until", 0.0)) and form == "" and rec["role"] == "demon":
+		fast *= maxf(Skills.hound_speed(), 1.0)
 	return fast * RUN_SLACK
 
 
@@ -5876,8 +5878,12 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
 	if skill == "hover":
 		_hovers(rec, t)
+	if skill == "hound":
+		rec["hound_until"] = t + Skills.hound_time() + HOUND_LAG
 	return true
 
+
+const HOUND_LAG := 1.0       # s: they may have begun on all fours, or be seen to get up, so much later (first guess)
 
 # Wing and a Prayer: so high up, from where the host has them, and that long in the air isn't floating. (Up there their own height counts as anybody's:
 # no higher than that, and they come down at the end of it.)
@@ -6539,7 +6545,7 @@ func send_fx_to(id: int, kind: String, args: Array) -> void:
 
 
 # These say where a demon is, or was: not for an angel whose screen is still dark.
-const OF_DEMONS := ["teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
+const OF_DEMONS := ["hound", "teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
 
 func kept_from(id: int, kind: String) -> bool:
 	return kind in OF_DEMONS and peers.has(id) and _kept_dark(id)

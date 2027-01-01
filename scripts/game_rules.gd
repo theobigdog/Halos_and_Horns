@@ -17,7 +17,7 @@ const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fa
 # The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
 # are written down here as well; tests/test_rules.gd compares the two.
 const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains",
-		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
+		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "possess"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
 # skills got their own two tabs, every skill a fold-open section (main.gd), and many more numbers each.
@@ -167,6 +167,10 @@ const RULES := {
 	"powder_life": ["dskills", "Blinding Powder", "Cloud lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long it hangs there (x1: 8 s)."],
 	"blind_hold": ["dskills", "Blinding Powder", "All white for", 0.0, 4.0, 0.25, 1.0, "x", "How long the angel sees nothing but white (x1: 0.8 s)."],
 	"blind_fade": ["dskills", "Blinding Powder", "Sight comes back over", 0.25, 3.0, 0.25, 1.0, "x", "How long the white takes to fade back to full colour (x1: 3 s)."],
+	"cd_hound": ["dskills", "Hound Out of Hell", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"hc_hound": ["dskills", "Hound Out of Hell", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],
+	"hound_time": ["dskills", "Hound Out of Hell", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long a demon runs on all fours (x1: 4 s)."],
+	"hound_speed": ["dskills", "Hound Out of Hell", "Extra speed", 0.0, 3.0, 0.25, 1.0, "x", "How much faster it runs (x1: a fifth faster; 0: no faster)."],
 	"cd_possess": ["dskills", "Possess", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	# ---------------- Power-ups ----------------
 	"pu_rate": ["powerups", "All power-ups", "How often they turn up", 0.25, 3.0, 0.25, 1.0, "x", "x2: twice as often (demon drops and the angels' help both)."],

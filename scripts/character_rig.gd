@@ -53,6 +53,7 @@ const WingMotion = preload("res://scripts/wing_motion.gd")
 const DashPunch = preload("res://scripts/dash_punch.gd")
 const FastFlight = preload("res://scripts/fast_flight.gd")
 const HoverFlap = preload("res://scripts/hover_flap.gd")
+const HoundForm = preload("res://scripts/hound_form.gd")
 const PUNCH_FAST := 15.0           # m/s: the burst of speed a dash shows (walking 6, sprinting 9.6, a dash 22)
 const PUNCH_WAIT := 0.4            # seconds someone else's punch waits for that burst before it is thrown anyway
 const PUNCH_LATE := 0.12           # seen late: it starts at most this far in, so the strike itself still shows
@@ -64,6 +65,7 @@ var wings: Node3D
 var role := "angel"
 var flying := false              # set by whoever owns it (demons flying)
 var fast_flight := false         # ...at a run (fast_flight.gd)
+var hound := false               # a demon on all fours (hound_form.gd)
 var hovering := false            # an angel flapping for dear life (hover_flap.gd)
 var wings_open := false          # the Wardrobe's: a demon's wings spread to be seen (in the game they shut standing still)
 var look := Vector2.ZERO         # where they look, against the way the body faces: up (radians), round to the left. Angels only (head_look.gd)
@@ -143,6 +145,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 	DashPunch.add(anim)
 	FastFlight.add(anim)
 	HoverFlap.add(anim)
+	HoundForm.add(anim)
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
@@ -379,7 +382,7 @@ func _process(delta: float) -> void:
 	if _wm:
 		_wm.update(delta, grounded, own, pos)
 	if _crouch:
-		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * CROUCH_QUICK)
+		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and not hound and (_air < 0.2 or _tight()) else 0.0, delta * CROUCH_QUICK)
 	_mind_your_head(pos, delta)
 	if _wm and (_wing_room < INF or _wings_low != null):
 		if _wings_low == null:
@@ -394,7 +397,10 @@ func _process(delta: float) -> void:
 			_over.at = anim.current_animation_position   # (in step, should it have to take over)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
-		if flying and fast_flight and not _tight():
+		if hound:
+			_play(HoundForm.NAME, 0.12)
+			anim.speed_scale = clampf(_speed / HoundForm.AT, HoundForm.SLOWEST, HoundForm.FASTEST)
+		elif flying and fast_flight and not _tight():
 			_play(FastFlight.NAME, 0.22)
 		elif hovering and not _tight():
 			_play(HoverFlap.NAME, 0.12)

@@ -13,8 +13,8 @@ The latest version is always on the [Releases page](https://github.com/theobigdo
   together.
 - **Mobification:** caught demons are redeemed and join the angels (about one angel per three players).
 - **Skills:** pick two per side. Angels get Flying Dash, Alarm Cherub, Vacuum Orb, Leap of Faith, Holy Scripture,
-  Holy Kick, Holy Word, Hatred Neutralizer and Wing and a Prayer. Demons get Possess, Fly, Teleport, Minion, Hellfire, Liquid Fire,
-  Blinding Powder and Fear.
+  Holy Kick, Holy Word, Hatred Neutralizer, Righteous Chains and Wing and a Prayer. Demons get Possess, Fly,
+  Teleport, Minion, Hellfire, Liquid Fire, Blinding Powder, Hound Out of Hell and Fear.
 - **Props that do things:** as a disguised demon, **E** lights a candle, opens a chest, takes a bite of food,
   launches a firework rocket or lights a fuse. It's risky, because it can give you away.
 - **Creative:** build your own maps from hundreds of props, structures, walk-in buildings, ground blocks, trees,

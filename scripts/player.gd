@@ -289,6 +289,7 @@ func set_role(new_role: String) -> void:
 	skill_cd.clear()
 	stunned = 0.0
 	hover_left = 0.0
+	hound_left = 0.0
 	_struck_down = false
 	melee_cd = 0.0
 	clear_dash()
@@ -791,11 +792,12 @@ func _physics_step(delta: float) -> void:
 	_update_boom(delta)
 	own_fade.step(delta, _prop_visual() if visual_root.visible and not pivot.top_level else null, shape_node, camera, spring.spring_length / maxf(cam_back, 0.01), _ghost_on)
 	_throw_cooldown = maxf(_throw_cooldown - delta, 0.0)
-	if _flames.emitting != flying:
-		_flames.emitting = flying
+	if _flames.emitting != (flying or hound_left > 0.0):
+		_flames.emitting = flying or hound_left > 0.0   # (all fours: it goes up in flames behind you)
 	if _rig:
 		_rig.flying = flying
 		_rig.hovering = hover_left > 0.0
+		_rig.hound = hound_left > 0.0
 		if (_flaps != null) != (hover_left > 0.0):
 			if _flaps != null:
 				_flaps.stop()
@@ -884,6 +886,8 @@ func _physics_step(delta: float) -> void:
 		else:
 			input_dir = Vector2.ZERO
 			want_fly = want_fly and _hang_fly
+	if hound_left > 0.0:
+		_on_fours(delta)
 	_move_dir = input_dir
 	_steer_minion()
 	_settle_view(delta, input_dir)
@@ -892,7 +896,7 @@ func _physics_step(delta: float) -> void:
 
 	# Hatred always refills; flying spends it faster than it refills (unless boosted).
 	if role == "demon":
-		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down \
+		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down and hound_left <= 0.0 \
 				and not (want_fly and SlowGround.chained(role, global_position))
 		hatred += HATRED_REGEN * hatred_regen_multiplier * GameRules.f("hatred_regen") * TeamLean.mult("demon", "hatred") * delta
 		if flying:
@@ -1004,6 +1008,8 @@ func _physics_step(delta: float) -> void:
 			speed *= Skills.HOVER_STEER
 		if burning > 0.0:
 			speed *= maxf(1.0 - (1.0 - Skills.FIRE_SLOW) * GameRules.f("fire_slow"), 0.1)
+		if hound_left > 0.0:
+			speed *= Skills.hound_speed()
 		if running:
 			speed *= RUN_MULTIPLIER
 		elif sneaking:
@@ -3111,6 +3117,17 @@ func use_skill(slot: int) -> bool:
 			exhausted = Skills.exhaust_time()
 			if exhausted > 0.0:
 				throw_stamina = 0.0
+		"hound":
+			# Hound Out of Hell: our own body, and down on all fours with it.
+			if hound_left > 0.0 or frozen or _wet > 0.0 or hanging or not _ladder.is_empty():
+				return false
+			if possessed_type != "":
+				unpossess()
+				if possessed_type != "":
+					return false   # (no room to turn back in)
+			hound_left = Skills.hound_time()
+			point = global_position
+			hatred -= Skills.hatred_cost(id)
 		"fire", "fear", "pour", "powder":
 			hatred -= Skills.hatred_cost(id)
 	skill_cd[id] = Skills.cooldown(id)
@@ -3703,6 +3720,15 @@ func slip() -> void:
 signal slipped
 
 
+# Hound Out of Hell (a demon's skill, hound_form.gd): on all fours, as low as crouched, and a little faster than on two legs.
+var hound_left := 0.0            # s of it still to come
+
+func _on_fours(delta: float) -> void:
+	hound_left = maxf(hound_left - delta, 0.0)
+	if possessed_type != "" or role != "demon" or frozen or not _ladder.is_empty() or _wet > 0.0:
+		hound_left = 0.0
+
+
 # Wing and a Prayer (an angel's skill, hover_flap.gd): a great jump, and from its top the wings hold us there for a moment, more or less.
 var hover_left := 0.0            # s of hovering still to come (it counts from the top of the jump)
 var _flaps: Node3D
@@ -4087,7 +4113,7 @@ var crouched := false
 
 
 func _update_crouch() -> void:
-	var want := sneaking and possessed_type == ""
+	var want := (sneaking or hound_left > 0.0) and possessed_type == ""
 	if want == crouched:
 		return
 	if not want and not _fits(Bodies.make_shape(role), Bodies.height_for(role), true, global_position):

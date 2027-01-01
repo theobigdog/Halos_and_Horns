@@ -154,6 +154,39 @@ func throws() -> void:
 			body.play_action("Throw", 0.45)
 
 
+# They are down on all fours (a demon's Hound Out of Hell: hound_form.gd), for so many seconds or until they are a prop: drawn so, and as low as that to
+# whatever is thrown at them, on this screen as on the host's.
+var _hounds := 0.0
+
+func hounds(seconds: float) -> void:
+	_hounds = clampf(seconds, 0.0, 15.0)
+	_low(_hounds > 0.0)
+
+
+func _run_on(delta: float) -> void:
+	if _hounds <= 0.0:
+		return
+	_hounds -= delta
+	if form != "" or _vanished or role != "demon":
+		_hounds = 0.0
+	if _hounds <= 0.0:
+		_low(false)
+		set_flying(false)   # (the fire behind them: the next word of theirs says if they fly)
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("hound") != null:
+			body.hound = _hounds > 0.0
+
+
+func _low(on: bool) -> void:
+	if form != "" or role == "" or not _shape.shape is CapsuleShape3D:
+		return
+	var cap := Bodies.make_shape(role)
+	if on:
+		cap.height = Bodies.low_height(cap)
+	_shape.shape = cap
+	_shape.position.y = cap.height * 0.5
+
+
 # They flap for dear life (an angel's Wing and a Prayer: hover_flap.gd), for so many seconds or until they are seen to drop.
 var _hovers := 0.0
 var _hover_at := 0.0       # s since it began
@@ -193,6 +226,7 @@ func set_outfit(o: Dictionary) -> void:
 
 func set_flying(on: bool) -> void:
 	on = on and not _vanished
+	var burns := on or _hounds > 0.0 and not _vanished and form == ""
 	if _visual and _visual.get("flying") != null:
 		_visual.flying = on
 	if is_instance_valid(_old_visual) and _old_visual.get("flying") != null:
@@ -201,13 +235,14 @@ func set_flying(on: bool) -> void:
 		_wings = load("res://scripts/fly_sound.gd").new()
 		_wings.call("setup", true)    # (3D: unit size 10, heard to 60 m, as the old wing loop)
 		add_child(_wings)
+	if burns and _flames == null:
 		_flames = Effects.fly_flames()
 		add_child(_flames)
 		_flames.position.y = 0.1
 		Effects.flame_body(_flames, func() -> Array: return [_visual, form])
 		Effects.tint_flames(_flames, Characters.trail_color("demon", outfit))
 	if _flames:
-		_flames.emitting = on
+		_flames.emitting = burns
 	if _wings:
 		_wings.set("on", on)   # (a burst on take-off, the loop fading in and out: fly_sound.gd)
 
@@ -648,6 +683,7 @@ func _process(delta: float) -> void:
 			_box_lies(sm[2] if _going != null else _pose_to)
 	_on_its_back(sm, delta)
 	_flap_on(delta)
+	_run_on(delta)
 	_drawn = Transform3D(Basis(Vector3.UP, sm[1]), sm[0])
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
