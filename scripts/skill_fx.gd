@@ -24,7 +24,7 @@ const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 
-const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
+const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "slam", "fear", "minion_pop",
 		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
 
 # How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
@@ -85,6 +85,11 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			BlindPowder.flash(parent, args[0])
 		"kick":
 			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
+		"slam":   # (a kicked demon meets a wall)
+			Effects.dust(parent, args[0] + Vector3.DOWN * 0.3, 0.9)
+			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.9), 1.0)
+			_ring(parent, Sfx.file("stomp_1"), args[0], 7.0, 40.0)
+			on._shake_near(args[0], 0.2, 8.0)
 		"fear":
 			for i in 12:
 				var a := TAU * i / 12.0

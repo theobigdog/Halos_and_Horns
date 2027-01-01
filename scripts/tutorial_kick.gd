@@ -73,7 +73,7 @@ func _boot(who: Node3D) -> void:
 	SkillFx.show(self, "kick", [w(who.position + Vector3.UP * 0.6)])
 	_play_at(Sfx.game("hit"), w(who.position), 1.0)
 	flinch(who)
-	pop(who, "-%d" % roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")))
+	pop(who, "-%d" % Skills.kick_damage())
 	if who == demon:
 		act(demon, "Death_A", 1.3)
 	go(who, who.position + Vector3.RIGHT * _push(), _push() / 0.3, false)

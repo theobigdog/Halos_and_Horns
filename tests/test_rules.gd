@@ -403,6 +403,8 @@ func plain_reads() -> Dictionary:
 		"angel_pitch": [SCALES, func(): return Taunts.pitch("angel:x")],
 		"still_taunt": [SCALES, still_seconds],
 		"hold_back": [SCALES, func(): return player.hold_to_return()],   # (held for real: test_turn_back.gd)
+		"kick_range": [SCALES, func(): return Skills.kick_range()],
+		"kick_slam": [SCALES, func(): return Skills.kick_damage(true) - Skills.kick_damage(), WHOLE],   # (a real wall: test_kick_wall.gd)
 		"blessing_damage": [SCALES, func(): return Projectile.blessing_damage(), WHOLE],
 		"dash_speed": [SCALES, func(): return Skills.dash_speed_mult()],
 		"dash_damage": [SCALES, func(): return Skills.dash_damage(), WHOLE],

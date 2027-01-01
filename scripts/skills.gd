@@ -23,7 +23,7 @@ const SKILLS := {
 	"word": {"team": "angel", "label": "Holy Word", "cooldown": 8.0,
 		"desc": "Shout a holy word down your crosshair, up to 45 m away. Any demon it hits while flying (more than 2 m up) is struck out of the sky: it drops like a stone, can't fly again until it lands, and is stunned stiff for half a second."},
 	"kick": {"team": "angel", "label": "Holy Kick", "cooldown": 4.0,
-		"desc": "Boot a demon, disguised or not, away from you for 16 damage, so it can't rush you up close. With no demon in reach, the nearest loose prop goes flying instead."},
+		"desc": "Boot a demon, disguised or not, away from you for 20 damage, so it can't rush you up close. Kick it into something solid and it takes 12 more. With no demon in reach, the nearest loose prop goes flying instead."},
 	# (Ted's wife, Dec 14: "a hatred neutralizer skill for angels that completely wipes out the demon's hatred... When an
 	# angel uses this new skill, he incurs a two second exhausted debuff". Numbers are first guesses.)
 	"neutralize": {"team": "angel", "label": "Hatred Neutralizer", "cooldown": 12.0,
@@ -84,12 +84,13 @@ const SMITE_LOCKOUT := 1.5         # ...and their skills (and flying) are locked
 const SMITE_PUSH := 2.5            # m it shoves them outward
 const SCRIPTURE_SPEED := 24.0
 const SCRIPTURE_GRAVITY := 14.0
-const KICK_RANGE := 2.8
+const KICK_RANGE := 3.3           # (Ted: "the range is not great, so please slightly increase": it was 2.8)
 const FEAR_RADIUS := 10.0
 const FEAR_TIME := 2.0
 const FEAR_SHAKE := 1.6           # how hard a panicking angel's aim shakes (radians/second)
 const KICK_PUSH := 7.0            # how far a kicked demon flies
-const KICK_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)
+const KICK_DAMAGE := int(25 * ANGEL_DAMAGE + 0.5)   # (Ted: "it doesn't do enough damage": it was 20, so 16)
+const KICK_SLAM := int(15 * ANGEL_DAMAGE + 0.5)     # ...and this much more when it ends against something solid (Ted). First guesses
 # Flying Dash (Ted, Nov 28: "a little weak": further, and it hurts a demon you run into). First guesses.
 const DASH_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)   # a punch on the way through
 const DASH_HIT_REACH := 1.5       # how near your chest must pass to a demon's middle
@@ -243,6 +244,14 @@ static func dash_hit_reach() -> float:
 
 static func melee_damage() -> int:
 	return roundi(MELEE_DAMAGE * GameRules.f("melee_damage") * SetBonuses.mult("melee_damage"))
+
+
+static func kick_range() -> float:
+	return KICK_RANGE * GameRules.f("kick_range")
+
+
+static func kick_damage(slammed := false) -> int:
+	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
 
 
 static func word_range() -> float:

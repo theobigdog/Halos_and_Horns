@@ -5771,18 +5771,27 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			broadcast_fx("scripture", [origin, dir] if origin == said else [origin, dir, key], user_key)
 		"kick":
 			broadcast_fx("boot", [_heard_at(user)], user_key)   # (before anything is decided: a miss sounds the same)
-			var c = _close_demon(user, dir, Skills.KICK_RANGE)
+			var c = _close_demon(user, dir, Skills.kick_range())
 			if c == null:
-				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
+				_boot_prop(user, dir, Skills.kick_range(), PROP_KICK)   # nothing to kick but the furniture
 				return
 			var hit_at: Vector3 = c.global_position   # (a last hit moves them to the angels' start at once)
 			_jingle_of(c)   # (as _boot_prop's does)
-			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
+			var away := Vector3(dir.x, 0.0, dir.z).normalized()
+			var far := Skills.KICK_PUSH * GameRules.f("kick_push")
+			var wall := _kicked_into(c, away, far)
+			if c.take_hit(Skills.kick_damage(not wall.is_empty()), user):
 				user.confirm_hit()
-				var away := Vector3(dir.x, 0.0, dir.z).normalized()
-				var land := _comes_down(c.global_position + away * Skills.KICK_PUSH * GameRules.f("kick_push") + Vector3.UP * 1.5, [c.global_position], c)
-				_affect_demon(c, land, 0.0, 0.0, "KICKED!")
+				if not wall.is_empty():
+					far = wall[1]
+				var land := _comes_down(c.global_position + away * far + Vector3.UP * 1.5, [c.global_position], c)
+				_affect_demon(c, land, 0.0, 0.0, "KICKED!" if wall.is_empty() else "SLAMMED!")
 				broadcast_fx("kick", [hit_at + Vector3.UP * 0.6])
+				if not wall.is_empty():   # (when they get there)
+					var during := _round_id()
+					get_tree().create_timer(far / Player.PULL_SPEED).timeout.connect(func():
+						if during == _round_id():
+							broadcast_fx("slam", [wall[0]]))
 				print("[decider] holy kick sent a demon flying")
 		"stomp":
 			# Hurts every demon around where it landed: most in the middle, more from higher up.
@@ -5822,6 +5831,27 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			print("[decider] flying dash")
 		"possess":
 			_authority_possess(user, user_key, index)
+
+
+# Holy Kick: does something that stands fast stop them on their way (Ted: "if the demon gets kicked into a solid structure")? [where they meet it,
+# how far they get]; empty: no. Walls, fences, trees, anything of the map; never a loose prop or somebody else, or what stopped them
+# would tell of who hides there. A slope isn't a wall.
+func _kicked_into(who: Node3D, away: Vector3, far: float) -> Array:
+	var mid: Vector3 = who.global_position + Vector3.UP * clampf(_fx_height(who) * 0.5, 0.3, 0.9)
+	var girth := _half_wide(who)
+	var hit := _ray(mid, mid + away * (far + girth), [who] + props + demon_targets() + angel_nodes())
+	if hit.is_empty() or absf(hit["normal"].y) > 0.6 or (hit["collider"] as Node).is_in_group("prop"):
+		return []
+	return [hit["position"], maxf(mid.distance_to(hit["position"]) - girth, 0.0)]
+
+
+# Half as wide as they stand, in their own body or as what they look like.
+func _half_wide(who: Node3D) -> float:
+	for k in ["possessed_type", "form", "prop_type"]:
+		var form = who.get(k)
+		if form is String and PropLib.TYPES.has(form):
+			return PropLib.half_width(form)
+	return Bodies.BODY_RADIUS * Bodies.scale_for("demon")
 
 
 # Ducked, the hand is as much lower as the head (throw_start.gd).
