@@ -13,6 +13,7 @@ extends CanvasLayer
 
 const TitleArt = preload("res://scripts/title_art.gd")
 const FrameProbe = preload("res://scripts/frame_probe.gd")
+const FlashWarning = preload("res://scripts/flash_warning.gd")
 
 signal gone
 
@@ -100,7 +101,9 @@ var _pic: TextureRect
 var _shade: TextureRect
 var _motes: TitleArt.Motes
 var _logo: TitleArt.Logo
+var warns := false    # the game is starting: with the warning about flashing light (boot.gd; before it is put up)
 var _bar: Bar
+var _warning: FlashWarning
 var _from := 0.0      # how much is done...
 var _until := 0.0     # ...and how much will be once this step is
 var _since := 0.0     # how long the step has been going
@@ -164,6 +167,10 @@ func _ready() -> void:
 	_bar = Bar.new()
 	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_back.add_child(_bar)
+	if warns:
+		_shade.anchor_top = 0.66
+		_warning = FlashWarning.new()
+		_back.add_child(_warning)
 	_lit.resize(LAMPS.size())
 	_lit.fill(-1.0)
 	_back.resized.connect(_place)
@@ -281,6 +288,8 @@ func _show() -> void:
 	_shade.modulate.a = come
 	_motes.modulate.a = come
 	_bar.modulate.a = come
+	if _warning != null:
+		_warning.modulate.a = come
 	_back.modulate.a = 1.0 - smoothstep(0.0, 1.0, _fade)
 	if _fade > 0.0 and _pic.size.x >= _back.size.x:
 		_back.self_modulate.a = 0.0   # (all of it is behind the picture: it would only darken the fade)

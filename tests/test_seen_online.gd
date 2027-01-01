@@ -274,7 +274,7 @@ func _hacked(ben: Guest, cal: Guest) -> void:
 	print("      (a name of 60,000 letters: %.0f ms)" % took)
 	check(took < 50.0 and n == "ZoéZoéZoéZoéZoéZ", "a huge name is cut short before it's looked through")
 	check(net._clean_name("  Zoé the Great, 1st ") == "Zoé the Great, 1" and net._clean_name("Ben") == "Ben2" and net._clean_name("\u200b\u200b") == "Player"
-			and net._clean_name("xx dick-bubble xx") in NetGame.BETTER_NAMES, "ordinary names come out as they did")
+			and net._clean_name("xx dick-bubble xx") == "xx dick-bubble x", "ordinary names come out as they did, and none is swapped for another")
 
 
 # ---- the same kind of prop again after E ----

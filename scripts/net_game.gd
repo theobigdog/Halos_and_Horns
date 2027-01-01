@@ -281,7 +281,7 @@ func _new_record(player_name: String) -> Dictionary:
 const NAME_RAW := 64   # characters of a name looked at (16 are kept): checking a huge one would hold the host up
 
 func _clean_name(n: String) -> String:
-	n = better_name(displayable_name(n.substr(0, NAME_RAW))).substr(0, 16).strip_edges()   # (the cut may leave a space at the end)
+	n = displayable_name(n.substr(0, NAME_RAW)).substr(0, 16).strip_edges()   # (the cut may leave a space at the end)
 	if n == "":
 		n = "Player"
 	var taken := []
@@ -292,22 +292,6 @@ func _clean_name(n: String) -> String:
 	while n.to_lower() in taken:
 		n = "%s%d" % [base, i]
 		i += 1
-	return n
-
-
-# A couple of names get swapped for a better one. That's all.
-const SWAP_NAMES := ["dickbubble", "dickbbl"]
-const BETTER_NAMES := ["William", "Bubba", "Nanopenis", "Buhtlicker"]
-
-
-static func better_name(n: String) -> String:
-	var letters := ""
-	for ch in n.to_lower():
-		if ch >= "a" and ch <= "z":
-			letters += ch
-	for bad in SWAP_NAMES:
-		if bad in letters:
-			return BETTER_NAMES.pick_random()
 	return n
 
 

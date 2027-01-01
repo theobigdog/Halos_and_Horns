@@ -22,6 +22,7 @@ const LiquidFire = preload("res://scripts/liquid_fire.gd")
 const BlindPowder = preload("res://scripts/blind_powder.gd")
 const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
+const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 const Sfx = preload("res://scripts/sfx.gd")
 
 const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
@@ -173,10 +174,10 @@ static func _smite(on: Node, parent: Node, at: Vector3) -> void:
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.92, 0.55, 0.75)
+	m.albedo_color = Color(1.0, 0.92, 0.55, 0.3 if SoftFlashes.on else 0.75)
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.85, 0.4)
-	m.emission_energy_multiplier = 2.0
+	m.emission_energy_multiplier = 0.6 if SoftFlashes.on else 2.0
 	pillar.material_override = m
 	parent.add_child(pillar)
 	pillar.global_position = at + Vector3.UP * 8.0
