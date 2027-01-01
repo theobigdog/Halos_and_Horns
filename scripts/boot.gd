@@ -14,6 +14,7 @@ const PieceCopies = preload("res://scripts/piece_copies.gd")   # (after an updat
 const GAME := "res://main.tscn"
 
 var _screen: CanvasLayer
+var _asked := false     # a thread is at the game's scripts, or through with them
 var _closing := false   # the window's X, pressed before the game was there to close
 
 
@@ -29,28 +30,39 @@ func _ready() -> void:
 	PieceCopies.start()   # (first of all: what they make is what the first visit to somebody's own map waits for)
 	get_tree().set_auto_accept_quit(false)
 	_screen = LoadingScreen.new()
+	# The game's scripts take longest of all: a thread has them before there is even a picture, and everything below goes on beside it (Dec 31; they used to
+	# wait for the first two frames and for the first of the shaders brought along). So no script may make a shader as it is read: made before its file
+	# is on disk, Godot would work it out on the spot. None does (materials are made when somebody first wants one).
+	var t := Time.get_ticks_msec()
+	_asked = ResourceLoader.load_threaded_request(GAME) == OK
 	add_child(_screen)
 	_screen.step(0.5, "scripts")
-	# (two frames first: the screen's own pictures are on the graphics card before the thread starts asking it for things)
+	set_process(false)   # (not before the first picture: that would come later for it)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	set_process(true)
 	await ShaderPack.start(get_tree())   # (before anything asks for one)
 	ShaderAhead.start()
 	FinishedAhead.start()
-	var t := Time.get_ticks_msec()
-	var asked := ResourceLoader.load_threaded_request(GAME)
-	while asked == OK and ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		# The scripts' own shaders and meshes are made as they are read, and some of those calls wait for an answer from
-		# this thread, which by itself looks once a frame (off_main.gd has the numbers).
-		var until := Time.get_ticks_usec() + 8000
-		while Time.get_ticks_usec() < until:
-			RenderingServer.force_sync()
-			OS.delay_usec(200)
+	while _reading():
 		await get_tree().process_frame
+	set_process(false)
 	FrameProbe.note("the game's scene")
-	var game: PackedScene = ResourceLoader.load_threaded_get(GAME) if asked == OK else null
+	var game: PackedScene = ResourceLoader.load_threaded_get(GAME) if _asked else null
 	print("boot: scripts read in %d ms" % (Time.get_ticks_msec() - t))
 	_start(game if game != null else load(GAME))
+
+
+func _reading() -> bool:
+	return _asked and ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+# What makes a mesh or a picture as it is read may wait for an answer from this thread, which by itself looks once a frame (off_main.gd has the numbers).
+func _process(_delta: float) -> void:
+	var until := Time.get_ticks_usec() + 8000
+	while _reading() and Time.get_ticks_usec() < until:
+		RenderingServer.force_sync()
+		OS.delay_usec(200)
 
 
 func _start(game: PackedScene) -> void:

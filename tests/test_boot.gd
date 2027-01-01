@@ -24,6 +24,7 @@ func check(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await _few_scripts()   # (first: what is read later in here stays read)
+	_nothing_made()
 	_memory_mark()
 	_pictures()
 	await _screen()
@@ -48,6 +49,33 @@ func _few_scripts() -> void:
 			read.append(n.trim_suffix(".gd"))
 	check("boot" in read and "loading_screen" in read and read.size() <= FIRST_SCRIPTS,
 			"few scripts are read before the first picture: %d of at most %d (%s)" % [read.size(), FIRST_SCRIPTS, ", ".join(read.slice(0, 40))])
+	_read_first = read
+
+
+# The game's scripts are read before the shaders brought along are on disk (boot.gd): one that made a shader as it is read would have Godot make that on the spot.
+var _read_first := []
+
+func _nothing_made() -> void:
+	load("res://main.tscn")
+	var made := []
+	var read := 0
+	for n in DirAccess.get_files_at("res://scripts"):
+		if not n.ends_with(".gd") or n.trim_suffix(".gd") in _read_first or not ResourceLoader.has_cached("res://scripts/" + n):
+			continue
+		read += 1
+		var s: GDScript = load("res://scripts/" + n)
+		for line in s.source_code.split("\n"):
+			if line.begins_with("static var ") and not line.get_slice("#", 0).strip_edges().ends_with(":"):   # (one with a getter is worked out when it is asked for)
+				var v := line.trim_prefix("static var ").get_slice(":", 0).get_slice("=", 0).strip_edges()
+				if _drawn(s.get(v), 3):
+					made.append("%s %s" % [n, v])
+	check(read > 100 and made.is_empty(), "no script of the game's makes a shader, a material, a mesh or a picture as it is read (%d scripts)%s" % [read, "" if made.is_empty() else ": " + ", ".join(made)])
+
+
+func _drawn(v: Variant, deep: int) -> bool:
+	if v is Array or v is Dictionary:
+		return deep > 0 and (v if v is Array else v.values()).any(func(x): return _drawn(x, deep - 1))
+	return v is Shader or v is Material or v is Mesh or v is Texture2D
 
 
 # Linux ends the game before anything else when memory runs out (memory_mark.gd). A file stands in for the system's.

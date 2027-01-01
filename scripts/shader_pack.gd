@@ -73,7 +73,7 @@ static func start(tree: SceneTree) -> void:
 			_engines = on_disk()
 		var t := Time.get_ticks_msec()
 		_next = 1
-		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along")])
+		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along", true)])   # (first: with few processors the engine has one place for what isn't, and the thread at the game's scripts is in it)
 		print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
 		for i in clampi(OS.get_processor_count() / 4, 1, 4):
 			BgTasks.thread(_rest)   # (not in the engine's pool: that has few places for work of ours)

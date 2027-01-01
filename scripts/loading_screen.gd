@@ -116,6 +116,13 @@ var _calm := 0        # how many frames in a row were short
 var _waited := 0.0
 
 
+# (boot.gd asks for the game's scripts right after this: on a PC with few processors the engine reads one thing at a time, and these two are quick)
+func _init() -> void:
+	for k in LATER:
+		ResourceLoader.load_threaded_request(LATER[k])
+		_to_come.append(k)
+
+
 func _ready() -> void:
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -131,9 +138,6 @@ func _ready() -> void:
 	_pic.stretch_mode = TextureRect.STRETCH_SCALE
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pic.material = _made(PICTURE, {"aspect": TitleArt.SPLASH_ASPECT / (16.0 / 9.0), "lamp": LAMPS.map(func(l): return Vector4(l[0].x, l[0].y, l[1].x, l[1].y))})
-	for k in LATER:
-		ResourceLoader.load_threaded_request(LATER[k])
-		_to_come.append(k)
 	_back.add_child(_pic)
 	_shade = TextureRect.new()   # the very bottom darkens, so the bar and its line read over the picture
 	var g := Gradient.new()
