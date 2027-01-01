@@ -14,7 +14,8 @@ const PieceCopies = preload("res://scripts/piece_copies.gd")   # (after an updat
 const GAME := "res://main.tscn"
 
 var _screen: CanvasLayer
-var _asked := false     # a thread is at the game's scripts, or through with them
+var _reader: Thread     # at the game's scripts, or through with them
+var _game: PackedScene  # what it has got
 var _closing := false   # the window's X, pressed before the game was there to close
 
 
@@ -33,8 +34,12 @@ func _ready() -> void:
 	# The game's scripts take longest of all: a thread has them before there is even a picture, and everything below goes on beside it (Dec 31; they used to
 	# wait for the first two frames and for the first of the shaders brought along). So no script may make a shader as it is read: made before its file
 	# is on disk, Godot would work it out on the spot. None does (materials are made when somebody first wants one).
+	# A thread of its own, not one of the engine's pool (`load_threaded_request`): there the engine hands every load() of a script that another one calls as it is read to the next
+	# free thread. That one waits for the lock that whoever reads scripts has, and whoever reads for that one: the loading screen stood there for good. (One start from source
+	# in nine on a busy PC, Jan 1: 40 props' scripts are read that way there. A thread of its own does such a load() itself.)
 	var t := Time.get_ticks_msec()
-	_asked = ResourceLoader.load_threaded_request(GAME) == OK
+	_reader = Thread.new()
+	_reader.start(func() -> void: _game = load(GAME))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)   # (project.godot has it off: why, is there)
 	_screen.due = LoadingScreen.last_took()
 	add_child(_screen)
@@ -50,13 +55,28 @@ func _ready() -> void:
 		await get_tree().process_frame
 	set_process(false)
 	FrameProbe.note("the game's scene")
-	var game: PackedScene = ResourceLoader.load_threaded_get(GAME) if _asked else null
+	_join()
 	print("boot: scripts read in %d ms" % (Time.get_ticks_msec() - t))
-	_start(game if game != null else load(GAME))
+	_start(_game if _game != null else load(GAME))
+	_game = null
 
 
 func _reading() -> bool:
-	return _asked and ResourceLoader.load_threaded_get_status(GAME) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	return _reader != null and _reader.is_alive()
+
+
+# (Also if the game is closed before it was there: a thread has to be waited for.)
+func _join() -> void:
+	if _reader != null and _reader.is_started():
+		while _reader.is_alive():
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		_reader.wait_to_finish()
+	_reader = null
+
+
+func _exit_tree() -> void:
+	_join()
 
 
 # What makes a mesh or a picture as it is read may wait for an answer from this thread, which by itself looks once a frame (off_main.gd has the numbers).

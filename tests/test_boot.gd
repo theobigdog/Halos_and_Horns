@@ -330,3 +330,6 @@ func _boot() -> void:
 	check(main != null and main == current_scene, "main.tscn has taken over, as /root/Main")
 	check(main != null and bool(main.get("booted")) and main.get("loading") == null, "and has started, with no loading screen (headless)")
 	check(not is_instance_valid(boot), "boot.tscn is gone")
+	var its := FileAccess.get_file_as_string("res://scripts/boot.gd")
+	check(its.contains("_reader.start(func() -> void: _game = load(GAME))") and not its.contains("ResourceLoader.load_threaded_request("),
+			"a thread of the game's own reads its scripts, not one of the engine's pool (why: there)")
