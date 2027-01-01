@@ -316,7 +316,6 @@ func _shown(host_is: String) -> void:
 	main._fill_scoreboard()
 	var board := words(main._scoreboard_columns["demon"], false)
 	check(there.call(board) == mine and not board.any(func(w): return PropLib.label("crate") in w or PropLib.label(FORMS[6]) in w), "the Tab list says who the demons are, and not as what")
-	if host_is == "demon":
 
 
 # (their bodies are built in the background)
