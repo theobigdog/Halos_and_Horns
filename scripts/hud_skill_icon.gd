@@ -332,14 +332,15 @@ func _g_guise() -> void:
 # (a hound at full stretch, a mane of fire down its back, one horn)
 func _g_hound() -> void:
 	_ember("M30 46 C26 36 18 34 13 38 C17 30 27 29 32 34 C31 26 38 22 43 20 C41 26 45 30 49 31 C52 26 58 25 63 26 C59 30 60 35 63 38 L58 50 L34 54 Z", {"mat": GLOW, "c1": Color(1.0, 0.66, 0.18), "bevel": 5.0})
-	stroke("M35 58 L22 68 L12 65", [5.4, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
-	stroke("M40 60 L30 75 L19 78", [5.4, 4.2, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
-	_bone("M27 52 C30 42 44 40 58 41 C66 38 72 34 78 35 L90 43 C92 46 90 50 86 51 L76 53 C72 60 66 64 58 62 C46 60 34 64 28 60 C25 58 25 55 27 52 Z", {"bevel": 7.0})
-	stroke("M62 60 L74 70 L84 68", [5.0, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
-	stroke("M58 61 L66 76 L77 79", [5.0, 4.0, 3.0], {"c1": BONE_C, "c2": BONE2, "line": 1.6}, 4)
-	_ember("M71 37 C66 31 66 23 73 18 C71 25 75 30 80 35 Z", {"bevel": 3.0, "line": 1.4})
-	poly(ring(Vector2(78, 42), 2.6, 2.2, 10), {"c1": HOT, "c2": EMBER2, "mat": GLOW, "line": 1.0}, 3)
-	stroke("M80 50 L89 48.5", 1.4, {"c1": PITCH}, 1)
+	var hide := {"c1": Color(0.66, 0.16, 0.11), "c2": Color(0.3, 0.04, 0.06), "line": 1.6}
+	stroke("M33 58 L21 66 L13 76", [5.4, 3.6, 2.6], hide, 4)
+	stroke("M37 59 L31 71 L20 80", [5.4, 3.8, 2.6], hide, 4)
+	stroke("M27 54 C18 52 12 46 12 38", [3.6, 2.6, 1.6], {"c1": Color(0.62, 0.14, 0.1), "c2": Color(0.3, 0.04, 0.06), "line": 1.4}, 7)
+	_bone("M25 53 C28 45 42 46 54 42 C61 40 65 33 71 31 L68 21 L77 29 L80 20 L83 31 L95 38 C97 41 95 45 91 45 L81 47 C78 54 70 61 61 61 C50 61 42 55 34 62 C28 65 23 60 25 53 Z", {"bevel": 6.0, "c1": Color(0.8, 0.22, 0.14), "c2": Color(0.36, 0.05, 0.07)})
+	stroke("M66 57 L77 64 L88 62", [5.0, 3.6, 2.6], hide, 4)
+	stroke("M61 59 L69 71 L80 74", [5.0, 3.6, 2.6], hide, 4)
+	poly(ring(Vector2(79, 37), 2.4, 2.0, 10), {"c1": HOT, "c2": EMBER2, "mat": GLOW, "line": 1.0}, 3)
+	stroke("M83 44 L93 42", 1.4, {"c1": PITCH}, 1)
 
 
 func _g_pour() -> void:

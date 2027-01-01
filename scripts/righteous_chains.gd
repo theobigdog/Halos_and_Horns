@@ -73,8 +73,8 @@ void fragment() {
 		float d = length(UV - 0.5) * 2.0;
 		float a = (1.0 - smoothstep(0.15, 1.0, d)) * out_;
 		if (a < 0.02) { discard; }
-		ALBEDO = vec3(1.0, 0.86, 0.5);
-		EMISSION = vec3(1.0, 0.72, 0.28) * a * 1.6 * bright;
+		ALBEDO = vec3(1.0, 0.74, 0.3);
+		EMISSION = vec3(1.0, 0.56, 0.12) * a * 1.1 * bright;
 		ALPHA = a * 0.75;
 	} else {
 		if (high < 0.0 || out_ < 0.01) { discard; }
@@ -82,7 +82,7 @@ void fragment() {
 		METALLIC = 0.75;
 		ROUGHNESS = 0.28;
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-		EMISSION = (vec3(0.55, 0.34, 0.08) + vec3(1.0, 0.85, 0.5) * rim * 0.7 + vec3(1.0, 0.75, 0.3) * (1.0 - smoothstep(0.0, 0.35, high)) * 0.9) * bright;
+		EMISSION = (vec3(0.34, 0.17, 0.015) + vec3(1.0, 0.72, 0.3) * rim * 0.4 + vec3(1.0, 0.55, 0.12) * (1.0 - smoothstep(0.0, 0.35, high)) * 0.8) * bright;
 	}
 }
 """
@@ -241,7 +241,7 @@ static func _ring(st: SurfaceTool, t: Transform3D, wide: float, high: float, thi
 		rows.append(row)
 	for i in around:
 		for j in sides:
-			for v: Array in [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j], rows[i + 1][j + 1], rows[i][j + 1]]:
+			for v: Array in [rows[i][j], rows[i + 1][j + 1], rows[i + 1][j], rows[i][j], rows[i][j + 1], rows[i + 1][j + 1]]:
 				st.set_color(Color(along, 0, 0))
 				st.set_uv(Vector2.ZERO)
 				st.set_normal(v[1])

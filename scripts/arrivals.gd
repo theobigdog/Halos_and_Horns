@@ -31,7 +31,7 @@ void vertex() {
 void fragment() {
 	float rays = 0.75 + 0.25 * sin(UV.x * 50.3 + TIME * 1.3) * sin(UV.x * 31.4 - TIME * 0.9);
 	float ends = smoothstep(0.0, 0.25, UV.y) * (0.55 + 0.45 * UV.y);
-	ALBEDO = hue * 0.55 * shown * rays * ends * pow(side, 1.6);
+	ALBEDO = hue * 0.55 * shown * rays * ends * pow(max(side, 0.0), 1.6);   // (at the very edge it comes out below 0: black specks, each in a blaze)
 }
 """
 
