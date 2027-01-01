@@ -581,7 +581,9 @@ static func check(main: Node) -> void:
 		for e in b[3]:
 			ours[e[0]] = true
 	var made := on_disk().filter(func(f): return not ours.has(f) and not _engines.has(f))
-	print("[shaders] the engine's own: %s" % ("none had to be made here" if _engines.is_empty() else "%d STILL MADE HERE (addons/engine_shaders): %s" % [_engines.size(), ", ".join(_engines.slice(0, 5))]))
+	# (The loading screen's own few are on disk by then too, and they are ours: it asks for them before the first block is out, so a new player's PC makes those.)
+	var theirs := _engines.filter(func(f): return not ours.has(f))
+	print("[shaders] the engine's own: %s" % ("none had to be made here" if theirs.is_empty() else "%d STILL MADE HERE (addons/engine_shaders): %s" % [theirs.size(), ", ".join(theirs.slice(0, 5))]))
 	its.clear()
 	print("[shaders] %d came along, %d written here, %d still made here: %s" % [ours.size(), written, made.size(),
 			"every shader comes ready made" if made.is_empty() and written > 0 else "STALE or MISSING (run tools/make_shader_pack.gd)"])
