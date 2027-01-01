@@ -11,8 +11,12 @@ const PieceCache = preload("res://scripts/piece_cache.gd")
 const Squeeze = preload("res://tools/squeeze_bodies.gd")
 const MakeHashes = preload("res://tools/make_piece_hashes.gd")
 
+const SaraSet = preload("res://scripts/sara/sara_set.gd")
+const BodyPack = preload("res://scripts/body_pack.gd")
+const Pieces = preload("res://scripts/wardrobe_pieces.gd")
+
 const LOOKS := [["demon", "Krampus"], ["angel", "TallKnightAmari"], ["angel", "SunPriestess"], ["demon", "DemonScamp"],
-	["angel", "AngelHerald"]]
+	["angel", "AngelHerald"], ["angel", "SaraAngel"], ["demon", "SaraDemon"]]
 
 const SHIP := "user://body_shipped_test/"
 const BESIDE := "--beside"                  # (this script again, as another game: _side_by_side)
@@ -44,7 +48,7 @@ func _run() -> void:
 	var stale: Array = MakeHashes.stale_paths(MakeHashes.hashes())
 	check(stale.is_empty(), "scripts/piece_hashes.gd matches today's sources%s" % ("" if stale.is_empty() else
 			" (run tools/make_piece_hashes.gd: " + ", ".join(stale.slice(0, 6)) + ")"))
-	check(PieceCache.source_hash("res://scripts/sara/tall/sara_angel_tall.gd") == "", "the owner-only set is never kept")
+	_own_set()
 	_wipe()
 	_extra_crowns()
 	for l in LOOKS:
@@ -54,6 +58,8 @@ func _run() -> void:
 		var crown := str(Characters.tall_info(l[1])[2])
 		if crown != "":
 			o["crown"] = crown
+		if SaraSet.accepts("head", l[1], l[0]):
+			o = SaraSet.tall_outfit(l[0])   # (in its own skin, as it is worn)
 		o = Characters.clean_outfit(o, l[0])
 		# fresh: nothing kept, the skin script's own caches empty for this script (first build), then kept
 		PieceCache.enabled = false
@@ -95,6 +101,37 @@ func _run() -> void:
 	await _side_by_side()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+# The owner-only set: kept in the player's folder, and its hash changes with any of its files; but not in the pack, also on its
+# owner's PC, and no other skin's hash has its files in it.
+func _own_set() -> void:
+	for role in SaraSet.TALL_PATHS:
+		var p: String = SaraSet.TALL_PATHS[role]
+		var files := {}
+		Pieces._follow(p, files, true)
+		var own: Array = files.keys().filter(func(f): return PieceCache.is_own_set(f))
+		check(PieceCache.source_hash(p) != "" and own.size() > 3, "the owner-only set's %s is kept, by all %d of its files" % [role, own.size()])
+		var all := own.size() > 0
+		var was := PieceCache.live_hash(p)
+		for f in own:
+			var text: String = Pieces._text[f]
+			Pieces._text[f] = text + "#"
+			all = all and PieceCache.live_hash(p) != was
+			Pieces._text[f] = text
+		check(all, "...and a change in any of them makes it anew")
+	SaraSet.force_owned = true
+	var shipped := BodyPack.looks().filter(func(l): return SaraSet.worn(l[1]))
+	SaraSet.force_owned = null
+	check(shipped.is_empty(), "...but it never comes with the game, also if its owner's PC makes the pack")
+	var mixed := []
+	for p in PieceCache.every_path():
+		if p != "crowns" and not PieceCache.is_own_set(p):
+			var files := {}
+			Pieces._follow(p, files)
+			if files.keys().any(func(f): return PieceCache.is_own_set(f)):
+				mixed.append(p)
+	check(mixed.is_empty(), "no other skin is hashed with its files %s" % str(mixed))
 
 
 # The crowns that belong to no skin (Characters.MORE_CROWNS) are built in every run, in a checkout as in a released game (why: Characters.

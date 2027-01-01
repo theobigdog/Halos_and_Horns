@@ -10,14 +10,17 @@ const MillHorns = preload("res://scripts/horn_mill_horns.gd")
 const CHECK_DIR := "user://body_pack_check/"
 
 
-# Every stock set, both teams: [team, outfit]. (The owner-only set isn't one: its pieces are never kept, so never shipped.)
+# Every stock set, both teams: [team, outfit]. (The owner-only set isn't one, also on its owner's PC: never shipped.)
 static func looks() -> Array:
 	Characters.check_tall()
 	var out := []
 	for team in ["angel", "demon"]:
 		for m in Characters.matching_sets(team):
 			var o: Dictionary = Characters.clean_outfit(m[1], team)
-			if Characters.is_tall(o["head"]) and PieceCache.source_hash(Characters.tall_script(o["head"]).resource_path) != "":
+			if not Characters.is_tall(o["head"]):
+				continue
+			var at: String = Characters.tall_script(o["head"]).resource_path
+			if PieceCache.source_hash(at) != "" and not PieceCache.is_own_set(at):
 				out.append([team, o])
 	return out + basic_looks()
 
@@ -57,7 +60,7 @@ static func unknown() -> Array:
 			var head: String = Characters.clean_outfit(m[1], team)["head"]
 			if Characters.is_tall(head):
 				var at: String = Characters.tall_script(head).resource_path
-				if PieceCache.source_hash(at) == "" and not "/sara/" in at:
+				if PieceCache.source_hash(at) == "" and not PieceCache.is_own_set(at):
 					out.append("%s %s (no hash for its sources)" % [team, head])
 	for kind: String in MillHorns.KINDS:
 		if PieceCache.source_hash(MillHorns.source(kind)) == "":
