@@ -4590,9 +4590,9 @@ func _on_bot_caught(bot) -> void:
 		powerups.demon_caught(bot.global_position)
 	bots_left -= 1
 	if bots_left <= 0 and state == State.HUNTING:
-		_end_round("All demons caught! Angels win!")
+		_end_round("Every demon was exorcised! Angels win!")
 	else:
-		_toast("Demon caught! %d left" % bots_left, 2.0)
+		_toast("Demon exorcised! %d left" % bots_left, 2.0)
 
 
 # The FPS counter (Settings: Show FPS): on top of everything, menus included, so it also shows what the
@@ -5176,7 +5176,7 @@ func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 	# (Ted, Nov 28: the camera stays where you were caught for a few seconds, so you can see what happened)
 	if state == State.HUNTING and not _linger_at_blast(view):
 		player.linger(view)
-	_toast("%sYou were caught and REDEEMED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
+	_toast("%sYou were caught and EXORCISED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
 
 
 func online_caught_fx(pos: Vector3) -> void:
@@ -5186,7 +5186,7 @@ func online_caught_fx(pos: Vector3) -> void:
 	if not _blast_just(pos, true):
 		demon_explosion(pos)
 	if role == "angel" and bots_left > 0:
-		_toast("A demon was redeemed! %d left" % bots_left, 2.0)
+		_toast("A demon was exorcised! %d left" % bots_left, 2.0)
 
 
 func online_round_end(message: String) -> void:
@@ -8498,7 +8498,7 @@ func _fill_scoreboard() -> void:
 			count += 1
 			var n := Label.new()
 			n.text = row[0] + ("  (you)" if row[5] else "") + ("  (host)" if row[6] else "") \
-					+ ("  redeemed" if row[4] else "")
+					+ ("  exorcised" if row[4] else "")
 			if row[5]:
 				n.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
 			grid.add_child(n)

@@ -11,7 +11,7 @@ The latest version is always on the [Releases page](https://github.com/theobigdo
 
 - **Online play** for friends: one player opens a room, everyone else joins with its code. Windows and Linux play
   together.
-- **Mobification:** caught demons are redeemed and join the angels (about one angel per three players).
+- **Mobification:** caught demons are exorcised and join the angels (about one angel per three players).
 - **Skills:** pick two per side. Angels get Flying Dash, Alarm Cherub, Vacuum Orb, Leap of Faith, Holy Scripture,
   Holy Kick, Holy Word and Hatred Neutralizer. Demons get Possess, Fly, Teleport, Minion, Hellfire, Liquid Fire,
   Blinding Powder and Fear.

@@ -57,7 +57,7 @@ const QUESTS := [
 	["rounds", "Play %d online rounds", "round", 3, 15],
 	["angel_rounds", "Play %d rounds as an angel", "angel", 2, 8],
 	["demon_rounds", "Play %d rounds as a demon", "demon", 2, 8],
-	["catches", "Redeem %d demons", "catches", 2, 10],
+	["catches", "Exorcise %d demons", "catches", 2, 10],
 	["survive", "Survive %d rounds as a demon", "survived", 1, 5],
 	["wins", "Win %d rounds", "won", 2, 10],
 ]
