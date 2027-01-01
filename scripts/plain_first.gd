@@ -52,6 +52,7 @@ const BODY := 2                # (FIRST: 1 for other things that come before the
 
 static var on := ON and OS.get_environment("HH_PLAIN_FIRST") != "0"   # (to time it without)
 static var begun := false         # somebody waits behind the loading screen
+static var waits := 0             # how often somebody has
 static var busy := false
 static var began := 0             # when the first picture could be drawn (msec)
 static var report := {}           # for whoever times it
@@ -93,6 +94,7 @@ static func begin(main: Node) -> void:
 	if begun or not may(main):
 		return
 	begun = true
+	waits += 1
 	_main = main
 	if not busy:
 		report = {}

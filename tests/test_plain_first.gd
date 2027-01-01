@@ -147,6 +147,37 @@ func _meanwhile() -> void:
 	check(of_builder.size() == 2 and (of_builder + [figure._view]).all(func(v): return v.is_in_group(PlainFirst.RESTS)), "...the lobby's figures are among them, and where a body is drawn for the first time")
 	figure.free()
 	thumbs.free()
+	# (a body that is just being drawn for the first time as somebody begins to wait, at whatever moment of it: not one of its views is through with it before that is over)
+	var PieceCache: GDScript = load("res://scripts/piece_cache.gd")
+	PieceCache.dir = "user://plain_first_test/"   # (what is known there by then isn't the game's)
+	var through := []
+	for at in 24:
+		var body := Node3D.new()
+		for i in 3:
+			body.add_child(MeshInstance3D.new())
+		var before: int = builder.predrawn
+		builder._draw_once(body, "a body %d" % at)
+		for i in at:
+			await process_frame
+		var modes := func() -> Array: return of_builder.map(func(v): return v.render_target_update_mode)
+		var was: Array = modes.call()
+		if builder.predrawn == before:   # (not done with already)
+			PlainFirst.waits += 1
+			PlainFirst.begun = true
+			PlainFirst._hold(game)
+			for i in 20:
+				await process_frame
+			if modes.call() != was and not (was.max() == SubViewport.UPDATE_DISABLED) or builder.predrawn != before:
+				through.append(at)
+			PlainFirst.go_on(game)
+		for i in 60:
+			if builder.predrawn == before:
+				await process_frame
+		if builder.predrawn != before + 1:
+			through.append("%d: never" % at)
+	check(through.is_empty(), "a body's first picture begins once more after such a wait %s" % [through])
+	for f in DirAccess.get_files_at(PieceCache.dir):
+		DirAccess.remove_absolute(PieceCache.dir + f)
 	for v in views:
 		v.free()
 	game.free()
@@ -211,7 +242,7 @@ func _run() -> void:
 	check(PlainFirst.hidden().get_shader_parameter("size") == 0.0, "...and one in which nothing is to be seen")
 	_changes(one)
 	_who_is_at_it()
-	_meanwhile()
+	await _meanwhile()
 	BgTasks.finish_all()
 	print("ALL PASSED" if failures == 0 else "FAILURES: %d failure(s)" % failures)
 	quit(mini(failures, 1))

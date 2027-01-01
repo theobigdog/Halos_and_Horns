@@ -1162,9 +1162,10 @@ func take_map(m: Dictionary, text: String, then: Callable) -> void:
 		then.call()
 
 
-# Joined, and nothing is drawn (plain_first.gd `joining`): till the host's map is on its way, which has a loading screen of its own. It may be the very one we have, or joining comes to nothing.
+# Joined, and nothing is drawn (plain_first.gd `joining`): till the host's map is on its way, which has a loading screen of its own. It may be the very one we have, or joining comes to nothing
+# (a code typed wrong): then at once, whatever our own map is at. In a first minute that waits for the menu's set, and the set for being drawn.
 func _till_their_map() -> void:
-	if map_pending() or mode == "online" and net != null and not net.is_host and net._map_came == 0:
+	if mode == "online" and net != null and not net.is_host and (map_pending() or net._map_came == 0):
 		return
 	PlainFirst.go_on(self)
 	if mode == "online":
@@ -3797,7 +3798,6 @@ func close_game() -> void:
 			OS.kill(OS.get_process_id())
 			return
 		await get_tree().process_frame
-	FirstDraw.keep_looks()   # (the engine saves the pipelines themselves as it goes, and nothing waits for one any more)
 	ClosingLog.step("quitting: one last picture")
 	ClosingLog.leaving(get_tree())
 	get_tree().quit()

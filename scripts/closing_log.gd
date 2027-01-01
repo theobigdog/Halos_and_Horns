@@ -9,7 +9,8 @@
 #   music._exit_tree    a song is being made: its thread is waited for
 #   main._exit_tree     before each of the waits that are ours: the background tasks, the body builder
 #   Bye (below)         every node is gone: what still waits in the engine's thread pool is seen through (or the engine may wait for good:
-#                       BgTasks.empty_queue says why), then the scripts are next, and the rest is the engine's
+#                       BgTasks.empty_queue says why), what was drawn is noted (FirstDraw.keep_looks: the engine saves its pipelines next),
+#                       then the scripts are next, and the rest is the engine's
 # From Bye on the engine keeps what is printed to itself till the process ends, and none of it reaches the log: a game killed while it
 # hung looked as if it had stopped a step earlier (Dec 30). So Bye's lines go to the error output, which is written at once; the file
 # has them all.
@@ -77,8 +78,9 @@ class Bye extends RefCounted:
 		me.step("the nodes are gone: waiting for what is left in the engine's thread pool", true)
 		if not load("res://scripts/bg_tasks.gd").empty_queue(MOST_MS):
 			me.step(DRIVER, true)
-			OS.kill(OS.get_process_id())   # (everything is saved; the engine would wait for good)
+			OS.kill(OS.get_process_id())   # (all of ours is saved, and the pipelines but those of the last minutes; the engine would wait for good)
 			return
+		load("res://scripts/first_draw.gd").keep_looks()   # (not before: ended above, the next start would take for known what was never saved)
 		me.step(LAST, true)
 
 

@@ -325,6 +325,16 @@ func _unseen() -> void:
 		check(await wait_for(func(): return net._loaders() == 0 and not g.map_pending() and g._map_screen == null), "...it is there")
 		await pause(0.2)
 		check(not PlainFirst.begun and not g.get_viewport().disable_3d and _same() and (g.world_root == world) == (how == "his own map"), "...and he sees it")
+	# (one that can't be read, and none comes after it)
+	await _gone()
+	_join(false)
+	PlainFirst.begun = true
+	PlainFirst._hold(g)
+	g.net.s_map(g.net.pack_map("no map at all"))
+	await process_frame
+	await process_frame
+	check(not PlainFirst.begun and not g.get_viewport().disable_3d and g.mode == "online", "the host's map can't be read: nobody waits for it any more")
+	g._show_menu("")
 	# (a room open for Creative sends no map to play on)
 	await _gone()
 	net.start_building()
@@ -337,8 +347,20 @@ func _unseen() -> void:
 	check(not PlainFirst.begun and not g.get_viewport().disable_3d and g.building_online, "...and there he sees it")
 	net.build_end()
 	await wait_for(func(): return g.mode == "online" and net._loaders() == 0)
-	main.set_process(true)
+	# (a code typed wrong in a first minute: his own map isn't there yet, it waits for the menu's set, and the set for being drawn)
+	g._map_may_in = false
 	g._show_menu("")
+	await _gone()
+	_join(false)
+	PlainFirst.begun = true
+	PlainFirst._hold(g)
+	await process_frame
+	check(g.map_pending() and PlainFirst.begun and g.get_viewport().disable_3d, "he joins before his own map is there: nothing is drawn")
+	g._show_menu("")
+	await pause(0.2)
+	check(g.map_pending() and not PlainFirst.begun and not g.get_viewport().disable_3d, "...he leaves again: the menu draws, for that map waits for the menu")
+	g._map_may_in = true
+	main.set_process(true)
 	await _gone()
 	await _join()
 

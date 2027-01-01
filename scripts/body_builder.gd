@@ -525,18 +525,23 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 			await tree.process_frame   # (made this frame: it goes in at its end)
 		if not is_instance_valid(rig):
 			return
-		FirstDraw.hide(rig)
-		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		await FirstDraw.settle(null, 20000, true)
-		for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
-			while is_instance_valid(v) and v.disable_3d:   # (somebody waits behind a loading screen: plain_first.gd `rests`)
+		var since := -1
+		while since != PlainFirst.waits:   # (somebody waited behind a loading screen meanwhile, and this view drew nothing (plain_first.gd `rests`): once more from the start)
+			since = PlainFirst.waits
+			while is_instance_valid(v) and v.disable_3d:
 				await tree.process_frame
-			if is_instance_valid(g):
-				FirstDraw._show(g)
-				await tree.process_frame
-		if not is_instance_valid(rig) or not is_instance_valid(v):
-			return   # (the game closed)
-		await tree.process_frame
+			if not is_instance_valid(rig) or not is_instance_valid(v):
+				return   # (the game closed)
+			FirstDraw.hide(rig)
+			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			await FirstDraw.settle(null, 20000, true)
+			for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
+				if is_instance_valid(g) and since == PlainFirst.waits:
+					FirstDraw._show(g)
+					await tree.process_frame
+			if not is_instance_valid(rig) or not is_instance_valid(v):
+				return   # (the game closed)
+			await tree.process_frame
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_mark_drawn(rig)
 	_warm_done(k)

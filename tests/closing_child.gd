@@ -1,6 +1,6 @@
 # A game that closes, for tests/test_quit.gd (which starts it with HH_CLOSING_LOG=1): properly, or stuck in one of the
 # two places a closing game can be stuck in.
-#   godot --headless -s res://tests/closing_child.gd -- plain|task|engine|queue
+#   godot --headless -s res://tests/closing_child.gd -- plain|task|engine|queue|driver
 #   ... -- making <where to write>   closed with the map behind the menu half made: writes how many nodes nobody freed
 # For tests/test_creative_saves.gd: closed in Creative with a block just added to that map file (or to a new map of that
 # name), or in Test play after that.
@@ -9,6 +9,7 @@ extends SceneTree
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const FirstDraw = preload("res://scripts/first_draw.gd")
 
 
 static func _for_ever() -> void:
@@ -19,9 +20,10 @@ static func _for_ever() -> void:
 # The last node to leave, after all of main's own waits: more jobs for the engine's pool than it takes at a time (as the last picture's
 # pipelines were on a PC of four threads).
 class Late extends Node:
+	var job := OS.delay_msec.bind(100)
 	func _exit_tree() -> void:
 		for i in 2 * BgTasks.pool_size():
-			WorkerThreadPool.add_task(OS.delay_msec.bind(100))
+			WorkerThreadPool.add_task(job)
 
 
 # Freed with the scene tree, after every node: a node still there is one that nobody freed.
@@ -67,8 +69,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var how := OS.get_cmdline_user_args()[0]
-	if how == "queue":
-		root.add_child(Late.new())   # (before main: the root's first child leaves last)
+	if how in ["queue", "driver"]:
+		var late := Late.new()
+		if how == "driver":   # (longer than anybody waits for)
+			late.job = _for_ever
+		root.add_child(late)   # (before main: the root's first child leaves last)
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	while not main._settings_loaded:
@@ -89,6 +94,11 @@ func _run() -> void:
 			await process_frame
 	if how == "making":
 		await _make_map(main, OS.get_cmdline_user_args()[1])
+	# (something was drawn here that no game here drew before)
+	FirstDraw.looks_file = "user://test_quit_looks_%s.bin" % how
+	var thing := MeshInstance3D.new()
+	FirstDraw.now_drawn([thing])
+	thing.free()
 	if how == "task":
 		BgTasks.add(_for_ever, "never done")   # (main._exit_tree waits for it)
 		main.close_game()

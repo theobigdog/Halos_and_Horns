@@ -2114,11 +2114,11 @@ func send_map_to_all() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_map(packed: Array) -> void:
+	_map_came = Time.get_ticks_msec()   # (one that can't be read too: nobody waits for it any more, main._till_their_map)
 	var text := unpack_map(packed)
 	var m := _their_map(text)
 	if m.is_empty():
 		return
-	_map_came = Time.get_ticks_msec()
 	if main.map_pending() or MapData.fingerprint(m) != map_print():   # (pending: only part built)
 		main.take_map(m, text, _map_there)
 	else:
