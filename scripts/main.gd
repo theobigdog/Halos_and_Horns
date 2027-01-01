@@ -674,6 +674,12 @@ func _finish_loading() -> void:
 		_loading_up(false)
 		if title_screen != null and title_screen.visible:
 			title_screen.take_over(screen)
+	# (before the waits below: behind them a new player got the warning about flashing light 13 to 15 s after the menu, or was in a game by then. Nobody can press
+	# anything before it now, and its first picture is drawn while the loading screen still covers it)
+	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
+		_first_words()
+		if not report.crashed.is_empty():
+			offer_report()
 	var token := _map_token
 	# (one lot of new shaders at a time: only a start without last run's waits for the title's set. Else the worker takes the map and
 	# the set turn about, and once somebody waits for the map it has the worker to itself: title_screen.paused)
@@ -682,10 +688,6 @@ func _finish_loading() -> void:
 	while is_instance_valid(screen) and not _map_hurry:   # (the fade first)
 		await get_tree().process_frame
 	_map_may_in = true
-	if _map_can_wait():   # (somebody playing: no tool, no test, nothing asked for on the command line)
-		_first_words()
-		if not report.crashed.is_empty():
-			offer_report()
 
 
 # ---- the map you last played, built behind the menu (Ted, Dec 18: "The loading screen still just takes too long")
@@ -4164,8 +4166,11 @@ func _show_menu(message: String, way: Array = []) -> void:
 	_show_map_names()
 	_to_build = false
 	menus.open("main", [], way.slice(1))
+	var words := _first_words if booted and _map_can_wait() else Callable()   # (whatever is still to be said, to somebody who got into a game without it. At the start: _finish_loading)
 	if message != "":
-		menus.ask("Back in the Menu", message, [["All right"]])
+		menus.ask("Back in the Menu", message, [["All right", words]], "seam", words)
+	elif words.is_valid():
+		words.call()
 	menus.said = message
 	_refresh_mouse()
 

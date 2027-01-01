@@ -64,7 +64,7 @@ fall_smooth 10 16
 finished_ids 49 42
 finished_pieces 39 26
 fire_lay 39 4
-flashes 52 29
+flashes 59 29
 flat_faces 51 100
 flat_tv 40 9
 foam_cloud 61 37

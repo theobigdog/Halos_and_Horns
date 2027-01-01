@@ -1,7 +1,7 @@
 # The warning about flashing light (flash_warning.gd) and "Softer flashes" (soft_flashes.gd).
 #   godot --headless --fixed-fps 60 -s res://tests/test_flashes.gd
-# The window comes once, is remembered, and the Tutorial's question comes after it; the loading screen has the lines only when the game
-# starts; and softened, things are less bright, but a blinded screen hides as much for as long.
+# The window comes with the menu, once, is remembered, and the Tutorial's question comes after it; the loading screen has the lines only when
+# the game starts; and softened, things are less bright, but a blinded screen hides as much for as long.
 extends SceneTree
 
 const SoftFlashes = preload("res://scripts/soft_flashes.gd")
@@ -20,8 +20,17 @@ var m
 var failures := 0
 
 
+# (the game with somebody at it, when this says so: without a window it always takes itself for a test)
+class Played extends "res://scripts/main.gd":
+	var by_hand := false
+
+	func _map_can_wait() -> bool:
+		return by_hand
+
+
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
+	main.set_script(Played)
 	root.add_child(main)
 	_run.call_deferred()
 
@@ -60,6 +69,7 @@ func _run() -> void:
 	root.size = Vector2i(1920, 1080)
 	await frames(3)
 	await _once()
+	await _with_the_menu()
 	await _fits()
 	await _loading()
 	await _blinded()
@@ -122,6 +132,65 @@ func _once() -> void:
 	main._first_words()
 	check(m.windows.is_empty() and not main._warned, "never over a round")
 	main._show_menu("")
+	await frames(3)
+
+
+func _warns() -> bool:
+	return m.windows.size() == 1 and m.windows[0]["title"] == FlashWarning.HEAD
+
+
+# The end of a brand-new player's start (main._finish_loading): the title's 3D set takes another 13 to 15 s there, and the window used to come after it.
+func _with_the_menu() -> void:
+	main._warned = false
+	main._offer_due = false
+	main._map_may_in = false
+	main.FirstDraw.bare = true
+	var title: CanvasLayer = main.TitleScreen.new()
+	title.main = main
+	root.add_child(title)
+	main.title_screen = title
+	LoadingScreen.took_file = "user://start_took_test.txt"
+	var screen := LoadingScreen.new()
+	root.add_child(screen)
+	await frames(2)
+	main.loading = screen
+	main.by_hand = true
+	main._finish_loading()
+	main.by_hand = false
+	check(_warns() and screen._fade == 0.0 and not title.built(), "a new player's warning is there with the menu, under the loading screen and long before the title's set: nobody can press anything sooner")
+	m.press("Got it")
+	var till := Time.get_ticks_msec() + 20000
+	while is_instance_valid(screen) and Time.get_ticks_msec() < till:
+		await process_frame
+	await frames(5)
+	check(not is_instance_valid(screen) and not main._map_may_in and m.windows.is_empty(), "...while the map still waits for that set")
+	title._built = true
+	await frames(5)
+	check(main._map_may_in and m.windows.is_empty(), "...and comes after it, and nothing is said twice")
+	main.title_screen = null
+	title.free()
+	main.FirstDraw.bare = false
+	DirAccess.remove_absolute(LoadingScreen.took_file)
+	# somebody who got into a game without having read it
+	for message in ["", "The host has left."]:
+		main._warned = false
+		main.start_practice()
+		await frames(3)
+		main.by_hand = true
+		main._show_menu(message)
+		main.by_hand = false
+		if message != "":
+			check(m.windows.size() == 1 and m.windows[0]["title"] == "Back in the Menu", "back in the menu, why one is back is said first")
+			m.press("All right")
+		check(_warns(), "...and then the warning" if message != "" else "whoever got into a game without having read it gets it back in the menu")
+		m.press("Got it")
+		await frames(2)
+	main.start_practice()
+	await frames(3)
+	main.by_hand = true
+	main._show_menu("")
+	main.by_hand = false
+	check(m.windows.is_empty(), "...once")
 	await frames(3)
 
 
