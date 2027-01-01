@@ -38,6 +38,7 @@ const Brush = preload("res://scripts/brush.gd")
 const Settle = preload("res://scripts/prop_settle.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: a ball goes through a basketball hoop)
 const LookAlikes = preload("res://scripts/look_alikes.gd")   # (Dec 26: whoever is disguised as a prop stops it as that prop does)
+const Beside = preload("res://scripts/prop_beside.gd")   # (Jan 1: what stands a little to one side of it, or where it falls over)
 const SOLID := 1 | HoopPlay.NET_LAYER   # the world, and a volleyball net
 var _ball: SphereShape3D
 static var _thud: AudioStreamWAV
@@ -55,6 +56,8 @@ var _tip_dir := Vector3.ZERO    # which way it's falling over
 var _tip_reach := 0.0           # how far from the middle the edge it falls over on is
 var _tilt := 0.0
 var _tilt_vel := 0.0
+var _leant := 0.0               # s it has lain against something loose while going over (_held_by)
+const LEAN_FOR := 0.5           # ...and if that doesn't give way within this long, there it leans (first guess)
 var _pivot := Vector3.ZERO
 var _wobble := 0.0
 var _wobble_vel := 0.0
@@ -420,6 +423,8 @@ func step(delta: float) -> void:
 		var from := Vector3(pos.x, probe_y, pos.z)
 		var hit := _cast(from, from + move + flat / speed * _radius())
 		if hit.is_empty():
+			hit = Beside.meets(self, move, minf(_height(), 0.6) * 0.5)
+		if hit.is_empty():
 			# (Dec 20: one ray through its middle let a wide prop through a gap narrower than it is, and never
 			# saw a wall it had started in. Its own box, from the ray's height up, has to fit through as well.)
 			hit = _sweep(move)
@@ -562,11 +567,12 @@ func step(delta: float) -> void:
 	# Tipping over: it falls faster the further it leans.
 	if _tilt_vel > 0.0:
 		_tilt_vel += 9.0 * sin(_tilt + 0.2) * delta
-		_tilt += _tilt_vel * delta
+		if not _held_by(_tilt + _tilt_vel * delta, delta):
+			_tilt += _tilt_vel * delta
 		vel.x *= 0.96
 		vel.z *= 0.96
-		if _tilt >= PI / 2.0:
-			_finish_tipping()
+		if _tilt >= PI / 2.0 or _leant > LEAN_FOR:
+			_finish_tipping(_leant <= LEAN_FOR)
 	# Wobbling: a springy rock back and forth that dies away.
 	if _wobble != 0.0 or _wobble_vel != 0.0:
 		_wobble_vel += (-WOBBLE_SPRING * _wobble - WOBBLE_DAMP * _wobble_vel) * delta
@@ -620,10 +626,40 @@ func _update_pivot() -> void:
 	_pivot = _foot_middle() + _tip_dir * (_tip_reach if _tip_reach > 0.0 else _radius())
 
 
-func _finish_tipping() -> void:
+# Going over by as much as `tilt`, does it come down against another loose prop, or somebody who looks like one (Jan 1: a locker fell right into the next
+# one)? Then that gets a shove the way it fell, once, and it lies against it: till that has given way, or for good (LEAN_FOR). How it comes to lie there
+# the host works out (meta "leans": _settle, held_up.gd, from_under.gd), a real one and a disguise alike.
+func _held_by(tilt: float, delta: float) -> bool:
+	_update_pivot()
+	var up := Vector3(0.0, _height() * 0.5, 0.0)
+	var stood := Transform3D(basis, pos + basis * up)
+	var ways := [_tilt, tilt].map(func(a: float) -> Transform3D:
+		var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), a)
+		return Transform3D(r * basis, _pivot + r * (stood.origin - _pivot)))
+	var on := Beside.falls_on(self, stood, ways[0], ways[1])
+	if on.is_empty():
+		_leant = 0.0
+		return false
+	var its: Transform3D = on[2]
+	var high := minf(its.origin.y + PropLib.half_tall(on[1], its.basis) - _pivot.y, _height())
+	var fast := maxf(high, 0.0) * _tilt_vel * cos(_tilt)   # (along the floor: lying down it only comes down on it)
+	if fast > Beside.TILTS:
+		_shove_other(on[0], _tip_dir * fast)
+	_tilt_vel = minf(_tilt_vel, 0.5)
+	_leant += delta if not Beside.on_the_move(on[0]) else 0.0
+	return true
+
+
+# (`flat`: all the way. Else it lies against something, and that is how it stays.)
+func _finish_tipping(flat := true) -> void:
 	# Bake the fall into the prop's resting pose: it now lies on its side.
 	_update_pivot()
-	var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), PI / 2.0)
+	var r := Basis(Vector3.UP.cross(_tip_dir).normalized(), PI / 2.0 if flat else _tilt)
+	_leant = 0.0
+	if not flat:
+		prop.set_meta("leans", true)
+		vel.x = 0.0
+		vel.z = 0.0
 	pos = _pivot + r * (pos - _pivot)
 	basis = r * basis
 	ground_offset = pos.y - _pivot.y
@@ -715,6 +751,8 @@ func _settle(tell := true) -> void:
 	_wobble = 0.0
 	_tilt = 0.0
 	_apply()
+	if tell and _life > 0.0 and _as == null and Beside.in_one(self):
+		prop.set_meta("leans", "in")   # (it came to rest in something loose: out of there it has to go, main._settle_props)
 	if by_hand:
 		return
 	# (on a belt or in a cabin it rides on from here. Then everybody is told, after a fall they could work out for themselves as well:
@@ -730,7 +768,10 @@ func _settle(tell := true) -> void:
 	if main and main.is_authority() and (tell or rides) and not disguise:
 		main.prop_rested(index, prop.global_transform, ground_offset, rode_at if rides else -1.0)
 		if prop.has_meta("leans") and not rides and main.has_method("_settle_props"):
-			main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
+			if index < main.PLACED_PROPS.size() and not main.HeldUp.is_in(prop):
+				main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
+			else:
+				main._settle_props(Vector3.INF, [index])
 	# Leave the node (and its sound) for a moment, then tidy up, unless it got
 	# shoved again in the meantime.
 	get_tree().create_timer(1.0).timeout.connect(func():

@@ -122,7 +122,7 @@ static func risen(k: Node, y: float) -> float:
 # one does, till we move by ourselves. (Dec 27: a barrel that lay across another slid on it; a demon who looked like it straightened up and rolled off.)
 static func _lean_on(from: Node, to: Node) -> void:
 	if from.has_meta("leans"):
-		to.set_meta("leans", true)
+		to.set_meta("leans", from.get_meta("leans"))
 	else:
 		to.remove_meta("leans")
 

@@ -86,6 +86,11 @@ func rests(prop: Node3D) -> void:
 		_watch[prop.get_instance_id()] = [_time, -1.0, prop]
 
 
+# Did it come to rest in something loose, and not only against it (knock.gd _settle)? Then it is moved out of there, as Creative's Drop does.
+static func is_in(n: Node) -> bool:
+	return str(n.get_meta("leans", "")) == "in"
+
+
 # `user` takes this prop over: till they are seen as it, it still holds up what is on it.
 func taken(prop: Node3D, user: Node3D) -> void:
 	if not Rides.rides_now(main.get_tree(), prop, 0.0).is_empty():

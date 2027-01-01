@@ -7837,7 +7837,7 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 		broadcast_fx("prop_fall", [i, Settle.pack(Settle.fewer(m["keys"], 16)), m["offset"]])
 		sent[i] = m["to"]
 	_settling = s
-	await s.run(false)
+	await s.run(these.any(func(i: int) -> bool: return i < props.size() and is_instance_valid(props[i]) and HeldUp.is_in(props[i])))
 	if _settling != s:
 		return   # (stopped: another round has begun)
 	_settling = null
@@ -7874,7 +7874,7 @@ func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary
 			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
 	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
-	await s.run(false)
+	await s.run(HeldUp.is_in(who))
 	return s.moved.get("me", {})
 
 
