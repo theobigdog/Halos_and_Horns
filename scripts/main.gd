@@ -469,7 +469,6 @@ func _ready() -> void:
 	player.held = _map_can_wait()   # (no ground yet: load_map lets go)
 	player.threw.connect(func(kind): _play("throw_" + kind))
 	player.form_changed.connect(func(): _play("possess"))
-	player.form_changed.connect(_animate_hint)
 	player.form_changed.connect(func():
 		if mode == "online" and net:
 			net.on_local_form())
@@ -5565,11 +5564,6 @@ func is_authority() -> bool:
 
 # ---------- animated props (E; prop_anims.gd) ----------
 
-func _animate_hint() -> void:
-	if role == "demon" and PropAnims.can_animate(player.possessed_type):
-		_toast("%s: %s" % [Keybinds.key_name("animate"), PropAnims.verb(player.possessed_type)], 2.0)
-
-
 # We pressed E (our own visual already did its thing): online the host passes it on (and lights fuses);
 # in practice an explosive goes off here.
 func _on_animate(n: int) -> void:
@@ -7221,10 +7215,9 @@ func fx(kind: String, args: Array) -> void:
 			_make_shell(args[0], args[1], args[2])
 
 
-# What SkillFx tells us of: a stomp that came down from too low, for whoever did it...
-func _too_low(where: Vector3) -> void:
-	if role == "angel" and is_instance_valid(player) and player.global_position.distance_to(where) < 1.5 and state != State.ENDED:
-		_toast("Too low to stomp: come down %d m or more." % roundi(Skills.stomp_min_drop()), 1.5)
+# What SkillFx tells us of: a stomp that came down from too low (the puff and the thud say it; no words: Sara, Jan 1)...
+func _too_low(_where: Vector3) -> void:
+	pass
 
 
 # ...and the Fear skill's shriek, for whoever is near enough.
