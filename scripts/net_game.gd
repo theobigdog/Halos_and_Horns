@@ -14,6 +14,7 @@ const RemotePlayer = preload("res://scripts/remote_player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")
+const InSight = preload("res://scripts/in_sight.gd")
 const Blessings = preload("res://scripts/blessings.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -1741,7 +1742,7 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	if rec.has("guise"):
 		rec.erase("guise")
 		if remotes.has(rec["eid"]):
-			remotes[rec["eid"]].set_guise({}, false)
+			remotes[rec["eid"]].set_guise({}, false, false)
 	rec["sense_near"] = false
 	rec["anim_n"] = 0
 
@@ -1792,7 +1793,7 @@ func _roster_for(viewer_id: int) -> Array:
 		if id == viewer_id or not rec["in_round"]:
 			continue
 		if viewer_role == "angel" and rec.has("guise"):
-			roster.append([rec["eid"], rec["guise"]["as"], "angel"])
+			roster.append([rec["eid"], rec["guise"]["as"] if rec["guise"]["seen"].get(viewer_id, false) else "", "angel"])   # (_who_sees)
 			continue
 		var shown_name: String = rec["name"] if rec["role"] == viewer_role and viewer_role == "angel" else ""
 		roster.append([rec["eid"], shown_name, rec["role"]])
@@ -2907,11 +2908,13 @@ func _relay_states() -> void:
 			continue
 		s_states.rpc_id(viewer, _states_for(viewer))
 	# The host's own screen.
+	var me_angel: bool = peers[1]["role"] == "angel"
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		if id != 1 and rec["in_round"] and remotes.has(rec["eid"]):
-			remotes[rec["eid"]].set_aura(_shown_aura(id))
-			remotes[rec["eid"]].set_flying(_is_flying(id))
+			var as_angel: bool = me_angel and rec.has("guise") and _looks_angel(rec, now())   # (as in _states_for: nothing of a demon's on a borrowed skin)
+			remotes[rec["eid"]].set_aura("" if as_angel else _shown_aura(id))
+			remotes[rec["eid"]].set_flying(_is_flying(id) and not as_angel)
 			remotes[rec["eid"]].set_crouch(_is_sneaking(id))
 			remotes[rec["eid"]].set_pose(rec.get("pose", Transform3D.IDENTITY))
 	for owner in minions:
@@ -2989,9 +2992,16 @@ func _ridden_row(row: Array, rec: Dictionary, moment: float) -> Array:
 # "Change into the exact skin of a random Angel in the lobby. You can shoot blessings, but you can't do any damage" (Ted, Dec 31). To the angels' games it is
 # an angel in every word we send: its row, its look, its name over its head, which way it looks. None of them is told otherwise, so what hits it is reported as
 # what hits an angel is, and we, who know, see to it. The demons' games are told the truth: they see one of their own.
-# rec["guise"]: {"as": the name over its head, "outfit": what that angel wears, "from": when it shows, "until": when it is over}
+# rec["guise"]: {"as": the name over its head, "outfit": what that angel wears, "from": when it shows, "until": when it is over,
+# "seen": {angel: is the name on their screen}, "clear": {angel: since when they have had it in view}, "look_at": when that is looked at next}
+#
+# An angel's name shows through walls to the other angels. This one doesn't (Ted, Jan 1: "Can we make it such that you just don't see the Skin Swapped
+# demon's information through walls?"): an angel's game has the name only while that angel can see the body (in_sight.gd), else an empty one. We work that out
+# for each of them; their games are never told why, and it comes in the same list of names as ever.
 const GUISE_TELL := 0.3      # s: the word of how it looks goes out so much sooner than it is to be seen, so that it is there by then (first guess)
 const GUISE_LATE := 0.6      # s: a throw may be here so much later
+const GUISE_LOOKS := 0.1     # s from one look at who sees it to the next (first guess)
+const GUISE_BACK := 0.2      # s in view before the name is back. It goes at the first look that finds a wall in between (first guess)
 
 func guise_on(id: int) -> void:
 	if not peers.has(id) or not peers[id]["in_round"] or peers[id]["role"] != "demon":
@@ -3005,7 +3015,10 @@ func guise_on(id: int) -> void:
 		like = {"as": who["name"], "outfit": who.get("outfits", _clean_outfits({}))["angel"]}
 	like["from"] = t + GUISE_TELL
 	like["until"] = t + Skills.guise_time()
+	like["seen"] = {}
+	like["clear"] = {}
 	rec["guise"] = like
+	_who_sees(id, rec, t)
 	rec["stamina"] = THROW_STAMINA_MAX
 	rec["stamina_time"] = t
 	_tell_guise()
@@ -3043,8 +3056,46 @@ func _tick_guises() -> void:
 			continue
 		if t > float(rec["guise"]["until"]) or rec["form"] != "" or rec["role"] != "demon" or not rec["in_round"] or not phase in ["hiding", "hunting"]:
 			_guise_off(id)
-		elif id != 1 and remotes.has(rec["eid"]) and _looks_angel(rec, t):
-			remotes[rec["eid"]].set_guise(rec["guise"], peers[1]["role"] == "angel")
+			continue
+		if t >= float(rec["guise"]["look_at"]):
+			for viewer: int in _who_sees(id, rec, t):
+				if viewer != 1:
+					s_roster.rpc_id(viewer, _roster_for(viewer))
+		if id != 1 and remotes.has(rec["eid"]) and _looks_angel(rec, t):
+			remotes[rec["eid"]].set_guise(rec["guise"], peers[1]["role"] == "angel", rec["guise"]["seen"].get(1, false))
+
+
+# Which angels see the body in the borrowed skin. Returns those for whom the name comes or goes.
+func _who_sees(id: int, rec: Dictionary, t: float) -> Array:
+	var guise: Dictionary = rec["guise"]
+	guise["look_at"] = t + GUISE_LOOKS
+	var seen: Dictionary = guise["seen"]
+	var clear: Dictionary = guise["clear"]
+	var changed := []
+	for viewer: int in peers:
+		if viewer == id or not peers[viewer]["in_round"] or peers[viewer]["role"] != "angel":
+			seen.erase(viewer)
+			clear.erase(viewer)
+			continue
+		var was: bool = seen.get(viewer, false)
+		var sees: bool = not _hidden_from(viewer, id, _kept_dark(viewer)) and _has_in_view(viewer, id)
+		if not sees:
+			clear.erase(viewer)
+		elif not clear.has(viewer):
+			clear[viewer] = t if seen.has(viewer) else t - GUISE_BACK   # (the first look of all: at once)
+		seen[viewer] = sees and (was or t - float(clear[viewer]) >= GUISE_BACK - 0.001)
+		if seen[viewer] != was:
+			changed.append(viewer)
+	return changed
+
+
+func _has_in_view(viewer: int, id: int) -> bool:
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var rec: Dictionary = peers[viewer]
+	var from: Vector3 = main.player.camera.global_position
+	if viewer != 1:
+		from = InSight.view(space, rec["pos"], rec["yaw"], rec.get("look", Vector2.ZERO), _is_sneaking(viewer), rec.get("behind", false))
+	return InSight.sees(space, from, peers[id]["pos"], _is_sneaking(id))
 
 
 func _guise_off(id: int) -> void:
@@ -3054,7 +3105,7 @@ func _guise_off(id: int) -> void:
 	rec.erase("guise")
 	rec["guise_over"] = now()
 	if remotes.has(rec["eid"]):
-		remotes[rec["eid"]].set_guise({}, false)
+		remotes[rec["eid"]].set_guise({}, false, false)
 	_tell_guise()
 	if id == 1:
 		main.player.take_off_guise()
@@ -3239,7 +3290,7 @@ func _send_state() -> void:
 	if not main.in_online_round():
 		return
 	var p = main.player
-	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking or p.hound_left > 0.0, p.prop_pose(), tick_time(), p.ride_at, p.shown_look(), p.prop_ride.said())
+	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking or p.hound_left > 0.0, p.prop_pose(), tick_time(), p.ride_at, p.shown_look(), p.prop_ride.said(), not p.first_person[p.role])
 	if is_instance_valid(p.minion):
 		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time(), p.minion.ride_at, p.minion.prop_pose())
 
@@ -3979,7 +4030,7 @@ func _let_push(rec: Dictionary, metres: float, seconds: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0, look := Vector2.ZERO, on = null) -> void:
+func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0, look := Vector2.ZERO, on = null, behind := false) -> void:
 	if not is_host:
 		return
 	var id := _asks()
@@ -3987,6 +4038,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		return
 	var rec: Dictionary = peers[id]
 	rec["look"] = _clean_look(look)
+	rec["behind"] = behind   # (they see from behind themselves, in third person: _has_in_view)
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
