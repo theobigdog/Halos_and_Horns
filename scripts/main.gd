@@ -7747,8 +7747,28 @@ func stays_up(index: int) -> bool:
 	var prop: Node3D = props[index]
 	var type_name: String = prop.get_meta("prop_type", "")
 	return index < PLACED_PROPS.size() and PLACED_PROPS[index].size() > 4 and PLACED_PROPS[index][4] or PropLib.is_fixed(type_name) or PropLib.hangs(type_name) \
-			or not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
-			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))   # (until something knocks it down)
+			or on_a_hook(prop)
+
+
+# Does one of the map's hooks hold it? (Until something knocks it down)
+func on_a_hook(prop: Node3D) -> bool:
+	var type_name: String = prop.get_meta("prop_type", "")
+	return not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
+			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))
+
+
+# What loose things still hang on hooks (hooks.gd met asks at every step: looked up once a round, then only whether they hang there yet).
+var _hung := []
+var _hung_of := 0   # the round's root they are of
+
+func hung_on_hooks() -> Array:
+	if HOOK_SPOTS.is_empty() or round_root == null:
+		return []
+	if _hung_of != round_root.get_instance_id():
+		_hung_of = round_root.get_instance_id()
+		_hung = props.slice(0, PLACED_PROPS.size()).filter(func(p) -> bool: return is_instance_valid(p) and PropLib.TYPES.has(p.get_meta("prop_type", "")) \
+				and not PropLib.is_fixed(p.get_meta("prop_type", "")) and on_a_hook(p))
+	return _hung.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop") and on_a_hook(p))
 
 
 func _settle_props(near := Vector3.INF, these := []) -> void:

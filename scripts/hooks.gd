@@ -74,6 +74,39 @@ static func holds(points: Array, xf: Transform3D, half: float, high: float) -> b
 	return false
 
 
+# Who goes along, or jumps, right under something that hangs on a hook has run into it as well (Jan 1: Well Done's hams hang a hand's width over an
+# angel's head, and a halo went through them): [[what, the shove], ...]. The engine only tells of what stops them from the side (player.gd
+# run_into, which asks here).
+const HEADROOM := 0.2        # m over the head that still counts: a halo's height (first guess)
+const KNOCK_DOWN := 2.0      # m/s it is shoved with at least, off to the side it hangs on (first guess)
+
+static func met(who: CharacterBody3D, before: Vector3, game: Node, slowest: float, share: float) -> Array:
+	var out := []
+	if game == null or not game.has_method(&"hung_on_hooks") or (game.get("HOOK_SPOTS") as Array).is_empty():
+		return out
+	var flat := Vector3(before.x, 0.0, before.z)
+	if flat.length() < slowest and before.y < slowest:
+		return out
+	var own := _bounds(who.shape_node.shape, who.shape_node.global_transform)
+	own.size.y += HEADROOM
+	for p: Node3D in game.hung_on_hooks():
+		var solid: Array = game._solid_of(p)
+		var box := _bounds(solid[0], solid[1])
+		if box.position.y > own.end.y - HEADROOM - 0.3 and own.intersects(box):
+			var push := flat * share
+			if push.length() < KNOCK_DOWN:
+				var way := box.get_center() - own.get_center()
+				way.y = 0.0
+				push = (way.normalized() if way.length() > 0.02 else Vector3.RIGHT) * KNOCK_DOWN
+			out.append([p, push])
+	return out
+
+
+static func _bounds(shape: Shape3D, xf: Transform3D) -> AABB:
+	var s: Vector3 = (shape as BoxShape3D).size if shape is BoxShape3D else Vector3(shape.radius * 2.0, shape.height, shape.radius * 2.0)   # (else a capsule or a cylinder)
+	return xf * AABB(-s * 0.5, s)
+
+
 static func make(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Hook"
