@@ -1035,6 +1035,32 @@ static func robe_rule(k := 0.85, top := 1.17, bot := 0.8) -> Callable:
 		return _top4(out)
 
 
+# A robe's skirt over moving legs (Ted, Jan 1: thighs out through the robe at every step and jump): the cloth goes with the
+# leg behind it exactly as that leg's own skin does (the nearest spot on it), from the hip down to just above the knee; lower
+# it hangs on with the thigh. In the middle (`x_split` each side) between the two. Over the hips the trunk's own rule.
+static func robe_weights(p: Vector3, x_split := 0.045, knee := 0.74) -> Dictionary:
+	var out := {}
+	var up := smoothstep(1.14, 1.24, p.y)
+	if up > 0.0:
+		var w := body_weights(Vector3(p.x * 0.6, maxf(p.y, 1.21), p.z * 0.8))
+		for k in w:
+			out[k] = float(w[k]) * up
+	var s := smoothstep(-x_split, x_split, p.x)
+	for side: float in [-1.0, 1.0]:
+		var part := (s if side > 0.0 else 1.0 - s) * (1.0 - up)
+		if part <= 0.0:
+			continue
+		var y := clampf(p.y, knee, 1.14)
+		var c := leg_center(side, y)
+		var d := Vector2(p.x - c.x, p.z - c.z).limit_length(leg_r(y) * 0.95)
+		var q := Vector3(c.x + d.x, y, c.z + d.y)
+		if q.x * side < 0.02:
+			q.x = 0.02 * side
+		var w := body_weights(q)
+		for k in w:
+			out[k] = float(out.get(k, 0.0)) + float(w[k]) * part
+	return _top4(out)
+
 static func plate_rule(bone: String, stiff := 0.6) -> Callable:
 	return func(p: Vector3) -> Dictionary:
 		var w := body_weights(p)

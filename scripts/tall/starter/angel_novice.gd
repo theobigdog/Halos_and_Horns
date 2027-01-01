@@ -184,7 +184,7 @@ static func _skirt() -> ArrayMesh:
 	if _cache.has("skirt"):
 		return _cache["skirt"]
 	var b := K.Bag.new()
-	b.use(AB.robe_rule(0.85))
+	b.use(func(p: Vector3) -> Dictionary: return AB.robe_weights(p))
 	b.paint(LINEN, AB.P_CLOTH)
 	var hem := 0.5
 	AB.skirt(b, AB.LOWER_TOP, hem, AB.LOWER_D + 0.002, 0.12, 48, 24, 0.006)
