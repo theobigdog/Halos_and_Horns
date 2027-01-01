@@ -40,8 +40,8 @@ const RULES := {
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],
 	# (team ahead, Dec 13: team_lean.gd; the help sizes there are x1 here)
-	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the hunt the game says which team is ahead and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
-	"lean_helps": ["general", "Team ahead", "...most helps at once", 0, 3, 1, 3, "n", "The most helps the team that's behind can have at once (0: none, just the sky and the 'ahead' line)."],
+	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the hunt the game says which team is ahead (Angels' Grace or Demonic Presence) and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
+	"lean_helps": ["general", "Team ahead", "...most helps at once", 0, 3, 1, 3, "n", "The most helps the team that's behind can have at once (0: none, just the sky and the line that says who's ahead)."],
 	"lean_boost": ["general", "Team ahead", "...help strength", 0.25, 3.0, 0.25, 1.0, "x", "How big each help is (x1: +10% running stamina refill, 10% shorter skill cooldowns, +5% speed, +15% Blessing or Hatred refill)."],
 	"lean_sky": ["general", "Team ahead", "Sky shows who's ahead", 0, 0, 0, true, "check", "The sky slowly warms to gold while the angels are ahead, or dims to an ember haze while the demons are."],
 	# (Ted, Dec 17: full sets give their team a small bonus, on as standard: set_bonuses.gd)
