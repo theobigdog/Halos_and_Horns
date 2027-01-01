@@ -13,8 +13,8 @@ const Rides = preload("res://scripts/rides.gd")
 const Belt = preload("res://scripts/conveyor_belt.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")
 
-const HIDE := 14.0           # (as test_movers_net.sh starts it: a guest isn't told how long the hunt was to be)
-const HUNT := 44.0
+const HIDE := 11.0           # (as test_movers_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 47.0          # (3 s longer, and sooner, since the angels come down out of the sky first: arrivals.gd)
 const GAP := 2.0             # m along the belt from Ben's crate to the real one in front of it: as the map has them
 const LAND := 0.8            # where along the belt Cal comes down
 const KNOCK := 20.5
@@ -251,7 +251,7 @@ func _lies(at: Transform3D) -> void:
 
 func _seen(t: float, who: String, at: Vector3, crate: Vector2) -> void:
 	# (Late has it all from the start: how often the lever was pulled comes with the goods)
-	if who == "" or t < 5.5 or Time.get_ticks_msec() / 1000.0 < _saw + (0.3 if me == "Late" else 2.5) or (t > KNOCK - 0.3 and t < KNOCK + 2.0) or (who == "Cal" and (t > CHEAT - 1.0 or t < HIDE + 1.0)):
+	if who == "" or t < 5.5 or Time.get_ticks_msec() / 1000.0 < _saw + (0.3 if me == "Late" else 2.5) or (t > KNOCK - 0.3 and t < KNOCK + 2.0) or (who == "Cal" and (t > CHEAT - 1.0 or t < HIDE + 4.0)):
 		return
 	var a := _s(at)
 	var from := Vector2(_ahead(a.x, crate.x), a.y - crate.y)
