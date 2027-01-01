@@ -84,7 +84,8 @@ func _hosted() -> void:
 	set_multiplayer(wire, net.get_path())
 	var g: float = net._gravity()
 	# [what, s the word of it takes there and back, s its game says nothing from 0.3 s in]
-	for line: Array in [["a good line", 0.05, 0.0], ["a slow one", 0.4, 0.0], ["one that stops for a second", 0.1, 1.0], ["one that stops till it has landed and on", 0.1, 2.2]]:
+	for line: Array in [["a good line", 0.05, 0.0], ["a slow one", 0.4, 0.0], ["one that stops for a second", 0.1, 1.0], ["one that stops till it has landed and on", 0.1, 2.2],
+			["word of it two seconds late", 2.0, 0.0], ["word of it six seconds late", 6.0, 0.0]]:
 		table(2, {3: "demon"})
 		var feet := Vector3(0, 0, 24)
 		stand(2, feet)
@@ -104,7 +105,7 @@ func _hosted() -> void:
 		wire.sender = 2
 		var walked := 0.0
 		var seen_at := 0.0
-		for i in 150:
+		for i in 150 + int(line[1] * RATE):
 			var t := i / RATE
 			var since: float = t - line[1]
 			net.clock += 1.0 / RATE
@@ -121,6 +122,24 @@ func _hosted() -> void:
 				seen_at = t
 		check(net.cheat_log.is_empty() and sent(2, "s_correct").is_empty(), "%s: an honest fall is an honest fall %s" % [line[0], net.cheat_log])
 		check(seen_at < 1.2 + line[2] + line[1], "...and the host has it where it is (again from %.1f s on)" % seen_at)
+	# ...but that is good once, over that spot, and not for long
+	for cheat: Array in [["a second time", Vector3(0, 15, 0), 2.0, true], ["somewhere else", Vector3(8, 15, 0), 0.0, false], ["much later", Vector3(0, 15, 0), 11.0, false]]:
+		table(2, {3: "demon"})
+		var feet := Vector3(0, 0, 24)
+		stand(2, feet)
+		net.phase = "hiding"
+		net.cheat_log.clear()
+		net._set_phase("hunting", 300.0)
+		wire.sender = 2
+		for i in int((2.0 + cheat[2]) * RATE):
+			net.clock += 1.0 / RATE
+			net.c_state(feet + (Vector3(0, 15, 0) if cheat[3] and i == int(1.9 * RATE) else Vector3.ZERO), 0.0, "", false)
+		var before: int = net.cheat_log.size()
+		for i in 5:
+			net.clock += 1.0 / RATE
+			net.c_state(feet + cheat[1], 0.0, "", false)
+		check(before == 0 and net.cheat_log.size() > 0, "up in the sky %s: no %s" % [cheat[0], net.cheat_log.slice(0, 1)])
+	net.cheat_log.clear()
 	# asleep behind the loading screen; a round tried out in Creative
 	table(2, {3: "demon"})
 	net.phase = "hiding"
