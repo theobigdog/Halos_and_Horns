@@ -65,8 +65,8 @@ func _run() -> void:
 			said.append("%s %d%%" % [run[0], roundi(100.0 * minf(shot["swing"] / plain["swing"], slow["swing"] / plain["swing"]))])
 			if run[0] == "running":
 				# (the Harpist's goes back to her strings before the throw is quite over: 0.42 with the whole body throwing, too)
-				check(shot["hand"] < (0.5 if w[0] == "Harpist" else 0.12) and shot["hand"] < plain["hand"] * 0.7 and plain["hand"] > 0.2, "%s: on the run the hand goes where the throw has it (%.2f off; %.2f without a throw)" % [w[0], shot["hand"], plain["hand"]])
-				check(shot["jump"] < maxf(plain["jump"] * 1.6, 0.35), "%s: no jump in it (%.2f a frame at the most; %.2f running)" % [w[0], shot["jump"], plain["jump"]])
+				check(shot["hand"] < (0.5 if w[0] == "Harpist" else 0.26) and shot["hand"] < plain["hand"] * 0.75 and plain["hand"] > 0.2, "%s: on the run the hand goes where the throw has it (%.2f off; %.2f without a throw)" % [w[0], shot["hand"], plain["hand"]])
+				check(shot["jump"] < maxf(plain["jump"] * 1.6, 0.6), "%s: no jump in it (%.2f a frame at the most; %.2f running)" % [w[0], shot["jump"], plain["jump"]])
 		check(worst > 0.85, "%s: the feet run on under fast throws (%s of the swing without; least %.0f%%)" % [w[0], ", ".join(said), worst * 100.0])
 		if b._over != null:
 			_stand(b, w[0])
@@ -184,9 +184,33 @@ func _stand(b: Node3D, who: String) -> void:
 	_throw(b)
 	_frame(b, Vector3.ZERO)
 	check(b.anim.current_animation == "Throw" and not b._over.active, "%s: standing still the whole body throws" % who)
+	var hand: Vector3 = _now["hand"]
+	# (Ted, Dec 31: the throw was hardly to be seen: in its 0.45 s the arm only went slowly back)
+	var drawn := hand.z
+	var out := drawn
 	for i in 8:
 		_frame(b, Vector3.ZERO)
-	var hand: Vector3 = _now["hand"]
+		drawn = minf(drawn, _now["hand"].z)
+		out = maxf(out, _now["hand"].z)
+	check(out - drawn > (0.4 if who == "Harpist" else 0.8), "%s: ...the hand whips forward with the blessing (%.1f ahead of where it was, within %.2f s)" % [who, out - drawn, 9 * DT])
+	for i in 60:
+		_frame(b, Vector3.ZERO)
+	_throw(b)
+	hand = _now["hand"]
+	var rapid := 0.0
+	for i in 60:
+		if i % 6 == 5:
+			_throw(b)
+		_frame(b, Vector3.ZERO)
+		rapid = maxf(rapid, hand.distance_to(_now["hand"]))
+		hand = _now["hand"]
+	check(rapid < 0.6, "%s: ...ten a second, standing: no jump in the arm (%.2f a frame at the most)" % [who, rapid])
+	for i in 60:
+		_frame(b, Vector3.ZERO)
+	_throw(b)
+	for i in 8:
+		_frame(b, Vector3.ZERO)
+	hand = _now["hand"]
 	var jump := 0.0
 	for i in 20:
 		_frame(b, Vector3.BACK * 6.5 * DT)

@@ -527,9 +527,9 @@ func onward(style: int, how: String, turn: float, kind := "edge_privacy", size :
 
 func _fence() -> void:
 	var names := GroundBlock.styles("edge_privacy")
-	check(names.size() == Fence.STYLES.size() * Fence.WOODS.size() and names[0] == "Framed boards, cedar" and GroundBlock.KINDS.keys()[-1] == "edge_privacy"
+	check(names.size() == Fence.STYLES.size() * Fence.WOODS.size() and names[0] == "Framed boards, cedar" and GroundBlock.KINDS.keys().slice(-2) == ["edge_privacy", "holy_pool"]
 			and GroundBlock.takes_bend("edge_privacy") and Fence.parts_of()[0][1].size() * Fence.parts_of()[1][1].size() == names.size(),
-			"the privacy fence comes last in the list of kinds, in %d styles of %d woods" % [Fence.STYLES.size(), Fence.WOODS.size()])
+			"the privacy fence keeps its place in the list of kinds (maps store it), what is newer comes after it, in %d styles of %d woods" % [Fence.STYLES.size(), Fence.WOODS.size()])
 	var kept := MapData.clean(MapData.from_text(MapData.to_text(MapData.clean({"pieces": [piece("edge_privacy", Vector3(7, 2, 0.17), {"style": 13, "bend": 90.0, "color": "#336699"}), piece("edge_privacy", Vector3(7, 2, 0.17), {"style": 999})]}))))["pieces"] as Array
 	check(kept[0].get("style") == 13 and kept[0].get("bend") == 90.0 and kept[0].get("color") == "#336699" and int(kept[1].get("style", 0)) < names.size(), "...saved with its style, bend and color; a style there is none of is not")
 

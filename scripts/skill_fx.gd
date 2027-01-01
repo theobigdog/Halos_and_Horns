@@ -20,13 +20,16 @@ const StompSounds = preload("res://scripts/stomp_sounds.gd")
 const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
 const LiquidFire = preload("res://scripts/liquid_fire.gd")
 const BlindPowder = preload("res://scripts/blind_powder.gd")
+const RighteousChains = preload("res://scripts/righteous_chains.gd")
 const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const SoftFlashes = preload("res://scripts/soft_flashes.gd")   # (the switch "Softer flashes")
 const Sfx = preload("res://scripts/sfx.gd")
 
-const KINDS := ["hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "fear", "minion_pop",
-		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
+const Arrivals = preload("res://scripts/arrivals.gd")
+
+const KINDS := ["descend", "hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "slam", "fear", "minion_pop",
+		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap", "chains"]
 
 # How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
 # out only close by does so BEHIND further, or whoever was sent it couldn't hear it: the ear is the camera, some way behind the player.
@@ -44,6 +47,10 @@ static func swing_of(take: int) -> Array:
 static func show(on: Node, kind: String, args: Array) -> void:
 	var parent: Node = on.fx_parent()
 	match kind:
+		"descend":   # (an angel falls out of the sky: where to, from how far up, how long that takes)
+			Arrivals.descend(parent, args[0], args[1], args[2], func() -> void:
+				_ring(parent, Sfx.file("stomp_1"), args[0], 6.0, 40.0, -4.0)
+				on._shake_near(args[0], 0.12, 5.0))
 		"hit_blast":
 			var hb := DemonBlast.new()
 			hb.small = true
@@ -84,8 +91,22 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			parent.add_child(cloud)
 		"powder_flash":
 			BlindPowder.flash(parent, args[0])
+		"chains":
+			var field := RighteousChains.new()
+			field.radius = clampf(float(args[1]), 0.5, 12.0)
+			field.life_time = clampf(float(args[2]), 0.1, 20.0)
+			field.position = args[0]
+			if "stands_off" in on:   # (a clip's: nobody is held by it)
+				field.holds = false
+				field.stands_off = on.stands_off
+			parent.add_child(field)
 		"kick":
 			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
+		"slam":   # (a kicked demon meets a wall)
+			Effects.dust(parent, args[0] + Vector3.DOWN * 0.3, 0.9)
+			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.9), 1.0)
+			_ring(parent, Sfx.file("stomp_1"), args[0], 7.0, 40.0)
+			on._shake_near(args[0], 0.2, 8.0)
 		"fear":
 			for i in 12:
 				var a := TAU * i / 12.0

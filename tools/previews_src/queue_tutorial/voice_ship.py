@@ -1,5 +1,5 @@
 """The chosen takes, finished and put where the Tutorial's cards look for them: assets/tutorial/voice/<id>.ogg and lines.json there
-(when each line of a card starts, in seconds). voice_ship.py angel|demon <pieces folder for the word check>
+(when each line of a card starts, in seconds). voice_ship.py angel|demon <pieces folder for the word check> [only these cards, with commas]
 Lines and takes: PICKS below; the words are read from scripts/tutorial_clips.gd. Files only: nothing is played."""
 import sys, os, re, json, subprocess
 from concurrent.futures import ProcessPoolExecutor
@@ -16,11 +16,13 @@ PICKS = {'angel': {
     'scripture': ('tries/A4_s2', 0, 6.4), 'word': ('tries/A4_s2', 6.5, 99),
     'dash': 'angel/dash_t1', 'cherub': 'angel/cherub_t4', 'vacuum': 'angel/vacuum_t3', 'leap': 'angel/leap_t3', 'kick': 'angel/kick_t1',
     'neutralize': 'angel/neutralize_t1', 'sense': 'angel/sense_t3', 'quick_throw': 'angel/quick_throw_t3', 'quick_skills': 'angel/quick_skills_t3',
+    'hover': 'jan1_angel/hover_t1', 'chains': 'jan1_angel/chains_t3',
     'quick_run': 'angel/quick_run_t2', 'rest_angel': 'angel/rest_angel_t1',
     'round_angel': ['angel/round_angel1_t3', 'angel/round_angel2_t2', 'angel/round_angel3_t2', 'angel/round_angel4_t4']},
     # (D4.8, "the dark old king" = demon_deep/D4n3_t1, says fear itself; its possess and fire are harder to understand than these)
     'demon': {
     'fear': ('demon_deep/D4n3_t1', 8.6, 14.65), 'possess': 'demon/possess_t3', 'fire': 'demon/fire_t4', 'fly': 'demon/fly_t8', 'minion': 'demon/minion_t5', 'teleport': 'demon/teleport_t7', 'pour': 'demon/pour_t2', 'powder': 'demon/powder_t1',
+    'hound': 'jan1_demon2/hound_t5', 'guise': 'jan1_demon2/guise_t5',
     'fast_hatred': 'demon/fast_hatred_t3', 'fire_burst': 'demon/fire_burst_t4', 'heal': 'demon/heal_t4', 'vanish': 'demon/vanish_t1', 'rest_demon': 'demon/rest_demon_t4',
     'round_demon': ['demon/round_demon1_t4', 'demon/round_demon2_t3', 'demon/round_demon3_t4', 'demon/round_demon4_t3']}}
 CUT = {'neutralize': 5.5, 'fast_hatred': 3.77}                      # where the second line starts, when the longest pause isn't it (seconds into the take)
@@ -75,6 +77,7 @@ def one(a):
 if __name__ == '__main__':
     who, pieces = sys.argv[1], sys.argv[2]
     os.makedirs(OUT, exist_ok=True); os.makedirs(pieces, exist_ok=True); L = words()
+    if len(sys.argv) > 3: PICKS[who] = {k: p for k, p in PICKS[who].items() if k in sys.argv[3].split(',')}
     f = OUT + '/lines.json'; at = json.load(open(f)) if os.path.exists(f) else {}
     with ProcessPoolExecutor(8) as ex: R = list(ex.map(one, [(who, k, p, L[k], pieces) for k, p in PICKS[who].items()]))
     for id, s, whole, said in R: at[id] = s; print('%-13s lines at %-26s spoken %5.2f s, file %5.2f s' % (id, s, said, whole))

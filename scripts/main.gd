@@ -36,6 +36,11 @@ static var SkillFx: GDScript:   # (what everyone sees and hears of a skill: the 
 		if SkillFx == null:
 			SkillFx = load("res://scripts/skill_fx.gd")
 		return SkillFx
+static var Arrivals: GDScript:   # (out of the sky, out of the ground: Dec 31)
+	get:
+		if Arrivals == null:
+			Arrivals = load("res://scripts/arrivals.gd")
+		return Arrivals
 const HeatHaze = preload("res://scripts/heat_haze.gd")
 const Aura = preload("res://scripts/aura.gd")
 const RelayProtocol = preload("res://relay/relay_protocol.gd")
@@ -146,6 +151,17 @@ static var Drape: GDScript:
 		if Drape == null:
 			Drape = load("res://scripts/drape.gd")
 		return Drape
+static var BonkBonus: GDScript:   # (a good game of Whack-an-Imp)
+	get:
+		if BonkBonus == null:
+			BonkBonus = load("res://scripts/bonk_bonus.gd")
+		return BonkBonus
+const HoundForm = preload("res://scripts/hound_form.gd")
+static var SlowGround: GDScript:   # (lava and holy water)
+	get:
+		if SlowGround == null:
+			SlowGround = load("res://scripts/slow_ground.gd")
+		return SlowGround
 const GroundMix = preload("res://scripts/ground_mix.gd")
 const Kits = preload("res://scripts/prop_kits.gd")   # (and every script that is read behind the menu)
 static var HollowBuildings: GDScript:
@@ -281,6 +297,7 @@ var bonus_label: Label
 var powerup_label: Label
 var effect_icons                 # the top-right row of effect icons (effect_icons.gd)
 var my_aura: Node3D              # our own power-up aura, as others see it (aura.gd)
+var _in_chains := false   # Righteous Chains have hold of us
 var _sense_bubble: MeshInstance3D
 var _sense_cherub: Node3D          # Cherub Sense: the little cherub dangling above our head
 var _sense_sound_time := 0.0
@@ -494,6 +511,7 @@ func _ready() -> void:
 	player.bumped.connect(_on_player_bumped)
 	player.no_room.connect(func(): _toast("No room to change here!", 1.5))
 	player.no_landing.connect(func(): _toast("No room for you there!", 1.5))
+	player.guised.connect(func(on: bool): _toast("You look like an angel. Nobody gets hurt by what you throw." if on else "You look like yourself again!", 2.5 if on else 1.5))
 	player.no_minion_room.connect(func(): _toast("No room for your Minion there!", 1.5))
 	player.cant_possess.connect(func(): _toast("That one can't be possessed. You can still copy it!", 2.0))
 	player.cant_copy.connect(func(): _toast("That one can't be copied.", 2.0))
@@ -1191,6 +1209,7 @@ func _tick_waiting_game() -> void:
 				_save_settings()   # (a new Whack-an-Imp best, kept between games)
 			# how it went, against the record (Ted, Nov 26)
 			var got: int = waiting_game.score
+			_bonks_done(got, waiting_game.wait)
 			if got > 0:
 				if got > old_best and old_best > 0:
 					_toast("Whack-an-Imp: %d bonks. NEW RECORD! (beat %d)" % [got, old_best], 4.0)
@@ -1201,6 +1220,17 @@ func _tick_waiting_game() -> void:
 		_refresh_mouse()
 	elif on:
 		waiting_game.set_seconds_left(time_left)
+
+
+# A good game is worth something (bonk_bonus.gd).
+func _bonks_done(bonks: int, wait: float) -> void:
+	if state != State.HUNTING or player.role != "angel" or BonkBonus.earned(bonks, wait).is_empty():
+		return
+	if mode == "online":
+		net.bonked(bonks, wait)
+		return
+	for kind: String in BonkBonus.earned(bonks, wait):
+		player.apply_powerup(kind, BonkBonus.seconds())
 
 
 var mouse_hold := preload("res://scripts/mouse_hold.gd").new()   # (lets go of it while another window is in front)
@@ -2453,11 +2483,13 @@ func _build_map(sliced := false) -> void:
 			"ground":
 				var gb: Node3D = _premade_node(built, p) if sliced else _piece_node(p, map_data.get("terrain", {}))
 				world_root.add_child(gb)
+				SlowGround.mark(gb, GroundBlock.kind_of(p))
 				structures.append_array(GroundBlock.border_keep_clear(p))   # (no random props in a tall hedge or wall: Dec 14)
 			"building":
 				var hb: Node3D = _premade_node(built, p) if sliced else _piece_node(p, {})
 				var bscale: Vector3 = MapData.vec(p["size"]) if p.has("size") else Vector3.ONE
 				world_root.add_child(hb)
+				SlowGround.mark(hb, p["kind"])
 				var hs: Vector3 = HollowBuildings.size(p["kind"]) * bscale
 				if HollowBuildings.court_floor(p["kind"]) > 0.0:
 					# (a court, corners and all: a circle left them out, and what the scatter put there stood sunk in the floor
@@ -2474,6 +2506,7 @@ func _build_map(sliced := false) -> void:
 						more.rotation = MapData.rot_rad(p)
 						more.scale = bscale
 						world_root.add_child(more)
+						SlowGround.mark(more, p["kind"])
 						structures.append([Vector2(more.position.x, more.position.z), maxf(hs.x, hs.z) * 0.5])
 			"sidewalk":
 				var walk: Node3D = GroundBlock.make("sidewalk", MapData.vec(p["size"]))
@@ -4780,8 +4813,17 @@ func start_round() -> void:
 			_toast(_drawn_words().strip_edges(), 5.0)
 	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding") + _drawn_words(), HIDE_TIME)
+	if role == "demon" and not _test_play():
+		_climb_soon()
 	if role == "demon":
 		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for a real exorcism." + _drawn_words(), 5.0)
+
+
+# A demon's round begins: up out of the ground (arrivals.gd). Once we stand on it.
+func _climb_soon() -> void:
+	await get_tree().physics_frame
+	if role == "demon" and is_instance_valid(player) and player.possessed_type == "":
+		Arrivals.climb(player._rig, fx_parent(), player.global_position)
 
 
 # The only keys still written on the play screen (Ted, Dec 21: "The hints in the lower-left can all go... The only thing
@@ -4803,11 +4845,39 @@ func _update_chat_hint() -> void:
 			controls_label.text = chat_hint()
 
 
+# As the hunt begins an angel falls from the sky onto where they stood (arrivals.gd): how far up from there, or 0. Told to everybody.
+func sky_over(who: Node3D, feet: Vector3) -> float:
+	if Arrivals.off or _test_play():
+		return 0.0
+	var up: float = Arrivals.height_over(feet, CEILING, _ray, [who] + props + demon_targets() + angel_nodes())
+	if up > 0.0:
+		broadcast_fx("descend", [feet, up, Arrivals.fall_time(up, player.gravity * player.tuning["gravity_scale"] * player.tuning["fall_multiplier"] * GameRules.f("gravity"))])
+		falls_in(who)
+	return up
+
+
+# A Cloud Stomp out of that fall hits like one from an ordinary leap: nobody climbed up there. (Who: until when, ms.)
+const FALLS_IN := 5.0       # s from when they are sent up till it can't count any more: the fall, and what the host remembers of it (first guess)
+var _falls_in := {}
+
+func falls_in(who: Node3D) -> void:
+	if is_instance_valid(who):
+		_falls_in[who.get_instance_id()] = Time.get_ticks_msec() + int(FALLS_IN * 1000.0)
+
+
+func _drop_of(user: Node3D, drop: float) -> float:
+	return minf(drop, Skills.STOMP_BASE_HEIGHT) if Time.get_ticks_msec() < int(_falls_in.get(user.get_instance_id(), 0)) else drop
+
+
 func _start_hunting() -> void:
 	state = State.HUNTING
 	time_left = -1.0 if _test_play() else HUNT_TIME   # (-1: untimed, no clock: a Creative test runs till you go back)
 	player.frozen = false
 	blind_rect.visible = false
+	if role == "angel":
+		var up := sky_over(player, player.global_position)
+		if up > 0.0:
+			player.teleport_to(player.global_position + Vector3.UP * up)
 	if role == "angel":
 		_toast("Find the %d demons hiding as props!" % bots_left, 3.0)
 	else:
@@ -5298,6 +5368,8 @@ func online_round_start(seed_value: int, new_role: String, pos: Vector3, phase: 
 	waiting_for = 0
 	menus.close()
 	_refresh_mouse()
+	if new_role == "demon" and state == State.HIDING:
+		_climb_soon()
 	if new_role == "angel":
 		_toast("You're an ANGEL.\nThe demons are hiding...\n(%s: change your skills while you wait)" % Keybinds.key_name("shrine") + _drawn_words() if state == State.HIDING else "You're an ANGEL. Find the demons!" + _drawn_words(), 6.0 if _round_skills.has(role) else 4.0)
 	else:
@@ -6031,6 +6103,33 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				user.confirm_hit()
 			broadcast_fx("word", [origin, aim * reach])
 			print("[decider] holy word struck down %d flier(s)" % n)
+		"guise":
+			if net and net.is_host and in_online_round():
+				net.guise_on(1 if user == player else user_key)
+			elif user == player:
+				player.put_on(worn_outfits()["angel"], Skills.guise_time())   # (practice has no angels to borrow from: our own)
+			print("[decider] skin swap")
+		"hound":
+			# (their own game has them run; everybody sees it, and hears it start)
+			broadcast_fx("hound", [_floor_under(user), net.eid_of(user_key) if net else 0, Skills.hound_time()])
+			print("[decider] hound out of hell")
+		"chains":
+			# Righteous Chains: they come up where the crosshair points, or as far that way as they reach, on whatever ground is there.
+			var aim := dir.normalized()
+			var eye := _honest_eye(user, origin)
+			var hit := _ray(eye, eye + aim * Skills.chains_reach(), [user])
+			var air: Vector3 = hit["position"] - aim * minf(0.4, eye.distance_to(hit["position"]) * 0.5) if not hit.is_empty() else eye + aim * Skills.chains_reach()
+			var at := ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, air, air + Vector3.UP * 0.5))
+			broadcast_fx("chains", [at, Skills.chains_radius(), Skills.chains_time()])
+			if user != player and user.has_method("throws"):
+				user.throws()
+			print("[decider] righteous chains")
+		"hover":
+			# (their own game takes them up; the others are told, to see and hear them flap)
+			if net:
+				var up := Skills.hover_launch(net._gravity())
+				broadcast_fx("hover", [net.eid_of(user_key), up / net._gravity() + Skills.hover_time()], user_key)
+			print("[decider] wing and a prayer")
 		"neutralize":
 			_neutralize(user, origin, dir)
 		"scripture":
@@ -6045,24 +6144,34 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			broadcast_fx("scripture", [origin, dir] if origin == said else [origin, dir, key], user_key)
 		"kick":
 			broadcast_fx("boot", [_heard_at(user)], user_key)   # (before anything is decided: a miss sounds the same)
-			var c = _close_demon(user, dir, Skills.KICK_RANGE)
+			var c = _close_demon(user, dir, Skills.kick_range())
 			if c == null:
-				_boot_prop(user, dir, Skills.KICK_RANGE, PROP_KICK)   # nothing to kick but the furniture
+				_boot_prop(user, dir, Skills.kick_range(), PROP_KICK)   # nothing to kick but the furniture
 				return
 			var hit_at: Vector3 = c.global_position   # (a last hit moves them to the angels' start at once)
 			_jingle_of(c)   # (as _boot_prop's does)
-			if c.take_hit(roundi(Skills.KICK_DAMAGE * GameRules.f("kick_damage")), user):
+			var away := Vector3(dir.x, 0.0, dir.z).normalized()
+			var far := Skills.KICK_PUSH * GameRules.f("kick_push")
+			var wall := _kicked_into(c, away, far)
+			if c.take_hit(Skills.kick_damage(not wall.is_empty()), user):
 				user.confirm_hit()
-				var away := Vector3(dir.x, 0.0, dir.z).normalized()
-				var land := _comes_down(c.global_position + away * Skills.KICK_PUSH * GameRules.f("kick_push") + Vector3.UP * 1.5, [c.global_position], c)
-				_affect_demon(c, land, 0.0, 0.0, "KICKED!")
+				if not wall.is_empty():
+					far = wall[1]
+				var land := _comes_down(c.global_position + away * far + Vector3.UP * 1.5, [c.global_position], c)
+				_affect_demon(c, land, 0.0, 0.0, "KICKED!" if wall.is_empty() else "SLAMMED!")
 				broadcast_fx("kick", [hit_at + Vector3.UP * 0.6])
+				if not wall.is_empty():   # (when they get there)
+					var during := _round_id()
+					get_tree().create_timer(far / Player.PULL_SPEED).timeout.connect(func():
+						if during == _round_id():
+							broadcast_fx("slam", [wall[0]]))
 				print("[decider] holy kick sent a demon flying")
 		"stomp":
 			# Hurts every demon around where it landed: most in the middle, more from higher up.
 			var drop := clampf(point.y - origin.y, 0.0, 40.0)
 			if net and net.is_host and user_key > 1:
 				drop = minf(drop, net.leap_drop(user_key, origin))   # no more than the host saw them climb
+			drop = _drop_of(user, drop)
 			var hurt := 0
 			for d in demon_targets():
 				var off: Vector3 = d.global_position - origin
@@ -6096,6 +6205,27 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			print("[decider] flying dash")
 		"possess":
 			_authority_possess(user, user_key, index)
+
+
+# Holy Kick: does something that stands fast stop them on their way (Ted: "if the demon gets kicked into a solid structure")? [where they meet it,
+# how far they get]; empty: no. Walls, fences, trees, anything of the map; never a loose prop or somebody else, or what stopped them
+# would tell of who hides there. A slope isn't a wall.
+func _kicked_into(who: Node3D, away: Vector3, far: float) -> Array:
+	var mid: Vector3 = who.global_position + Vector3.UP * clampf(_fx_height(who) * 0.5, 0.3, 0.9)
+	var girth := _half_wide(who)
+	var hit := _ray(mid, mid + away * (far + girth), [who] + props + demon_targets() + angel_nodes())
+	if hit.is_empty() or absf(hit["normal"].y) > 0.6 or (hit["collider"] as Node).is_in_group("prop"):
+		return []
+	return [hit["position"], maxf(mid.distance_to(hit["position"]) - girth, 0.0)]
+
+
+# Half as wide as they stand, in their own body or as what they look like.
+func _half_wide(who: Node3D) -> float:
+	for k in ["possessed_type", "form", "prop_type"]:
+		var form = who.get(k)
+		if form is String and PropLib.TYPES.has(form):
+			return PropLib.half_width(form)
+	return Bodies.BODY_RADIUS * Bodies.scale_for("demon")
 
 
 # Ducked, the hand is as much lower as the head (throw_start.gd).
@@ -6772,6 +6902,10 @@ func _update_sense_bubble(delta: float) -> void:
 		mat.albedo_color = Color(1.0, 0.15, 0.1, 0.12)
 		_sense_bubble.material_override = mat
 		player.add_child(_sense_bubble)
+	var held: bool = not SlowGround.fields.is_empty() and mode in ["practice", "online"] and SlowGround.chained(player.role, player.global_position)
+	if held and not _in_chains and state != State.ENDED:
+		_toast("CHAINED!", 1.2)
+	_in_chains = held
 	# The cherub over our head, for as long as the power-up lasts.
 	var sensing: bool = mode in ["practice", "online"] and player.role == "angel" and player.powerup_left("sense") > 0.0
 	if sensing and not is_instance_valid(_sense_cherub):
@@ -7104,6 +7238,18 @@ func fx(kind: String, args: Array) -> void:
 		"firework":
 			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
 				firework_fx(args[0], args[1])
+		"guise":   # (a borrowed skin comes off: Skin Swap)
+			if args[0] is Vector3:
+				Effects.transform_poof(_fx_parent(), args[0], Bodies.height_for("demon"))
+		"hound":   # (a demon goes down on all fours: hound_form.gd. Our own: player.gd)
+			if args[0] is Vector3:
+				Effects.transform_poof(_fx_parent(), args[0], Bodies.height_for("demon"))
+				HoundForm.growl(_fx_parent(), args[0])
+			if net and net.remotes.has(int(args[1])) and net.remotes[int(args[1])].role == "demon":
+				net.remotes[int(args[1])].hounds(float(args[2]))
+		"hover":   # (an angel flaps for dear life: hover_flap.gd. Our own we know of: player.gd)
+			if net and net.remotes.has(int(args[0])) and net.remotes[int(args[0])].role == "angel":
+				net.remotes[int(args[0])].hovers(float(args[1]))
 		"bouncy_gone":
 			if bouncies.has(args[0]) and is_instance_valid(bouncies[args[0]]):
 				Effects.puff(_fx_parent(), bouncies[args[0]].global_position + Vector3.UP * 0.4, Color(1.0, 0.85, 0.4, 0.8), 1.0)

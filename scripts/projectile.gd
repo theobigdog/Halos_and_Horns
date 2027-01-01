@@ -126,7 +126,8 @@ func _physics_process(delta: float) -> void:
 		on_impact.call(hit["position"])
 	if not visual_only and collider and collider.has_method("kick"):
 		collider.kick(velocity)   # the angels' alarm cherub goes skidding
-	if visual_only and on_claim.is_valid() and collider and collider.get("eid") != null and collider.get("role") == "demon":
+	# (anybody, angels too: a demon in an angel's skin is one to this game, and the host knows better)
+	if visual_only and on_claim.is_valid() and collider and collider.get("eid") != null and str(collider.get("role")) in ["angel", "demon"]:
 		on_claim.call(collider.eid, hit["position"])   # the host checks it against what really happened
 	# (the gate is only asked when this hit could hurt someone: asking uses the throw up, and a throw that
 	# merely reached the wall behind a demon here must still be good for the thrower's own "it hit on my

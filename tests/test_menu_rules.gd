@@ -5,6 +5,7 @@
 extends SceneTree
 
 const GameRules = preload("res://scripts/game_rules.gd")
+static var ALL_ON := "All %d allowed" % GameRules.SKILL_IDS.size()
 const HostSets = preload("res://scripts/host_sets.gd")
 const NetGame = preload("res://scripts/net_game.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
@@ -136,10 +137,10 @@ func _first_page() -> void:
 	var words: String = menus.words()
 	check(["Exorcising time", "Hiding time", "Angels at the start", "Angel damage", "Angel speed", "Demon speed", "Power-ups", "Skills"].all(func(w): return w in words)
 			and menus._page.find_children("Set_*", "", true, false).size() == 8, "its eight lines")
-	check("3:00" in words and "0:30" in words and "By itself" in words and "All 16 allowed" in words and "Everything is standard." in words and "Nothing changed" in words, "all of it as it comes")
+	check("3:00" in words and "0:30" in words and "By itself" in words and ALL_ON in words and "Everything is standard." in words and "Nothing changed" in words, "all of it as it comes")
 	check(menus._page.find_children("Usual", "", true, false).all(func(b): return not b.visible), "...so nothing says what the standard would be")
 	check(pages.PAGES.all(func(p): return menus.button(p[1]) != null), "a button for every page: %s" % [pages.PAGES.map(func(p): return p[1])])
-	check(menus.press("All 16 allowed") and pages.page == "skills", "Skills leads to the skills")
+	check(menus.press(ALL_ON) and pages.page == "skills", "Skills leads to the skills")
 	menus.back()
 	check(menus.at("custom"), "Esc: back to the new room, whatever page was up")
 	menus.press("Change the rules")
@@ -278,7 +279,7 @@ func _in_place() -> void:
 	check(menus._page == page and control("dash").get_child(0).modulate != Color.WHITE and "Switched off: Flying Dash" in menus.words() and "switched off" in menus.words() and not main.skill_on("dash"),
 			"one that is off is dark, and its name is written there")
 	menus.press("The main ones")
-	check(menus.button("15 of 16 allowed") != null, "...and the first page counts them")
+	check(menus.button("%d of %d allowed" % [GameRules.SKILL_IDS.size() - 1, GameRules.SKILL_IDS.size()]) != null, "...and the first page counts them")
 	menus.press("Angel skills")
 	await frames(3)
 	check(menus._page.find_child("Keep_rules_skills", true, false).scroll_vertical == 0, "another page begins at its top")

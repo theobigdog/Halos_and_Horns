@@ -89,6 +89,7 @@ const KINDS := {
 	"bark_chips": "Playground bark chips",   # (a map builder, Dec 22: big pale chips, not the mulch's shreds: bark_chips.gd)
 	"edge_curb": "Curb, stretchable (straight, mitered or curved)",   # (Dec 22: curb_run.gd)
 	"edge_privacy": "Privacy fence (stretchable)",   # (Dec 22: privacy_fence.gd; its style and wood are the key "style")
+	"holy_pool": "Heaven: holy water",   # (it slows demons as lava slows angels: holy_water.gd, slow_ground.gd)
 }
 # The dirt and path models each of those stands in for ("Turn into paintable ground"). Left out: the corner piece
 # (half stone tiles) and the grave with its hole.
@@ -100,6 +101,7 @@ const FROM_MODEL := {"dungeon/floor_dirt_large": "earth", "dungeon/floor_dirt_sm
 		"halloween/path_D": "stepping_stones", "medieval/building_dirt": "red_earth"}
 const NATURAL := ["earth", "earth_rocky", "earth_weeds", "grave_earth", "stepping_stones", "red_earth", "bark_chips"]
 const HELL := ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed", "lava_flags", "lava_pool"]
+const HEAVEN := ["holy_pool"]
 const STREET_KINDS := ["parking", "parking_spot", "parking_accessible", "asphalt", "concrete", "paving", "crazy",
 		"cobbles", "pavers", "sidewalk", "parking_double"]   # (Street/Road too)
 const PAVINGS := ["paving", "crazy", "cobbles", "pavers"]
@@ -189,7 +191,7 @@ const _KIND_ID := {"grass": 0, "dirt": 1, "gravel": 2, "landscaping": 3, "flower
 		"pavers": 14, "sidewalk": 15, "parking_double": 16, "grave_mound": 17,
 		"hell_cinders": 18, "hell_lava": 19, "hell_brimstone": 20, "hell_bed": 21,
 		"earth": 22, "earth_rocky": 23, "earth_weeds": 24, "grave_earth": 25, "stepping_stones": 26, "red_earth": 27,
-		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29, "lava_flags": 30, "lava_pool": 31, "bark_chips": 32}
+		"grass_messy": 0, "grass_meadow": 0, "marble": 28, "granite": 29, "lava_flags": 30, "lava_pool": 31, "bark_chips": 32, "holy_pool": 33}
 const END_MARGIN := 0.5   # a lot's plain asphalt past the first and last stalls (Ted's wife, Nov 27)
 # Default sizes for new pieces of these kinds
 const RunBend = preload("res://scripts/run_bend.gd")   # (edgings and borders that turn a corner: Dec 21)
@@ -214,7 +216,7 @@ const DEFAULT_SIZES := {"parking": Vector3(STALL_W * 5 + END_MARGIN * 2, 0.1, 5.
 		"edge_quartz": Vector3(2, 0.3, 0.22), "edge_hellfire": Vector3(2, 0.2, 0.3),
 		"foam_falls": Vector3(3, 0.2, 1.4), "foam_suds": Vector3(2, 0.3, 1.2),
 		"cloud_white": Vector3(6, 2.4, 3), "cloud_sunset": Vector3(6, 2.4, 3), "cloud_storm": Vector3(6, 2.4, 3),
-		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3),
+		"edge_books": Vector3(0.6, 0.28, 0.2), "lava_flags": Vector3(4, 0.1, 4), "lava_pool": Vector3(3, 0.08, 3), "holy_pool": Vector3(3, 0.08, 3),
 		"edge_curb": Vector3(2, 0.45, 0.45), "edge_privacy": PrivacyFence.DEFAULT}   # (edgings_holy.gd; first guesses)
 # The world-border kinds (Ted, Dec 14): tall, stretchable edgings built by world_border.gd, and Creative's "World border"
 # palette section (with the other sections each is listed in).
@@ -282,6 +284,7 @@ render_mode cull_back;
 #define PAVED
 #define TILED
 #define LAVA
+#define HOLY
 #define WORN
 #endif
 
@@ -1368,6 +1371,9 @@ void top_mat_k(int k, float gr, vec2 p, float ac, out vec3 c, out float h) {   /
 	else if (k == 30) flags_top(p, c, h);
 	else if (k == 31) pool_top(p, c, h);
 #endif
+#ifdef HOLY
+	else if (k == 33) { c = lin(vec3(0.72, 0.88, 0.93)); h = 0.0; }   // (holy_water.gd draws it)
+#endif
 }
 
 // ---- the land's own surface (terrain.gd draws it with this; a ground block blends into it) ----
@@ -1794,6 +1800,13 @@ void side_mat(vec2 s, out vec3 c, out float h) {      // s = (along the face, de
 		return;
 	}
 #endif
+#ifdef HOLY
+	if (kind == 33) {
+		c = lin(vec3(0.84, 0.82, 0.77));
+		h = 0.0;
+		return;
+	}
+#endif
 #ifdef TILED
 	if (kind == 28 || kind == 29) {   // a tile floor's edge: faced with the same stone, no joint but one under the top tile
 		c = tile_stone(kind, s + vec2(5.3, 2.1), 1.0, px_m(s)) * 0.92;
@@ -2201,7 +2214,7 @@ static func make(kind: String, size: Vector3, color := Color.WHITE, wear := 0, r
 
 
 static func _bevel(kind: String) -> float:
-	return 0.0015 if (kind in STREET_KINDS or TILES.has(kind) or kind in ["lava_flags", "lava_pool"]) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
+	return 0.0015 if (kind in STREET_KINDS or TILES.has(kind) or kind in ["lava_flags", "lava_pool", "holy_pool"]) and kind != "sidewalk" else (0.02 if kind == "sidewalk" else 0.0)
 
 
 # ---- shaped blocks (Ted, Dec 2: "pull flooring into irregularly shaped pieces... with holes where other
@@ -2775,7 +2788,7 @@ static func _mix() -> GDScript:
 # one piece of crazy paving (Dec 30). Now half a second for most of them and three for SOFT, and a map has only those it needs.
 # A new kind has to be in one of these, and its lines in SHADER between that one's #ifdef and #endif: tests/test_ground_parts.gd looks.
 const PARTS := {"SOFT": [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27, 32], "BED": [3, 4, 17, 21, 26], "LOT": [6, 7, 8, 16], "SLAB": [9, 10, 15],
-		"PAVED": [11, 12, 13, 14], "TILED": [28, 29], "LAVA": [30, 31]}
+		"PAVED": [11, 12, 13, 14], "TILED": [28, 29], "LAVA": [30, 31], "HOLY": [33]}
 
 
 # What to put behind SHADER's render_mode to get only the part with this kind (a number of _KIND_ID; another number: none of them), with or without
@@ -2816,7 +2829,10 @@ static func _mat(kind: String, q: int, color := Color.WHITE, wear := 0, variant 
 		if _mats.size() > 400:   # (dragging the colour picker makes one per colour passed through)
 			_mats.clear()
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0, _KIND_ID[kind], wear > 0)
+		if kind == "holy_pool":
+			m.shader = load("res://scripts/holy_water.gd").shader(m, q == 0)
+		else:
+			m.shader = preload("res://scripts/ash_ground.gd").shader(m, kind, q == 0) if kind in ["lava_flags", "lava_pool"] else _shader(q == 0, _KIND_ID[kind], wear > 0)
 		m.set_shader_parameter("kind", _KIND_ID[kind])
 		var lc := color.srgb_to_linear()
 		m.set_shader_parameter("tint", Vector3(lc.r, lc.g, lc.b))

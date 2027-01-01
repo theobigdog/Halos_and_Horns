@@ -37,6 +37,8 @@ static var WingFold: GDScript:
 		if WingFold == null:
 			WingFold = load("res://scripts/wing_fold.gd")
 		return WingFold
+const FastFlight = preload("res://scripts/fast_flight.gd")
+const HoverFlap = preload("res://scripts/hover_flap.gd")
 const META := "wing_rig"
 
 # Bursts (Ted, Dec 6: "make the wings of angels flap a bit, when they jump, or especially when a dash or holy leap are
@@ -88,6 +90,7 @@ var _burst_t := -1.0
 var _burst_p := 0.0
 var _fly_w := 0.0
 var _air_w := 0.0
+var _hard := 0.0                   # flying at a run (fast_flight.gd): bigger, quicker beats
 var _move_w := 0.0
 var _tuck_w := 0.0
 # the chest's rocking, ridden out (see _calm_basis)
@@ -766,7 +769,7 @@ static func _chain(s: float) -> Dictionary:
 
 # A wing burst (0..1: about 0.45 a plain jump, 1 a dash or Holy Leap). A weaker one doesn't cut a stronger one short.
 func burst(power: float) -> void:
-	if _wings.is_empty() or rig.flying:
+	if _wings.is_empty() or rig.flying or rig.hovering:
 		return
 	if _burst_t >= 0.0 and _burst_t < 0.12:
 		_burst_p = maxf(_burst_p, power)   # (still taking off: the launch may yet turn out bigger)
@@ -801,7 +804,7 @@ func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	var vel: Vector3 = rig._vel
 	var air: float = rig._air
 	var speed: float = rig._speed
-	var flying: bool = rig.flying
+	var flying: bool = rig.flying or rig.hovering
 	var in_air := air > 0.2
 	var bat := _style == "membrane"
 	# the state's weights, eased
@@ -829,9 +832,10 @@ func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	if _fly_w > 0.001 and _burst_t < 0.0:
 		# (a beat quickens when climbing hard, slows when coasting down)
 		var hz := (2.6 if bat else 2.2) * (1.0 + 0.12 * clampf(vel.y / 6.0, -1.0, 1.0))
-		_phase = fposmod(_phase + delta * hz, 1.0)
+		_hard = move_toward(_hard, 1.0 if rig.fast_flight else 0.0, delta * 4.0)
+		_phase = fposmod(_phase + delta * hz * (HoverFlap.WINGS if rig.hovering else lerpf(1.0, FastFlight.WINGS, _hard)), 1.0)
 		beat_w = maxf(beat_w, _fly_w)
-		amp = maxf(amp, 0.85)
+		amp = maxf(amp, lerpf(0.85, 1.12, _hard))
 	if beat_w > 0.001:
 		target = _mix(target, _beat_pose(_phase, amp, bat), beat_w)
 	# smoothing (quick while beating: the beat itself is the motion)

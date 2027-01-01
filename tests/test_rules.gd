@@ -18,6 +18,7 @@ const PowerUps = preload("res://scripts/powerups.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const SetBonuses = preload("res://scripts/set_bonuses.gd")
 const Skills = preload("res://scripts/skills.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")
 
@@ -368,6 +369,10 @@ func bonus_seconds() -> float:   # what a set's bonus adds to Fear (0: no bonus)
 	return out
 
 
+func mire(kind: String, who: String) -> float:   # the share of our speed it takes
+	return main.SlowGround.takes(main.get_world_3d().direct_space_state, who, MIRES[kind])
+
+
 func bush_drag() -> float:   # the share of our speed a thick bush takes
 	var ball := SphereShape3D.new()
 	ball.radius = 0.3
@@ -377,6 +382,7 @@ func bush_drag() -> float:   # the share of our speed a thick bush takes
 # ---------------- rule -> [how its number follows it, how to read that number, slack] ----------------
 
 const BUSH_AT := Vector3(-14, 0, 20)
+const MIRES := {"hell_lava": Vector3(-14, 0.1, 26), "holy_pool": Vector3(-20, 0.1, 26)}
 
 
 # Read straight off the function the game calls (these don't care who we are).
@@ -393,6 +399,8 @@ func plain_reads() -> Dictionary:
 	m.merge({
 		"blast": [SCALES, func(): return PowerUps.burst_radius()],
 		"brush": [UP, bush_drag],
+		"lava_slow": [SCALES, func(): return mire("hell_lava", "angel")],   # (really run through: test_slow_ground.gd)
+		"holy_slow": [SCALES, func(): return mire("holy_pool", "demon")],
 		"knock": [SCALES, prop_shove],
 		"angels": [UP, func(): return NetGame.angels_for(16, int(GameRules.current["angels"]))],   # (real rounds: test_room_door.gd)
 		"lean_helps": [SCALES, func(): return leaning()[0]],
@@ -402,6 +410,10 @@ func plain_reads() -> Dictionary:
 		"demon_pitch": [SCALES, func(): return Taunts.pitch("demon:x")],
 		"angel_pitch": [SCALES, func(): return Taunts.pitch("angel:x")],
 		"still_taunt": [SCALES, still_seconds],
+		"hold_back": [SCALES, func(): return player.hold_to_return()],   # (held for real: test_turn_back.gd)
+		"kick_range": [SCALES, func(): return Skills.kick_range()],
+		"kick_slam": [SCALES, func(): return Skills.kick_damage(true) - Skills.kick_damage(), WHOLE],   # (a real wall: test_kick_wall.gd)
+		"bonk_bonus": [SCALES, func(): return BonkBonus.seconds()],   # (test_bonk_bonus.gd)
 		"blessing_damage": [SCALES, func(): return Projectile.blessing_damage(), WHOLE],
 		"dash_speed": [SCALES, func(): return Skills.dash_speed_mult()],
 		"dash_damage": [SCALES, func(): return Skills.dash_damage(), WHOLE],
@@ -429,6 +441,15 @@ func plain_reads() -> Dictionary:
 		"word_stun": [SCALES, func(): return Skills.word_stun()],
 		"neutralize_range": [SCALES, func(): return Skills.neutralize_range()],
 		"neutralize_exhaust": [SCALES, func(): return Skills.exhaust_time()],
+		"guise_time": [SCALES, func(): return Skills.guise_time()],
+		"hound_time": [SCALES, func(): return Skills.hound_time()],
+		"hound_speed": [SCALES, func(): return Skills.hound_speed() - 1.0],
+		"chains_reach": [SCALES, func(): return Skills.chains_reach()],
+		"chains_radius": [SCALES, func(): return Skills.chains_radius()],
+		"chains_time": [SCALES, func(): return Skills.chains_time()],
+		"chains_slow": [SCALES, func(): return Skills.chains_slow()],
+		"hover_time": [SCALES, func(): return Skills.hover_time()],
+		"hover_rise": [SCALES, func(): return Skills.hover_launch(13.0) * Skills.hover_launch(13.0)],
 		"melee_damage": [SCALES, func(): return Skills.melee_damage(), WHOLE],
 		"minion_time": [SCALES, func(): return Skills.minion_lifetime()],
 		"minion_health": [SCALES, func(): return Skills.minion_health()],
@@ -661,7 +682,7 @@ func _run() -> void:
 	check(kinds.is_empty(), "each power-up can be switched off by itself %s" % [kinds])
 	# skills off (what comes of it in a room: test_room_door.gd)
 	var ids: Array = Skills.for_team("angel") + Skills.for_team("demon")
-	check(GameRules.SKILL_IDS == ids and ids.size() == 16 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
+	check(GameRules.SKILL_IDS == ids and ids.size() == 20 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
 	var skills := []
 	for id: String in ids:
 		var sent: Dictionary = GameRules.clean(JSON.parse_string(JSON.stringify(GameRules.clean({"skills_off": {id: true}}))))
@@ -678,6 +699,11 @@ func _run() -> void:
 	var bush := Brush.box_zone(Brush.BUSH, Vector3(3, 2, 3))
 	main.world_root.add_child(bush)
 	bush.global_position = BUSH_AT
+	for k: String in MIRES:
+		var g: Node3D = load("res://scripts/ground_block.gd").make(k, Vector3(4, 0.1, 4))
+		main.add_child(g)
+		g.global_position = MIRES[k] - Vector3(0, 0.1, 0)
+		main.SlowGround.mark(g, k)
 	main.role = "demon"
 	main.start_practice()
 	player = main.player

@@ -28,6 +28,7 @@ var player_name := ""         # only set for teammates
 var team := ""                # side, as the host's roster told us (arrives with the name)
 var snap := false             # host: jump straight to reported positions (hits must be exact)
 var net                       # the multiplayer controller (host only uses it for hits)
+var game                      # ...the same, in every game: who else is there (the host's copies have both)
 
 var _target_pos := Vector3.ZERO
 var _target_yaw := 0.0
@@ -101,17 +102,131 @@ func set_crouch(on: bool) -> void:
 		_old_visual.crouching = on
 
 
+# Where an angel looks (character_rig.gd look).
+func set_look(to: Vector2) -> void:
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("look") != null:
+			body.look = to
+
+
+# They ride a prop (prop_riding.gd): [its number, where on it], or []. Ours, or another's.
+var ridden_on: Node3D = null
+var _ridden_at := Vector3.ZERO
+var _rides_it := 0.0          # 0..1: how far we draw them there, not where their own game last had them
+const RIDE_IN := 0.15         # s
+
+func rides(what: Array) -> void:
+	var under: Node3D = null
+	if not what.is_empty() and game != null:
+		under = game.main.player if what[0] == game.my_eid else game.remotes.get(what[0])
+		if not is_instance_valid(under) or str(under.get("possessed_type" if under == game.main.player else "form")) == "":
+			under = null
+	if under != ridden_on and under != null:
+		_rides_it = 0.0
+		if under == game.main.player:
+			under.passes_rider(self)
+	ridden_on = under
+	if under != null:
+		_ridden_at = what[1]
+
+
+# Where they are drawn just now.
+func drawn_now() -> Transform3D:
+	return _drawn
+
+
+var _drawn := Transform3D.IDENTITY
+
+func _on_its_back(sm: Array, delta: float) -> void:
+	if ridden_on != null and not is_instance_valid(ridden_on):
+		ridden_on = null
+	_rides_it = move_toward(_rides_it, 1.0 if ridden_on != null else 0.0, delta / RIDE_IN)
+	if ridden_on == null:
+		return
+	var under: Transform3D = ridden_on.drawn_now()
+	sm[0] = (sm[0] as Vector3).lerp(under * _ridden_at, _rides_it)
+
+
+# A blessing just left their hand: the arm throws it (throw_layer.gd).
+func throws() -> void:
+	for body in [_visual, _old_visual]:
+		if form == "" and is_instance_valid(body) and body.has_method("play_action"):
+			body.play_action("Throw", 0.45)
+
+
+# They are down on all fours (a demon's Hound Out of Hell: hound_form.gd), for so many seconds or until they are a prop: drawn so, and as low as that to
+# whatever is thrown at them, on this screen as on the host's.
+var _hounds := 0.0
+
+func hounds(seconds: float) -> void:
+	_hounds = clampf(seconds, 0.0, 15.0)
+	_low(_hounds > 0.0)
+
+
+func _run_on(delta: float) -> void:
+	if _hounds <= 0.0:
+		return
+	_hounds -= delta
+	if form != "" or _vanished or role != "demon":
+		_hounds = 0.0
+	if _hounds <= 0.0:
+		_low(false)
+		set_flying(false)   # (the fire behind them: the next word of theirs says if they fly)
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("hound") != null:
+			body.hound = _hounds > 0.0
+
+
+func _low(on: bool) -> void:
+	if form != "" or role == "" or not _shape.shape is CapsuleShape3D:
+		return
+	var cap := Bodies.make_shape(role)
+	if on:
+		cap.height = Bodies.low_height(cap)
+	_shape.shape = cap
+	_shape.position.y = cap.height * 0.5
+
+
+# They flap for dear life (an angel's Wing and a Prayer: hover_flap.gd), for so many seconds or until they are seen to drop.
+var _hovers := 0.0
+var _hover_at := 0.0       # s since it began
+var _hover_y := 0.0
+
+func hovers(seconds: float) -> void:
+	_hovers = clampf(seconds, 0.0, 12.0)
+	_hover_at = 0.0
+	_hover_y = _drawn.origin.y
+	load("res://scripts/hover_flap.gd").sounds(self, _hovers)
+
+
+func _flap_on(delta: float) -> void:
+	if _hovers <= 0.0:
+		return
+	_hovers -= delta
+	_hover_at += delta
+	var drops := (_hover_y - _drawn.origin.y) / maxf(delta, 0.001)
+	_hover_y = _drawn.origin.y
+	if form != "" or _vanished or _hover_at > 0.8 and drops > 3.5:
+		_hovers = 0.0
+	if _hovers <= 0.0 and has_node("HoverFlap"):
+		get_node("HoverFlap").stop()
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("hovering") != null:
+			body.hovering = _hovers > 0.0
+
+
 # The host told us how this player (or minion) looks.
 func set_outfit(o: Dictionary) -> void:
 	if o == outfit:
 		return
 	outfit = o
-	if form == "" and role != "":
+	if form == "" and role != "" and not (team != "" and team != role):   # (the look of the side they are about to be on: their next word says so)
 		_rebuild()
 
 
 func set_flying(on: bool) -> void:
 	on = on and not _vanished
+	var burns := on or _hounds > 0.0 and not _vanished and form == ""
 	if _visual and _visual.get("flying") != null:
 		_visual.flying = on
 	if is_instance_valid(_old_visual) and _old_visual.get("flying") != null:
@@ -120,13 +235,14 @@ func set_flying(on: bool) -> void:
 		_wings = load("res://scripts/fly_sound.gd").new()
 		_wings.call("setup", true)    # (3D: unit size 10, heard to 60 m, as the old wing loop)
 		add_child(_wings)
+	if burns and _flames == null:
 		_flames = Effects.fly_flames()
 		add_child(_flames)
 		_flames.position.y = 0.1
 		Effects.flame_body(_flames, func() -> Array: return [_visual, form])
 		Effects.tint_flames(_flames, Characters.trail_color("demon", outfit))
 	if _flames:
-		_flames.emitting = on
+		_flames.emitting = burns
 	if _wings:
 		_wings.set("on", on)   # (a burst on take-off, the loop fading in and out: fly_sound.gd)
 
@@ -143,7 +259,25 @@ func set_aura(kind: String) -> void:
 func set_name_for_teammate(n: String) -> void:
 	player_name = n
 	if _nameplate:
-		_nameplate.text = n
+		_nameplate.text = _shown_name()
+
+
+func _shown_name() -> String:
+	return str(guise["as"]) if guise_seen else "" if role != "" and team != "" and team != role else player_name
+
+
+# Skin Swap, on the host's own screen (net_game.gd "a borrowed skin"; the others' games are simply told of an angel): this demon is as tall as an angel, for
+# whatever hits it; and, `seen`, looks like the one in `as_who` ({"as": name, "outfit": ...}; {}: itself again).
+var guise := {}
+var guise_seen := false
+
+func set_guise(as_who: Dictionary, seen: bool) -> void:
+	seen = seen and not as_who.is_empty()
+	if as_who == guise and seen == guise_seen:
+		return
+	guise = as_who
+	guise_seen = seen
+	_rebuild()
 
 
 # Invisible demon (Invisibility): gone from view until updates about it resume.
@@ -233,9 +367,13 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		global_position = pos
 		rotation.y = yaw
 	if new_form != form or new_role != role:
+		var first := role == ""
 		form = new_form
 		role = new_role
 		_rebuild()
+		# (a demon among demons, as the round begins: up out of the ground. Angels aren't told of them till just before the hunt)
+		if first and role == "demon" and form == "" and game != null and game.main.get("role") == "demon" and game.main.state == game.main.State.HIDING:
+			load("res://scripts/arrivals.gd").climb(_visual, game.main.fx_parent(), pos)
 	if snap:
 		_body_rides()
 
@@ -272,7 +410,8 @@ func _exit_tree() -> void:
 
 func _rebuild() -> void:
 	# (a new look for the same body: the body on show stays until the new one is built, scripts/body_builder.gd)
-	var same_body := form == "" and role != "" and _visual_role == role and is_instance_valid(_visual) \
+	var looks_role := "angel" if guise_seen else role
+	var same_body := form == "" and role != "" and _visual_role == looks_role and is_instance_valid(_visual) \
 			and _visual.get("pending") != null
 	if same_body and is_instance_valid(_old_visual):
 		_visual.queue_free()   # (the one before was still waiting for its body, hidden: the old body stays on show)
@@ -296,16 +435,16 @@ func _rebuild() -> void:
 		_shape.shape = PropLib.make_shape(form)
 		h = PropLib.height(form)
 	else:
-		_visual = Bodies.make(role, outfit)
-		_shape.shape = Bodies.make_shape(role)
-		h = Bodies.height_for(role)
+		_visual = Bodies.make(looks_role, guise["outfit"] if guise_seen else outfit)
+		_shape.shape = Bodies.make_shape("angel" if not guise.is_empty() else role)
+		h = Bodies.height_for("angel" if not guise.is_empty() else role)
 		if str(_visual.get("pending")) != "" and _visual.has_signal("body_ready"):
 			if _old_visual != null:
 				_visual.visible = false   # (its stand-in isn't shown: the old body is, until this one is ready)
 			_visual.body_ready.connect(_on_body_ready.bind(_visual), CONNECT_ONE_SHOT)
 		else:
 			_drop_old()
-	_visual_role = role if form == "" else ""
+	_visual_role = looks_role if form == "" else ""
 	_shape.transform = Transform3D(Basis(), Vector3.UP * h / 2.0)   # (a prop's box lies as its pose says: set_pose)
 	# (Ted, Nov 28: "weird size distribution". Every other player's demon was drawn angel-sized: the pose
 	# below was written over the body's whole transform each frame, and a demon's body is built scaled down
@@ -321,8 +460,8 @@ func _rebuild() -> void:
 		PropLib.corners(form, _visual, _built)   # (for _on_the_ground, now that it is as it was built: not first asked in the middle of a bounce)
 	_plate_h = h + 0.35
 	_nameplate.position = Vector3(0, _plate_h, 0)
-	_nameplate.text = player_name
-	_nameplate.modulate = Color(1.0, 0.92, 0.6) if role == "angel" else Color(1.0, 0.5, 0.45)
+	_nameplate.text = _shown_name()
+	_nameplate.modulate = Color(1.0, 0.92, 0.6) if looks_role == "angel" else Color(1.0, 0.5, 0.45)
 
 
 var _old_visual: Node3D          # the body on show while its new look is still being built
@@ -561,6 +700,10 @@ func _process(delta: float) -> void:
 			_forget_going()
 		if not snap:   # (what is seen of them is what is run into here, as it is of a real one)
 			_box_lies(sm[2] if _going != null else _pose_to)
+	_on_its_back(sm, delta)
+	_flap_on(delta)
+	_run_on(delta)
+	_drawn = Transform3D(Basis(Vector3.UP, sm[1]), sm[0])
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
 		if _heard == null:

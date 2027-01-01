@@ -16,8 +16,8 @@ extends RefCounted
 const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fast_hatred", "fire_burst", "heal", "vanish"]
 # The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
 # are written down here as well; tests/test_rules.gd compares the two.
-const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize",
-		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
+const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains",
+		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise", "possess"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
 # skills got their own two tabs, every skill a fold-open section (main.gd), and many more numbers each.
@@ -25,7 +25,7 @@ const TABS := [["general", "General"], ["demons", "Demons"], ["angels", "Angels"
 		["dskills", "Demon skills"], ["powerups", "Power-ups"]]
 
 # How a number shows: "x" a multiplier (x1 = standard), "s" seconds, "m" metres, "n" a plain count,
-# "check" an on/off box (standard: RULES[k][6], true or false).
+# "%" a share, "check" an on/off box (standard: RULES[k][6], true or false).
 # key -> [tab, section, label, min, max, step, standard, unit, help]
 # A "choice" rule's min/max/step are unused: its standard is an index into CHOICES[key].
 const RULES := {
@@ -38,6 +38,8 @@ const RULES := {
 	"angels": ["general", "Teams", "Angels at the start", 0, 8, 1, 0, "n", "How many players start the round as angels. By itself: about one for every three. At least one always starts as a demon."],
 	"blast": ["general", "Everyone", "Blast range", 0.5, 2.5, 0.25, 1.0, "x", "Multiplies how far blasts reach (x1 = standard): an explosive prop going off (a TNT crate, dynamite or a powder keg dazes angels within 6 m, and shoves props and breaks windows a little further), the Fire Burst power-up (7 m), and how far Hellfire's extra splash pools hop from the first one (2.5 to 5 m)."],
 	"brush": ["general", "Everyone", "Pushing through plants", 0.0, 1.5, 0.1, 1.0, "x", "How much bushes, ferns, reeds and other leafy things slow you down as you push through them (x0: not at all). Hedges are solid."],
+	"lava_slow": ["general", "Everyone", "Lava slows angels", 0.0, 0.8, 0.05, 0.4, "%", "The share of their speed lava takes from angels who run through it (standard: 40%. 0: lava is just ground)."],
+	"holy_slow": ["general", "Everyone", "Holy water slows demons", 0.0, 0.8, 0.05, 0.4, "%", "The share of their speed holy water takes from demons who run through it, as themselves or as a prop (standard: 40%. 0: just ground)."],
 	"knock": ["general", "Everyone", "Prop shoves", 0.25, 3.0, 0.25, 1.0, "x", "How far bumping into props and blasts send them sliding."],
 	# (team ahead, Dec 13: team_lean.gd; the help sizes there are x1 here)
 	"lean_on": ["general", "Team ahead", "Help the team that's behind", 0, 0, 0, true, "check", "From halfway through the exorcising the game says which team is ahead (Angels' Grace or Demonic Presence) and gives the team that's behind 1 to 3 small helps (more the further behind). Untimed test rounds never do."],
@@ -49,6 +51,8 @@ const RULES := {
 	# ---------------- Demons ----------------
 	"demon_health": ["demons", "Body", "Starting health", 0.5, 3.0, 0.1, 1.0, "x", "How much a demon can take before it's exorcised (x2: twice the hits)."],
 	"demon_size": ["demons", "Body", "Size", 0.6, 1.6, 0.05, 1.1, "x", "How big a demon is out of disguise (x1.1, the standard: 66% of an angel; above about 1.18 a demon no longer fits the gaps only demons can use). Disguises keep the prop's size."],
+	# (Ted: "make it adjustable, how long it takes to convert back to a demon from a prop"; it was 0.6 s, and 0.54 is 90 % of that)
+	"hold_back": ["demons", "Body", "Hold to change back", 0.2, 2.0, 0.02, 0.54, "s", "How long a demon holds left click to turn back from a prop into themselves (standard: 0.54 s)."],
 	"demon_speed": ["demons", "Movement", "Speed", 0.5, 1.8, 0.05, 1.0, "x", "How fast demons move, as themselves and as props."],
 	"demon_jump": ["demons", "Movement", "Jump height", 0.5, 2.0, 0.1, 1.0, "x", "How high demons jump."],
 	"demon_sprint": ["demons", "Movement", "Running stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast a demon's running stamina comes back."],
@@ -72,6 +76,7 @@ const RULES := {
 	"angel_jump": ["angels", "Movement", "Jump height", 0.5, 2.0, 0.1, 1.0, "x", "How high angels jump (Leap of Faith jumps too)."],
 	"angel_sprint": ["angels", "Movement", "Running stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast an angel's running stamina comes back."],
 	"angel_size": ["angels", "Body", "Size", 0.7, 1.4, 0.05, 1.0, "x", "How big angels are."],
+	"bonk_bonus": ["angels", "Body", "Whack-an-Imp bonus", 0.0, 3.0, 0.5, 1.0, "x", "How long a good game of Whack-an-Imp helps that angel as the exorcising begins (x1: 10 s of Endless Sprint, and of Quick Blessings for a really good one. x0: no bonus)."],
 	"angel_pitch": ["angels", "Voice", "Voice pitch", 0.6, 1.6, 0.05, 1.0, "x", "Angels' taunts, higher or deeper."],
 	# ---------------- Skills (angels) ----------------
 	"cd_dash": ["skills", "Flying Dash", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
@@ -109,11 +114,21 @@ const RULES := {
 	"word_range": ["skills", "Holy Word", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far the shout reaches (x1: 45 m)."],
 	"word_stun": ["skills", "Holy Word", "Stun", 0.0, 4.0, 0.25, 1.0, "x", "How long a struck demon is frozen (x1: half a second)."],
 	"cd_kick": ["skills", "Holy Kick", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
-	"kick_damage": ["skills", "Holy Kick", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a kick hurts."],
+	"kick_range": ["skills", "Holy Kick", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How close a demon (or a prop) has to be (x1: 3.3 m)."],
+	"kick_damage": ["skills", "Holy Kick", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much a kick hurts (x1: 20)."],
+	"kick_slam": ["skills", "Holy Kick", "Wall damage", 0.0, 3.0, 0.25, 1.0, "x", "How much more it hurts when the demon is kicked into a wall, a tree or anything else that stands fast (x1: 12 more)."],
 	"kick_push": ["skills", "Holy Kick", "Push", 0.25, 3.0, 0.25, 1.0, "x", "How far a kicked demon flies (x1: 7 m)."],
 	"cd_neutralize": ["skills", "Hatred Neutralizer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"neutralize_range": ["skills", "Hatred Neutralizer", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far the pulse reaches (x1: 10 m)."],
 	"neutralize_exhaust": ["skills", "Hatred Neutralizer", "Exhausted afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long the angel who used it has no blessing stamina and can't throw (x1: 2 s; 0: not at all)."],
+	"cd_hover": ["skills", "Wing and a Prayer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"hover_time": ["skills", "Wing and a Prayer", "Hovers for", 0.25, 3.0, 0.25, 1.0, "x", "How long the wings hold an angel up there (x1: 2.5 s)."],
+	"hover_rise": ["skills", "Wing and a Prayer", "Height", 0.5, 2.0, 0.1, 1.0, "x", "How high up it takes an angel (x1: 3.5 m)."],
+	"cd_chains": ["skills", "Righteous Chains", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"chains_reach": ["skills", "Righteous Chains", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far away the chains can come up (x1: 18 m)."],
+	"chains_radius": ["skills", "Righteous Chains", "Size", 0.5, 2.0, 0.1, 1.0, "x", "How far around their middle they have hold of demons (x1: 3.5 m)."],
+	"chains_time": ["skills", "Righteous Chains", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long the chains stay (x1: 4 s)."],
+	"chains_slow": ["skills", "Righteous Chains", "Slowing", 0.25, 1.4, 0.05, 1.0, "x", "How much they slow a demon down (x1: it loses 65 % of its speed)."],
 	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits exorcise a demon)."],
 	# ---------------- Skills (demons) ----------------
 	"cd_minion": ["dskills", "Minion", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
@@ -152,6 +167,13 @@ const RULES := {
 	"powder_life": ["dskills", "Blinding Powder", "Cloud lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long it hangs there (x1: 8 s)."],
 	"blind_hold": ["dskills", "Blinding Powder", "All white for", 0.0, 4.0, 0.25, 1.0, "x", "How long the angel sees nothing but white (x1: 0.8 s)."],
 	"blind_fade": ["dskills", "Blinding Powder", "Sight comes back over", 0.25, 3.0, 0.25, 1.0, "x", "How long the white takes to fade back to full colour (x1: 3 s)."],
+	"cd_hound": ["dskills", "Hound Out of Hell", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"hc_hound": ["dskills", "Hound Out of Hell", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],
+	"hound_time": ["dskills", "Hound Out of Hell", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long a demon runs on all fours (x1: 4 s)."],
+	"hound_speed": ["dskills", "Hound Out of Hell", "Extra speed", 0.0, 3.0, 0.25, 1.0, "x", "How much faster it runs (x1: a fifth faster; 0: no faster)."],
+	"cd_guise": ["dskills", "Skin Swap", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"hc_guise": ["dskills", "Skin Swap", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],
+	"guise_time": ["dskills", "Skin Swap", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long a demon looks like an angel (x1: 8 s)."],
 	"cd_possess": ["dskills", "Possess", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	# ---------------- Power-ups ----------------
 	"pu_rate": ["powerups", "All power-ups", "How often they turn up", 0.25, 3.0, 0.25, 1.0, "x", "x2: twice as often (demon drops and the angels' help both)."],
@@ -311,6 +333,8 @@ static func show_value(key: String, v) -> String:
 			return "%s s" % str(v)
 		"m":
 			return "%s m" % str(v)
+		"%":
+			return "%d%%" % roundi(float(v) * 100.0)
 	return str(v)
 
 

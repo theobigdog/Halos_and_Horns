@@ -44,6 +44,8 @@ const CLIPS := {
 	"word": {"lines": ["Shout one holy word at a flying demon.", "It drops like a stone."]},
 	"kick": {"lines": ["Too close, little demon.", "One holy boot, and away it goes, prop and all."]},
 	"neutralize": {"lines": ["A pulse of holy light washes the Hatred right out of a demon. All of it.", "Then you'll need a moment to catch your breath."]},
+	"chains": {"lines": ["Throw it down, and chains of light come up out of the ground.", "Every demon near drags its feet for a while."]},
+	"hover": {"lines": ["Jump, and flap like you mean it.", "Those little wings won't get you far, but what a view."]},
 	# ---- demons ----
 	"fly": {"when": "hold it",
 		"lines": ["Hold the key, and rise on pure Hatred.", "Let go, and you fall. Don't worry, it never hurts."]},
@@ -54,6 +56,8 @@ const CLIPS := {
 	"fear": {"lines": ["Let out a hellish shriek.", "Angels nearby lose their heads, and run."]},
 	"pour": {"lines": ["Liquid fire pours out wherever you run.", "An angel who steps in it loses every drop of Blessing."]},
 	"powder": {"lines": ["Leave a little cloud of sparkles behind.", "The next angel to walk in sees nothing but white."]},
+	"hound": {"lines": ["Down on all fours, and run.", "Most of what they throw goes right over your head."]},
+	"guise": {"lines": ["Borrow an angel's face, halo and all.", "Your blessings look lovely. They don't hurt a fly."]},
 	"possess": {"lines": ["Why copy a barrel, when you can be the barrel?", "Aim at a prop, press the key, and climb in."]},
 	# ---- the angels' power-ups ----
 	"sense": {"lines": ["A cherub settles over your head.", "When a demon is near, it toots."]},

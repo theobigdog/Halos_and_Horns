@@ -37,6 +37,8 @@ const HIP_DROP := 0.18          # KayKit units the hips sink at a full crouch
 # (shares of the leg's length) how far the hips go back over the heels, crouched; and all the way down: how far they sink
 # and go back
 const BACK := 0.07
+# In the open a crouch goes this share of the way down too (Ted: "make the crouching a little more extreme/obvious"; until then nothing of it). First guess.
+const OPEN := 0.38
 const DUCK_DROP := 0.66
 const DUCK_BACK := 0.2
 # ...and how far each part of the back bends then, the head up again to look ahead (degrees)
@@ -66,7 +68,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		_know(sk)
 	if head_scale != 1.0 and _head >= 0:
 		sk.set_bone_pose_scale(_head, Vector3.ONE * head_scale)
-	duck = 0.0
+	duck = OPEN * amount
 	if (amount <= 0.001 and room == INF) or _trunk.is_empty():
 		return
 	var over := Transform3D.IDENTITY
@@ -183,13 +185,14 @@ func _top(over: Transform3D, poses: Array, d: float) -> float:
 
 # How far to go down to fit in `room`.
 func _duck_for(over: Transform3D, poses: Array) -> float:
-	tall = _top(over, poses, 0.0)
+	var open := OPEN * amount
+	tall = _top(over, poses, open)
 	least = _top(over, poses, 1.0)
 	if tall <= room:
-		return 0.0
+		return open
 	if least >= room:
 		return 1.0
-	var lo := 0.0
+	var lo := open
 	var hi := 1.0
 	var y_lo := tall
 	var y_hi := least

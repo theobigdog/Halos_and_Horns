@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 		p.test_input = {}
 		_shove_probe(p)
 		return
-	for probe: String in ["gate", "tell", "decoy", "twin"]:   # (tests/test_gate_net.sh, test_prop_tell_net.sh, test_decoy_net.sh, test_twin_props_net.sh)
+	for probe: String in ["gate", "tell", "decoy", "twin", "skills"]:   # (tests/test_skills_net.sh, test_gate_net.sh, test_prop_tell_net.sh, test_decoy_net.sh, test_twin_props_net.sh)
 		if not options.has(probe + "-probe"):
 			continue
 		if _gate_probe == null:

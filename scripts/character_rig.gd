@@ -10,6 +10,7 @@ const ThrowLayer = preload("res://scripts/throw_layer.gd")
 # (these two are small, but read as the first body came in they waited 0.2 s for whatever the workers were reading: Dec 26)
 const CrouchModifier = preload("res://scripts/crouch_modifier.gd")
 const MouthRig = preload("res://scripts/mouth_rig.gd")
+const HeadLook = preload("res://scripts/head_look.gd")
 static var Rides: GDScript:   # (what a turning deck carries a rider by: carried_velocity)
 	get:
 		if Rides == null:
@@ -54,6 +55,9 @@ const WingMotion = preload("res://scripts/wing_motion.gd")
 # the middle of the burst. Your own body throws it the moment you dash. Anyone else's (the host's fx "act" asks for it
 # as the dash is approved) waits for the burst of speed to show in the motion it sees, so it lands mid-burst there too.
 const DashPunch = preload("res://scripts/dash_punch.gd")
+const FastFlight = preload("res://scripts/fast_flight.gd")
+const HoverFlap = preload("res://scripts/hover_flap.gd")
+const HoundForm = preload("res://scripts/hound_form.gd")
 const PUNCH_FAST := 15.0           # m/s: the burst of speed a dash shows (walking 6, sprinting 9.6, a dash 22)
 const PUNCH_WAIT := 0.4            # seconds someone else's punch waits for that burst before it is thrown anyway
 const PUNCH_LATE := 0.12           # seen late: it starts at most this far in, so the strike itself still shows
@@ -64,9 +68,15 @@ var anim: AnimationPlayer
 var wings: Node3D
 var role := "angel"
 var flying := false              # set by whoever owns it (demons flying)
+var fast_flight := false         # ...at a run (fast_flight.gd)
+var hound := false               # a demon on all fours (hound_form.gd)
+var hovering := false            # an angel flapping for dear life (hover_flap.gd)
 var wings_open := false          # the Wardrobe's: a demon's wings spread to be seen (in the game they shut standing still)
+var look := Vector2.ZERO         # where they look, against the way the body faces: up (radians), round to the left. Angels only (head_look.gd)
+var _looks: HeadLook
 var crouching := false           # sneaking: knees bent, low and leaning (crouch_modifier.gd)
 var _crouch: Node
+const CROUCH_QUICK := 14.0       # down, or up again, in a fourteenth of a second (Ted: "occur more quickly so you can look like you're dancing almost"; it was a fifth). First guess
 var tall := false                 # a tall body (scripts/tall_rig.gd): set before setup()
 var tall_body: Script = null      # its script (scripts/tall/), which may bring its own crouch
 var _sk: Skeleton3D
@@ -137,6 +147,9 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	SneakGait.add(anim, tall)
 	DashPunch.add(anim)
+	FastFlight.add(anim)
+	HoverFlap.add(anim)
+	HoundForm.add(anim)
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
@@ -154,6 +167,10 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 		_sk.add_child(_crouch)
 		_turn = TravelTurn.new()   # (after the crouch: it turns the pose the crouch has bent)
 		_sk.add_child(_turn)
+		if team == "angel":
+			_looks = HeadLook.new()
+			_looks.active = false
+			_sk.add_child(_looks)
 		_lean = DashPunch.Lean.new()   # (last: it turns the whole posed body)
 		_sk.add_child(_lean)
 		# a mouth that opens and closes standing about (scripts/mouth_rig.gd), if the body registered one
@@ -202,13 +219,20 @@ func play_action(name: String, seconds := 0.7) -> void:
 		dash_punch()
 		return
 	if name == ThrowLayer.CLIP and _over:
+		var again := seconds <= ThrowLayer.QUICK and _over.throwing()   # (one after the other, standing: the arm alone, which goes back for the next without a jump)
 		_over.start(seconds)
-		if _on_the_move():
+		if _on_the_move() or again:
 			_over.over = true
+			if again:
+				_action_until = 0.0
 			return   # (_process lays it over whatever the legs do)
 	_playing = name
 	anim.speed_scale = 1.0
-	anim.play(name, 0.08)
+	if name == ThrowLayer.CLIP and seconds <= ThrowLayer.QUICK:   # (the hand whips forward at once: throw_layer.gd)
+		anim.play(name, ThrowLayer.QUICK_IN, ThrowLayer.RATE)
+		anim.seek(ThrowLayer.DRAWN)
+	else:
+		anim.play(name, 0.08)
 	_action_until = Time.get_ticks_msec() / 1000.0 + seconds
 
 
@@ -263,6 +287,11 @@ func _punch_lean(delta: float) -> void:
 	var t := -1.0
 	if anim.current_animation == DashPunch.NAME:
 		t = anim.current_animation_position
+	if t < 0.0 and anim.current_animation == FastFlight.NAME:   # (climbing or diving the body goes some of the way with it)
+		_lean.amount = move_toward(_lean.amount, 0.6, delta * 2.0)
+		_lean.fist = move_toward(_lean.fist, 1.0, delta * 8.0)
+		_lean.aim = _lean.aim.slerp(_dash_aim(_lean.aim), 1.0 - exp(-8.0 * delta)).normalized()
+		return
 	if t < 0.0:
 		_lean.amount = move_toward(_lean.amount, 0.0, delta * 6.0)
 		_lean.fist = move_toward(_lean.fist, 0.0, delta * 8.0)
@@ -337,6 +366,7 @@ func _process(delta: float) -> void:
 		elif _vel.y < 0.3:
 			_rising = false
 		grounded = not _rising and _ay > -6.0 and _vel.y > -(1.0 + 0.8 * across)
+	grounded = grounded and not hovering
 	_air = 0.0 if grounded else _air + delta
 	# someone else's dash punch, waiting for their burst of speed to show
 	var speed := _vel.length()
@@ -347,6 +377,7 @@ func _process(delta: float) -> void:
 	elif _fast and (speed < PUNCH_FAST * 0.7 or speed < _calm + 2.0):
 		_fast = false
 	_calm = lerpf(_calm, speed, minf(1.0, delta * 1.5))
+	fast_flight = flying and across > (FastFlight.OUT if fast_flight else FastFlight.IN)
 	if _punch_wait >= 0.0:
 		if _fast and _fast_at > _punch_wait - 0.5:
 			_throw_punch(t_now - _fast_at + PUNCH_SEEN)
@@ -355,7 +386,7 @@ func _process(delta: float) -> void:
 	if _wm:
 		_wm.update(delta, grounded, own, pos)
 	if _crouch:
-		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and (_air < 0.2 or _tight()) else 0.0, delta * 5.0)
+		_crouch.amount = move_toward(_crouch.amount, 1.0 if crouching and not hound and (_air < 0.2 or _tight()) else 0.0, delta * CROUCH_QUICK)
 	_mind_your_head(pos, delta)
 	if _wm and (_wing_room < INF or _wings_low != null):
 		if _wings_low == null:
@@ -370,15 +401,59 @@ func _process(delta: float) -> void:
 			_over.at = anim.current_animation_position   # (in step, should it have to take over)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
-		if (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
+		if hound:
+			_play(HoundForm.NAME, 0.12)
+			anim.speed_scale = clampf(_speed / HoundForm.AT, HoundForm.SLOWEST, HoundForm.FASTEST)
+		elif flying and fast_flight and not _tight():
+			_play(FastFlight.NAME, 0.22)
+		elif hovering and not _tight():
+			_play(HoverFlap.NAME, 0.12)
+		elif (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
 			_play("Jump_Idle")
 		elif _speed > 0.4:
 			_pace(delta)
 			gaiting = true
 		else:
 			_play("Idle")
+	if _climb_left > 0.0:
+		_climb_out(delta, _speed > 1.0)
 	_steer(delta, gaiting)
 	_punch_lean(delta)
+	if _looks:
+		_looks.follow(look, 0.0 if anim.current_animation == DashPunch.NAME else 0.3 if _tight() else 1.0, delta)
+
+
+# A demon climbs up out of the ground as the round begins (arrivals.gd): drawn as far down as it still has to come, arms up, turning a little as it works
+# its way out. Only how it is drawn; running off it is out at once.
+var _climb_left := 0.0
+var _climb_long := 1.0
+var _climb_look: Node3D
+var _climb_y := 0.0
+
+func emerge(seconds: float) -> void:
+	_climb_left = seconds
+	_climb_long = maxf(seconds, 0.05)
+	_climb_out(0.0, false)
+
+
+func _climb_out(delta: float, hurry: bool) -> void:
+	_climb_left = maxf(_climb_left - delta * (2.5 if hurry else 1.0), 0.0)
+	var look := anim.get_parent() as Node3D if anim != null else null
+	if look == null:
+		return
+	if look != _climb_look:   # (its real body may be there only now: adopt)
+		_climb_look = look
+		_climb_y = look.position.y
+	var down := _climb_left / _climb_long
+	# (two heaves: the arms and the head out first, a moment's rest, then the rest of it)
+	var out := 1.0 - down
+	var up := 0.5 * smoothstep(0.0, 0.4, out) + 0.5 * smoothstep(0.52, 1.0, out)
+	look.position.y = _climb_y - (1.0 - up) * load("res://scripts/bodies.gd").height_for(role) * 1.25 / maxf(global_basis.get_scale().y, 0.01)
+	if down > 0.25 and not hurry:
+		_play("Jump_Idle", 0.1)
+	if _climb_left <= 0.0:
+		look.position.y = _climb_y
+		_climb_look = null
 
 
 # A low ceiling (Ted, Dec 20: on a stack of crates in the Tavern "my head poked out through the floor of the 2nd story,
