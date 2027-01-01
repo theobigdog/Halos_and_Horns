@@ -1681,8 +1681,8 @@ class FlyFlames extends Node3D:
 		"dragonfire": [1.25, 1.6, 2.0, 1.6, 1.05, 3.2, 0.75],   # (Dec 16) forked crimson tongues; shed scales fluttering down
 		"griefer_flame": [1.45, 1.2, 2.1, 4.0, 1.0, 2.7, 1.1],  # (Dec 25) two-colored tongues, some curling; falling grapes
 		"overdrive_flame": [1.35, 1.4, 2.0, 0.0, 0.9, 1.35, 0.8],  # (Dec 26) tongues clipped flat; a few square sparks
-		"curse_smoke": [1.9, 1.9, 1.1, 0.8, 0.6, 1.5, 0.6],      # (Dec 31) rolling smoke; powder that hangs and sinks
-		"siren_song": [1.6, 1.8, 1.5, 0.0, 0.8, 1.55, 0.55],    # (Dec 31) blue fire and rings of sound; bubbles
+		"curse_smoke": [1.9, 1.9, 1.1, 0.8, 0.6, 1.45, 0.6],      # (Dec 31) rolling smoke; powder that hangs and sinks
+		"siren_song": [1.6, 1.8, 1.5, 0.0, 0.8, 1.45, 0.55],    # (Dec 31) blue fire and rings of sound; bubbles
 	}
 
 	func _ready() -> void:
