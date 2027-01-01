@@ -577,6 +577,8 @@ func _behind_menu() -> void:
 		return
 	while Kits.coming("title_stage"):
 		await get_tree().process_frame
+	if _closing:   # (closed in its first second: nothing new to wait for)
+		return
 	if title_screen != null:
 		title_screen.build_stage()
 	while Kits.reading():

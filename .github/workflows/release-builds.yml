@@ -145,6 +145,7 @@ jobs:
         run: |
           timeout 5400 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --jobs="$(nproc)"
           timeout 900 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --check
+          test "$(stat -c %s assets/pieces/pieces.pack)" -gt 100000000 || { echo "::error::The file of the map pieces is far too small"; exit 1; }
 
       # And so do the shaders, turned into what graphics cards take: a new
       # player's computer spent minutes on that. Godot only does it with a window

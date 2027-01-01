@@ -570,7 +570,7 @@ static func _needs(m: Dictionary) -> Dictionary:
 	var Finished = load("res://scripts/finished_pieces.gd")
 	var Models = load("res://scripts/models.gd")
 	var PropLib = load("res://scripts/prop_library.gd")
-	var types: Array = load("res://scripts/main.gd").MADE_AHEAD
+	var types: Array = load("res://scripts/map_pieces.gd").MADE_AHEAD
 	var land: Dictionary = m.get("terrain", {})
 	var out := {}
 	Models.festive = false
@@ -698,7 +698,11 @@ func _put_together() -> void:
 		of[q] = {}
 		for path: String in MapData.BUILT_IN:
 			var whole: bool = _about.has([q, path])
-			for k: String in _needs(MapData.load_file(path)).keys() + _about.get([q, path], []):
+			var needs := _needs(MapData.load_file(path))
+			if needs.is_empty():   # (an error in there. Without this the pack came out all but empty, with every map called whole: Jan 1)
+				_lost.append("%s at %s: nobody knows what it needs" % [path, NAMES[q]])
+				whole = false
+			for k: String in needs.keys() + _about.get([q, path], []):
 				if _by_build(k):
 					by_build[k.get_slice("\n", 0)] = true
 					whole = false
@@ -799,7 +803,10 @@ func _check() -> int:
 	for q: int in list[3]["qualities"] if list != null else []:
 		settings(q)
 		for path: String in MapData.BUILT_IN:
-			for k: String in _needs(MapData.load_file(path)).keys() + list[3]["about"][[q, path]]:
+			var needs := _needs(MapData.load_file(path))
+			if needs.is_empty():
+				none["%s at %s: nobody knows what it needs" % [path, NAMES[q]]] = true
+			for k: String in needs.keys() + list[3]["about"][[q, path]]:
 				var file: String = path_of.call(k)
 				if seen.has(file):
 					continue
