@@ -132,6 +132,11 @@ static func reading() -> bool:
 	return _reading and Time.get_ticks_msec() < _until
 
 
+# It isn't through yet: whatever no button waits for comes after it (main._read_movers).
+static func at_it() -> bool:
+	return _going and Time.get_ticks_msec() < _until
+
+
 # Not read yet, but on its way: whoever can wait waits, and the game goes on drawing instead of standing still for it.
 static func coming(name: String) -> bool:
 	var needs: Array = _tables.get("needs", {}).get(name, [])

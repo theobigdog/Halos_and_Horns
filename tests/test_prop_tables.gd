@@ -192,12 +192,12 @@ func _queue() -> void:
 					taken[x] = true
 	check(six.size() == 6, "scripts that nobody has read here: %s" % ", ".join(six))
 	Kits._tables = {"order": Tool.order(six.slice(0, 5)), "first": Tool.order(six.slice(0, 2)).size(), "creative": Tool.order(six.slice(0, 3)).size(), "needs": {"a button": Tool.order([six[5]])}}
-	check(not Kits.reading() and not Kits.coming(six[0]) and not Kits.coming("a button"), "nothing is on its way")
+	check(not Kits.reading() and not Kits.at_it() and not Kits.coming(six[0]) and not Kits.coming("a button"), "nothing is on its way")
 	Kits.busy = true
 	Kits.rest = true
 	Kits.read_on()
 	Kits.soon("a button")
-	check(Kits.reading() and Kits.coming(six[2]) and Kits.coming("a button") and Kits.coming(six[5]) and not Kits.coming(six[3]) and not Kits.coming("no_such_script"), "what a round needs is, and what somebody waits for, but not Creative's")
+	check(Kits.reading() and Kits.at_it() and Kits.coming(six[2]) and Kits.coming("a button") and Kits.coming(six[5]) and not Kits.coming(six[3]) and not Kits.coming("no_such_script"), "what a round needs is, and what somebody waits for, but not Creative's")
 	while Kits.coming("a button"):
 		await process_frame
 	var still := Kits.coming(six[2])
@@ -216,7 +216,7 @@ func _queue() -> void:
 	check(not Kits.reading() and (Kits.coming(six[4]) or Kits.there(six[4])), "...then they are, and no round waits for those")
 	while Kits._going:
 		await process_frame
-	check(Kits.there(six[3]) and Kits.there(six[4]) and not Kits.coming(six[4]), "...all of them")
+	check(Kits.there(six[3]) and Kits.there(six[4]) and not Kits.coming(six[4]) and not Kits.at_it(), "...all of them")
 	Kits._tables = was
 
 

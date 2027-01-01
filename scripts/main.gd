@@ -894,7 +894,6 @@ func _map_work(want := "") -> void:
 			_ahead.remove_at(i)
 	_map_later = ""
 	Finished.settle(given.is_empty())
-	_read_movers(sure)
 	if given.is_empty():
 		MapCache.note()
 		ShaderAhead.note()
@@ -905,6 +904,7 @@ func _map_work(want := "") -> void:
 	print("boot: map \"%s\" ready behind the menu: its file %d ms, scenery %d, pieces %d, (the menu %d), into the world %d, props %d, the rest %d; %d kinds off the disk, %d kept there" % ([map_data["name"]]
 			+ range(1, times.size()).map(func(i): return times[i] - times[i - 1]) + [Finished.there, Finished.written]))
 	_read_editor()
+	_read_movers(sure)
 
 
 # What somebody pressed takes this script, and it isn't read yet: it comes next (prop_kits.gd), and the game goes on drawing till it is there.
@@ -914,11 +914,13 @@ func _read_next(name: String) -> void:
 		await get_tree().process_frame
 
 
-# What moves this map's props. After what moves props at all: the engine reads one script at a time, and a round waits for those (_when_map_ready).
+# What moves this map's props: an E in a round asks for it. After what moves props at all: the engine reads one script at a time, and a round waits for those (_when_map_ready).
+# In the menu and in Creative after all the others too: whoever presses Host or Creative waits for theirs (Creative came half a second later, pressed 5 s after the menu: Jan 1).
 func _read_movers(placed: Array) -> void:
-	while Kits.reading():
+	while Kits.reading() or Kits.rest or Kits.at_it() and mode in ["menu", "editor"]:
 		await get_tree().process_frame
-	PropsAhead.read_movers(placed)
+	if not _closing:
+		PropsAhead.read_movers(placed)
 
 
 # How a map's pieces, hills and scenery are made: map_pieces.gd (the copies of the game read that one, and nothing of this).

@@ -117,7 +117,7 @@ map_cost 36 51
 map_deal 14 10
 map_edge 240 39
 map_faces 26 210
-map_later 34 111
+map_later 35 111
 map_moods 284 9
 map_same 61 1200
 map_vote 83 64
