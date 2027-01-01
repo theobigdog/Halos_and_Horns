@@ -1,5 +1,5 @@
 # What a finished game takes out of one file instead of asking every script of a prop (prop_kits.gd, tools/make_prop_tables.gd): the same as those scripts say,
-# to the last letter and kind of number, and none of them read before the menu.
+# to the last letter and kind of number, and none of them read before the menu, nor any other that a start leaves for later.
 #   godot --headless -s res://tests/test_prop_tables.gd
 extends SceneTree
 
@@ -22,6 +22,8 @@ func _initialize() -> void:
 	_file()
 	_written_out()
 	_order()
+	_creative()
+	await _queue()
 	_who_reads()
 	_release()
 	print("%d failures" % failures)
@@ -34,7 +36,7 @@ func _file() -> void:
 	var live := Tool.tables()
 	check(live["types"].size() > 600 and live["acts"].size() > 350 and live["makers"].size() > 400 and live["verbs"].size() > 100, "asked one by one they tell of %d props, %d that do something, %d made by a script, %d words for E"
 			% [live["types"].size(), live["acts"].size(), live["makers"].size(), live["verbs"].size()])
-	for what in ["types", "acts", "verbs", "makers", "order"]:
+	for what in ["types", "acts", "verbs", "makers", "order", "needs"]:
 		var odd := _not_data(live[what], what)
 		check(odd == "", "%s is plain data, nothing in it that a file can't hold%s" % [what, "" if odd == "" else ": " + odd])
 	check(Kits._tables.is_empty() and Kits.table("types") == null, "from source no file is asked")
@@ -42,7 +44,7 @@ func _file() -> void:
 	var was := Kits._tables
 	Kits._tables = Kits.read(TMP)
 	for w in [["types", PropLib._types(), PropLib._build_types()], ["acts", PropAnims._table(), PropAnims._build()], ["verbs", PropAnims._verbs(), PropAnims._all_verbs()],
-			["makers", Kits.table("makers"), live["makers"]], ["order", Kits.table("order"), live["order"]], ["first", Kits.table("first"), live["first"]]]:
+			["makers", Kits.table("makers"), live["makers"]], ["order", Kits.table("order"), live["order"]], ["first", Kits.table("first"), live["first"]], ["creative", Kits.table("creative"), live["creative"]], ["needs", Kits.table("needs"), live["needs"]]]:
 		var other := _other(w[1], w[2], w[0])
 		check(other == "", "%s out of the file is what the scripts say: every value, every kind of value, in the same order%s" % [w[0], "" if other == "" else ": " + other])
 	PropLib._makers = Kits.table("makers")
@@ -144,8 +146,68 @@ func _order() -> void:
 				early.append("%s before %s" % [order[i], d])
 	check(early.is_empty(), "...one at a time: each after what it needs itself%s" % ("" if early.is_empty() else ": " + ", ".join(early)))
 	var first := order.slice(0, Tool.tables()["first"])
-	var late := Tool.movers().filter(func(n): return not n in first)
-	check(first.size() > 40 and first.size() < order.size() and late.is_empty() and Tool.movers().size() > 25, "...those first that an E may ask for (%d scripts: a round waits for these alone)%s" % [first.size(), "" if late.is_empty() else ", but not " + ", ".join(late)])
+	var late := (Tool.movers() + Tool.late()).filter(func(n): return not n in first)
+	check(first.size() > 80 and first.size() < order.size() and late.is_empty() and Tool.movers().size() > 25, "...those first that a round or an E may ask for (%d scripts: a round waits for these alone)%s" % [first.size(), "" if late.is_empty() else ", but not: " + ", ".join(late)])
+	# (main.gd, player.gd and the rest read them at their first use: the second half of what was preloaded up to Dec 31)
+	var behind := Tool.late() + Tool.late(true)
+	check(behind.size() > 50 and behind.all(func(n): return n in order and ResourceLoader.exists("res://scripts/%s.gd" % n)), "...and so are the %d others that no menu needs" % behind.size())
+	var waits := Tool.late(true).filter(func(n): return n in first)
+	check(Tool.late(true).size() >= 3 and waits.is_empty(), "no round waits for what it doesn't need: %s%s" % [", ".join(Tool.late(true)), "" if waits.is_empty() else ". But something a round needs brings along " + ", ".join(waits)])
+
+
+# ...then Creative's, and what the building scripts are, which nobody reads before the map is there; and what a button takes that may be pressed before its turn.
+func _creative() -> void:
+	var all := Tool.order()
+	var menus := Tool.order(Tool.menus())
+	check(menus == all.slice(0, menus.size()) and not "editor" in menus and "editor" in all and all.size() > menus.size() + 80, "%d come as soon as the menu is up, %d more once the map is there" % [menus.size(), all.size() - menus.size()])
+	var HB: GDScript = load("res://scripts/hollow_buildings.gd")
+	var without: Array = HB.PARTS.filter(func(part): return not HB._part(part).resource_path.trim_prefix("res://scripts/").trim_suffix(".gd") in all) + main_parts().filter(func(part): return not part in all)
+	check(without.is_empty() and main_parts().size() > 20, "...every building's among them, and every prop's that main.gd names%s" % ("" if without.is_empty() else ", but not " + ", ".join(without)))
+	var needs: Dictionary = Tool.tables()["needs"]
+	check(needs.size() == 3 and needs.keys().all(func(n): return needs[n][-1] == n and n in all and Tool.preloads(n).all(func(d): return d in needs[n])), "for %s it is known what they take" % ", ".join(needs.keys()))
+
+
+func main_parts() -> Array:
+	return (load("res://scripts/main.gd") as GDScript).get_script_constant_map()["PROP_PARTS"]
+
+
+# The thread that reads them: in order, what somebody waits for before the rest, and Creative's only while nobody plays. (With scripts nobody else here has read, and a table of its own.)
+func _queue() -> void:
+	var was := Kits._tables
+	var six := []
+	var taken := {}
+	for f in DirAccess.get_files_at("res://scripts"):
+		var n := f.get_basename()
+		if f.ends_with(".gd") and six.size() < 6 and not Kits.there(n):
+			var its := Tool.order([n]).filter(func(x): return not Kits.there(x))
+			if its.size() < 5 and not its.any(func(x): return taken.has(x)):
+				six.append(n)
+				for x in its:
+					taken[x] = true
+	check(six.size() == 6, "scripts that nobody has read here: %s" % ", ".join(six))
+	Kits._tables = {"order": Tool.order(six.slice(0, 5)), "first": Tool.order(six.slice(0, 2)).size(), "creative": Tool.order(six.slice(0, 3)).size(), "needs": {six[5]: Tool.order([six[5]])}}
+	check(not Kits.reading() and not Kits.coming(six[0]) and not Kits.coming(six[5]), "nothing is on its way")
+	Kits.busy = true
+	Kits.read_on()
+	Kits.soon(six[5])
+	check(Kits.reading() and Kits.coming(six[2]) and Kits.coming(six[5]) and not Kits.coming(six[3]) and not Kits.coming("no_such_script"), "what a round needs is, and what somebody waits for, but not Creative's")
+	while Kits.coming(six[5]):
+		await process_frame
+	var still := Kits.coming(six[2]) or Kits.there(six[2])
+	while Kits._going:
+		await process_frame
+	check(still and Kits.there(six[5]) and six.slice(0, 3).all(Kits.there) and not Kits.reading() and not Kits.there(six[3]), "...and in the end they are there")
+	Kits.read_on(true)
+	while Kits._going:
+		await process_frame
+	check(not Kits.there(six[3]) and not Kits.coming(six[3]), "while somebody plays Creative's aren't read")
+	Kits.busy = false
+	Kits.read_on(true)
+	check(not Kits.reading() and (Kits.coming(six[4]) or Kits.there(six[4])), "...then they are, and no round waits for those")
+	while Kits._going:
+		await process_frame
+	check(Kits.there(six[3]) and Kits.there(six[4]) and not Kits.coming(six[4]), "...all of them")
+	Kits._tables = was
 
 
 func _before(n: String, seen: Dictionary) -> Dictionary:
@@ -156,22 +218,15 @@ func _before(n: String, seen: Dictionary) -> Dictionary:
 	return seen
 
 
-# One preload of one of them, in any script that the start reads, brings it back before the menu, and what it needs with it. (classic_props.gd is in many
-# others, buildings too: it stays.)
+# One preload of one of them, in any script that the start reads, brings it back before the menu, and what it needs with it. (graphics.gd and first_draw.gd need
+# each other: one of them has to ask for the other like this.)
 func _who_reads() -> void:
-	var by := {"main": ""}
-	var next := ["main"]
-	while not next.is_empty():
-		var n: String = next.pop_back()
-		for d: String in Tool.preloads(n):
-			if not by.has(d):
-				by[d] = n
-				next.append(d)
+	var by := Tool.with_main()
 	var back := []
-	for n: String in Tool.kits():
-		if by.has(n) and n != "classic_props":
+	for n: String in Tool.kits() + Tool.late() + Tool.late(true):
+		if by.has(n) and n != "graphics":
 			back.append("%s (preloaded by %s)" % [n, by[n]])
-	check(by.size() > 150 and back.is_empty(), "main.gd's preloads, %d scripts, bring none of them along%s" % [by.size(), "" if back.is_empty() else ": " + ", ".join(back)])
+	check(by.size() > 100 and back.is_empty(), "main.gd's preloads, %d scripts, bring none of them along%s" % [by.size(), "" if back.is_empty() else ": " + ", ".join(back)])
 	# (what isn't there before the menu may just be on its way on another thread: prop_kits.gd)
 	var rx := RegEx.create_from_string("(?m)^static var (\\w+)[^\\n#]*=[^\\n#]*(?<!pre)load\\(\"res://scripts/([^\"]+)\\.gd\"")
 	var stuck := []

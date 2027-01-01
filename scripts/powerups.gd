@@ -21,7 +21,11 @@ const Skills = preload("res://scripts/skills.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const GameRules = preload("res://scripts/game_rules.gd")   # (each power-up can be switched off: Ted, Nov 26)
 const SetBonuses = preload("res://scripts/set_bonuses.gd")   # (full-set team bonuses: Dec 17)
-const PowerUpLooks = preload("res://scripts/powerup_looks.gd")   # (a cut stone for each kind: Dec 24)
+static var PowerUpLooks: GDScript:   # (a cut stone for each kind: Dec 24)
+	get:
+		if PowerUpLooks == null:
+			PowerUpLooks = load("res://scripts/powerup_looks.gd")
+		return PowerUpLooks
 
 const ANGEL_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run"]
 const DEMON_KINDS := ["fast_hatred", "fire_burst", "heal", "heal", "vanish"]   # (healing turns up twice as often)
@@ -231,7 +235,7 @@ func show_item(id: int, kind: String, pos: Vector3, from: Vector3 = pos, left :=
 	if items.has(id) and is_instance_valid(items[id]):
 		return   # (told twice: somebody who has just come in hears of a new one both ways)
 	var n := Node3D.new()
-	var color := PowerUpLooks.color_of(kind)
+	var color: Color = PowerUpLooks.color_of(kind)
 	n.add_child(PowerUpLooks.make(kind))   # (the first child: _process blinks it)
 	var light := OmniLight3D.new()
 	light.light_color = color

@@ -45,12 +45,13 @@ const Unlocks = preload("res://scripts/unlocks.gd")   # (unlocks, v0.13.0: the h
 const Progress = preload("res://scripts/progress.gd")   # (unlocks)
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")   # (unlocks)
 const HostSets = preload("res://scripts/host_sets.gd")   # (what a host keeps for their rooms, and how it is told: Dec 28)
+const Facts = preload("res://scripts/menu_facts.gd")
 const Moderation = preload("res://scripts/moderation.gd")   # (bans, reports, how fast anyone may talk to us: Dec 25)
 
 # Only the exact same build can join. The build number comes from the release tag
 # (see game_build in main.gd), and is sent where older versions sent a protocol number,
 # so they get a clear message too.
-const DEFAULT_PORT := 7777
+const DEFAULT_PORT := Facts.PORT
 const MAX_PLAYERS := 16
 const SEND_RATE := 30.0          # joined players report their position this many times a second
 const RELAY_RATE := 20.0         # host sends everyone's positions this many times a second
@@ -1454,7 +1455,7 @@ func c_map_ready() -> void:
 const NEXT_MIN_PLAYERS := 3
 const NEXT_SECS_MIN := 10
 const NEXT_SECS_MAX := 120
-const NEXT_SECS := 30
+const NEXT_SECS := Facts.NEXT_SECS
 enum { NEXT_OFF, NEXT_COUNTING, NEXT_HELD }   # (next_round.gd's kinds)
 const READY_GAP := 0.2           # seconds between one player's ready / not ready clicks
 var auto_next := true

@@ -6,7 +6,11 @@ extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const LookAlikes = preload("res://scripts/look_alikes.gd")
-const DoorLeaf = preload("res://scripts/door_leaf.gd")
+static var DoorLeaf: GDScript:
+	get:
+		if DoorLeaf == null:
+			DoorLeaf = load("res://scripts/door_leaf.gd")
+		return DoorLeaf
 const HeldUp = preload("res://scripts/held_up.gd")
 
 const STIRS := 0.002         # m, or STIRS_TURN radians: it has moved, so from now on it doesn't push us (first guesses)
@@ -122,7 +126,7 @@ func all_of_them() -> Array:
 
 
 static func looks_like(thing: Node) -> String:
-	var t := str(thing.get_meta("prop_type")) if thing.has_meta("prop_type") else DoorLeaf.form_of(thing)
+	var t: String = str(thing.get_meta("prop_type")) if thing.has_meta("prop_type") else DoorLeaf.form_of(thing)
 	return t if PropLib.TYPES.has(t) else ""
 
 

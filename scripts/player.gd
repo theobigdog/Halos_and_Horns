@@ -25,34 +25,83 @@ signal door_pressed(at)                   # E on a door, online: main passes it 
 
 const GameRules = preload("res://scripts/game_rules.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const Facts = preload("res://scripts/menu_facts.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
-const PlainFirst = preload("res://scripts/plain_first.gd")
-const Projectile = preload("res://scripts/projectile.gd")
+static var PlainFirst: GDScript:
+	get:
+		if PlainFirst == null:
+			PlainFirst = load("res://scripts/plain_first.gd")
+		return PlainFirst
+static var Projectile: GDScript:
+	get:
+		if Projectile == null:
+			Projectile = load("res://scripts/projectile.gd")
+		return Projectile
 const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
-const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
-const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
-const Tipping = preload("res://scripts/tipping.gd")   # (a disguise goes over, and falls off what doesn't hold it up: Dec 25)
+static var DeepWater: GDScript:   # (water you wade in: Dec 24)
+	get:
+		if DeepWater == null:
+			DeepWater = load("res://scripts/water_deep.gd")
+		return DeepWater
+static var Shoved: GDScript:   # (shoved as a prop: we go as the real one would, Dec 22)
+	get:
+		if Shoved == null:
+			Shoved = load("res://scripts/shoved.gd")
+		return Shoved
+static var Tipping: GDScript:   # (a disguise goes over, and falls off what doesn't hold it up: Dec 25)
+	get:
+		if Tipping == null:
+			Tipping = load("res://scripts/tipping.gd")
+		return Tipping
 const Effects = preload("res://scripts/effects.gd")
-const FxWarmup = preload("res://scripts/fx_warmup.gd")
+static var FxWarmup: GDScript:
+	get:
+		if FxWarmup == null:
+			FxWarmup = load("res://scripts/fx_warmup.gd")
+		return FxWarmup
 const Blessings = preload("res://scripts/blessings.gd")
-const Taunts = preload("res://scripts/taunts.gd")
+static var Taunts: GDScript:
+	get:
+		if Taunts == null:
+			Taunts = load("res://scripts/taunts.gd")
+		return Taunts
 const Sfx = preload("res://scripts/sfx.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const Characters = preload("res://scripts/characters.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const TeamLean = preload("res://scripts/team_lean.gd")   # (team ahead: the team behind's helps, Dec 13)
-const DoorLeaf = preload("res://scripts/door_leaf.gd")
+static var DoorLeaf: GDScript:
+	get:
+		if DoorLeaf == null:
+			DoorLeaf = load("res://scripts/door_leaf.gd")
+		return DoorLeaf
 const LookAlikes = preload("res://scripts/look_alikes.gd")
-const SwingGate = preload("res://scripts/swing_gate.gd")
+static var SwingGate: GDScript:
+	get:
+		if SwingGate == null:
+			SwingGate = load("res://scripts/swing_gate.gd")
+		return SwingGate
 const Unstick = preload("res://scripts/unstick.gd")
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")
 const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when it fills our view)
 const Bounce = preload("res://scripts/bounce.gd")       # (Dec 29: ...and bouncing as that kind of ball does)
-const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
-const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
-const Vortex = preload("res://scripts/vortex.gd")   # (dragged in by a Vacuum Orb: _drag)
+static var HoopPlay: GDScript:   # (Dec 22: disguised as a ball, through a basketball hoop)
+	get:
+		if HoopPlay == null:
+			HoopPlay = load("res://scripts/hoop_play.gd")
+		return HoopPlay
+static var Rides: GDScript:   # (riding the carousel: Dec 15, _ride_along)
+	get:
+		if Rides == null:
+			Rides = load("res://scripts/rides.gd")
+		return Rides
+static var Vortex: GDScript:   # (dragged in by a Vacuum Orb: _drag)
+	get:
+		if Vortex == null:
+			Vortex = load("res://scripts/vortex.gd")
+		return Vortex
 
 const ANGEL_SPEED := 6.0
 const DEMON_SPEED := 6.5
@@ -226,7 +275,7 @@ var voice: AudioStreamPlayer3D
 
 func _ready() -> void:
 	add_to_group("snow_walker")   # (leaves footprints in snow: snow_tracks.gd)
-	floor_max_angle = deg_to_rad(Shoved.Knock.STANDS)   # (stairs' smooth ramps are about 45 degrees)
+	floor_max_angle = deg_to_rad(Facts.STANDS)   # (stairs' smooth ramps are about 45 degrees)
 	# Never get carried or launched by something moving under or next to us (other
 	# players' bodies jump around as positions arrive). There are no moving platforms.
 	platform_floor_layers = 0
@@ -254,7 +303,6 @@ func _ready() -> void:
 	spring.add_child(camera)
 	camera.current = true
 	_warm_ghost()
-	FxWarmup.shaders(camera)
 	voice = AudioStreamPlayer3D.new()
 	voice.bus = Sfx.BUS
 	voice.unit_size = 6.0
@@ -343,7 +391,8 @@ func _apply_form() -> void:
 	_tumble = Basis()
 	_tip_left = 0.0
 	_pose_lift = 0.0
-	_tip.forget()
+	if _tips != null:
+		_tips.forget()
 	_fit = Basis()
 	_fit_on = false
 	_fit_turn = 0.0
@@ -983,7 +1032,7 @@ func _physics_step(delta: float) -> void:
 			speed *= RUN_MULTIPLIER
 		elif sneaking:
 			speed *= SNEAK_MULTIPLIER
-		if _tip.going != Vector2.ZERO:   # (going over: not much steering in that)
+		if _tips != null and _tips.going != Vector2.ZERO:   # (going over: not much steering in that)
 			speed *= Tipping.STEER
 		if dragged != Vector3.ZERO:
 			speed *= DRAG_STEER
@@ -1029,7 +1078,7 @@ func _physics_step(delta: float) -> void:
 		velocity = Vector3.DOWN * 0.5   # (only to feel whether there's a floor or a ride under us)
 	var brush := _push_through(delta)
 	var pushed := velocity
-	var tips := _tip.push(shown_yaw()) if _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
+	var tips: Vector3 = _tips.push(shown_yaw()) if _tips != null and _shove == null else Vector3.ZERO   # (over the edge it goes over on, or off what doesn't hold it)
 	tips += dragged
 	velocity += tips
 	velocity.y += _arc   # (as far as the real ball gets in this step: bounce.gd)
@@ -1397,7 +1446,7 @@ func _slim(on: bool) -> void:
 	_slim_by = 0.0
 	shape_node.shape = PropLib.make_shape(possessed_type)
 	if on:
-		var slim := Shoved.slimmer(possessed_type, SLIMMER)
+		var slim: Array = Shoved.slimmer(possessed_type, SLIMMER)
 		shape_node.shape = slim[0]
 		_slim_by = slim[1]
 		_slim_shape = slim[0]
@@ -1641,7 +1690,12 @@ var _tip_axis := Vector3.ZERO   # knocked over: turning about this axis...
 var _tip_left := 0.0            # ...this much more
 var _pose_lift := 0.0
 var _last_pose_pos := Vector3.ZERO
-var _tip := Tipping.new()
+var _tips: RefCounted           # tipping.gd's part in it: nobody has one who was no prop yet
+var _tip: RefCounted:
+	get:
+		if _tips == null:
+			_tips = Tipping.new()
+		return _tips
 static var _hulls := {}         # prop type -> some of its look's points (for what it rests on)
 
 
@@ -1678,7 +1732,8 @@ func _kept_upright() -> bool:
 func _tip_step(delta: float) -> void:
 	if _prop_visual() == null or _shove != null or hanging or flying or sneaking or _fit_on or _tip_left > 0.0 or _yanked() or not _ladder.is_empty() \
 			or _rocket_burn > 0.0 or _wet > _form_height * 0.5:
-		_tip.forget()
+		if _tips != null:
+			_tips.forget()
 		return
 	_tip.step(self, delta, _kept_upright(), _lies_as_left and _move_dir == Vector2.ZERO, _tumble, _ride_step)
 
@@ -1753,7 +1808,7 @@ func _update_prop_pose(delta: float, steady: bool) -> void:
 static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_floor: bool, delta: float) -> Basis:
 	var flat := Vector3(moved.x, 0.0, moved.z)
 	var dist := flat.length()
-	var round := Tipping.is_round(type_name)
+	var round: bool = Tipping.is_round(type_name)
 	var tipped := b.y.y < 0.7
 	var across := flat
 	if not round and tipped:   # (across its length only)
@@ -1776,7 +1831,7 @@ static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_
 func _box_lies() -> void:
 	if _fit_on:
 		return
-	var to := PropLib.lying(_tumble) if is_tipped() and not Tipping.is_round(possessed_type) else Basis()
+	var to: Basis = PropLib.lying(_tumble) if is_tipped() and not Tipping.is_round(possessed_type) else Basis()
 	if to.y.is_equal_approx(_fit.y) and (to.x.is_equal_approx(_fit.x) or Tipping.is_tube(possessed_type)):
 		return
 	if _pose_clear(Basis(Vector3.UP, shown_yaw()) * to, global_position):
@@ -2153,7 +2208,7 @@ func _push_through(delta: float) -> float:
 	if free and shape_node.shape != null:
 		here = Brush.loss_at(get_world_3d().direct_space_state, shape_node.shape, shape_node.global_transform)
 	brushing = here if Vector2(velocity.x, velocity.z).length() > 10.0 else move_toward(brushing, here, delta * 6.0)   # (a dash is through it before it could ease in)
-	var wading := 1.0 - (DeepWater.loss(_wet, _form_height) if free else 0.0)
+	var wading: float = 1.0 - (DeepWater.loss(_wet, _form_height) if free else 0.0)
 	velocity.x *= wading
 	velocity.z *= wading
 	if brushing <= 0.0:
@@ -2189,7 +2244,7 @@ func _swim(delta: float, up: bool, on_floor: bool) -> void:
 	if _out_of_water or _stomping:
 		return
 	if up:
-		var to := clampf((_wet - DeepWater.floats_at(_form_height)) * 6.0, -DeepWater.SINK, DeepWater.SWIM_UP)
+		var to: float = clampf((_wet - DeepWater.floats_at(_form_height)) * 6.0, -DeepWater.SINK, DeepWater.SWIM_UP)
 		if not on_floor or to > 0.0:   # (off the bed too)
 			velocity.y = move_toward(velocity.y, to, 45.0 * delta)
 	elif velocity.y < -DeepWater.SINK:
@@ -2199,7 +2254,7 @@ func _swim(delta: float, up: bool, on_floor: bool) -> void:
 
 # May we leap from here? Standing with our head out, or floating.
 func _wet_jump(on_floor: bool) -> bool:
-	var floats := DeepWater.floats_at(_form_height)
+	var floats: float = DeepWater.floats_at(_form_height)
 	if _wet > floats + 0.3:
 		return false   # (too deep: Jump swims up)
 	return on_floor or (_wet > floats * 0.7 and velocity.y < DeepWater.SWIM_UP + 0.1 and not _out_of_water)
@@ -3382,7 +3437,7 @@ const PUT_THERE := 0.25          # ...and further than this it has put us there 
 
 
 func _ride_along() -> void:
-	var host_t := Rides.host_now()
+	var host_t: float = Rides.host_now()
 	_ride_step = Vector3.ZERO
 	var on: Array = _ride_on if _mantle_time <= 0.0 else _ride_at(_mantle_to + Vector3.UP * 0.3, 0.6)
 	if not on.is_empty() and (not is_instance_valid(on[0]) or flying):
@@ -4139,7 +4194,7 @@ func try_throw() -> bool:
 
 
 func _shoot() -> void:
-	var p := Projectile.new()
+	var p: Node3D = Projectile.new()
 	p.color = Blessings.color(blessing)   # before add_child: its glow is built on entering the world
 	p.kind = blessing
 	p.visual_only = net_mode == "client"  # joined players only show throws; the host decides hits

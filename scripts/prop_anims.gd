@@ -14,7 +14,11 @@
 extends RefCounted
 
 const Models = preload("res://scripts/models.gd")
-const PlainFirst = preload("res://scripts/plain_first.gd")
+static var PlainFirst: GDScript:
+	get:
+		if PlainFirst == null:
+			PlainFirst = load("res://scripts/plain_first.gd")
+		return PlainFirst
 # (read when first asked for, not before the menu: it only makes shapes. Dec 25)
 static var Animator: GDScript:
 	get:

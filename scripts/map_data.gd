@@ -17,9 +17,21 @@
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
-const GroundBlock = preload("res://scripts/ground_block.gd")
-const Terrain = preload("res://scripts/terrain.gd")
-const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+static var GroundBlock: GDScript:
+	get:
+		if GroundBlock == null:
+			GroundBlock = load("res://scripts/ground_block.gd")
+		return GroundBlock
+static var Terrain: GDScript:
+	get:
+		if Terrain == null:
+			Terrain = load("res://scripts/terrain.gd")
+		return Terrain
+static var HollowBuildings: GDScript:
+	get:
+		if HollowBuildings == null:
+			HollowBuildings = load("res://scripts/hollow_buildings.gd")
+		return HollowBuildings
 const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
@@ -71,8 +83,16 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   bouncy / bouncy_once, shrine, angel_spawn, demon_spawn: special pieces (pos, rot)
 #   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color", "color2", "color3": map_fx.gd)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
-const MapFx = preload("res://scripts/map_fx.gd")
-const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
+static var MapFx: GDScript:
+	get:
+		if MapFx == null:
+			MapFx = load("res://scripts/map_fx.gd")
+		return MapFx
+static var LightDim: GDScript:   # (a lamp's Brightness: Dec 21)
+	get:
+		if LightDim == null:
+			LightDim = load("res://scripts/light_dim.gd")
+		return LightDim
 const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal", "effect", "water"]
 const SHAPED := ["block", "cylinder"]
 

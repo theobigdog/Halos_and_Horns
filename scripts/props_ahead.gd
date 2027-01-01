@@ -10,7 +10,11 @@ extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const Models = preload("res://scripts/models.gd")
-const Settle = preload("res://scripts/prop_settle.gd")
+static var Settle: GDScript:
+	get:
+		if Settle == null:
+			Settle = load("res://scripts/prop_settle.gd")
+		return Settle
 const MapCache = preload("res://scripts/map_cache.gd")
 const OffMain = preload("res://scripts/off_main.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")

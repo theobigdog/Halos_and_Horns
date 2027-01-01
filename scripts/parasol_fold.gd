@@ -11,7 +11,11 @@ extends "res://scripts/door_leaf.gd"
 const Kits = preload("res://scripts/prop_kits.gd")
 static var Fold: GDScript:   # (not a preload: that reads the whole of it once more, though it is there. Nor a load() as this one is read: prop_kits.gd)
 	get: return Kits.of("umbrella_fold")
-static var AnimSounds: GDScript = load("res://scripts/prop_anim_sounds.gd")   # (not a preload: that reads the whole of it once more, though it is there)
+static var AnimSounds: GDScript:   # (not a preload: that reads the whole of it once more, though it is there)
+	get:
+		if AnimSounds == null:
+			AnimSounds = load("res://scripts/prop_anim_sounds.gd")
+		return AnimSounds
 
 const FOLDING := 1.3        # s from spread to furled (first guess)
 const ARM := 1.6            # m: E works it from this far, or a little farther if it is aimed at: less than a door's, a beach is full of them (first guess)

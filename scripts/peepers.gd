@@ -213,6 +213,7 @@ static func material() -> ShaderMaterial:
 		var sh: Shader = load("res://scripts/shader_ahead.gd").of(SHADER.replace("GLSL", GLSL))
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
+		_night = clampf(load("res://scripts/lamp.gd").darkness, 0.0, 1.0)   # (as it is now: graphics.gd tells of changes only)
 		_mat.set_shader_parameter("night", _night)
 		_mat.set_shader_parameter("range_m", RANGE)
 	return _mat

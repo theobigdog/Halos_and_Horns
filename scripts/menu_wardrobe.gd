@@ -8,7 +8,11 @@
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
-const Wardrobe = preload("res://scripts/wardrobe.gd")
+static var Wardrobe: GDScript:   # (no round needs it)
+	get:
+		if Wardrobe == null:
+			Wardrobe = load("res://scripts/wardrobe.gd")
+		return Wardrobe
 const OwnedPage = preload("res://scripts/owned_page.gd")
 const ChoicePage = preload("res://scripts/choice_page.gd")
 const VoucherPanel = preload("res://scripts/voucher_panel.gd")
@@ -19,14 +23,16 @@ const LootTable = preload("res://scripts/loot_table.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Unlocks = preload("res://scripts/unlocks.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Facts = preload("res://scripts/menu_facts.gd")
+const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
 
 var m           # menu_frame.gd
 var main
-var shown: Wardrobe              # the Wardrobe while its page is up, else null
-var _figure: Wardrobe.Preview    # the big one, kept from one visit to the next
+var shown: HBoxContainer              # the Wardrobe while its page is up, else null
+var _figure: SubViewportContainer    # the big one, kept from one visit to the next
 var _rest: Rest                  # ...here in between
 var _team := "angel"             # what was looked at last
-var _tab := Wardrobe.SETS_TAB
+var _tab := Facts.SETS_TAB
 var _put_on := {}                # an item to put on as the page opens (_wear)
 var _kept := {}                  # what the Inventory shows (owned_page.gd's)
 var _picked := ""                # the voucher's choice clicked, not kept yet
@@ -38,14 +44,14 @@ var _spent := Callable()         # who wants to know what a special voucher went
 class Rest extends Control:
 	var thumbs
 	func _process(_delta: float) -> void:
-		Wardrobe.pace(thumbs)
+		OutfitThumbs.pace(thumbs)
 
 
 func setup(frame) -> void:
 	m = frame
 	main = frame.main
 	var p: Dictionary = m.pages
-	p["wardrobe"] = {"title": "Wardrobe", "crumb": "Wardrobe", "bg": [14, 4, 1.9, 0.8, 0.8], "lit": "L", "make": _wardrobe}
+	p["wardrobe"] = {"title": "Wardrobe", "crumb": "Wardrobe", "bg": [14, 4, 1.9, 0.8, 0.8], "lit": "L", "make": _wardrobe, "reads": "wardrobe"}
 	p["inventory"] = {"title": "Inventory", "crumb": "Inventory", "bg": [-14, 4, 1.9, 0.8, 0.8], "lit": "R", "make": _inventory}
 
 
@@ -64,7 +70,7 @@ func ready_up(thumbs) -> Control:
 func _wardrobe(ui: Control, _arg) -> void:
 	if shown == null:
 		main._wardrobe_opened()
-	var w := Wardrobe.new()
+	var w: HBoxContainer = Wardrobe.new()
 	w.main = main
 	w.thumbs = main.outfit_thumbs
 	w.team = _team
@@ -92,7 +98,7 @@ func _wardrobe(ui: Control, _arg) -> void:
 
 
 # Its page goes: made anew, or left for good.
-func _gone(w: Wardrobe) -> void:
+func _gone(w: HBoxContainer) -> void:
 	if is_instance_valid(_rest) and _rest.is_inside_tree() and is_instance_valid(_figure):   # (not when the whole game goes)
 		if _figure.get_parent() != null:
 			_figure.get_parent().remove_child(_figure)

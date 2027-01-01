@@ -12,6 +12,7 @@
 extends Node
 
 const PropLib = preload("res://scripts/prop_library.gd")
+const Facts = preload("res://scripts/menu_facts.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
@@ -100,7 +101,7 @@ var _edge_for := 0.0            # s it has been held up by its side
 # Ground too steep for anybody to stand on (Dec 27). A real prop knocked onto it stopped there, on a bank of 54 degrees as well, and so did a player who
 # looked like it, hanging; a decoy went on down to the bottom, 3 m further. Now it goes down, without friction, on whatever part of its foot touches the
 # ground first (its middle would have it half inside), till all of that is over ground that holds it. All who look like it go along (shoved.gd).
-const STANDS := 50.0             # degrees: the steepest ground that anything, and anybody, stays on (player.gd, minion.gd)
+const STANDS := Facts.STANDS     # degrees: the steepest ground that anything, and anybody, stays on (player.gd, minion.gd)
 const TOO_STEEP := cos(deg_to_rad(STANDS)) + 0.001   # a normal that points up less than this (player.gd _in_the_way)
 const CURB_MOST := 0.3           # m: what is steep, but no higher than this, it goes up over (_meets_a_curb)
 const STEEP_HOP := 0.25          # share of its speed into it that it comes off it again with, when it comes down hard (as on a floor)

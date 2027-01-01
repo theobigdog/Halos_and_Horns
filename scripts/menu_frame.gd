@@ -19,6 +19,7 @@ extends Control
 
 const Kit = preload("res://scripts/menu_kit.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
 
 signal changed   # another page is up
 
@@ -125,6 +126,14 @@ func close() -> void:
 func go(id: String, arg = null) -> void:
 	if base == "":
 		return
+	var reads := str(pages[id].get("reads", ""))
+	if Kits.coming(reads):   # (pressed so soon that its script isn't read yet: that one comes next, and meanwhile the game goes on drawing)
+		var way := stack.duplicate()
+		Kits.soon(reads)
+		while Kits.coming(reads):
+			await get_tree().process_frame
+		if stack != way:
+			return
 	if pages[id].has("open"):
 		pages[id]["open"].call(arg)
 		return

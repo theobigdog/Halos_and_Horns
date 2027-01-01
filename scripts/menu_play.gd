@@ -3,7 +3,11 @@
 extends RefCounted
 
 const Kit = preload("res://scripts/menu_kit.gd")
-const NetGame = preload("res://scripts/net_game.gd")
+static var NetGame: GDScript:   # (no round needs it)
+	get:
+		if NetGame == null:
+			NetGame = load("res://scripts/net_game.gd")
+		return NetGame
 const MapData = preload("res://scripts/map_data.gd")
 const SteamApi = preload("res://scripts/steam_api.gd")
 const LooksAhead = preload("res://scripts/looks_ahead.gd")
@@ -268,9 +272,9 @@ func open_the_gates() -> void:
 	if _word_missing():
 		return
 	if main.host_direct and not SteamApi.is_build():
-		main._when_map_ready(main._on_host_pressed)
+		main._when_map_ready(main._on_host_pressed, "net_game")
 	else:
-		main._when_map_ready(main._on_host_relay_pressed)
+		main._when_map_ready(main._on_host_relay_pressed, "net_game")
 
 
 func _connection() -> void:

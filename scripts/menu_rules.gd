@@ -10,7 +10,11 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const Saved = preload("res://scripts/menu_shelf.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const HostSets = preload("res://scripts/host_sets.gd")
-const NetGame = preload("res://scripts/net_game.gd")
+static var NetGame: GDScript:   # (no round needs it)
+	get:
+		if NetGame == null:
+			NetGame = load("res://scripts/net_game.gd")
+		return NetGame
 const PowerUps = preload("res://scripts/powerups.gd")
 const Skills = preload("res://scripts/skills.gd")
 const SkillPictures = preload("res://scripts/skill_pictures.gd")
