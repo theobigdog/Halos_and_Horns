@@ -1620,10 +1620,11 @@ func _nobody_ready() -> void:
 		peers[id]["ready"] = false
 
 
-# How many start as angels: as many as the host says (Dec 28, game_rules.gd "angels"), but never everybody. 0: about one for every three
-# players. (Somebody on their own has picked a side: solo_role. A test round from Creative goes by itself.)
-static func angels_for(players: int, wanted: int) -> int:
-	return clampi(wanted if wanted > 0 else int(round(players / 3.0)), 1, maxi(players - 1, 1))
+# How many start as angels: as many as the host says (Dec 28, game_rules.gd "angels"), or that share of the players, rounded down (Ted,
+# Jan 1 2027: 2 players 1 and 1, 3: 1 and 2, 4: 2 and 2, 5: 2 and 3; it was about one for every three). At least one on each side.
+# (Somebody on their own has picked a side: solo_role. A test round from Creative goes by the standard share.)
+static func angels_for(players: int, wanted: int, share := 0.5) -> int:
+	return clampi(wanted if wanted > 0 else floori(players * share + 0.001), 1, maxi(players - 1, 1))
 
 
 func start_round(by_itself := false) -> void:
@@ -1653,7 +1654,7 @@ func start_round(by_itself := false) -> void:
 	_clear_remotes()
 	var ids := _who_plays()
 	ids.shuffle()
-	var angel_count := angels_for(ids.size(), 0 if test_round else int(GameRules.current["angels"]))
+	var angel_count := angels_for(ids.size(), 0 if test_round else int(GameRules.current["angels"]), 0.5 if test_round else GameRules.f("angel_share"))
 	solo_round = ids.size() < 2
 	_solo_waiting.clear()
 	for id in ids:

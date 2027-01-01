@@ -10,6 +10,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const Saved = preload("res://scripts/menu_shelf.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const HostSets = preload("res://scripts/host_sets.gd")
+const Units = preload("res://scripts/rule_units.gd")
 static var NetGame: GDScript:   # (no round needs it)
 	get:
 		if NetGame == null:
@@ -23,11 +24,11 @@ const SkillPictures = preload("res://scripts/skill_pictures.gd")
 const PAGES := [["main", "The main ones"], ["room", "Teams & rounds"], ["general", "World"], ["angels", "Angels"], ["demons", "Demons"],
 		["skills", "Angel skills"], ["dskills", "Demon skills"], ["powerups", "Power-ups"]]
 const TEAMS := {"skills": "angel", "dskills": "demon"}
-const ROOM := ["angels"]             # rules that stand under Teams & rounds
+const ROOM := ["angel_share", "angels"]             # rules that stand under Teams & rounds
 const STEPS := {"hide": 5.0, "hunt": 30.0, "idle": 60.0, "next": 5.0}     # s, one click (first guesses)
 # The first page: [what, its name there, what it says]. ("next": the seconds till the next round, 0 while it doesn't start by itself.)
 const MAIN := [["hunt", "Hunting time", "How long the angels have."], ["hide", "Hiding time", "The head start the demons get."],
-		["angels", "Angels at the start", "By itself it is about one for every three players."], ["damage", "Angel damage", "How much every hit on a demon does."],
+		["angel_share", "Angels at the start", ""], ["damage", "Angel damage", "How much every hit on a demon does."],
 		["angel_speed", "Angel speed", "How fast angels move."], ["demon_speed", "Demon speed", "As themselves and as props."],
 		["pu_rate", "Power-ups", "How often they turn up."]]
 const ORANGE := Color("ffae5c")      # not as standard
@@ -97,12 +98,23 @@ func _value(what: String, h: Dictionary):
 	return (h["auto_secs"] if h["auto_next"] else 0.0) if what == "next" else main.host_sets.value(what, h)
 
 
-# [least, most, one step, standard]
+# What the number of a line is as one sees it, in real units (rule_units.gd), and back.
+static func seen(what: String, v):
+	return Units.real(what, v) if Units.has(what) else v
+
+
+static func kept(what: String, v):
+	return Units.kept(what, v) if Units.has(what) else v
+
+
+# [least, most, one step, standard], as one sees them
 func reach(what: String) -> Array:
 	var usual = _value(what, _usual)
 	if what == "next" or HostSets.TIMES.has(what):
 		var t: Array = HostSets.TIMES["auto_secs" if what == "next" else what]
 		return [t[1], t[2], STEPS[what], usual]
+	if Units.has(what):
+		return Units.reach(what)
 	var r: Array = GameRules.RULES[what]
 	return [0, GameRules.CHOICES[what].size() - 1, 1, usual] if GameRules.is_choice(what) else [r[3], r[4], r[5], usual]
 
@@ -122,8 +134,18 @@ static func show(what: String, v) -> String:
 		"hunt": return HostSets.clock(v)
 		"idle": return "Off" if v == 0.0 else "%d min" % (int(v) / 60) if int(v) % 60 == 0 else HostSets.clock(v)
 		"next": return "Off" if v == 0.0 else "%d s" % int(v)
-		"angels": return "By itself" if v == 0 else str(int(v))
+		"angels": return "Off" if v == 0 else str(int(v))
 	return HostSets._short(what, v)
+
+
+# Under "Angels at the start": what that comes to (Ted, Jan 1 2027: "Player-Count Angels Demons: 2: 1 1 / 3: 1 2 / 4: 2 2").
+static func split(house: Dictionary) -> String:
+	var fixed := int(house["rules"]["angels"])
+	if fixed > 0:
+		return "Always %d now, whatever this says (Teams & rounds)." % fixed
+	return "A share of the players. Angels v\u00a0demons: " + ", ".join(range(2, 7).map(func(n):
+		var a: int = NetGame.angels_for(n, 0, house["rules"]["angel_share"])
+		return "%d\u00a0v\u00a0%d" % [a, n - a])) + "."
 
 
 func put(what: String, v, keep := true) -> void:
@@ -140,7 +162,7 @@ func _step(what: String, dir: int, keep := true) -> void:
 	if what == "next" and (v == 0.0 or dir < 0 and v <= r[0]):   # (below the shortest there is Off)
 		put(what, r[0] if dir > 0 else 0.0, keep)
 	else:
-		put(what, step(v, dir, r[0], r[1], r[2], float(r[3])), keep)
+		put(what, kept(what, step(seen(what, v), dir, r[0], r[1], r[2], float(r[3]))), keep)
 
 
 # The same number? (0.7 and fourteen steps of 0.05 are, though not to the last digit.)
@@ -315,12 +337,14 @@ func _line(on: VBoxContainer, name: String, says: String, what: Control) -> void
 	on.add_child(all)
 
 
-# A rule under its own name. ("(x1: 20)" and "3 m)" stay in one piece at the end of a line.)
+# A rule under its own name. ("3 m" and "0.4 s" stay in one piece at the end of a line.)
 func _rule(on: VBoxContainer, k: String) -> void:
 	if GameRules.is_check(k):
 		_check(on, k)
 	else:
-		_number(on, k, GameRules.RULES[k][2], GameRules.RULES[k][8].replace("x1: ", "x1:\u00a0").replace(" m)", "\u00a0m)").replace(" s)", "\u00a0s)"))
+		_number(on, k, GameRules.RULES[k][2], _number_space.sub(GameRules.RULES[k][8], "$1\u00a0$2", true))
+
+static var _number_space := RegEx.create_from_string("(\\d) (m|s|m/s)\\b")
 
 
 # - number +, and under a changed one what it is as standard. A click there puts it back.
@@ -329,7 +353,8 @@ func _number(on: VBoxContainer, what: String, name: String, says: String) -> voi
 	var s := Kit.stepper("", func(dir): if not _ran: _step(what, dir))
 	s.name = "Set_" + what
 	var v: Label = s.get_node("Value")
-	var usual := _put_back(what, r[3])
+	var standard = _value(what, _usual)
+	var usual := _put_back(what, standard)
 	var mid := Kit.col(0)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	s.remove_child(v)
@@ -340,6 +365,9 @@ func _number(on: VBoxContainer, what: String, name: String, says: String) -> voi
 	# (as high and as wide as it ever gets: nothing moves while one clicks)
 	v.text = "0"
 	var wide := maxf(Kit.r(176), usual.get_combined_minimum_size().x)
+	for end in [r[0], r[1]]:
+		if Units.has(what):
+			wide = maxf(wide, v.get_theme_font("font").get_string_size(show(what, kept(what, end)), HORIZONTAL_ALIGNMENT_LEFT, -1, v.get_theme_font_size("font_size")).x + Kit.r(12))
 	if GameRules.RULES.has(what) and GameRules.is_choice(what):
 		for c in GameRules.CHOICES.values().reduce(func(all, some): return all + some, []):   # (all of them alike, so they stand in a line)
 			wide = maxf(wide, v.get_theme_font("font").get_string_size(c[1], HORIZONTAL_ALIGNMENT_LEFT, -1, v.get_theme_font_size("font_size")).x + Kit.r(20))
@@ -357,11 +385,14 @@ func _number(on: VBoxContainer, what: String, name: String, says: String) -> voi
 			return
 		was[0] = now
 		v.text = show(what, now)
-		v.add_theme_color_override("font_color", Kit.CREAM if same(now, r[3]) else ORANGE)
-		usual.visible = not same(now, r[3])
-		ends[-1].disabled = now <= least + 0.001
-		ends[1].disabled = now >= r[1] - 0.001)
-	_line(on, name, says, s)
+		v.add_theme_color_override("font_color", Kit.CREAM if same(now, standard) else ORANGE)
+		usual.visible = not same(now, standard)
+		ends[-1].disabled = seen(what, now) <= least + 0.001
+		ends[1].disabled = seen(what, now) >= r[1] - 0.001)
+	_line(on, name, says if what != "angel_share" else "-", s)
+	if what == "angel_share":   # (its words go with it)
+		var words: Label = on.get_child(-1).find_children("", "Label", true, false).filter(func(l): return l.text == "-")[0]
+		_rows.append(func(h): words.text = split(h))
 
 
 func _check(on: VBoxContainer, what: String) -> void:
@@ -383,7 +414,7 @@ func _check(on: VBoxContainer, what: String) -> void:
 	_line(on, r[2], r[8], line)
 
 
-# "standard x1", small, to click.
+# "standard 40 s", small, to click.
 func _put_back(what: String, usual) -> Button:
 	var b := Button.new()
 	b.name = "Usual"

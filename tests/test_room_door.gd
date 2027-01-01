@@ -633,7 +633,7 @@ func _angels() -> void:
 	for players in range(1, 17):
 		for wanted in range(0, 9):
 			var n := NetGame.angels_for(players, wanted)
-			var right: int = maxi(1, roundi(players / 3.0)) if wanted == 0 else clampi(wanted, 1, maxi(players - 1, 1))
+			var right: int = maxi(1, players / 2) if wanted == 0 else clampi(wanted, 1, maxi(players - 1, 1))   # (half of them: Ted's table of Jan 1 2027)
 			if n != right or players > 1 and n >= players:
 				wrong.append([players, wanted, n])
 	check(wrong.is_empty(), "angels at the start, for 1 to 16 players and every number: as many as asked for, at least one, never everybody %s" % [wrong])
