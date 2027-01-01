@@ -39,7 +39,7 @@ static var _now := ""           # the one it is at
 static var _asked: Array = []   # what somebody waits for: before all others
 static var _until := 0
 static var busy := false        # (main.gd) somebody plays or waits for a map: Creative's can wait
-static var rest := false        # (main.gd) the main thread has half a second of work in one piece: with this thread beside it, it would take twice as long. Only what somebody asked for goes on
+static var rest := false        # (main.gd) the main thread has half a second of work in one piece, and with this thread beside it that takes half as long again. Only what somebody asked for goes on
 
 
 static func of(name: String) -> GDScript:
