@@ -520,7 +520,8 @@ func tub() -> void:
 	var box := Rect2(TUB - Vector2(8, 8), Vector2(16, 16))
 	# (no blending into the sand: that breaks the edge up into hard-edged scraps of sand, some well inside the cinders)
 	paint("hell_cinders", SAND - 0.05, 0.11, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 5.9 + noise.get_noise_2d(x * 2.4, z * 2.4) + 0.7 * noise.get_noise_2d(x * 7.0, z * 7.0) and out(x, z) < -0.8 and south(x, z) > 0.0, {"blend": false, "smooth": 1.0}, 0.25)
-	paint("lava_pool", SAND, 0.42, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 3.0, {"smooth": 1.0})
+	# (its top a hair over the cinders: only the top of lava is drawn, and standing 42 cm high it hung in the air where no rock hid its edge. Ted, Dec 31)
+	paint("lava_pool", SAND - 0.336, 0.42, box, func(x, z): return Vector2(x, z).distance_to(TUB) < 3.0, {"smooth": 1.0})
 	for i in 7:
 		var a := deg_to_rad(180.0 + 45.0 * (i + 1))
 		var p := TUB + Vector2.from_angle(a) * 3.7
@@ -533,8 +534,8 @@ func tub() -> void:
 	k.b("hell_brazier", TUB.x - 4.7, TUB.y - 2.3, 90, {"loose": true})
 	k.take(TUB.x - 4.7, TUB.y + 2.3, 1.2, 1.2, 0.0, "brazier")
 	k.take(TUB.x - 4.7, TUB.y - 2.3, 1.2, 1.2, 0.0, "brazier")
-	k.fx("steam", TUB.x, SAND + 0.5, TUB.y, {"scale": 2.5, "amount": 1.5})
-	k.fx("embers", TUB.x, SAND + 0.4, TUB.y, {"scale": 1.5})
+	k.fx("steam", TUB.x, SAND + 0.2, TUB.y, {"scale": 2.5, "amount": 1.5})
+	k.fx("embers", TUB.x, SAND + 0.1, TUB.y, {"scale": 1.5})
 	k.light(TUB.x, SAND + 1.2, TUB.y, "#ff7a2a", 7.0, 2.0)
 	k.prop("snowman", TUB.x - 5.3, TUB.y - 0.2, 88)      # (he was told it was a spa)
 
