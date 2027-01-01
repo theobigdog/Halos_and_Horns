@@ -12,13 +12,23 @@ extends SkeletonModifier3D
 const CLIP := "Throw"
 const IN := 0.08        # s to come in, and to go again: the blends the whole body has
 const OUT := 0.2
+# A blessing leaves the hand the moment the button goes down, and the clip lets go 0.68 s in: thrown from its start, all that was ever seen of it in
+# 0.45 s was the arm going slowly back (Ted, Dec 31: "can we add animation for the throwing of the blessings?"). So a quick throw starts with the
+# arm drawn back already and goes through it faster: the hand whips forward with the blessing, and comes down after. First guesses.
+const QUICK := 0.5      # asked for this long or less, it is a quick one
+const DRAWN := 0.56     # s into the clip: the arm drawn back
+const RATE := 1.7       # ...and how fast from there
+const AGAIN := 0.64     # (one right after the other, up to ten a second: not drawn back as far, or the arm is a blur)
+const QUICK_IN := 0.05
 
 var anim: AnimationPlayer
 var at := 0.0           # s into the throw
 var left := 0.0         # s more of it
 var share := 0.0        # how much of the throw shows
 var over := false       # the legs do something else meanwhile (false: the whole body throws, and this has nothing to do)
-var _wrap := 1.0        # (thrown on past the end of the clip: from its last pose back into its first, 0 to 1)
+var rate := 1.0         # how fast it goes through the clip
+var _from := 0.0        # (thrown again before it was over: from where the arm was, s into the clip, back to where it starts...
+var _wrap := 1.0        # ...0 to 1)
 var _tracks := []       # [bone, its turning track], from the hips' children up; the first ones hang on the hips
 var _hips := -1
 var _hips_track := -1
@@ -32,8 +42,12 @@ static func now(ap: AnimationPlayer) -> Array:
 
 
 func start(seconds: float) -> void:
-	if left <= 0.0:
-		at = 0.0
+	var quick := seconds <= QUICK
+	if quick or left <= 0.0:
+		_from = at
+		_wrap = 0.0 if left > 0.0 or share > 0.0 else 1.0
+		at = (DRAWN if _wrap >= 1.0 else AGAIN) if quick else 0.0
+	rate = RATE if quick else 1.0
 	left = seconds
 
 
@@ -46,14 +60,15 @@ func tick(delta: float) -> void:
 	var on := left > 0.0
 	left = maxf(left - delta, 0.0)
 	if on or share > 0.0:
-		at += delta
+		at += delta * rate
 		var long := anim.get_animation(CLIP).length
 		if at > long:
-			if on:
+			if on and rate == 1.0:
+				_from = long
 				_wrap = 0.0
-			at = 0.0 if on else long
-	_wrap = minf(_wrap + delta / IN, 1.0)
-	share = move_toward(share, 1.0 if on else 0.0, delta / (IN if on else OUT))
+			at = 0.0 if on and rate == 1.0 else long
+	_wrap = minf(_wrap + delta / (IN if rate == 1.0 else QUICK_IN), 1.0)
+	share = move_toward(share, 1.0 if on else 0.0, delta / ((IN if rate == 1.0 else QUICK_IN) if on else OUT))
 	active = over and share > 0.0
 	if active and on:
 		anim.set_meta("over", [CLIP, at])
@@ -77,7 +92,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	for t: Array in _tracks:
 		var q := clip.rotation_track_interpolate(t[1], at)
 		if _wrap < 1.0:
-			q = clip.rotation_track_interpolate(t[1], clip.length).slerp(q, _wrap)
+			q = clip.rotation_track_interpolate(t[1], _from).slerp(q, _wrap)
 		if t[2]:
 			q = back * q
 		sk.set_bone_pose_rotation(t[0], sk.get_bone_pose_rotation(t[0]).slerp(q, w).normalized())

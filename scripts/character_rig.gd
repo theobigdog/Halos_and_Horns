@@ -206,13 +206,20 @@ func play_action(name: String, seconds := 0.7) -> void:
 		dash_punch()
 		return
 	if name == ThrowLayer.CLIP and _over:
+		var again := seconds <= ThrowLayer.QUICK and _over.throwing()   # (one after the other, standing: the arm alone, which goes back for the next without a jump)
 		_over.start(seconds)
-		if _on_the_move():
+		if _on_the_move() or again:
 			_over.over = true
+			if again:
+				_action_until = 0.0
 			return   # (_process lays it over whatever the legs do)
 	_playing = name
 	anim.speed_scale = 1.0
-	anim.play(name, 0.08)
+	if name == ThrowLayer.CLIP and seconds <= ThrowLayer.QUICK:   # (the hand whips forward at once: throw_layer.gd)
+		anim.play(name, ThrowLayer.QUICK_IN, ThrowLayer.RATE)
+		anim.seek(ThrowLayer.DRAWN)
+	else:
+		anim.play(name, 0.08)
 	_action_until = Time.get_ticks_msec() / 1000.0 + seconds
 
 
@@ -383,6 +390,8 @@ func _process(delta: float) -> void:
 			_play("Idle")
 	_steer(delta, gaiting)
 	_punch_lean(delta)
+	if _looks:
+		_looks.follow(look, 0.0 if anim.current_animation == DashPunch.NAME else 0.3 if _tight() else 1.0, delta)
 
 
 # A low ceiling (Ted, Dec 20: on a stack of crates in the Tavern "my head poked out through the floor of the 2nd story,
@@ -390,8 +399,6 @@ func _process(delta: float) -> void:
 # horns stand taller than it, a body crouched in the air was drawn standing, and a jump throws the arms up. So under a
 # low ceiling the look is squashed to fit, feet on the floor (standing in the Tavern: 15% shorter, hardly seen). Every
 # screen works this out by itself; nothing is sent. (Standing. A crouching body goes down further instead: _duck.)
-	if _looks:
-		_looks.follow(look, 0.0 if anim.current_animation == DashPunch.NAME else 0.3 if _tight() else 1.0, delta)
 const LOOK_TALLER := 1.18          # a look with its hair and horns, against the body that collides (demons' 1.0 to 1.3)
 const LOW_LEAST := 0.5
 const NET_LAYER := 1 << 22         # (hoop_play.gd: under a volleyball net too)

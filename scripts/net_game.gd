@@ -4425,7 +4425,7 @@ func on_local_launched(origin: Vector3, velocity: Vector3, kind: String, gravity
 		return
 	if is_host:
 		for id in _client_ids():
-			s_projectile.rpc_id(id, origin, velocity, kind, gravity)
+			s_projectile.rpc_id(id, origin, velocity, kind, gravity, my_eid)
 	else:
 		c_throw.rpc_id(1, origin, velocity, kind, gravity, seq)
 
@@ -4481,9 +4481,11 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	main.add_child(p)
 	p.global_position = origin
 	p.velocity = velocity
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].throws()
 	for other in _client_ids():
 		if other != id:
-			s_projectile.rpc_id(other, origin, velocity, kind, gravity)
+			s_projectile.rpc_id(other, origin, velocity, kind, gravity, rec["eid"])
 
 
 # The host's copy of an angel's blessing stamina: may a throw go now? If so it's paid for. Refused outright while
@@ -4535,7 +4537,7 @@ func _use_throw(id: int, seq: int) -> bool:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: float) -> void:
+func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: float, by := 0) -> void:
 	var p := Projectile.new()
 	p.color = Blessings.color(kind)
 	p.kind = kind
@@ -4544,6 +4546,8 @@ func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: flo
 	main.add_child(p)
 	p.global_position = origin
 	p.velocity = velocity
+	if remotes.has(by):
+		remotes[by].throws()
 
 
 # ---- "My throw hit them on my screen" ----
