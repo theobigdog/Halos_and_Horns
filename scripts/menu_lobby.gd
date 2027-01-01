@@ -443,7 +443,7 @@ func _on_here(id: String) -> bool:
 
 # The character itself, turning when it is dragged. Kept from page to page: making a body takes a moment.
 # Standing about it stretches its wings now and then, over the panel's edge: the widest whole sets' reach (tests/test_wardrobe_view.gd).
-const WINGS := Vector2(1.3, 1.85)
+const WINGS := Vector2(1.45, 1.85)
 
 func _stand_in(stand: Control, team: String) -> void:
 	var f = _figures.get(team)

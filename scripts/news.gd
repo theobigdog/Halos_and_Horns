@@ -11,8 +11,8 @@ const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
 	{"version": "0.25.1", "date": "January 1", "title": "Easy on the eyes", "look": "hv", "map": "well_done",
-		"says": "A new switch, \"Softer flashes\", calms explosions, neon signs and Blinding Powder for anyone who can't take flashing light. Saved looks can be renamed by the pencil on their card, and none goes without asking you first.",
-		"also": "Also: new names all over the Wardrobe, whiter eyes, and the wartiest pickle yet."},
+		"says": "A new switch, \"Softer flashes\", calms explosions, neon and Blinding Powder for anyone who can't take flashes. Saved looks have a pencil to rename them, and none goes without asking.",
+		"also": "Also: new names in the Wardrobe, whiter eyes, and the wartiest pickle yet."},
 	{"version": "0.25.0", "date": "December 31", "title": "No more waiting", "look": "hv", "map": "holy_haven",
 		"says": "Maps load in about two seconds on most starts, and even the very first visit is many times quicker. Joining a friend is, too.",
 		"also": "Also: the game no longer hangs while closing, and a Minion always has room to appear."},
