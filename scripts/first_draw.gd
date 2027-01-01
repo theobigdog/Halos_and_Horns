@@ -28,6 +28,7 @@ const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
 static var bare := false       # ...without any, or without any that can still be used. (A new version has the old one's, and most of its shaders are the
                                # same: Dec 25, 347 looks of Battleground one at a time were 12.6 s of the first round after an update, and nothing had to be made)
+static var under_screen := false   # main.gd: a loading screen is up, nobody minds what the effects' warm-up draws behind it (fx_warmup.gd; here, where it can be said before anybody has read that one)
 static var how := ""           # what else the code the driver gets depends on, beside the shaders' own text (shader_pack.gd)
 static var _cold := false      # new pipelines are being made, not read from the cache on disk: one thing at a time
 static var _calm := 0          # frames in a row that had to wait for nothing

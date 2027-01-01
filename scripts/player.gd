@@ -177,7 +177,7 @@ var tuning := {
 
 var role := "demon"           # "angel" or "demon"
 var frozen := false           # true while angels wait out the hiding period
-var held := false             # another map is being made and there is no ground: nothing moves us, no gravity either (main.load_map)
+var held := false             # another map is being made and there is no ground: nothing moves us, no gravity either (main.load_map, main._onto_new_map)
 var possessed_type := ""      # prop type the demon currently looks like ("" = demon form)
 var possessed_index := -1     # >= 0 when that's a real map prop we possessed (not a copy)
 var look_target_type := ""    # prop type the demon is aiming at (for the HUD hint)

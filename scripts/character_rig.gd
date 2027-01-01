@@ -303,7 +303,7 @@ func _process(delta: float) -> void:
 	# body but not of the legs: the gait is picked from the movement RELATIVE to what is carrying it. A rider standing
 	# still is idle, and one walking on the deck walks at their own pace, the way round or against it. The relative
 	# movement is smoothed as a vector, so the deck's steady carry cancels instead of leaving ripples in a speed.)
-	var ride3: Vector3 = Rides.carried_velocity(get_tree(), pos)
+	var ride3: Vector3 = Rides.carried_velocity(get_tree(), pos) if get_tree().has_group("rides") else Vector3.ZERO   # (no ride, no question: the menu stood still for that script)
 	if ride3 != Vector3.ZERO and _waits():
 		ride3 = Vector3.ZERO
 	var ride := Vector2(ride3.x, ride3.z)

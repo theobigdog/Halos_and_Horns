@@ -6,6 +6,7 @@ const Surfaces = preload("res://scripts/surfaces.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Models = preload("res://scripts/models.gd")
 const WetStreet = preload("res://scripts/wet_street.gd")
+const CloudBank = preload("res://scripts/cloud_bank.gd")
 
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 # Settings' Graphics list (Dec 14): "Potato" is Low with the last costly extras off too (integrated graphics, old
@@ -640,7 +641,7 @@ func _apply_look(t: Dictionary) -> void:
 	env.fog_density = 0.0045 * w["fog"]
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if t.get("mirror", true) else Environment.REFLECTION_SOURCE_DISABLED   # (map_moods.gd)
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
-	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
+	CloudBank.set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
 	gloom_light = [t, w, scenery_hell]   # (how much daylight a darkhouse can drink. Not read for this: it brings the whole darkhouse, 1 s of every start)
 	if ResourceLoader.has_cached("res://scripts/darkhouse_gloom.gd"):
 		load("res://scripts/darkhouse_gloom.gd").set_light(t, w, scenery_hell)

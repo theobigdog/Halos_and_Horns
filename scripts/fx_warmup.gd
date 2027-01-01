@@ -389,7 +389,6 @@ const WARM_SCRIPTS := [
 ]
 static var _shaders_started := false
 static var loading := false   # (its scripts loading on other threads: main.close_game waits for them)
-static var under_screen := false   # main.gd: a loading screen is up, nobody minds what is drawn behind it
 static var busy := true            # not everything a round needs has been drawn once (a first start's loading screen waits for that, a while)
 const QUIET_MS := 2500             # (first guesses) nobody has touched anything for this long before one of the round's is drawn...
 const LONG_QUIET_MS := 10000       # ...and for this long before one of the rest
@@ -414,7 +413,7 @@ static func shaders(camera: Camera3D) -> void:
 	_main = main
 	if main != null and not bool(main.get("booted")):
 		await main.boot_done
-	while main != null and not _with_the_map() and (_not_now() or not under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused())):
+	while main != null and not _with_the_map() and (_not_now() or not FirstDraw.under_screen and (main.map_pending() or main._map_screen != null or main.title_screen != null and not main.title_screen.built() and not main.title_screen.paused())):
 		await tree.process_frame   # (the title's set and the map first: one lot of new pipelines at a time)
 	_view = SubViewport.new()
 	_view.name = "FxFirstDraw"
@@ -473,14 +472,14 @@ static func _with_the_map() -> bool:
 # Somebody plays: what was begun in the menu stops where it is and goes on there. (A lot that was on its way went on being shown, thing by thing, and the next one was made: with the graphics just
 # set to High a round's first second stood still for 1.2 s. Dec 31)
 static func _in_round() -> bool:
-	return is_instance_valid(_main) and _main.state != _main.State.LOBBY and not under_screen
+	return is_instance_valid(_main) and _main.state != _main.State.LOBBY and not FirstDraw.under_screen
 
 
 # Waits till nobody minds (not at all behind a loading screen, nor with a map's own).
 static func _turn(quiet: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var bb: GDScript = load("res://scripts/body_builder.gd")
-	while BgTasks.stopping or not _with_the_map() and (_held() or not under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0)):
+	while BgTasks.stopping or not _with_the_map() and (_held() or not FirstDraw.under_screen and (not bb.predraw_ok or Time.get_ticks_msec() - int(bb.last_input_ms) < quiet or bb.busy() > 0)):
 		await tree.process_frame
 
 
@@ -502,7 +501,7 @@ static func _one(n: Node3D, quiet: int) -> void:
 		return
 	if FirstDraw.bare:
 		FirstDraw.watch()
-	if _lot.size() >= (LOT if under_screen else LOT_IN_MENU) or not FirstDraw.bare:
+	if _lot.size() >= (LOT if FirstDraw.under_screen else LOT_IN_MENU) or not FirstDraw.bare:
 		await _draw_lot(quiet)
 	while not _with_the_map() and (_not_now() or _in_round()):   # (once a round is on these come with its map after all, and `_not_now` stays true till they are through)
 		await (Engine.get_main_loop() as SceneTree).process_frame
@@ -546,7 +545,7 @@ static func _draw_lot(quiet: int) -> void:
 			break
 		if is_instance_valid(g):   # (a short effect may be over by now: the error ended all of this for good, and nothing after it was drawn ahead. Dec 31)
 			FirstDraw._show(g)
-		if not under_screen:
+		if not FirstDraw.under_screen:
 			await tree.process_frame
 	for i in 0 if _with_the_map() else 2:
 		await tree.process_frame
@@ -559,7 +558,7 @@ static func _draw_lot(quiet: int) -> void:
 	_lot.clear()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	at_it = false
-	if not under_screen and not FirstDraw.bare:
+	if not FirstDraw.under_screen and not FirstDraw.bare:
 		await tree.create_timer(maxi(REST_MS, 4 * (Time.get_ticks_msec() - t)) / 1000.0).timeout
 
 
