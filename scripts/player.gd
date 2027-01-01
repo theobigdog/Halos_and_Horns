@@ -64,7 +64,7 @@ const PROJECTILE_GRAVITY := 4.0
 const WEAK_THROW_BELOW := 0.25    # under 25% blessing stamina, throws get slower and droop more
 const POSSESS_REACH := 6.0        # how far past the camera a demon can possess
 const THIRD_PERSON_DISTANCE := 3.5
-const HOLD_TO_RETURN := 0.6       # seconds to hold left click to leave a prop
+
 const BODY_HEIGHT := Bodies.BODY_HEIGHT
 const CAMERA_ABOVE_HEAD := 0.45   # third person: centered behind you, crosshair just above your head
 const OUTLINE_COLOR := Color(1.0, 0.35, 0.1)
@@ -707,7 +707,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("shoot") and role == "demon" and _holding:
 		_holding = false
 		hold_fraction = 0.0
-		if _hold_time < HOLD_TO_RETURN:
+		if _hold_time < hold_to_return():
 			try_transform()
 
 
@@ -1149,8 +1149,8 @@ func _physics_step(delta: float) -> void:
 
 	if _holding:
 		_hold_time += delta
-		hold_fraction = minf(_hold_time / HOLD_TO_RETURN, 1.0)
-		if _hold_time >= HOLD_TO_RETURN:
+		hold_fraction = minf(_hold_time / hold_to_return(), 1.0)
+		if _hold_time >= hold_to_return():
 			_holding = false
 			hold_fraction = 0.0
 			unpossess()
@@ -3911,6 +3911,11 @@ func try_transform() -> bool:
 		return false
 	force_possess(hit["collider"].get_meta("prop_type"))
 	return true
+
+
+# How long left click is held to be ourselves again (Ted: "make it adjustable", and standard "about 90% of where it is right now": 0.6 s until then).
+static func hold_to_return() -> float:
+	return GameRules.f("hold_back")
 
 
 func _leave_possessed() -> void:

@@ -402,6 +402,7 @@ func plain_reads() -> Dictionary:
 		"demon_pitch": [SCALES, func(): return Taunts.pitch("demon:x")],
 		"angel_pitch": [SCALES, func(): return Taunts.pitch("angel:x")],
 		"still_taunt": [SCALES, still_seconds],
+		"hold_back": [SCALES, func(): return player.hold_to_return()],   # (held for real: test_turn_back.gd)
 		"blessing_damage": [SCALES, func(): return Projectile.blessing_damage(), WHOLE],
 		"dash_speed": [SCALES, func(): return Skills.dash_speed_mult()],
 		"dash_damage": [SCALES, func(): return Skills.dash_damage(), WHOLE],

@@ -49,6 +49,8 @@ const RULES := {
 	# ---------------- Demons ----------------
 	"demon_health": ["demons", "Body", "Starting health", 0.5, 3.0, 0.1, 1.0, "x", "How much a demon can take before it's caught (x2: twice the hits)."],
 	"demon_size": ["demons", "Body", "Size", 0.6, 1.6, 0.05, 1.1, "x", "How big a demon is out of disguise (x1.1, the standard: 66% of an angel; above about 1.18 a demon no longer fits the gaps only demons can use). Disguises keep the prop's size."],
+	# (Ted: "make it adjustable, how long it takes to convert back to a demon from a prop"; it was 0.6 s, and 0.54 is 90 % of that)
+	"hold_back": ["demons", "Body", "Hold to change back", 0.2, 2.0, 0.02, 0.54, "s", "How long a demon holds left click to turn back from a prop into themselves (standard: 0.54 s)."],
 	"demon_speed": ["demons", "Movement", "Speed", 0.5, 1.8, 0.05, 1.0, "x", "How fast demons move, as themselves and as props."],
 	"demon_jump": ["demons", "Movement", "Jump height", 0.5, 2.0, 0.1, 1.0, "x", "How high demons jump."],
 	"demon_sprint": ["demons", "Movement", "Running stamina refill", 0.25, 4.0, 0.25, 1.0, "x", "How fast a demon's running stamina comes back."],
