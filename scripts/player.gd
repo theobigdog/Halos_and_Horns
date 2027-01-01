@@ -1893,6 +1893,7 @@ func lie_as(pose: Transform3D, pressed: int) -> void:
 #   moving           it swings round smoothly to face straight back from the way you are really going
 #   standing still   as Shift goes down it swings round to face your own camera, and then stays put: the mouse, with
 #                    Shift, turns you and your view together as it always has, so you can still point it any way you like
+# What has a face or drives goes nose first instead (Jan 1, PropLib.AHEAD): its front is then counted as its back, here and below.
 # Without Shift nothing here happens. Things that look the same all round are only righted. It is the prop's facing that
 # turns, box and all, so everyone sees it (net_game c_state) as they see any other turn; it never swings into a wall.
 const HOME_TURN := 9.0        # how briskly it swings round (a share of what's left a second...)
@@ -3988,7 +3989,7 @@ func force_possess(type_name: String) -> void:
 	_leave_possessed()
 	possessed_type = type_name
 	_apply_form()
-	if PropLib.aimed(type_name):   # (it shoots out of its front: that points where you look, not at you, if there is room to stand so)
+	if PropLib.goes_ahead(type_name):   # (it has a face, or shoots: that points where you look, not at you, if there is room to stand so)
 		var away := pivot.rotation.y - float(PropLib.front(type_name))
 		if _pose_clear(Basis(Vector3.UP, rotation.y + away), global_position):
 			visual_root.rotation.y = wrapf(away, -PI, PI)

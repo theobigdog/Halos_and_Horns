@@ -210,7 +210,8 @@ func _step(delta: float) -> void:
 
 	if flat.length() > 0.5:
 		if _walks:   # (not as it slides off something: a box turned aside catches on the edge)
-			_turn_to(lerp_angle(rotation.y, atan2(-flat.x, -flat.y), 10.0 * delta))
+			var nose: float = PropLib.front(form) if form != "" and PropLib.goes_ahead(form) else 0.0   # (a duck goes beak first, as its owner does)
+			_turn_to(lerp_angle(rotation.y, atan2(-flat.x, -flat.y) - nose, 10.0 * delta))
 		# People hop now and then while running about, and when something's in the way.
 		_hop_timer -= delta
 		if on_floor and (_hop_timer <= 0.0 or (is_on_wall() and _stuck_time > 0.15)):
