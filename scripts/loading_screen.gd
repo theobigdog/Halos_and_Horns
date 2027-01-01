@@ -156,7 +156,6 @@ func _ready() -> void:
 	_motes.longest_step = LONGEST_STEP
 	_motes.speed = 0.55
 	_motes.density = 0.7
-	_motes.forks = true
 	_motes.material = _made(BEHIND, {"night": _pic.texture})
 	_motes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_back.add_child(_motes)

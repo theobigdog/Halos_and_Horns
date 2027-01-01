@@ -1351,6 +1351,8 @@ func _build_shrine_panel() -> void:
 	lscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lcol.add_child(lscroll)
+	load("res://scripts/menu_kit.gd").show_bar(lscroll)
+	lscroll.name = "ShrineLooks"
 	_shrine_look = GridContainer.new()
 	outfit_thumbs.made.connect(func(k: String, tex: Texture2D):
 		var tr = _shrine_cards.get(k)

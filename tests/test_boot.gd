@@ -80,11 +80,16 @@ func _screen() -> void:
 	check(far < 0.01, "after a frame of %d s no ember or halo has moved more than a hundredth of the screen (%.4f)" % [int(LONG), far])
 	check(s._logo._t - logo_t <= LoadingScreen.LONGEST_STEP + 0.0001, "nor has the title's halo leapt")
 
-	# (Dec 28: little pitchforks go up behind the demon here; the title screen, which has the same motes, keeps its embers)
+	# (embers and little pitchforks go up behind the demon, here and on the title screen, which every menu page lies over)
 	var title: CanvasLayer = load("res://scripts/title_screen.gd").new()
 	root.add_child(title)
 	var there: Array = title.find_children("*", "Control", true, false).filter(func(n): return n is TitleArt.Motes)
-	check(motes.forks and there.size() == 1 and not there[0].forks, "pitchforks rise here, embers on the title screen")
+	check(there.size() == 1, "the title screen has them too")
+	for of in [["loading screen", motes], ["title screen", there[0] if there.size() == 1 else motes]]:
+		var up: Array = of[1]._p.filter(func(p): return p[4] == 1)
+		var forks: int = up.filter(func(p): return TitleArt.Motes.is_fork(p)).size()
+		check(forks >= up.size() * 0.25 and forks <= up.size() * 0.75, "the %s: pitchforks and embers, a good part of each (%d of %d)" % [of[0], forks, up.size()])
+		check(not of[1]._p.any(func(p): return p[4] == 0 and TitleArt.Motes.is_fork(p)), "...and no falling halo is one")
 	title.queue_free()
 	s.step(0.0, "scripts", 0.5)
 	var bar := 0.0
