@@ -66,7 +66,7 @@ static func impact(p: Node3D, parent: Node, pos: Vector3, n: Vector3, on_demon: 
 	var P = _P()
 	var rng: RandomNumberGenerator = p.get("_rng")
 	var q: Mesh = P._quad()
-	P._fly(parent, q, sprite_mat(0, Color(HOT.r, HOT.g, HOT.b, 0.5), 1.1), pos + n * 0.2, {"plain": true, "life": 0.5, "s0": 0.35, "s1": 0.8, "vel": n * 0.3})
+	P._fly(parent, q, sprite_mat(0, Color(HOT.r, HOT.g, HOT.b, 0.3), 1.1), pos + n * 0.2, {"plain": true, "life": 0.5, "s0": 0.35, "s1": 0.8, "vel": n * 0.3})
 	if not on_demon:
 		P._fly(parent, q, sprite_mat(3, Color(1, 1, 1, 1), 1.2, false), pos + n * 0.012, {"plain": true,
 			"basis": P._flat_basis(n), "life": 1.9, "s0": 1.15, "s1": 1.15, "par": [0.02, 1.0], "spin0": rng.randf() * TAU})
@@ -159,7 +159,7 @@ const SHAPES := """
 		vec3 hot = mix(vec3(0.85, 0.94, 1.0), vec3(1.0, 0.55, 0.12), smoothstep(0.0, 0.3, cool));
 		hot = mix(hot, vec3(0.4, 0.06, 0.02), smoothstep(0.3, 0.8, cool));
 		c = hot * (0.55 + 0.45 * smoothstep(0.0, 0.5, ripple));
-		float halo = exp(-across * across * 0.45) * 0.3 * (1.0 - smoothstep(0.1, 0.6, cool)) * (1.0 - smoothstep(0.7, 1.0, abs(p.y)));
+		float halo = exp(-across * across * 0.45) * 0.16 * (1.0 - smoothstep(0.1, 0.6, cool)) * (1.0 - smoothstep(0.7, 1.0, abs(p.y)));
 		a = max(wide, halo) * here * (1.0 - smoothstep(0.75, 1.0, par));
 	}
 """

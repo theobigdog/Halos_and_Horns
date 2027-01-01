@@ -11,7 +11,8 @@ const SKIN := "#6a98d2"
 
 # ---- what his skin shader paints (CUSTOM0.w)
 const P_SKIN := 0.0          # COLOR.r its shade, g purple (ears, knuckles), a 1 the face, 0.5 plain skin
-const P_NAIL := 1.0
+const P_NAIL := 1.0          # UV across and along it
+const P_FINGER := 2.0        # UV.x round it (0.25 its back), UV.y from the palm to its tip
 
 # ---- what his gear shader paints
 const COAT := 0.0            # UV: meters in from the front edge, height; COLOR.r shade, b 0 at the worn hem; the back faces the lining
@@ -181,7 +182,31 @@ void fragment() {
 	}
 	float glow_off = 1.0;
 	$FACE
-	if (part > 0.5) { c = skin_col * vec3(0.60, 0.50, 0.72); rough = 0.3; }
+	if (part > 1.5) {
+		// a finger: three creases over each joint, one deep fold under it, dark down between the roots, paler on the joints
+		float back = smoothstep(-0.1, 0.6, sin(UV.x * 6.28318));
+		float j1 = UV.y - 0.43; float j2 = UV.y - 0.71;
+		float bow = 0.010 * cos(UV.x * 12.56637);
+		float cr = 0.0;
+		for (int i = -1; i <= 1; i++) {
+			float o = float(i) * 0.021 + bow * float(i);
+			cr = max(cr, max(gs(j1 - o, 0.0055), 0.85 * gs(j2 - o * 0.8, 0.0048)));
+		}
+		float under = max(gs(j1, 0.011), gs(j2, 0.010)) * (1.0 - back);
+		float line = (cr * back * 0.38 + under * 0.55) * (1.0 - smoothstep(0.0012, 0.0040, px));
+		c *= 1.0 + 0.16 * back * max(gs(j1, 0.055), gs(j2, 0.045));
+		c = mix(c, deep * 0.8, line);
+		c *= mix(0.55, 1.0, smoothstep(0.03, 0.24, UV.y + 0.05 * back));
+		h -= 0.0005 * line;
+	} else if (part > 0.5) {
+		// a nail: dark and hard, a paler moon at its root, the free edge worn pale, a shadow where it goes into the skin
+		float ax = abs(UV.x - 0.5) * 2.0;
+		c = skin_col * vec3(0.50, 0.44, 0.66);
+		c = mix(c, skin_col * vec3(0.95, 0.85, 1.0), 0.6 * smoothstep(0.34, 0.26, UV.y + 0.16 * ax * ax));
+		c = mix(c, vec3(0.62, 0.64, 0.76), smoothstep(0.80, 0.88, UV.y - 0.06 * ax * ax) * 0.5);
+		c *= mix(1.0, 0.45, max(smoothstep(0.80, 1.0, ax), smoothstep(0.10, 0.0, UV.y)));
+		rough = 0.22; spec = 0.6;
+	}
 	// the cracks: a charred rim, a violet heat, a thread of pale blue fire creeping along them
 	vec2 cu = curse(rp);
 	float w = max(px * 0.8, 0.0003);
@@ -246,6 +271,9 @@ float coins(float along, float round_) {
 """
 
 const GEAR_SHADER := """
+// burns on the coat: where, and how big
+const vec4 SCORCH[6] = { vec4(0.112, 1.60, -0.17, 0.050), vec4(-0.125, 1.55, -0.17, 0.062), vec4(0.10, 1.24, -0.22, 0.040),
+		vec4(-0.16, 0.62, -0.26, 0.115), vec4(0.24, 0.44, -0.20, 0.10), vec4(-0.30, 0.47, 0.12, 0.075) };
 varying vec3 rp;
 varying float part;
 varying vec4 vc;
@@ -285,12 +313,33 @@ void fragment() {
 			float yoke = rp.z < -0.02 ? rp.y - 1.70 + 0.16 * abs(rp.x) : 1.0;
 			float seam = edge(abs(yoke), 0.0016);
 			th = max(th, edge(abs(yoke - 0.0065), 0.001) * step(0.3, fract(rp.x * 75.0)));
-			float mid = step(rp.z, -0.02) * step(rp.y, 1.69);
+			float behind = step(rp.z, -0.02);
+			float mid = behind * step(rp.y, 1.69);
 			seam = max(seam, edge(abs(rp.x), 0.0015) * mid);
+			// (the yoke is a second hide laid over the first: a step at its edge, shade under it, a second row of thread)
+			th = max(th, edge(abs(yoke - 0.0125), 0.001) * step(0.3, fract(rp.x * 75.0 + 0.4)) * behind);
+			h += 0.0022 * smoothstep(-0.0012, 0.0012, yoke) * behind;
+			c *= 1.0 - 0.45 * smoothstep(-0.018, 0.0, yoke) * step(yoke, 0.0) * behind;
+			c *= 1.0 + 0.28 * step(0.0, yoke) * behind;
+			// a panel's seam from the yoke in to the waist and out again down each tail, felled and sewn
+			float ps = abs(rp.x) - 0.104 + 0.030 * exp(-pow(abs(rp.y - 1.42) / 0.13, 2.0)) - 0.13 * clamp(1.3 - rp.y, 0.0, 1.0);
+			seam = max(seam, edge(abs(ps), 0.0014) * mid);
+			th = max(th, edge(abs(ps - 0.0068), 0.001) * step(0.3, fract(rp.y * 75.0)) * mid);
+			h += 0.0009 * smoothstep(-0.001, 0.001, ps) * mid;
 			c = mix(c, vec3(0.33, 0.34, 0.42), th * 0.75);
 			c *= 1.0 - 0.6 * seam;
 			h += th * 0.0007 - seam * 0.0015;
-			rough = 0.44; polish = 1.0;
+			// where the torch and the curse have been at it: burnt black, the edge gone to ash, the hide cockled round it
+			float sc = 9.0;
+			for (int i = 0; i < 6; i++) { sc = min(sc, distance(rp, SCORCH[i].xyz) / SCORCH[i].w); }
+			float ragged = sc + 0.55 * (fbm(rp * 30.0 + 2.0) - 0.5) + 0.22 * (vn(rp * 120.0) - 0.5);
+			float burnt = smoothstep(1.0, 0.72, ragged);
+			float ash = exp(-pow(abs(ragged - 0.98) / 0.13, 2.0));
+			c = mix(c, vec3(0.018, 0.015, 0.020) * (0.6 + 0.9 * vn(rp * 150.0)), burnt * 0.92);
+			c = mix(c, vec3(0.27, 0.215, 0.20) * (0.55 + 0.7 * vn(rp * 90.0)), ash * 0.62);
+			h += burnt * 0.0014 * vn(rp * 105.0);
+			float dull = max(burnt, 0.7 * ash);
+			rough = mix(0.44, 0.85, dull); polish = 1.0 - 0.85 * dull;
 		} else {
 			// the lining: indigo, quilted
 			vec2 q = vec2(rp.x + rp.z * 0.8, rp.y) * 15.0;
@@ -419,7 +468,7 @@ void fragment() {
 		vec3 l2 = normalize((VIEW_MATRIX * vec4(-0.8, 0.35, 0.15, 0.0)).xyz);
 		float s1 = pow(max(dot(nn, normalize(v + l1)), 0.0), 18.0);
 		float s2 = pow(max(dot(nn, normalize(v + l2)), 0.0), 12.0);
-		lin += (L(vec3(0.44, 0.48, 0.62)) * s1 * 0.55 + L(vec3(0.34, 0.37, 0.50)) * s2 * 0.25) * clamp(ao, 0.0, 1.0);
+		lin += (L(vec3(0.44, 0.48, 0.62)) * s1 * 0.55 + L(vec3(0.34, 0.37, 0.50)) * s2 * 0.25) * clamp(ao, 0.0, 1.0) * polish;
 	}
 	ALBEDO = lin;
 	AO = clamp(ao, 0.0, 1.0);

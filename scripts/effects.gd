@@ -1183,16 +1183,17 @@ void fragment() {
 					h = banded(min(v * 1.7, 0.95 - 0.26 * q.y / (1.0 - 0.42 * age)) - 0.4 * smoothstep(0.35, 1.0, age));
 					soft = mix(0.45, 0.15, smoothstep(0.0, 0.3, age)) / max(smoothstep(0.0, 0.9, q.y), 0.05);
 				} else if (LOOK == 15) {
-					// a rolling puff, folding in on itself, lit from inside while it is young, then only smoke
+					// a rolling puff, folding in on itself; while it is young the curse's light shows in its folds, then it is only smoke
 					float sp = rnd * 6.2832 + tt * 0.7 * (rnd < 0.5 ? 1.0 : -1.0);
 					vec2 q = vec2(p.x * cos(sp) - p.y * sin(sp), p.x * sin(sp) + p.y * cos(sp));
 					float b1 = vnoise(vec3(q * 2.1 + rnd * 20.0, tt * 0.5 + rnd * 3.0)) * 0.62 + n3 * 0.38;
 					float edge = length(p) * 1.5 + (b1 - 0.5) * 0.95;
 					v = 0.9 - edge;
-					h = 0.95 - age * 1.5 - edge * 0.55 + (b1 - 0.5) * 0.7;
+					float fold = pow(1.0 - smoothstep(0.0, 0.24, abs(b1 - 0.52 + 0.05 * sin(tt * 2.0 + rnd * 9.0))), 1.6);
+					h = 0.5 - age * 0.55 - edge * 0.18 + fold * 0.5 * (1.0 - smoothstep(0.15, 0.6, age)) * smoothstep(0.95, 0.35, edge);
 					soft = 0.45;
 				} else if (LOOK == 16) {
-					if (fract(rnd * 7.31) < 0.38) {
+					if (fract(rnd * 7.31) < 0.28) {
 						// a ring of sound let go: it opens as it rises and thins away
 						float rr = mix(0.22, 0.74, smoothstep(0.0, 0.8, age));
 						float d = abs(length(p * vec2(1.0, 1.55)) - rr);

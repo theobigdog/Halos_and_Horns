@@ -68,7 +68,7 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			K.put(sk, "DjinnDemon_Body", _body_mesh(), Q.gear())
 			K.put(sk, "DjinnDemon_Coat", KR.CoatPanels.remapped(_coat_mesh(), sk, panels), Q.gear(true))
 			if panels:
-				var cp: SkeletonModifier3D = KR.CoatPanels.new()
+				var cp: SkeletonModifier3D = CoatSwing.new()
 				cp.name = "CoatPanels"
 				sk.add_child(cp)
 			var swing: SkeletonModifier3D = load("res://scripts/tall/gown_modifier.gd").new()
@@ -79,7 +79,9 @@ static func add(sk: Skeleton3D, slot: String, role: String, skin_hex: String) ->
 			for side: float in [-1.0, 1.0]:
 				_hang_chain(sk, side)
 			# (over another set's gown the coat is pushed out over the skirt)
-			OverFit.attach(sk, ["DjinnDemon_Coat"], "DjinnDemon_")
+			var fit := CoatFit.new()
+			fit.name = "DjinnDemon_OverFit"
+			sk.add_child(fit)
 		"lower":
 			K.put(sk, "DjinnDemon_Legs", GEAR.legs_mesh(), Q.gear())
 
@@ -250,14 +252,22 @@ static func _hand(b, side: float) -> void:
 		if p.y > M.ARM_Y:
 			var t := clampf((absf(p.x) - 0.99) / 0.09, 0.0, 1.0)
 			var z := (p.z - ST.hand_z0()) / lerpf(0.03, 0.0385, t)
-			b.v[i].y += 0.0022 * cos(z * TAU * 1.5 + PI) * smoothstep(0.1, 1.0, t) * smoothstep(1.2, 0.9, absf(z))
-			b.col[i] = Color(0.96, 0.55 * g(t - 0.93, 0.14) * maxf(cos(z * TAU * 1.5 + PI), 0.0) + 0.1, 1, 0.5)
+			var ridge := cos(z * TAU * 1.5 + PI)
+			var far := smoothstep(0.1, 1.0, t)
+			b.v[i].y += (0.0018 * far + 0.0026 * g(t - 0.9, 0.16)) * ridge * smoothstep(1.2, 0.9, absf(z))
+			b.v[i].y -= 0.0085 * smoothstep(1.074, 1.085, absf(p.x))      # (rounded off over the fingers' roots)
+			b.col[i] = Color(1.0 - 0.34 * maxf(-ridge, 0.0) * far, 0.6 * g(t - 0.93, 0.12) * maxf(ridge, 0.0) + 0.08, 1, 0.5)
+		else:
+			# the palm: shaded into its cup
+			var z := (p.z - ST.hand_z0()) / 0.04
+			b.col[i] = Color(0.98 - 0.30 * g(absf(p.x) - 1.045, 0.035) * g(z, 0.6), 0.16, 1, 0.5)
 	b.use(["hand.r" if side < 0.0 else "hand.l"])
 	var tr := ST.thumb_root(side)
 	for f in 5:
 		if f == 4:
 			b.use(M.rule())      # (the thumb grows out of the wrist's end of the palm)
 		b.group()
+		b.paint(Color(1, 0, 1, 0.5), Q.P_FINGER)
 		var base: int = b.v.size()
 		var j: Array
 		var r: float
@@ -275,6 +285,10 @@ static func _hand(b, side: float) -> void:
 			ST.digit(b, j, r, Vector3(-0.3 * side, 1, 0.4).normalized())
 		for i in range(base, b.v.size()):
 			var t: float = b.uv[i].y
+			if t < 0.13:
+				# (its root drawn in, so its end stays inside the hand however far it is bent)
+				var root := (j[0] as Vector3) - Vector3(0.010 * side, 0.003, 0)
+				b.v[i] = b.v[i].lerp(root, 0.62 if t < 0.05 else 0.16)
 			b.col[i] = Color(1.0, 0.35 * maxf(g(t - 0.43, 0.06), g(t - 0.71, 0.05)) + 0.15 * smoothstep(0.75, 1.0, t), 1, 0.5)
 		# the nail, a dark plate let into the last joint
 		var tip: Vector3 = j[3]
@@ -289,7 +303,7 @@ static func _hand(b, side: float) -> void:
 			for k in 5:
 				var u := k / 2.0 - 1.0
 				var t := i / 3.0
-				row.append(c + d * (t * 0.0115 * (1.0 - 0.22 * u * u)) + s * u * r * 0.48 + up * (r * (0.36 - 0.2 * u * u - 0.16 * t * t) - 0.0008))
+				row.append(c + d * (t * 0.0135 * (1.0 - 0.2 * u * u) - 0.0015) + s * u * r * 0.60 + up * (r * (0.375 - 0.26 * u * u - 0.16 * t * t) - 0.0006))
 			rows.append(row)
 		b.group()
 		b.paint(Color(1, 0, 1, 0.5), Q.P_NAIL)
@@ -302,7 +316,7 @@ static func _hand(b, side: float) -> void:
 # The skirt's half width and depth by height; how far from his middle the two front edges hang: wide open over his chest,
 # wider still over the belt, swept back below.
 const SKIRT_W := [[0.24, 0.415], [0.4, 0.386], [0.55, 0.362], [0.7, 0.34], [0.9, 0.315], [1.08, 0.296], [1.24, 0.274], [1.38, 0.25]]
-const SKIRT_D := [[0.24, 0.335], [0.4, 0.31], [0.55, 0.288], [0.7, 0.268], [0.9, 0.246], [1.08, 0.228], [1.24, 0.206], [1.38, 0.186]]
+const SKIRT_D := [[0.24, 0.335], [0.4, 0.31], [0.55, 0.284], [0.7, 0.256], [0.9, 0.224], [1.08, 0.206], [1.24, 0.194], [1.38, 0.184]]
 const EDGE_X := [[0.24, 0.352], [0.45, 0.316], [0.7, 0.276], [0.95, 0.238], [1.15, 0.208], [1.3, 0.184], [1.42, 0.164], [1.55, 0.142],
 		[1.7, 0.130], [1.8, 0.134], [1.86, 0.146], [1.92, 0.156]]
 const VENT_Y := 1.16           # the split up the back
@@ -369,15 +383,53 @@ static func _vent(y: float) -> float:
 	return 0.016 + 0.13 * smoothstep(VENT_Y, 0.35, y) if y < VENT_Y else 0.0
 
 
+# The fit over other sets' clothes, leaving tails out of it: one comes out behind, and measured as if it were a skirt it
+# would hold the whole back of the coat out at arm's length.
+class CoatFit extends "res://scripts/tall/over_fit.gd":
+	func _ready() -> void:
+		own = PackedStringArray(["DjinnDemon_Coat"])     # (said here: a copied body's fit has forgotten it)
+		prefix = "DjinnDemon_"
+		var tails := []
+		for n in get_parent().get_children():
+			if n is MeshInstance3D and n.visible and str(n.name).contains("Tail"):
+				n.visible = false
+				tails.append(n)
+		super()
+		for n in tails:
+			n.visible = true
+
+
+# The coat's panels, the back ones hinged nearer the leather itself: turned about the middle of his hip, as they come, the
+# seat of a long coat is lifted into a hump whenever a heel kicks up behind.
+class CoatSwing extends KR.CoatPanels:
+	const HINGE := Vector3(0, 0, -0.12)
+
+	func _process_modification_with_delta(delta: float) -> void:
+		super(delta)
+		var sk := get_skeleton()
+		if sk == null or _hips < 0 or _b.has(-1) or _legs.size() < 2:
+			return
+		var to_hips := sk.get_bone_global_rest(_hips).affine_inverse()
+		for s in 2:
+			var p := to_hips * (sk.get_bone_global_rest(_legs[s][0]).origin + HINGE)
+			# (and a little further up than the heel asks: from back there the same turn would leave the boot's sole showing)
+			var q := sk.get_bone_pose_rotation(_b[s + 2])
+			q = q * Quaternion(Vector3.RIGHT, 0.24 * smoothstep(0.1, 0.9, q.get_euler().x))
+			sk.set_bone_pose_rotation(_b[s + 2], q)
+			sk.set_bone_pose_position(_b[s + 2], p - Basis(q) * p)
+
+
 # The body's own weights down to the waist, then the four coat panels (by the stand-in bones CoatPanels.remapped swaps).
+# The back ones take over slowly: they swing far up after the heel in a sprint, and what sits over the hip's own joint
+# would rise with them as a hump.
 static func coat_weights(p: Vector3) -> Dictionary:
 	var base := M.body_weights(p)
-	var h := smoothstep(1.33, 1.02, p.y)
-	if h <= 0.0 or absf(p.x) > 0.62:
+	if p.y > 1.33 or absf(p.x) > 0.62:
 		return base
 	var dz := p.z - 0.02
 	var a := absf(atan2(p.x, dz))
 	var fr := smoothstep(2.05, 1.05, a)
+	var h := lerpf(smoothstep(1.25, 0.58, p.y), smoothstep(1.33, 1.02, p.y), smoothstep(2.5, 1.3, a))
 	# (the two tails each keep to their own side right up to the split)
 	var wide := 0.22 if p.y > VENT_Y or p.z > 0.0 else 0.06
 	var sl := smoothstep(-wide, wide, p.x / maxf(Vector2(p.x, dz).length(), 0.001))
@@ -457,6 +509,16 @@ static func _coat_mesh() -> ArrayMesh:
 			Q.rivet(b, coat_at(y, th) + n * 0.001, n, 0.0066, Q.STEEL, 8)
 		b.group()
 		b.cur_grp = c
+	# the top of the split, held by a leather tab and two rivets
+	b.group()
+	var tab := func(s: float, t: float, d: float) -> Vector3:
+		var y := lerpf(VENT_Y + 0.052, VENT_Y - 0.004, t)
+		var w := 0.034 * (1.0 - 0.45 * t * t)
+		return _on_back(y, (1.0 - 2.0 * s) * w, d + 0.0015)
+	b.paint(Color(1, 1, 0), Q.LEATHER)
+	G.plate(b, tab, 6, 5, -0.003, 0.0065, 0.14, Color(1, 1, 0))
+	for s: float in [0.27, 0.73]:
+		Q.rivet(b, tab.call(s, 0.34, 0.0062), Vector3(0, 0, -1), 0.0078, Q.STEEL, 8)
 	_cache["coat"] = b.commit()
 	return _cache["coat"]
 
@@ -473,6 +535,7 @@ static func _body_mesh() -> ArrayMesh:
 	_iron(b)
 	_bandolier(b)
 	_halfbelt(b)
+	_spine(b)
 	for side: float in [-1.0, 1.0]:
 		_shackle(b, side)
 	_cache["body"] = b.commit()
@@ -493,8 +556,10 @@ static func _collar(b) -> void:
 			return p + o * (d + 0.012 * sin(PI * s) * (1.0 - 0.3 * t))
 		b.paint(Color(1, 1, 0), Q.LEATHER)
 		var i0: int = b.idx.size()
+		var v0: int = b.v.size()
 		G.plate(b, at, 5, 16, 0.0, 0.009, 0.09)
 		_reface(b, i0, func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z + 0.03))
+		_one_way(b, i0, v0, 6)
 		# (its inside, seen round his neck)
 		var rows := []
 		for i in 17:
@@ -505,7 +570,10 @@ static func _collar(b) -> void:
 			rows.append([p0.lerp(nk, smoothstep(0.40, 0.24, t)), p0, at.call(0.35, t, -0.002), at.call(0.7, t, -0.002), at.call(1.0, t, 0.0)])
 		b.group()
 		b.paint(Color(0.55, 0, 0), Q.LEATHER)
+		i0 = b.idx.size()
+		v0 = b.v.size()
 		b.grid(rows, func(p: Vector3) -> Vector3: return -Vector3(p.x, 0.0, p.z + 0.01))
+		_one_way(b, i0, v0, 5)
 		b.paint(Color(0.95, 0, 0), Q.LEATHER)
 		var rim := []
 		for i in 25:
@@ -526,6 +594,27 @@ static func _reface(b, i0: int, out: Callable) -> void:
 		var q: Vector3 = b.v[b.idx[i + 1]]
 		var r: Vector3 = b.v[b.idx[i + 2]]
 		if (q - p).cross(r - p).dot(out.call((p + q + r) / 3.0)) > 0.0:
+			var k: int = b.idx[i + 1]
+			b.idx[i + 1] = b.idx[i + 2]
+			b.idx[i + 2] = k
+
+
+# A grid (from index i0, vertex v0, n to a row) turned to face all one way, the way most of it does: where a lapel rolls over,
+# no one direction tells its two sides apart.
+static func _one_way(b, i0: int, v0: int, n: int) -> void:
+	var turn := func(i: int) -> int:
+		var g2 := []
+		for k in 3:
+			var q: int = b.idx[i + k] - v0
+			g2.append(Vector2i(q % n, q / n))
+		var u: Vector2i = g2[1] - g2[0]
+		var w: Vector2i = g2[2] - g2[0]
+		return signi(u.x * w.y - u.y * w.x)
+	var sum := 0
+	for i in range(i0, b.idx.size(), 3):
+		sum += turn.call(i)
+	for i in range(i0, b.idx.size(), 3):
+		if turn.call(i) * sum < 0:
 			var k: int = b.idx[i + 1]
 			b.idx[i + 1] = b.idx[i + 2]
 			b.idx[i + 2] = k
@@ -676,7 +765,54 @@ static func _bandolier(b) -> void:
 	G.buckle(b, p, o, ((at.call(1.0, 0.085, 0.01) as Vector3) - (at.call(0.0, 0.085, 0.01) as Vector3)).normalized(), 0.038, 0.021, 0.0042)
 
 
-# A strap across the small of his back that draws the coat in, two rivets at each end.
+# A point on the coat's back, x out from his spine, d off the leather.
+static func _on_back(y: float, x: float, d: float) -> Vector3:
+	var k := coat_at(y, PI - 0.14).x / 0.14
+	var th := PI - x / k
+	return coat_at(y, th) + Vector3(sin(th), 0, cos(th)) * d
+
+
+# The iron down his back that carries the wings: four lames lapped down his spine, each welded along its lower edge over
+# the next, and two straps out to the wings' roots, all riveted through the coat.
+static func _spine(b) -> void:
+	# [top, bottom, half width at the top, at the bottom, off the coat]
+	var lames := [[1.812, 1.712, 0.030, 0.047, 0.0085], [1.735, 1.632, 0.046, 0.043, 0.0075], [1.652, 1.552, 0.042, 0.036, 0.0065], [1.572, 1.462, 0.035, 0.021, 0.0055]]
+	# the straps first: they run in under the second lame
+	for side: float in [-1.0, 1.0]:
+		var bar := func(s: float, t: float, d: float) -> Vector3:
+			var x := lerpf(0.03, 0.112, s)
+			var hh := 0.0125 + 0.0045 * smoothstep(0.62, 0.9, s)
+			return _on_back(1.688 - 0.012 * s + hh * (1.0 - 2.0 * t) * sqrt(clampf((1.06 - s) * 8.0, 0.1, 1.0)), x * side, d + 0.003)
+		b.paint(Color(1, 0, 0), Q.IRON)
+		var i0: int = b.v.size()
+		G.plate(b, bar, 7, 5, -0.003, 0.0042, 0.12)
+		for i in range(i0, b.v.size()):
+			b.col[i].g = 0.25 + 0.6 * smoothstep(0.5, 1.0, b.uv[i].x / maxf(b.uv2[i].x, 1e-4))
+		Q.rivet(b, bar.call(0.84, 0.5, 0.004), Vector3(0.25 * side, 0, -1), 0.0092, Q.STEEL, 8)
+	for li in range(3, -1, -1):
+		var L: Array = lames[li]
+		var at := func(s: float, t: float, d: float) -> Vector3:
+			var w := lerpf(float(L[2]), float(L[3]), smoothstep(0.0, 1.0, t)) * (1.0 - 0.09 * sin(PI * t))
+			# (its lower edge comes down to a blunt point, the top one's upper edge is cut round)
+			var u := 1.0 - 2.0 * s
+			var y := lerpf(float(L[0]), float(L[1]) + 0.016 * absf(u) * (1.6 if li == 3 else 1.0), t) - (0.02 * u * u * (1.0 - t) if li == 0 else 0.0)
+			return _on_back(y, u * w, float(L[4]) + d + 0.005 * (1.0 - u * u) + 0.005 * t)
+		b.paint(Color(1, 0, 0), Q.IRON)
+		var i0: int = b.v.size()
+		G.plate(b, at, 8, 6, -0.010, 0.0035, 0.09)
+		for i in range(i0, b.v.size()):
+			var t: float = b.uv[i].y / maxf(b.uv2[i].y, 1e-4)
+			var s: float = b.uv[i].x / maxf(b.uv2[i].x, 1e-4)
+			b.col[i].g = clampf(0.95 * smoothstep(0.5, 1.0, t) + 0.35 * K.noise2(s * 5.0 + li * 5.0, t * 3.0) - 0.08, 0.0, 1.0)
+		var seam := []
+		for j in 11:
+			seam.append(at.call(lerpf(0.05, 0.95, j / 10.0), 0.975, 0.0015))
+		Q.weld(b, seam, 0.0054, true, 5)
+		for s: float in ([0.5] if li == 3 else [0.17, 0.83]):
+			Q.rivet(b, at.call(s, 0.42, 0.003), Vector3(0.3 * (1.0 - 2.0 * s), 0, -1), 0.0082, Q.STEEL, 8)
+
+
+# A strap across the small of his back that draws the coat in, two rivets at each end and a buckle in the middle of it.
 static func _halfbelt(b) -> void:
 	var at := func(s: float, t: float, d: float) -> Vector3:
 		var th := PI + lerpf(-0.95, 0.95, s)
@@ -687,6 +823,13 @@ static func _halfbelt(b) -> void:
 	for s: float in [0.07, 0.15, 0.85, 0.93]:
 		var p: Vector3 = at.call(s, 0.5, 0.0085)
 		Q.rivet(b, p, (at.call(s, 0.5, 0.03) as Vector3) - p, 0.009, Q.STEEL, 8)
+	# (the strap's loose end lies over it, through the buckle)
+	var end := func(s: float, t: float, d: float) -> Vector3:
+		return at.call(lerpf(0.47, 0.655, s), 0.5 + (t - 0.5) * 0.80 * sqrt(clampf((1.03 - s) * 9.0, 0.1, 1.0)), d + 0.0085)
+	b.paint(Color(0.95, 1, 0), Q.LEATHER)
+	G.plate(b, end, 7, 5, -0.002, 0.005, 0.07, Color(0.95, 1, 0))
+	b.paint(Color(1, 0, 0), Q.STEEL)
+	G.buckle(b, at.call(0.492, 0.5, 0.0145), Vector3(0, 0, -1), Vector3.UP, 0.029, 0.021, 0.0042)
 
 
 # ================================================================ the shackles

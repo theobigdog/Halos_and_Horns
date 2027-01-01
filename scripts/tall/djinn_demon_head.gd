@@ -280,9 +280,10 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: small and crumpled, a fighter's: a thick rolled rim round a hollow, a lump in it, close to the skull.
+# An ear, close to the skull, a little thick like a fighter's: the rolled rim from over the hole round the top and down
+# behind to the lobe, a groove inside it, the second fold, the deep bowl, and the small flap in front of the hole.
 static func _ear(b, s: float) -> void:
-	var c := DC + MF.EAR * Vector3(s, 1, 1) + Vector3(-0.0045 * s, 0.002, 0.0)
+	var c := DC + MF.EAR * Vector3(s, 1, 1) + Vector3(0.0035 * s, 0.001, -0.001)
 	var out := Vector3(s, 0.0, 0.34).normalized()
 	var up := Vector3(0.0, 1.0, -0.24).normalized()
 	up = (up - out * up.dot(out)).normalized()
@@ -291,11 +292,12 @@ static func _ear(b, s: float) -> void:
 	var base: int = b.v.size()
 	var rows := []
 	var cols := []
-	for i in 11:
-		var th := PI * i / 10.0
+	for i in 12:
+		var th := PI * i / 11.0
 		var row := []
-		for j in 14:
-			var ph := TAU * j / 14.0
+		for j in 18:
+			# (most columns on the side that is seen, few behind)
+			var ph := PI * (j + 0.5) / 14.0 if j < 14 else PI + PI * (j - 13.0) / 5.0
 			var d := Vector3(sin(th) * sin(ph), -cos(th), sin(th) * cos(ph))
 			var u := d.x * s
 			var v := d.y
@@ -303,11 +305,18 @@ static func _ear(b, s: float) -> void:
 			var lobe := lerpf(0.7, 1.0, smoothstep(-0.9, 0.1, v))
 			var rr := v * v + w * w
 			var face := smoothstep(0.0, 0.35, u)
-			var bowl := 0.0098 * smoothstep(0.62, 0.12, rr) * face
-			var lump := 0.0045 * g2(v - 0.25, w + 0.25, 0.3, 0.22) * face
-			var rim := 0.003 * exp(-pow((rr - 0.8) / 0.16, 2.0)) * face
-			row.append(c + out * (u * 0.0125 - bowl + lump + rim + 0.003 - 0.0065 * smoothstep(-0.1, -1.0, v)) + up * (v * 0.0305) + fwd * (w * 0.0185 * lobe))
-			cols.append(Color(1.0 - 0.5 * clampf((bowl - lump) / 0.0098, 0.0, 1.0), 0.75, 1, 0.5))
+			# (round its middle: 0 straight up, + toward his face)
+			var an := atan2(w, v)
+			var curl := smoothstep(1.75, 1.2, an) * smoothstep(-2.7, -2.1, an)
+			var rim := 0.0036 * exp(-pow((rr - 0.80) / 0.15, 2.0)) * curl
+			var groove := 0.0040 * exp(-pow((rr - 0.50) / 0.13, 2.0)) * curl * smoothstep(1.3, 0.6, an)
+			var r2 := Vector2(v + 0.10, w - 0.10).length()
+			var fold := 0.0034 * exp(-pow((r2 - 0.50) / 0.11, 2.0)) * smoothstep(0.5, -0.3, an) * smoothstep(-2.9, -2.2, an)
+			var bowl := 0.0125 * smoothstep(0.50, 0.16, r2)
+			var flap := 0.0060 * g2(v + 0.12, w - 0.60, 0.20, 0.15)
+			var hgt := (rim - groove + fold - bowl + flap) * face
+			row.append(c + out * (u * 0.0125 + hgt + 0.0030 - 0.0038 * w - 0.0050 * smoothstep(-0.2, -1.0, v)) + up * (v * 0.0325) + fwd * (w * 0.0200 * lobe))
+			cols.append(Color(1.0 - 0.62 * clampf((groove * 1.9 + bowl * 0.95 - flap) / 0.0098, 0.0, 1.0) * face, 0.38 + 0.3 * clampf((groove + bowl) / 0.01, 0.0, 1.0) - 0.25 * clampf((rim + fold) / 0.003, 0.0, 1.0), 1, 0.5))
 		rows.append(row)
 	# (outward from behind the hollow, which is deeper than the ear's middle)
 	b.grid(rows, func(p: Vector3) -> Vector3: return p - c + out * 0.016, true)
