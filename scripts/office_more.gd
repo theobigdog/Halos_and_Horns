@@ -90,12 +90,12 @@ static func lift(k: Pen) -> void:
 		for e: Array in [[0.0, 1.0], [1.0, 2.0], [2.0, s.y]]:
 			k.bar(Vector3(sg * (hw + 0.335), (float(e[0]) + float(e[1])) * 0.5, -0.02), Vector3(0.33, float(e[1]) - float(e[0]) - 0.008, s.z - 0.04), stone, S.GLOSS, 0.006)
 		# the portal's side: a broad steel face, its cheek going back to the doors, a thin lip round the front
-		k.bar(Vector3(sg * (hw + 0.085), (tall + 0.16) * 0.5, 0), Vector3(0.17, tall + 0.16, s.z), steel, S.METAL, 0.008)
-		k.bar(Vector3(sg * (hw + 0.155), (tall + 0.17) * 0.5, z - 0.004), Vector3(0.022, tall + 0.17, 0.02), steel.lightened(0.2), S.METAL, 0.003)
+		k.bar(Vector3(sg * (hw + 0.085), (tall + 0.16) * 0.5, 0), Vector3(0.17, tall + 0.16, s.z), steel, Pen.OS_.SHEET, 0.008)
+		k.bar(Vector3(sg * (hw + 0.155), (tall + 0.17) * 0.5, z - 0.004), Vector3(0.022, tall + 0.17, 0.02), steel.lightened(0.2), Pen.OS_.SHEET, 0.003)
 	k.box(Vector3(0, (tall + s.y) * 0.5, 0), Vector3(hw * 2.0, s.y - tall, s.z))
 	k.bar(Vector3(0, (tall + 0.16 + s.y) * 0.5, -0.02), Vector3(hw * 2.0 + 0.33, s.y - tall - 0.168, s.z - 0.04), stone, S.GLOSS, 0.006)
-	k.bar(Vector3(0, tall + 0.08, 0), Vector3(hw * 2.0, 0.16, s.z), steel, S.METAL, 0.008)
-	k.bar(Vector3(0, tall + 0.155, z - 0.004), Vector3(hw * 2.0 + 0.33, 0.022, 0.02), steel.lightened(0.2), S.METAL, 0.003)
+	k.bar(Vector3(0, tall + 0.08, 0), Vector3(hw * 2.0, 0.16, s.z), steel, Pen.OS_.SHEET, 0.008)
+	k.bar(Vector3(0, tall + 0.155, z - 0.004), Vector3(hw * 2.0 + 0.33, 0.022, 0.02), steel.lightened(0.2), Pen.OS_.SHEET, 0.003)
 	# the shaft behind, and the doors before it: two leaves, each a field in a frame, a rubber edge where they meet
 	k.bar(Vector3(0, tall * 0.5, back + 0.015), Vector3(hw * 2.0, tall, 0.03), Color(0.012, 0.011, 0.012, 1.0), S.GLOSS, 0.002)
 	k.bar(Vector3(0, tall * 0.5, back + 0.034), Vector3(0.012, tall - 0.06, 0.006), Color(1.0, 0.36, 0.10, 0.5), S.GLOW, 0.001)      # (a light far down)
@@ -103,11 +103,11 @@ static func lift(k: Pen) -> void:
 	for sg: float in [-1.0, 1.0]:
 		var w := hw - gap
 		var mid := sg * (gap + w * 0.5)
-		k.bar(Vector3(mid, tall * 0.5 + 0.012, door - 0.022), Vector3(w, tall - 0.02, 0.03), steel.darkened(0.06), S.METAL, 0.003)
+		k.bar(Vector3(mid, tall * 0.5 + 0.012, door - 0.022), Vector3(w, tall - 0.02, 0.03), steel.darkened(0.06), Pen.OS_.SHEET, 0.003)
 		for e: Array in [[-0.5, 0.055], [0.5, 0.055]]:                       # stiles and rails, standing out 6 mm
-			k.bar(Vector3(mid + float(e[0]) * (w - 0.11), tall * 0.5 + 0.012, door - 0.004), Vector3(0.11, tall - 0.02, 0.012), steel.lightened(0.10), S.METAL, 0.003)
+			k.bar(Vector3(mid + float(e[0]) * (w - 0.11), tall * 0.5 + 0.012, door - 0.004), Vector3(0.11, tall - 0.02, 0.012), steel.lightened(0.10), Pen.OS_.SHEET, 0.003)
 		for y: float in [0.09, 1.02, tall - 0.07]:
-			k.bar(Vector3(mid, y, door - 0.004), Vector3(w - 0.22, 0.13, 0.012), steel.lightened(0.10), S.METAL, 0.003)
+			k.bar(Vector3(mid, y, door - 0.004), Vector3(w - 0.22, 0.13, 0.012), steel.lightened(0.10), Pen.OS_.SHEET, 0.003)
 		k.bar(Vector3(sg * (gap + 0.002), tall * 0.5 + 0.012, door - 0.010), Vector3(0.012, tall - 0.02, 0.030), DARK, S.GLOSS, 0.003)
 		k.bar(Vector3(mid, 0.20, door + 0.0035), Vector3(w - 0.24, 0.07, 0.003), dull, S.METAL, 0.001)                                 # (where a thousand carts hit it)
 	# the sill: aluminum with the doors' tracks in it
