@@ -371,7 +371,7 @@ static func smite_radius() -> float:
 
 
 static func fear_radius() -> float:
-	return FEAR_RADIUS * GameRules.f("fear_radius")
+	return FEAR_RADIUS * GameRules.f("fear_radius") * SetBonuses.mult("fear_radius")
 
 
 static func fear_time() -> float:
@@ -401,7 +401,7 @@ static func vacuum_radius_end() -> float:
 
 
 static func minion_lifetime() -> float:
-	return MINION_LIFETIME * GameRules.f("minion_time")
+	return MINION_LIFETIME * GameRules.f("minion_time") * SetBonuses.mult("minion_time")
 
 
 static func minion_health() -> float:
