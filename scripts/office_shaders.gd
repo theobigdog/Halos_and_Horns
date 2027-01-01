@@ -171,8 +171,9 @@ void fragment() {
 const STEEL := """	} else if (sub == METAL) {
 		vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 		float brush = n3(vec3(lp.x * 640.0 + seed * 9.0, lp.y * 7.0, lp.z * 640.0)) - 0.5;
-		float hands = smoothstep(0.52, 0.80, fb(lp * 3.1 + seed * 5.0));
-		col = base * mix(0.80, 1.14, room(rv)) * (1.0 + 0.16 * brush * seen(640.0, pw)) * (1.0 - 0.10 * hands);
+		float sheet = smoothstep(0.9, 0.6, a);   // a big polished sheet (an elevator's doors): tall soft streaks in it instead of hand marks
+		float hands = smoothstep(0.52, 0.80, fb(lp * 3.1 + seed * 5.0)) * (1.0 - sheet);
+		col = base * mix(1.0, 0.84 + 0.30 * n3(vec3(lp.x * 7.0 + lp.z * 7.0, lp.y * 0.3, seed * 3.0)), sheet) * mix(0.80, 1.14, room(rv)) * (1.0 + 0.16 * brush * seen(640.0, pw)) * (1.0 - 0.10 * hands);
 		glow = base * 0.10;
 		metal = 0.3; rough = 0.30 + 0.22 * hands + 0.1 * brush; spec = 0.6;
 	} else if (sub == GLOSS) {
