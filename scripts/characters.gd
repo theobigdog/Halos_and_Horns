@@ -1353,6 +1353,12 @@ static func _crown_for(kind: String, role: String, hatted: bool, hull: PackedVec
 static func _crown_source(kind: String, role: String) -> String:
 	if kind == SaraSet.CROWN:
 		return ""
+	# The crowns that belong to no skin are built in every run, never kept (measured Dec 30 in a hidden window, on the builder's thread at
+	# 60 pictures a second): one adds 0.13 s to the first body that wears it and next to nothing after (four pairs of horns, bent to the
+	# head they are on: 0.05 to 0.2 s a head). Kept, it is one file for every head it is worn on: 0.39 s the first time, then 0.08 s a run.
+	# A row in piece_hashes.gd alone must not change that.
+	if MORE_CROWNS.get(role, []).any(func(e): return e[0] == kind):
+		return ""
 	var own = _crown_owner(kind, role)
 	if own != null:
 		return PieceCache.source_hash((own as Script).resource_path)

@@ -154,7 +154,7 @@ own_fade 17 7
 paintings 22 16
 password_net.sh 17 45
 password_net.sh:relay 17 45
-piece_cache 26 39
+piece_cache 29 39
 piece_copies 63 62
 ping_true 9 54
 plain_first 20 18

@@ -17,10 +17,9 @@ const HALO_TILT := 0.1
 static func crown(hull_pts: PackedVector3Array) -> Node3D:
 	var n := Node3D.new()
 	n.name = "AcornHalo"
-	var own := _hull_size(SH.hull())
 	var hs := _hull_size(hull_pts)
 	if hull_pts.is_empty() or hs[1] <= 0.0:
-		hs = own
+		hs = _hull_size(SH.hull())   # (his own head: only then, for it builds the whole of it, about a second)
 	# (the ring was made for his head before it grew: SH.GROW; sized against that head, SH.OWN_HULL_W, not his
 	# reshaped one of Dec 15, so it keeps its size on every head)
 	var k := clampf(hs[1] / SH.OWN_HULL_W, 0.6, 2.5) * SH.GROW
