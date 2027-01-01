@@ -32,6 +32,7 @@ func _run() -> void:
 	_sconces()
 	await _shelves()
 	_tools()
+	_anvil()
 	_medieval()
 	await _outhouse()
 	_books()
@@ -210,6 +211,50 @@ func _medieval() -> void:
 	var lit: Array = stand.get_meta("flame_spots", [])
 	check(lit.size() == 7 and lit.all(func(p: Vector3) -> bool: return p.y > 1.4 and p.y < PropLib.dims("med_candles").y + 0.05), "seven flames, one at each wick of the candle stand %s" % [lit])
 	stand.free()
+
+
+# The smith's anvil (Jan 1): each ring is a blow with the hammer's face, flat on the anvil like a gavel, not with its cheek.
+func _anvil() -> void:
+	var PropLib = load("res://scripts/prop_library.gd")
+	var Tools = load("res://scripts/tool_props.gd")
+	const TOP := 0.768   # (the anvil's own face)
+	var a: Node3D = PropLib.make_visual("tool_anvil")
+	root.add_child(a)
+	var rest := _shown(a)
+	load("res://scripts/prop_anims.gd").press(a, "tool_anvil", 1)
+	var acts: Dictionary = a.get_node("PropAnim")._p["acts"]
+	Tools.pose("tool_anvil", acts, 0.0)
+	var head := PackedVector3Array()   # (the hammer's own: its striking face looks along +x, a third of the way down the haft's far end)
+	var hammer: Node3D = acts["Hammer"]
+	var back := hammer.global_transform.affine_inverse()
+	for mi: MeshInstance3D in hammer.find_children("*", "MeshInstance3D", true, false):
+		for v in mi.mesh.get_faces():
+			head.append(back * mi.global_transform * v)
+	var blows := []
+	var flat := true
+	for t: float in [0.45, 0.95, 1.3]:
+		Tools.pose("tool_anvil", acts, t)
+		var low := INF
+		var face := Vector2(INF, -INF)   # (lowest and highest of the striking face)
+		for v in head:
+			var y := (hammer.global_transform * v).y
+			low = minf(low, y)
+			if v.x > 0.139:
+				face = Vector2(minf(face.x, y), maxf(face.y, y))
+		blows.append([t, snappedf(low - TOP, 0.001), snappedf(face.x - TOP, 0.001), snappedf(face.y - TOP, 0.001)])
+		flat = flat and absf(face.x - TOP) < 0.006 and absf(face.y - TOP) < 0.012 and absf(low - TOP) < 0.006
+	check(flat, "each ring of the anvil is a blow with the hammer's face, flat on it (when, and m over the anvil: its lowest, the face's lowest and highest) %s" % [blows])
+	var deepest := INF
+	for i in 201:
+		Tools.pose("tool_anvil", acts, 0.01 * i)
+		for v in head:
+			var p: Vector3 = hammer.global_transform * v
+			if absf(p.z) < 0.08 and p.x > -0.28 and p.x < 0.19:
+				deepest = minf(deepest, p.y - TOP)
+	check(deepest > -0.006, "...and it is never in the anvil on the way (%.3f m)" % deepest)
+	Tools.pose("tool_anvil", acts, 2.0)
+	check(_shown(a) == rest, "...and it lies as it lay when it is done")
+	a.free()
 
 
 # The outhouse (Dec 21): a prop a demon can be, and the same thing as a walk-in building; every look both (Dec 23).
