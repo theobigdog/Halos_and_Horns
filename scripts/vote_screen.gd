@@ -10,6 +10,8 @@ extends Control
 const Art = preload("res://scripts/realm_art.gd")
 const MapVote = preload("res://scripts/map_vote.gd")
 const LEAST := Vector2(980, 620)     # everything is laid out for at least this much room; a smaller screen gets it smaller
+const READY_PX := 26                 # the Ready button's letters; the other one has 15 (first guess)
+const READY_PAD := Vector2(34, 11)
 const CLICK_GAP := 0.25              # (the host takes no more than one every MapVote.GAP)
 
 var main
@@ -28,8 +30,8 @@ var _sub: Label
 var _clock: Control
 var _says: Label
 var _ready_button: Button
+var _was_ready := false
 var _back: Button
-var _fine: Label
 
 
 static func open(on_main, layer: Node, sent: Array, counts: Array) -> Control:
@@ -80,18 +82,29 @@ func _ready() -> void:
 	_says = Art.label("", 19, Color("ffe6ae"), true)
 	_says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_all.add_child(_says)
-	_ready_button = Art.button("Ready", func(): main.next_round.press())
+	_ready_button = Art.button("Ready", func(): main.next_round.press(), true, READY_PX)   # (gold and big: Ted, Jan 1, "a little bigger and more obvious")
 	_ready_button.tooltip_text = "When everybody is ready the voting closes at once, and the round starts as soon as the map is there."
+	Art.dress(_ready_button, true, READY_PX, READY_PAD)
 	_all.add_child(_ready_button)
 	_back = Art.button("Back to the lobby", put_aside)
 	_back.tooltip_text = "Your vote stays. \"Vote for the next map\", under the countdown, brings this back."
 	_all.add_child(_back)
-	_fine = Art.label("Only the numbers are shown. Nobody sees who voted for what.", 14, Art.SOFT)
-	_fine.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_all.add_child(_fine)
 	resized.connect(_fit)
 	_fit()
+	visibility_changed.connect(_menus_below)
+	tree_exiting.connect(_menus_below.bind(true))
 	visible = _wanted()
+	_menus_below()
+
+
+# The lobby under this has parts with a z of their own ("If you're an angel", the horns and halos of its buttons): they stood on the cards
+# (Ted, Jan 1: "it shouldn't say anything about your look as a demon or angel"). All of it goes down while this is there; the menus' own
+# windows (20 and up) still come over it.
+const BELOW := -10
+
+func _menus_below(gone := false) -> void:
+	if is_instance_valid(main) and main.menus is CanvasItem:
+		main.menus.z_index = BELOW if visible and not gone else 0
 
 
 func close() -> void:
@@ -217,6 +230,9 @@ func _process(_delta: float) -> void:
 	var ready: Array = main.next_round.ready_names
 	var me: bool = main.next_round.is_ready_now()
 	_ready_button.text = "%s   (%d of %d)" % ["You're ready!" if me else "Ready", ready.size(), main.lobby_names.size()]
+	if me != _was_ready:   # (ready: the gold has done its work)
+		_was_ready = me
+		Art.dress(_ready_button, not me, READY_PX, READY_PAD)
 	_clock.queue_redraw()
 	_row()
 
@@ -264,7 +280,7 @@ func _fit() -> void:
 	_clock.size = Vector2(face, face)
 	_clock.position = Vector2(roundf((w - face) * 0.5), y)
 	y += face
-	var foot := (26.0 + 40.0 + 18.0 + 30.0) if low else (28.0 + 42.0 + 20.0 + 64.0)
+	var foot := (26.0 + 60.0 + 12.0) if low else (28.0 + 62.0 + 44.0)
 	var k := minf(1.5, minf((h - y - foot) / (470.0 + 28.0 + 108.0), (w - 40.0) / (3.0 * 396.0)))
 	lay(_on, w * 0.5, y + 108.0 * k, k)   # (the winner grows, horns and all)
 	y += (108.0 + 470.0 + 28.0) * k + (4.0 if low else 18.0)
@@ -272,9 +288,6 @@ func _fit() -> void:
 	_says.position = Vector2(0, y)
 	y += 26.0 + (6.0 if low else 14.0)
 	_ready_button.position.y = y
-	_back.position.y = y
-	_fine.size = Vector2(w, 18)
-	_fine.position = Vector2(0, y + (40.0 if low else 48.0))
 	_row()
 	queue_redraw()
 
@@ -282,9 +295,10 @@ func _fit() -> void:
 func _row() -> void:
 	for b in [_ready_button, _back]:
 		b.size = b.get_combined_minimum_size()
-	var x := roundf((_all.size.x - _ready_button.size.x - _back.size.x - 10.0) * 0.5)
+	var x := roundf((_all.size.x - _ready_button.size.x - _back.size.x - 14.0) * 0.5)
 	_ready_button.position.x = x
-	_back.position.x = x + _ready_button.size.x + 10.0
+	_back.position.y = _ready_button.position.y + roundf((_ready_button.size.y - _back.size.y) * 0.5)
+	_back.position.x = x + _ready_button.size.x + 14.0
 
 
 # Cards side by side round `mid`, their upper edge at `y`, `k` times as big as they were drawn for.

@@ -333,10 +333,12 @@ func _comings_and_goings() -> void:
 
 	# put aside, and back
 	var s: Control = main.vote_screen
+	check(s.visible and main.menus.z_index == s.BELOW, "nothing of the lobby shows through the cards")
 	s.put_aside()
 	await pause(0.1)
 	main.menus.refresh()
 	var after_all: BaseButton = main.menus.button("Vote for the\nnext map")
+	check(main.menus.z_index == 0, "put aside: the lobby stands as it always does")
 	check(not s.visible and main.menus.at("lobby") and main.menus.shows("lobby") and after_all != null and after_all.is_visible_in_tree(), "put aside: the lobby is back, with a button to vote after all")
 	after_all.pressed.emit()
 	await pause(0.1)

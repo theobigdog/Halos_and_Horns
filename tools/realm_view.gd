@@ -34,8 +34,7 @@ class Stub extends Node:
 	var state := State.LOBBY
 	var mode := "online"
 	var building_online := false
-	class Menus extends Node:   # (menu_frame.gd, at the lobby)
-		var visible := true
+	class Menus extends Control:   # (menu_frame.gd, at the lobby)
 		func at(id: String) -> bool: return id == "lobby"
 		func shows(id: String) -> bool: return id == "lobby"
 	var menus := Menus.new()
