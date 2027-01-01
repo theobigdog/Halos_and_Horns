@@ -5,7 +5,6 @@
 # live in prop_animator.gd; prop_library.gd lists them with the other props.
 extends RefCounted
 
-const ClassicLook = preload("res://scripts/classic_look.gd")
 const Models = preload("res://scripts/models.gd")
 const Surfaces = preload("res://scripts/surfaces.gd")
 
@@ -34,15 +33,28 @@ const TYPES := {
 	"coconut": {"shape": "cylinder", "radius": 0.12, "height": 0.22, "label": "Coconut", "hp": 35, "speed": 8.0, "mass": 0.4, "round": true, "cat": "Village & nature"},
 	"beehive": {"shape": "cylinder", "radius": 0.33, "height": 0.95, "label": "Beehive", "hp": 80, "speed": 6.0, "mass": 1.0, "cat": "Village & nature"},
 }
-const ClassicProps = preload("res://scripts/classic_props.gd")
-const EvilFlora = preload("res://scripts/evil_flora.gd")
-const Armoury = preload("res://scripts/armoury.gd")
-const BakeryProps = preload("res://scripts/bakery_props.gd")
-const KeepsakeProps = preload("res://scripts/keepsake_props.gd")
-const FloraGarden = preload("res://scripts/flora_garden.gd")
-const PotionProps = preload("res://scripts/potion_props.gd")   # (the Demon Store's potions, Ted, Dec 9)
-const Disco = preload("res://scripts/disco.gd")   # (the disco ball prop, Dec 10)
-const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (sandbox toys, Dec 10)
+# (read when somebody first wants one: prop_kits.gd)
+const Kits = preload("res://scripts/prop_kits.gd")
+static var ClassicLook: GDScript:
+	get: return Kits.of("classic_look")
+static var ClassicProps: GDScript:
+	get: return Kits.of("classic_props")
+static var EvilFlora: GDScript:
+	get: return Kits.of("evil_flora")
+static var Armoury: GDScript:
+	get: return Kits.of("armoury")
+static var BakeryProps: GDScript:
+	get: return Kits.of("bakery_props")
+static var KeepsakeProps: GDScript:
+	get: return Kits.of("keepsake_props")
+static var FloraGarden: GDScript:
+	get: return Kits.of("flora_garden")
+static var PotionProps: GDScript:   # (the Demon Store's potions, Dec 9)
+	get: return Kits.of("potion_props")
+static var Disco: GDScript:   # (the disco ball prop, Dec 10)
+	get: return Kits.of("disco")
+static var SandboxProps: GDScript:   # (sandbox toys, Dec 10)
+	get: return Kits.of("sandbox_props")
 
 
 static func has(type_name: String) -> bool:
@@ -50,17 +62,8 @@ static func has(type_name: String) -> bool:
 			or FloraGarden.TYPES.has(type_name) or PotionProps.has(type_name) or Disco.has(type_name) or SandboxProps.has(type_name)
 
 
+# (prop_library.gd goes to the other sets by itself, MAKERS: it comes here for what is in TYPES)
 static func make(type_name: String) -> Node3D:
-	if BakeryProps.has(type_name):
-		return BakeryProps.make(type_name)
-	if KeepsakeProps.has(type_name):
-		return KeepsakeProps.make(type_name)
-	if PotionProps.has(type_name):
-		return PotionProps.make(type_name)
-	if Disco.has(type_name):
-		return Disco.make_prop(type_name)
-	if SandboxProps.has(type_name):
-		return SandboxProps.make(type_name)
 	var root := Node3D.new()
 	match type_name:
 		"jack_o_lantern_grin": _jack(root, 0)
@@ -71,9 +74,7 @@ static func make(type_name: String) -> Node3D:
 		"powder_keg": _keg(root)
 		"rocking_chair": _rocking_chair(root)
 		"weaponrack_armed": _weapon_rack(root)
-		_:
-			if not EvilFlora.make(type_name, root) and not FloraGarden.make(type_name, root):
-				ClassicProps.make(type_name, root)
+		_: ClassicProps.make(type_name, root)
 	return root
 
 

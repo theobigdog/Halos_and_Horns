@@ -505,7 +505,7 @@ static func _press_prop(main: Node, i: int, count: int, before := false) -> void
 static var _joined := {}   # kind -> [the link, how often it had been worked] as our disguise last joined in
 static func next_press(type_name: String, n: int) -> int:
 	var kind := PropAnims.kind(type_name)
-	var chooses := PropAnims.ShopKit.turns(kind)
+	var chooses: int = PropAnims.ShopKit.turns(kind)
 	var turns: int = maxi(PropAnims.PoolProps.TURNS.get(kind, 1), chooses)
 	var main := _m()
 	if turns > 1 and main != null:

@@ -8,7 +8,9 @@
 # One that hangs with nothing under it opens again by itself, comes_back seconds after it was folded, or a road of them would stay broken.
 extends "res://scripts/door_leaf.gd"
 
-static var Fold: GDScript = load("res://scripts/umbrella_fold.gd")   # (not a preload: that reads the whole of it once more, though it is there)
+const Kits = preload("res://scripts/prop_kits.gd")
+static var Fold: GDScript:   # (not a preload: that reads the whole of it once more, though it is there. Nor a load() as this one is read: prop_kits.gd)
+	get: return Kits.of("umbrella_fold")
 static var AnimSounds: GDScript = load("res://scripts/prop_anim_sounds.gd")   # (not a preload: that reads the whole of it once more, though it is there)
 
 const FOLDING := 1.3        # s from spread to furled (first guess)

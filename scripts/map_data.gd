@@ -794,8 +794,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 					c["stray"] = ds
 			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
 				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
-			if c["prop"] == PropLib.Paintings.PROP:   # a painting's size, frame and picture (Ted 3, Dec 21): kept only when not the default
-				var pc := PropLib.Paintings.choices({"canvas": int(_num(p.get("canvas"), 0.0, 99.0, PropLib.Paintings.DEF_CANVAS)),
+			if c["prop"] == PropLib.PAINTING:   # a painting's size, frame and picture (Dec 21): kept only when not the default
+				var pc: Array = PropLib.Paintings.choices({"canvas": int(_num(p.get("canvas"), 0.0, 99.0, PropLib.Paintings.DEF_CANVAS)),
 						"frame": int(_num(p.get("frame"), 0.0, 99.0, PropLib.Paintings.DEF_FRAME)), "picture": int(_num(p.get("picture"), 0.0, 999.0, PropLib.Paintings.DEF_PICTURE))})
 				for ki in 3:
 					if pc[ki] != [PropLib.Paintings.DEF_CANVAS, PropLib.Paintings.DEF_FRAME, PropLib.Paintings.DEF_PICTURE][ki]:

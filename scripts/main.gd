@@ -444,6 +444,7 @@ func _ready() -> void:
 			f.call(true)
 		get_viewport().disable_3d = title_screen != null and title_screen.showing()   # (the command line may have gone on)
 		_finish_loading()
+	PropLib.Kits.read_on()   # (the scripts of the props, which no longer hold up the menu)
 	booted = true
 	ShaderAhead.go(false)
 	boot_done.emit()
@@ -735,7 +736,7 @@ func _map_work(want := "") -> void:
 			_ahead.remove_at(i)
 	_map_later = ""
 	Finished.settle(given.is_empty())
-	PropsAhead.read_movers(sure)
+	_read_movers(sure)
 	if given.is_empty():
 		MapCache.note()
 		ShaderAhead.note()
@@ -746,6 +747,13 @@ func _map_work(want := "") -> void:
 	print("boot: map \"%s\" ready behind the menu: its file %d ms, scenery %d, pieces %d, (the menu %d), into the world %d, props %d, the rest %d; %d kinds off the disk, %d kept there" % ([map_data["name"]]
 			+ range(1, times.size()).map(func(i): return times[i] - times[i - 1]) + [Finished.there, Finished.written]))
 	_read_editor()
+
+
+# What moves this map's props. After what moves props at all: the engine reads one script at a time, and a round waits for those (_when_map_ready).
+func _read_movers(placed: Array) -> void:
+	while PropLib.Kits.reading():
+		await get_tree().process_frame
+	PropsAhead.read_movers(placed)
 
 
 # How a map's pieces, hills and scenery are made: map_pieces.gd (the copies of the game read that one, and nothing of this).
@@ -897,6 +905,9 @@ func _when_map_ready(go: Callable) -> void:
 		_map_in = -1
 		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and not plain and Time.get_ticks_msec() < effects_till and mode == was:
 			_map_screen.step(_map_done, "first", 0.2)   # (the effects had to wait for the map)
+			await get_tree().process_frame
+		while PropLib.Kits.reading() and mode == was:   # (pressed the moment the menu was up: in the round an E would stand still for its prop's script)
+			_map_screen.step(1.0, "map")
 			await get_tree().process_frame
 		_free_ahead()
 		_map_hurry = false
