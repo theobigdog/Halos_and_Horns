@@ -2,7 +2,7 @@
 # strafing and backpedalling, and the skeleton's modifiers (the cape, the crouch) stepped by hand at the same DT as
 # the animation, so the cloth's springs see game-speed motion.
 #   tools\render_hidden.ps1 -s res://tools/tall_motion.gd '--' --who=TallKnight --move=run --out=kn_run
-#   --move   run | sprint | strafe (sideways to his left) | backpedal | walk | sneak | crouch (on the spot, down at the second frame)
+#   --move   run | sprint | strafe (sideways to his left) | backpedal | walk | sneak | crouch (on the spot, down at the second frame) | fly | fastfly (a demon's, with its fire)
 #   --act=throw (at the second frame; with any move), --look=0.8 (up, radians; -0.8: down)
 #   --view   side | back | front ; --every=0.0333 ; --n=12 ; --skip=1.2
 # Writes tools/previews/tall_m_<out>.png (frames left to right, top to bottom).
@@ -83,7 +83,7 @@ func _go() -> void:
 	b.crouching = move == "sneak"
 	var base_v := 6.0 if role == "angel" else 6.5
 	var dirs := {"run": Vector3(base_v, 0, 0), "sprint": Vector3(base_v * 1.6, 0, 0), "walk": Vector3(3, 0, 0),
-			"sneak": Vector3(base_v * 0.45, 0, 0), "strafe": Vector3(0, 0, -base_v), "backpedal": Vector3(-base_v, 0, 0), "crouch": Vector3.ZERO}
+			"sneak": Vector3(base_v * 0.45, 0, 0), "strafe": Vector3(0, 0, -base_v), "backpedal": Vector3(-base_v, 0, 0), "crouch": Vector3.ZERO, "fly": Vector3(base_v, 0, 0), "fastfly": Vector3(base_v * 1.6, 0, 0)}
 	var vel: Vector3 = dirs.get(move, Vector3(base_v, 0, 0))
 	var p := Vector3.ZERO
 	var t := 0.0
@@ -91,11 +91,26 @@ func _go() -> void:
 	var next_shot := skip
 	var acted := false
 	b._last = b.global_position
+	if move in ["fly", "fastfly"]:
+		b.flying = true
+		p.y = 1.5
+		var fire := preload("res://scripts/effects.gd").fly_flames()
+		b.get_parent().add_child(fire)
+		fire.emitting = true
+		preload("res://scripts/effects.gd").flame_body(fire, func() -> Array: return [b, ""])
+		b.set_meta("fire", fire)
+		await process_frame
+		await process_frame
 	while frames.size() < n:
 		p += vel * DT
 		b.global_position = p
 		ap.advance(DT)
 		b._process(DT)
+		if b.has_meta("fire"):
+			var fx: Node3D = b.get_meta("fire").get_meta("fx")
+			fx.set_process(false)
+			b.get_meta("fire").position = p + Vector3.UP * 0.1
+			fx._process(DT)
 		sk.advance(DT)
 		t += DT
 		if move == "crouch" and t >= skip + every * 0.5:
@@ -107,7 +122,7 @@ func _go() -> void:
 			b.play_action({"throw": "Throw"}.get(args["act"], args["act"]), 0.45)
 		if t + 0.0001 >= next_shot:
 			next_shot += every
-			var look := Vector3(p.x, h * 0.55, p.z)
+			var look := Vector3(p.x, p.y + h * 0.55, p.z)
 			match view:
 				"side": cam.position = look + Vector3(0, h * 0.5, h * 3.4)
 				"front": cam.position = look + Vector3(h * 3.0, h * 0.5, h * 1.2)

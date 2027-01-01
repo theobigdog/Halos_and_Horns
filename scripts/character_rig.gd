@@ -51,6 +51,7 @@ const WingMotion = preload("res://scripts/wing_motion.gd")
 # the middle of the burst. Your own body throws it the moment you dash. Anyone else's (the host's fx "act" asks for it
 # as the dash is approved) waits for the burst of speed to show in the motion it sees, so it lands mid-burst there too.
 const DashPunch = preload("res://scripts/dash_punch.gd")
+const FastFlight = preload("res://scripts/fast_flight.gd")
 const PUNCH_FAST := 15.0           # m/s: the burst of speed a dash shows (walking 6, sprinting 9.6, a dash 22)
 const PUNCH_WAIT := 0.4            # seconds someone else's punch waits for that burst before it is thrown anyway
 const PUNCH_LATE := 0.12           # seen late: it starts at most this far in, so the strike itself still shows
@@ -61,6 +62,7 @@ var anim: AnimationPlayer
 var wings: Node3D
 var role := "angel"
 var flying := false              # set by whoever owns it (demons flying)
+var fast_flight := false         # ...at a run (fast_flight.gd)
 var wings_open := false          # the Wardrobe's: a demon's wings spread to be seen (in the game they shut standing still)
 var look := Vector2.ZERO         # where they look, against the way the body faces: up (radians), round to the left. Angels only (head_look.gd)
 var _looks: HeadLook
@@ -137,6 +139,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	SneakGait.add(anim, tall)
 	DashPunch.add(anim)
+	FastFlight.add(anim)
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
@@ -274,6 +277,11 @@ func _punch_lean(delta: float) -> void:
 	var t := -1.0
 	if anim.current_animation == DashPunch.NAME:
 		t = anim.current_animation_position
+	if t < 0.0 and anim.current_animation == FastFlight.NAME:   # (climbing or diving the body goes some of the way with it)
+		_lean.amount = move_toward(_lean.amount, 0.6, delta * 2.0)
+		_lean.fist = move_toward(_lean.fist, 1.0, delta * 8.0)
+		_lean.aim = _lean.aim.slerp(_dash_aim(_lean.aim), 1.0 - exp(-8.0 * delta)).normalized()
+		return
 	if t < 0.0:
 		_lean.amount = move_toward(_lean.amount, 0.0, delta * 6.0)
 		_lean.fist = move_toward(_lean.fist, 0.0, delta * 8.0)
@@ -358,6 +366,7 @@ func _process(delta: float) -> void:
 	elif _fast and (speed < PUNCH_FAST * 0.7 or speed < _calm + 2.0):
 		_fast = false
 	_calm = lerpf(_calm, speed, minf(1.0, delta * 1.5))
+	fast_flight = flying and across > (FastFlight.OUT if fast_flight else FastFlight.IN)
 	if _punch_wait >= 0.0:
 		if _fast and _fast_at > _punch_wait - 0.5:
 			_throw_punch(t_now - _fast_at + PUNCH_SEEN)
@@ -381,7 +390,9 @@ func _process(delta: float) -> void:
 			_over.at = anim.current_animation_position   # (in step, should it have to take over)
 	var gaiting := false
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
-		if (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
+		if flying and fast_flight and not _tight():
+			_play(FastFlight.NAME, 0.22)
+		elif (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
 			_play("Jump_Idle")
 		elif _speed > 0.4:
 			_pace(delta)

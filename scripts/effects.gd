@@ -1580,6 +1580,14 @@ class FlyFlames extends Node3D:
 	const JET_LEN := 1.15       # metres
 	const JET_WIDE := 0.62
 	const LEAN := 0.1           # how far the jet bends back per m/s of flight
+	const FastFlight = preload("res://scripts/fast_flight.gd")
+	const MORE := 1.7              # at a run (fast_flight.gd): as many flames more, each this much longer-lived and bigger...
+	const MORE_LIFE := 1.25
+	const MORE_BIG := 1.3
+	const MORE_JET := Vector2(1.25, 1.6)   # ...and the jet so much wider and longer. First guesses
+	const MORE_LEAN := 0.16        # ...bent further back
+	var _hot := 0.0                # how much of that shows now
+	var _is_fast := false
 	const FLAMES := [10, 18, 26]   # by graphics quality
 	const EMBERS := [4, 8, 12]
 	const TONGUES := [4, 6, 8]     # little flames taking root on the body itself, at most
@@ -1617,7 +1625,7 @@ class FlyFlames extends Node3D:
 			_adopt.call_deferred()
 			return
 		reparent(src.get_parent(), false)
-		var nf: int = FLAMES[clampi(q, 0, 2)]
+		var nf := roundi(FLAMES[clampi(q, 0, 2)] * MORE)
 		var ne: int = EMBERS[clampi(q, 0, 2)]
 		_mm = MultiMesh.new()
 		_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1680,23 +1688,28 @@ class FlyFlames extends Node3D:
 			return
 		_mmi.visible = true
 		_power = move_toward(_power, 1.0 if on else 0.0, delta * 6.0)
+		var over := Vector2(_vel.x, _vel.z).length()
+		_is_fast = on and over > (FastFlight.OUT if _is_fast else FastFlight.IN)
+		_hot = move_toward(_hot, 1.0 if _is_fast else 0.0, delta * 4.0)
 		_find_roots(delta)
 		var at := gp                  # where the fire starts: the middle of what hangs lowest
 		if _roots.ok:
 			at = _roots.centre + Vector3.UP * 0.05   # (a little inside it)
 			prev += at - gp
 		var smoky := _smoky()
-		var axis := (Vector3.DOWN - Vector3(_vel.x, 0.0, _vel.z) * LEAN).normalized()
+		var axis := (Vector3.DOWN - Vector3(_vel.x, 0.0, _vel.z) * lerpf(LEAN, MORE_LEAN, _hot)).normalized()
 		var inv := global_transform.affine_inverse()
 		var nf := _flames.size()
 		var ne := _embers.size()
 		if on:
 			# (as many as are due, up to 4 a frame, so a slow frame doesn't leave gaps in the trail)
-			var every := (SMOKE_LIFE if smoky else LIFE * _life_x()) / nf
+			var every := (SMOKE_LIFE if smoky else LIFE * _life_x()) / (nf * lerpf(1.0 / MORE, 1.0 / MORE_LIFE, _hot))
 			_tf -= delta
 			var k := 0
 			while _tf <= 0.0 and k < 4:
 				_shed(_flames[_nf], at.lerp(prev, clampf(-_tf / maxf(delta, 0.001), 0.0, 1.0)), axis, smoky)
+				_flames[_nf][4] *= lerpf(1.0, MORE_LIFE, _hot)
+				_flames[_nf][5] *= lerpf(1.0, MORE_BIG, _hot)
 				_nf = (_nf + 1) % nf
 				_tf += every
 				k += 1
@@ -1726,8 +1739,8 @@ class FlyFlames extends Node3D:
 		# the jet (its tip where it always was, however high it starts)
 		var turned := Basis(Quaternion(Vector3.DOWN, axis))
 		var hollow := _roots.ok and _roots.hollow
-		var long := clampf(at.y - gp.y + JET_LEN * 0.88, 0.8, 1.35)
-		_mm.set_instance_transform(0, inv * Transform3D(turned * Basis.from_scale(Vector3(JET_WIDE * lerpf(1.0, 0.8, _spread) * _trim, long, JET_WIDE)), at) if _power > 0.01 and not hollow else NONE)
+		var long := clampf(at.y - gp.y + JET_LEN * 0.88, 0.8, 1.35) * lerpf(1.0, MORE_JET.y, _hot)
+		_mm.set_instance_transform(0, inv * Transform3D(turned * Basis.from_scale(Vector3(JET_WIDE * lerpf(1.0, 0.8, _spread) * _trim * lerpf(1.0, MORE_JET.x, _hot), long, JET_WIDE)), at) if _power > 0.01 and not hollow else NONE)
 		_mm.set_instance_custom_data(0, Color(_power, 0.37, clampf(_roots.wide / JET_WIDE, 0.3, 1.0) if _roots.ok else 0.6, 1.0))
 		# ...and the little flames that feed it, each rooted on the body itself, all leaning in to join it
 		var nt := _tongue_count()

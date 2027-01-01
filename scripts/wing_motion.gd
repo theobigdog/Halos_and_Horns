@@ -33,6 +33,7 @@
 extends RefCounted
 
 const WingFold = preload("res://scripts/wing_fold.gd")
+const FastFlight = preload("res://scripts/fast_flight.gd")
 const META := "wing_rig"
 
 # Bursts (Ted, Dec 6: "make the wings of angels flap a bit, when they jump, or especially when a dash or holy leap are
@@ -84,6 +85,7 @@ var _burst_t := -1.0
 var _burst_p := 0.0
 var _fly_w := 0.0
 var _air_w := 0.0
+var _hard := 0.0                   # flying at a run (fast_flight.gd): bigger, quicker beats
 var _move_w := 0.0
 var _tuck_w := 0.0
 # the chest's rocking, ridden out (see _calm_basis)
@@ -796,9 +798,10 @@ func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	if _fly_w > 0.001 and _burst_t < 0.0:
 		# (a beat quickens when climbing hard, slows when coasting down)
 		var hz := (2.6 if bat else 2.2) * (1.0 + 0.12 * clampf(vel.y / 6.0, -1.0, 1.0))
-		_phase = fposmod(_phase + delta * hz, 1.0)
+		_hard = move_toward(_hard, 1.0 if rig.fast_flight else 0.0, delta * 4.0)
+		_phase = fposmod(_phase + delta * hz * lerpf(1.0, FastFlight.WINGS, _hard), 1.0)
 		beat_w = maxf(beat_w, _fly_w)
-		amp = maxf(amp, 0.85)
+		amp = maxf(amp, lerpf(0.85, 1.12, _hard))
 	if beat_w > 0.001:
 		target = _mix(target, _beat_pose(_phase, amp, bat), beat_w)
 	# smoothing (quick while beating: the beat itself is the motion)
