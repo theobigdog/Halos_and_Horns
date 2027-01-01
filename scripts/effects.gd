@@ -1230,9 +1230,8 @@ const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prisma
 static func _mat(key: String) -> ShaderMaterial:
 	if not _cache.has(key):
 		var code: String = (SHADERS[key][0] as String).replace("HEAD", BILLOW_HEAD).replace("NOISE", NOISE)
-		if key == "flash":    # a flash shines over everything, it isn't cut off by the ground
-			code = code.replace("fog_disabled;", "fog_disabled, depth_test_disabled;")
-		elif key == "sara_hearts":
+		# (a flash is hidden by what stands before it like anything else: nothing shines through walls. Ted, Jan 1 2027)
+		if key == "sara_hearts":
 			code = code.replace("const bool HEARTS = false;", "const bool HEARTS = true;")
 		elif key in ["magma_fire", "abyss_fire", "prismatic_fire"]:
 			code = code.replace("const int LOOK = 0;", "const int LOOK = %d;" % {"magma_fire": 1, "abyss_fire": 2, "prismatic_fire": 3}[key])
