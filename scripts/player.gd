@@ -892,7 +892,8 @@ func _physics_step(delta: float) -> void:
 
 	# Hatred always refills; flying spends it faster than it refills (unless boosted).
 	if role == "demon":
-		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down
+		flying = want_fly and "fly" in loadout["demon"] and not frozen and hatred > 0.5 and skill_lock <= 0.0 and not _struck_down \
+				and not (want_fly and SlowGround.chained(role, global_position))
 		hatred += HATRED_REGEN * hatred_regen_multiplier * GameRules.f("hatred_regen") * TeamLean.mult("demon", "hatred") * delta
 		if flying:
 			hatred -= HATRED_FLY_DRAIN * GameRules.f("fly_drain") * delta
@@ -3096,6 +3097,10 @@ func use_skill(slot: int) -> bool:
 			_coyote = 0.0
 			_jump_buffer = 0.0
 			point = global_position
+		"chains":
+			origin = pivot.global_position     # (on the crosshair's line in both views, as for the Hatred Neutralizer)
+			if _rig:
+				_rig.play_action("Throw", 0.45)
 		"kick":
 			origin = pivot.global_position     # reach is measured from us, not the camera
 			Effects.swing(get_parent(), origin - Vector3.UP * 0.8, dir)

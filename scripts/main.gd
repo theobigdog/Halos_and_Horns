@@ -164,6 +164,7 @@ var bonus_label: Label
 var powerup_label: Label
 var effect_icons                 # the top-right row of effect icons (effect_icons.gd)
 var my_aura: Node3D              # our own power-up aura, as others see it (aura.gd)
+var _in_chains := false   # Righteous Chains have hold of us
 var _sense_bubble: MeshInstance3D
 var _sense_cherub: Node3D          # Cherub Sense: the little cherub dangling above our head
 var _sense_sound_time := 0.0
@@ -5800,6 +5801,17 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				user.confirm_hit()
 			broadcast_fx("word", [origin, aim * reach])
 			print("[decider] holy word struck down %d flier(s)" % n)
+		"chains":
+			# Righteous Chains: they come up where the crosshair points, or as far that way as they reach, on whatever ground is there.
+			var aim := dir.normalized()
+			var eye := _honest_eye(user, origin)
+			var hit := _ray(eye, eye + aim * Skills.chains_reach(), [user])
+			var air: Vector3 = hit["position"] - aim * minf(0.4, eye.distance_to(hit["position"]) * 0.5) if not hit.is_empty() else eye + aim * Skills.chains_reach()
+			var at := ground_below(ThrowStart.under_roof(get_world_3d().direct_space_state, air, air + Vector3.UP * 0.5))
+			broadcast_fx("chains", [at, Skills.chains_radius(), Skills.chains_time()])
+			if user != player and user.has_method("throws"):
+				user.throws()
+			print("[decider] righteous chains")
 		"hover":
 			# (their own game takes them up; the others are told, to see and hear them flap)
 			if net:
@@ -6565,6 +6577,10 @@ func _update_sense_bubble(delta: float) -> void:
 		mat.albedo_color = Color(1.0, 0.15, 0.1, 0.12)
 		_sense_bubble.material_override = mat
 		player.add_child(_sense_bubble)
+	var held: bool = not SlowGround.fields.is_empty() and mode in ["practice", "online"] and SlowGround.chained(player.role, player.global_position)
+	if held and not _in_chains and state != State.ENDED:
+		_toast("CHAINED!", 1.2)
+	_in_chains = held
 	# The cherub over our head, for as long as the power-up lasts.
 	var sensing: bool = mode in ["practice", "online"] and player.role == "angel" and player.powerup_left("sense") > 0.0
 	if sensing and not is_instance_valid(_sense_cherub):

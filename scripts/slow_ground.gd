@@ -19,6 +19,15 @@ const MOATS := ["lava_moat", "lava_moat_corner"]
 const MARK := &"slows"     # on what is solid: [the team, how high up in it, or INF for all of it]
 
 
+# What an angel grows out of the ground for a moment: every field of Righteous Chains that stands just now (righteous_chains.gd, on every screen).
+static var fields: Array = []
+
+
+# Is this demon held by such chains? (They don't let it fly off.)
+static func chained(role: String, feet: Vector3) -> bool:
+	return fields.any(func(f) -> bool: return f.takes(role, feet) > 0.0)
+
+
 # A piece of the map that was just put on it. (`kind`: a ground block's, or a building's.)
 static func mark(n: Node, kind: String) -> void:
 	if not (KINDS.has(kind) or kind in MOATS):
@@ -30,6 +39,13 @@ static func mark(n: Node, kind: String) -> void:
 
 # The share of their speed it takes from somebody of this team whose feet are here (0: dry ground).
 static func takes(space: PhysicsDirectSpaceState3D, role: String, feet: Vector3, but: Array[RID] = []) -> float:
+	var most := 0.0
+	for f in fields:
+		most = maxf(most, f.takes(role, feet))
+	return maxf(most, _ground_takes(space, role, feet, but))
+
+
+static func _ground_takes(space: PhysicsDirectSpaceState3D, role: String, feet: Vector3, but: Array[RID]) -> float:
 	if space == null:
 		return 0.0
 	var share: float = GameRules.f("lava_slow" if role == "angel" else "holy_slow")

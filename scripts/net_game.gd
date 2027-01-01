@@ -4263,6 +4263,8 @@ func fly_sprint_ok(rec: Dictionary, pos: Vector3, flying: bool, t: float) -> boo
 # came in bunches counted a thirtieth of a second each at least, more than had passed: an honest demon at the end of
 # their Hatred was yanked out of the air. Never by the sender's own clock: one that stands still would fly for ever.)
 func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: float, t: float) -> void:
+	if flying and t > float(rec.get("mired_at", INF)) + MIRED_AFTER and SlowGround.chained(rec["role"], pos):
+		flying = false   # (Righteous Chains: nobody flies off out of them)
 	if rec["role"] == "demon":
 		var regen := HATRED_REGEN * GameRules.f("hatred_regen") * (PowerUps.surge_mult() if now() < rec.get("fast_hatred_until", 0.0) else 1.0)
 		regen *= TeamLean.allow("demon", "hatred")   # (team ahead: Simmering Hatred)

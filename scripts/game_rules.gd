@@ -16,7 +16,7 @@ extends RefCounted
 const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fast_hatred", "fire_burst", "heal", "vanish"]
 # The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
 # are written down here as well; tests/test_rules.gd compares the two.
-const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover",
+const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains",
 		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
@@ -124,6 +124,11 @@ const RULES := {
 	"cd_hover": ["skills", "Wing and a Prayer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"hover_time": ["skills", "Wing and a Prayer", "Hovers for", 0.25, 3.0, 0.25, 1.0, "x", "How long the wings hold an angel up there (x1: 2.5 s)."],
 	"hover_rise": ["skills", "Wing and a Prayer", "Height", 0.5, 2.0, 0.1, 1.0, "x", "How high up it takes an angel (x1: 3.5 m)."],
+	"cd_chains": ["skills", "Righteous Chains", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"chains_reach": ["skills", "Righteous Chains", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far away the chains can come up (x1: 18 m)."],
+	"chains_radius": ["skills", "Righteous Chains", "Size", 0.5, 2.0, 0.1, 1.0, "x", "How far around their middle they have hold of demons (x1: 3.5 m)."],
+	"chains_time": ["skills", "Righteous Chains", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long the chains stay (x1: 4 s)."],
+	"chains_slow": ["skills", "Righteous Chains", "Slowing", 0.25, 1.4, 0.05, 1.0, "x", "How much they slow a demon down (x1: it loses 65 % of its speed)."],
 	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits catch a demon)."],
 	# ---------------- Skills (demons) ----------------
 	"cd_minion": ["dskills", "Minion", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],

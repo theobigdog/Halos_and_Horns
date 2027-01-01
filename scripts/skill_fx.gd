@@ -20,6 +20,7 @@ const StompSounds = preload("res://scripts/stomp_sounds.gd")
 const BlessingSounds = preload("res://scripts/blessing_sounds.gd")
 const LiquidFire = preload("res://scripts/liquid_fire.gd")
 const BlindPowder = preload("res://scripts/blind_powder.gd")
+const RighteousChains = preload("res://scripts/righteous_chains.gd")
 const NeutralizeFx = preload("res://scripts/neutralize_fx.gd")
 const FxWarmup = preload("res://scripts/fx_warmup.gd")
 const Sfx = preload("res://scripts/sfx.gd")
@@ -27,7 +28,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const Arrivals = preload("res://scripts/arrivals.gd")
 
 const KINDS := ["descend", "hit_blast", "teleport", "teleport_out", "teleport_in", "fire_burst", "puddle", "powder", "powder_flash", "kick", "slam", "fear", "minion_pop",
-		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap"]
+		"stomp", "smite", "word", "neutralize", "neutralized", "struck", "dash", "boot", "book", "swing", "leap", "chains"]
 
 # How far off these are heard (m, from whoever hears them; first guesses): main.gd broadcast_near sends them to nobody further away. What dies
 # out only close by does so BEHIND further, or whoever was sent it couldn't hear it: the ear is the camera, some way behind the player.
@@ -89,6 +90,15 @@ static func show(on: Node, kind: String, args: Array) -> void:
 			parent.add_child(cloud)
 		"powder_flash":
 			BlindPowder.flash(parent, args[0])
+		"chains":
+			var field := RighteousChains.new()
+			field.radius = clampf(float(args[1]), 0.5, 12.0)
+			field.life_time = clampf(float(args[2]), 0.1, 20.0)
+			field.position = args[0]
+			if "stands_off" in on:   # (a clip's: nobody is held by it)
+				field.holds = false
+				field.stands_off = on.stands_off
+			parent.add_child(field)
 		"kick":
 			Effects.puff(parent, args[0], Color(1.0, 0.95, 0.6, 0.8), 1.2)
 		"slam":   # (a kicked demon meets a wall)

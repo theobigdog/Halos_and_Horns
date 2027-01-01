@@ -21,7 +21,7 @@ const PITCH := Color(0.1, 0.02, 0.04)
 const VIOLET := Color(0.78, 0.5, 1.0)
 enum { READY, COOLING, POOR, LOCKED, OFF, ON }
 const SWEEP_STEPS := 180.0     # how finely the cooling-down shade moves (each step is one redraw)
-const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "stomp", "melee"]
+const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains", "stomp", "melee"]
 const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
 const SHIELD := "M9 3 C13 14 25 18 50 18 C75 18 87 14 91 3 C98 20 95 34 92 48 C88 72 70 89 50 99 C30 89 12 72 8 48 C5 34 2 20 9 3 Z"
 const SHIELD_IN := "M15 20 C24 24 36 25 50 25 C64 25 76 24 85 20 C88 30 87 38 85 47 C81 68 67 82 50 91 C33 82 19 68 15 47 C13 38 12 30 15 20 Z"
@@ -219,6 +219,25 @@ func _g_hover() -> void:
 	_ivory("M40 34 C41 29 59 29 60 34 L64 62 C60 66 40 66 36 62 Z", {"bevel": 6.0})
 	stroke("M44 64 L40 78 L33 81", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
 	stroke("M56 64 L61 74 L56 84", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
+
+
+# (three chains standing up out of a glowing crack in the ground, the middle one with its cuff open)
+func _g_chains() -> void:
+	stroke("M14 79 Q32 74 50 79 Q68 84 86 78", [1.0, 6.0, 1.0], {"c1": GOLD, "mat": GLOW, "line": 1.6}, 6)
+	for way: Array in [[Vector2(28, 76), Vector2(20, 52), Vector2(34, 34), 5], [Vector2(72, 76), Vector2(80, 52), Vector2(66, 34), 5], [Vector2(50, 77), Vector2(46, 54), Vector2(50, 40), 4]]:
+		for i in int(way[3]):
+			var k := (i + 0.5) / int(way[3])
+			var at: Vector2 = (way[0] as Vector2).bezier_interpolate(way[1], way[1], way[2], k)
+			var on: Vector2 = (way[0] as Vector2).bezier_interpolate(way[1], way[1], way[2], k + 0.05) - at
+			var turn := on.angle() + PI * 0.5
+			var link := PackedVector2Array()
+			for j in 17:
+				link.append(at + Vector2(cos(TAU * j / 16.0) * (4.6 if i % 2 == 0 else 2.2), sin(TAU * j / 16.0) * 6.2).rotated(turn))
+			stroke([link], 2.6, {"c1": GOLD, "c2": GOLD2, "mat": METAL, "line": 1.5})
+	var cuff := PackedVector2Array()
+	for j in 15:
+		cuff.append(Vector2(50, 26) + Vector2.from_angle(PI * 0.5 + 0.5 + (TAU - 1.9) * j / 14.0) * 12.5)
+	stroke([cuff], 5.0, {"c1": IVORY, "c2": GOLD2, "mat": METAL, "line": 1.8})
 
 
 # (a fist from the front, in a burst: not the dash's, which flies sideways with a wing)

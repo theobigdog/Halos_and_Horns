@@ -31,6 +31,9 @@ const SKILLS := {
 	# (Ted, Dec 31: "desperately flapping its fairly useless wings to hover for a couple seconds and get a good look around", "need a better name")
 	"hover": {"team": "angel", "label": "Wing and a Prayer", "cooldown": 9.0,
 		"desc": "Jump higher than you should and flap for dear life: your wings hold you up there for 2.5 seconds, long enough for a good look around, and you can throw from up there. Press it in mid-air for one more push up. Crouch to give up early. Everybody near can hear you flap."},
+	# (Ted, Dec 31: "might replace the vacuum orb"; both are in until he has tried them)
+	"chains": {"team": "angel", "label": "Righteous Chains", "cooldown": 9.0,
+		"desc": "Golden chains shoot up out of the ground where you aim, up to 18 m away, and stay for 4 seconds. Every demon within 3.5 m of the middle, disguised or not, drags along at a third of its speed and can't fly off. They never tell you whether they have hold of one: watch for something crawling away."},
 	# Not pickable: the second half of Holy Leap.
 	"stomp": {"team": "angel", "label": "Cloud Stomp", "cooldown": 0.0, "part_of": "leap"},
 	# ---- demons ----
@@ -113,6 +116,11 @@ const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this 
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
 const STOMP_STUN := 1.0           # s they can't use skills ("STUNNED!")
+# Righteous Chains (Dec 31; first guesses)
+const CHAINS_REACH := 18.0        # m: how far away they can come up
+const CHAINS_RADIUS := 3.5        # m around the middle
+const CHAINS_TIME := 4.0          # s they stay
+const CHAINS_SLOW := 0.65         # the share of its speed a demon in them loses
 # Wing and a Prayer (Dec 31; first guesses)
 const HOVER_RISE := 3.5           # m it takes you up, from the ground or from wherever you are
 const HOVER_TIME := 2.5           # s it holds you there, once up
@@ -261,6 +269,22 @@ static func kick_range() -> float:
 
 static func kick_damage(slammed := false) -> int:
 	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
+
+
+static func chains_reach() -> float:
+	return CHAINS_REACH * GameRules.f("chains_reach")
+
+
+static func chains_radius() -> float:
+	return CHAINS_RADIUS * GameRules.f("chains_radius")
+
+
+static func chains_time() -> float:
+	return CHAINS_TIME * GameRules.f("chains_time")
+
+
+static func chains_slow() -> float:
+	return clampf(CHAINS_SLOW * GameRules.f("chains_slow"), 0.0, 0.95)
 
 
 static func hover_time() -> float:
