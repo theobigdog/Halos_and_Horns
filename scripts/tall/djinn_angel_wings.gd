@@ -158,19 +158,35 @@ static func _mesh(side: float) -> ArrayMesh:
 				var at := _feather(b, f, SHORT, FIVE, 0.85 + 0.15 * K.hash1(i + 63.3), 0.22 + 0.15 * K.hash1(i + 69.1))
 				if row == 0:
 					_rivet(b, f, 0.68, 0.0, 0.0072, at)
-	# ---- the bar inside the arm, under the plates' edges, in short lengths (so a bent joint opens no gap)
-	for i in 9:
-		var t0 := maxf(i / 9.0 - 0.02, 0.0)
-		var t1 := minf((i + 1) / 9.0 + 0.02, 1.0)
-		var path := []
+	# ---- the wing's front edge: forged sleeves bent round the arm from the front plates to the back ones, each lapping the next (so a
+	# bent joint opens no gap)
+	for i in 10:
+		var t0 := i / 10.0
+		var t1 := minf((i + 1) / 10.0 + 0.035, 1.0)
+		var base: int = b.v.size()
+		b.group()
+		b.paint(Color(K.hash1(i + 90.5), 0.8 + 0.2 * K.hash1(i + 93.3), 0.55, clampf(t0 * 0.6, 0.0, 1.0)), 0.0)
+		var len := _at(ARM, t0).distance_to(_at(ARM, t1))
 		for k in 4:
 			var t := lerpf(t0, t1, k / 3.0)
 			var a := _at(ARM, t)
 			var tg := (_at(ARM, minf(t + 0.03, 1.0)) - _at(ARM, maxf(t - 0.03, 0.0))).normalized()
-			var q := a - Vector2(tg.y, -tg.x) * 0.006
-			path.append(bend(Vector3(q.x, q.y, 0.01), side))
-		b.paint(Color(0.5, 0.15, 0.0, clampf(t0 * 0.6, 0.0, 1.0)), 2.0)
-		Q.tube(b, path, func(t: float) -> float: return lerpf(0.012, 0.007, lerpf(t0, t1, t)) - 0.0004 * (i % 2), 7, t0 * 0.8, i == 8, 1.5, Vector3(0, 0, 1))
+			var nn := Vector2(tg.y, -tg.x)
+			var fat: float = lerpf(1.0, 0.72, t) * ([1.0, 1.03, 1.0, 0.86][k] as float)
+			for j in 9:
+				var v := lerpf(-1.0, 1.0, j / 8.0)
+				var q := a + nn * (0.016 - 0.044 * cos(v * 1.9) * fat)
+				b.add(bend(Vector3(q.x, q.y, 0.01 + 0.05 * sin(v * 1.9) * fat), side), Vector2(v, 0.1 + 0.9 * k / 3.0), Vector2(0.05, len))
+		for k in 3:
+			for j in 8:
+				var p := base + k * 9 + j
+				var ax := _at(ARM, lerpf(t0, t1, (k + 0.5) / 3.0))
+				var tg := (_at(ARM, minf(t1, 1.0)) - _at(ARM, t0)).normalized()
+				var mid: Vector3 = (b.v[p] + b.v[p + 10]) * 0.5
+				var c := ax + Vector2(tg.y, -tg.x) * 0.03
+				var out := mid - bend(Vector3(c.x, c.y, 0.01), side)
+				b.tri(p, p + 1, p + 10, out)
+				b.tri(p, p + 10, p + 9, out)
 	return b.commit_rigid()
 
 

@@ -13,8 +13,8 @@ const P_CLOTH := 1.0     # the vest: ivory, its back faces the teal lining. COLO
 const P_SASH := 2.0      # teal silk. UV.y across it, UV.x along; COLOR.r the gold edge, .g 1 a hanging end (stripes, its foot gold)
 const P_LEATHER := 3.0   # COLOR.g: 0 saddle brown, 0.5 dark, 1 the scarred apron; .b 1: stitches along the edges
 const P_GOLD := 4.0      # hammered. COLOR.g: 0 gold, 1 brass
-const P_STEEL := 5.0     # COLOR.g: 0 plain, 1 tempered from its edges in
-const P_TROUSER := 6.0   # ivory. UV.x round the leg, UV2 (height, side)
+const P_STEEL := 5.0     # COLOR.g: 0 plain, 1 tempered from its edges in; .b 1 duller, out of the forge (the bracer)
+const P_TROUSER := 6.0   # ivory. UV.x round the leg, UV2 (height, side), COLOR.r 0 in a fold, 1 on a ridge
 const P_BOOT := 7.0      # COLOR.g 1 the sole, .b 1 the shaft
 const P_WOOD := 8.0      # walnut (UV2.x metres along it)
 const P_STONE := 9.0     # the stone at his neck, a slow light in it
@@ -315,23 +315,24 @@ void fragment() {
 			vec4 tp = temper(ht);
 			c = mix(c, tp.rgb * (0.45 + 0.85 * dot(c, vec3(0.333))), tp.a * 0.86);
 		}
-		c = mix(c, vec3(0.97, 0.93, 0.84), rimk * 0.3);
-		rough = 0.42; spec = 0.5; metl = 0.15;
+		c = mix(c, vec3(0.97, 0.93, 0.84), rimk * 0.3 * (1.0 - vc.b));
+		c *= mix(vec3(1.0), vec3(0.58, 0.575, 0.59), vc.b);
+		rough = mix(0.42, 0.55, vc.b); spec = mix(0.5, 0.3, vc.b); metl = 0.15;
 	} else if (part < 6.5) {
 		// ------------------------------------------------ the gathered trousers
-		float k = smoothstep(0.62, 0.45, rp.y) + 0.55 * smoothstep(1.15, 1.34, rp.y);
+		float k = smoothstep(0.6, 0.45, rp.y) + 0.8 * smoothstep(1.24, 1.35, rp.y);
 		float a = UV.x * 6.28318;
-		float wob = vn(vec3(UV.x * 9.0, rp.y * 5.0, 3.0 + UV2.y));
-		float pl = 0.5 + 0.5 * sin(a * 17.0 + 5.0 * wob);
+		float wob = vn(vec3(abs(rp.x) * 12.0, rp.y * 5.0, 3.0 + rp.z * 12.0));
+		float pl = 0.5 + 0.5 * sin(a * 17.0 + 4.0 * wob);
 		pl = mix(pl, 0.5, smoothstep(0.5, 1.6, fwidth(a * 17.0)));
-		float f1 = vn(rp * vec3(13.0, 4.5, 13.0) + 1.5);
-		float f2 = vn(vec3(rp.x * 20.0 + rp.y * 14.0, rp.y * 9.0 - rp.x * 8.0, rp.z * 22.0));
-		n = bump(n, VERTEX, pl * 0.0036 * k + f1 * 0.019 + f2 * 0.0075);
-		float fold = mix(0.5 * f1 + 0.5 * f2, pl, 0.42 * k);
-		c = ivory(rp, 0.25 + 0.85 * fold);
-		c *= 1.0 - 0.14 * pow(1.0 - fc, 2.0);
+		// (soft creases, long ones down the cloth)
+		float f1 = vn(vec3(abs(rp.x) * 21.0, rp.y * 3.6, rp.z * 21.0) + 1.5);
+		n = bump(n, VERTEX, pl * 0.0036 * k + f1 * 0.0062);
+		float fold = mix(0.72 * vc.r + 0.28 * f1, pl, 0.5 * k);
+		c = mix(vec3(0.72, 0.72, 0.725), vec3(0.935, 0.895, 0.815), smoothstep(0.02, 0.6, fold)) * (0.97 + 0.05 * vn(rp * 420.0));
+		c *= 1.0 - 0.1 * pow(1.0 - fc, 2.0);
 		// (a fine teal stripe down the outside of each leg, two gold threads beside it)
-		if (rp.y < 1.12 && rp.y > 0.43) {
+		if (rp.y > 0.43) {
 			float sx = (UV.x - 0.25) * 0.85;
 			c = mix(c, vec3(0.075, 0.35, 0.35) * (0.7 + 0.5 * fold), 1.0 - smoothstep(0.0068, 0.0078, abs(sx)));
 			if (line(abs(sx) - 0.0125, 0.0013) > 0.5) { gold_it = true; }

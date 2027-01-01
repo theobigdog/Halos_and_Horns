@@ -1,6 +1,7 @@
 # The full-set aura of the Blessed Djinn (set_auras.gd; Dec 31): "Smokeless fire". Looks only: no light source, no sound, no gameplay.
 # Built from his own look (scripts/tall/djinn_angel*.gd: a burning blade, a halo that is being welded):
-#   - 0 pale tongues of clean fire out of the ground round his feet, blue at the foot, gold, almost white at the heart: no smoke;
+#   - 0 a low ring of clean fire round his feet: broad sheets of licking flame, each running into the next, blue at the foot, gold,
+#     almost white at the heart: no smoke. On the run the ring is left behind him as a burning track;
 #   - 1 sparks off a welder's torch: they drop from about him, hit the ground, bounce twice, each time lower, and go out;
 #   - 2 a soft warm light on the ground where the fire stands.
 # Nothing blinks: every flame rises and sinks over a good part of a second, and the sparks only cool.
@@ -10,7 +11,7 @@
 extends RefCounted
 
 const LABEL := "Smokeless fire"
-const PARTS := [19, 24, 6]   # flames 10 + 9 in the wake, sparks 14 + 10, light on the ground (49)
+const PARTS := [42, 24, 6]   # the ring 22, 20 more in the wake, sparks 14 + 10, light on the ground (72)
 
 const HELPERS := """
 // his fire, linear: 0 the blue foot and edges, amber, pale gold, 1 near white
@@ -19,21 +20,28 @@ vec3 dja_fire(float k) {
 	c = mix(c, vec3(1.9, 1.5, 0.85), smoothstep(0.4, 0.75, k));
 	return mix(c, vec3(2.1, 2.0, 1.75), smoothstep(0.8, 1.1, k));
 }
-// a tongue of fire broad at its foot, a lower lick beside it: x how far inside (0 its edge), y how hot
-vec2 dja_tongue(vec2 p, float rnd, float tt, float age) {
+// a sheet of low fire: a soft bed of flame with five licks rising out of it, each to its own height and time, bent over at its point; lower
+// toward its two ends, where the next sheet goes on. x how far inside (0 its edge), y how hot
+vec2 dja_sheet(vec2 p, float rnd, float tt, float age) {
 	float y = (p.y + 0.9) / 1.8;
-	float n1 = vnoise(vec3(p.x * 1.3 + rnd * 13.0, p.y * 1.5 - tt * 2.2, rnd * 5.0));
-	float n2 = vnoise(vec3(p.x * 4.2 - rnd * 7.0, p.y * 3.2 - tt * 4.0, 2.0 + rnd * 3.0));
-	float side = rnd > 0.5 ? 1.0 : -1.0;
-	float x = p.x + (n1 - 0.5) * 1.15 * y - side * 0.1;
-	float top = 1.0 - 0.28 * age;
-	float w = 0.5 * pow(max(1.0 - y / top, 0.0), 0.8) + 0.001;
-	float v = min(1.0 - abs(x) / w, (top - y) * 7.0);       // (nothing past its point: a line there would trace its sway)
-	float w2 = 0.3 * pow(max(1.0 - y / (top * 0.56), 0.0), 0.7) + 0.001;
-	float v2 = min(1.0 - abs(x + side * (0.34 + 0.25 * y)) / w2, (top * 0.56 - y) * 7.0);
-	v = max(v, v2) - (n2 - 0.3) * 0.9 * smoothstep(0.0, 0.5, y);
-	v *= smoothstep(-0.02, 0.1, y);
-	return vec2(v, clamp(v, 0.0, 1.0) * 0.8 + (1.0 - y) * 0.3 - age * 0.3);
+	float n1 = vnoise(vec3(p.x * 2.2 + rnd * 17.0, y * 2.2 - tt * 1.7, rnd * 5.0)) - 0.5;
+	float n2 = vnoise(vec3(p.x * 6.0 - rnd * 9.0, y * 4.6 - tt * 3.2, 7.0 + rnd)) - 0.5;
+	float x = p.x + n1 * 0.55 * y + n2 * 0.16 * y;
+	float ends = smoothstep(1.0, 0.55, abs(p.x));
+	float bed = (0.27 + 0.2 * n1 - y) / 0.22;
+	float v = bed;
+	for (int i = 0; i < 5; i++) {
+		float fi = float(i);
+		float q = vnoise(vec3(fi * 7.3 + rnd * 23.0, tt * 1.15, rnd * 11.0));
+		float h = (0.26 + 0.74 * smoothstep(0.28, 0.76, q)) * (1.0 - 0.5 * abs(fi - 2.0) * 0.4);
+		float cx = (fi - 2.0) * 0.33 + 0.12 * (fract(rnd * 13.0 + fi * 0.37) - 0.5);
+		float k = clamp(y / h, 0.0, 1.0);
+		float w = 0.23 * (1.0 - k) * (0.75 + 1.1 * k) + 0.002;
+		float lick = min(1.0 - abs(x - cx - 0.1 * k * k * (rnd > 0.5 ? 1.0 : -1.0)) / w, (h - y) * 8.0);
+		v = max(v, lick);
+	}
+	v = v * ends - (1.0 - ends) * 0.25 - max(n2, 0.0) * 0.5 * y;
+	return vec2(v, clamp(v, 0.0, 1.0) * 0.62 + (1.0 - y) * 0.2 - age * 0.12);
 }
 """
 
@@ -43,15 +51,17 @@ const VERTEX := """
 		float born = 0.0;    // 1: born on the run
 		if (part == 0) {
 			ground = 1.0;
-			wake = s1 >= 10.0 / 19.0; u = wake ? (s1 * 19.0 - 10.0) / 9.0 : s1 * 19.0 / 10.0;
-			P = wake ? mix(0.9, 1.3, s2) : mix(1.5, 2.3, s2); t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
+			wake = s1 >= 21.99 / 42.0; u = wake ? (s1 * 42.0 - 22.0) / 20.0 : s1 * 42.0 / 22.0;
+			// (lives of one length, started one after another by the golden ratio: no two neighbors are low together, and the track has no holes)
+			P = wake ? 1.3 : 2.1; t = tm / P + (wake ? u : u * 22.0 * 0.61803); cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			born = smoothstep(0.5, 2.0, aura_speed(age * P));
-			float an = u * 6.2832 + cy * 2.4 + (rnd - 0.5) * 0.6;
-			float r = mix(0.5 + 0.17 * hf(cy, s3 + 0.3), 0.1 + 0.22 * hf(cy, s3 + 0.3), born);
-			sz = (0.27 + 0.24 * hf(cy, s3 + 0.6)) * mix(1.0, 0.8, born);
-			asp = vec2(0.72, 1.0);
-			pc = vec3(cos(an) * r, sz * 0.4, sin(an) * r);
-			fade = (wake ? born : 1.0) * smoothstep(0.0, mix(0.3, 0.16, born), age) * (1.0 - smoothstep(0.5, 1.0, age));
+			// (standing: its own place in the ring, all of them evenly round him, so that there is never a gap where two are low)
+			float an = u * 6.2832 + (wake ? cy * 2.4 : 0.0) + (rnd - 0.5) * 0.12;
+			float r = mix(0.5 + 0.05 * (hf(cy, s3 + 0.3) - 0.5), 0.04 + 0.16 * hf(cy, s3 + 0.3), born);
+			sz = (0.27 + 0.09 * hf(cy, s3 + 0.6)) * mix(1.0, 1.05, born);
+			asp = vec2(mix(1.55, 2.1, born), 1.0);
+			pc = vec3(cos(an) * r, sz * 0.43, sin(an) * r);
+			fade = (wake ? born : 1.0) * smoothstep(0.0, mix(0.22, 0.14, born), age) * (1.0 - smoothstep(mix(0.8, 0.55, born), 1.0, age));
 		} else if (part == 1) {
 			wake = s1 >= 14.0 / 24.0; u = wake ? (s1 * 24.0 - 14.0) / 10.0 : s1 * 24.0 / 14.0;
 			P = mix(1.9, 2.7, s2); t = tm / P + u; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
@@ -90,12 +100,15 @@ const VERTEX := """
 
 const FRAGMENT := """
 		if (part == 0) {
-			vec2 f = dja_tongue(p, rnd, tm * (0.9 + 0.3 * rnd), age);
-			a = smoothstep(0.0, 0.4, f.x) * 0.8;
-			float foot = smoothstep(-0.35, -0.9, p.y);
-			col = mix(dja_fire(f.y * 0.95 + 0.1), vec3(0.1, 0.3, 1.1), foot * 0.7);
-			a *= 1.0 - 0.6 * foot;
-			glow = 0.45 + 0.4 * smoothstep(0.4, 1.0, f.y);
+			vec2 f = dja_sheet(p, rnd, tm * (0.9 + 0.25 * rnd), age);
+			a = smoothstep(0.0, 0.6, f.x) * 0.66;
+			// (its foot is soft and a little bowed, so no sheet shows a straight edge on the ground)
+			float low = p.y - 0.1 * (1.0 - p.x * p.x);
+			float foot = smoothstep(-0.5, -0.9, low);
+			a *= smoothstep(-0.98, -0.66, low);
+			col = mix(dja_fire(f.y * 0.95 + 0.02), vec3(0.12, 0.3, 0.9), foot * 0.35);
+			a *= 1.0 - 0.4 * foot;
+			glow = max(0.45 + 0.35 * smoothstep(0.4, 1.0, f.y), foot * 0.9);
 		} else if (part == 1) {
 			vec2 q = vec2(p.x, p.y * (1.0 + 0.1 * md.z));
 			float d = dot(q * vec2(1.0 + 0.8 * md.z, 1.0), q * vec2(1.0 + 0.8 * md.z, 1.0));

@@ -402,7 +402,7 @@ static func _arms_mesh() -> ArrayMesh:
 		return M.arm_point(-1.0, lerpf(0.69 + 0.02 * (0.5 - 0.5 * cos(phi)), 0.95, v), phi, lerpf(0.0125, 0.0095, v) + h), 20, 4, {"thick": 0.009, "rim": 0.0025, "rw": 0.0065, "edges": [0, 0, 1, 1], "bl": 1.0})
 	b.paint(Color.WHITE, Mat.P_STEEL)
 	for sg: float in [-1.0, 1.0]:
-		Q.plate(b, func(u: float, v: float, h: float) -> Vector3: return _plate_r(u, v, h, sg), 5, 6, {"thick": 0.01, "rim": 0.0022, "rw": 0.0055, "g": 1.0, "rolled": true})
+		Q.plate(b, func(u: float, v: float, h: float) -> Vector3: return _plate_r(u, v, h, sg), 5, 6, {"thick": 0.01, "rim": 0.0022, "rw": 0.0055, "g": 1.0, "bl": 1.0, "rolled": true})
 	b.paint(Color.WHITE, Mat.P_BEAD)
 	var path := []
 	for i in 15:
@@ -644,20 +644,60 @@ static func _leg_pt(side: float, y: float, a: float) -> Vector3:
 	var r0 := off.length()
 	var dir := off / maxf(r0, 1e-6)
 	var r := K.curve(FULL, y)
-	# (fuller outside and behind; folds drawn up from the gathers over the boot and down from the waist)
+	# (fuller outside and behind; folds drawn up from the gathers over the boot)
 	r *= 1.0 + (0.07 * sin(a) + 0.05 * smoothstep(0.2, -1.0, cos(a))) * smoothstep(1.02, 0.84, y)
 	var gath := smoothstep(0.6, 0.45, y)
-	r += (0.0075 * gath + 0.0035) * sin(a * 9.0 + 1.4 * sin(y * 11.0 + side) + side) * smoothstep(0.385, 0.43, y)
-	r += 0.005 * sin(y * 34.0 + 2.2 * sin(a + side)) * g(y - 0.52, 0.09) + 0.004 * sin(y * 21.0 - a * 2.0) * smoothstep(0.6, 0.75, y) * smoothstep(1.1, 0.95, y)
-	# (up at the hip the leg goes in under the seat, its open top well inside)
-	r = lerpf(r, r0 * 0.66, smoothstep(1.0, 1.15, y))
+	r += 0.011 * gath * sin(a * 9.0 + 1.4 * sin(y * 11.0 + side) + side) * smoothstep(0.385, 0.43, y)
+	r += 0.005 * sin(y * 34.0 + 2.2 * sin(a + side)) * g(y - 0.52, 0.09)
 	var p := Vector3(c.x, y, c.z) + dir * maxf(r, r0)
-	if y > 1.02:
-		p = Vector3(c.x, y, c.z) + dir * r
 	# (the two legs never cross at the middle)
 	var mid := p.x * side
 	p.x = side * (0.0035 + _soft(mid - 0.0035, 0.012))
 	return p
+
+
+# The long folds, let down from the waistband and running on into the legs: 0 in a valley, 1 on a ridge.
+static func _fold(y: float, a: float) -> float:
+	var big := 0.62 + 0.38 * sin(a * 2.7 + 1.3 + y * 2.0)        # (no two alike)
+	return 0.5 + (pow(0.5 + 0.5 * sin(a * 7.0 + 1.5 * sin(a * 1.9 + 0.5) + 0.9 * sin(y * 3.4 + 0.6)), 1.2) - 0.5) * big
+
+
+# A point of the trousers: each half is one cloth from the waistband to the boot. `a` runs round it from the front middle seam (-SEAM)
+# past his side to the seam behind (PI + SEAM), and on along the inside of the leg. Over the crotch both halves end at x 0.
+const SEAM := 0.7
+const CROTCH := 0.836
+
+
+static func _cloth_pt(side: float, y: float, a: float) -> Vector3:
+	var near := clampf(minf(a + SEAM, PI + SEAM - a), 0.0, 9.0)       # how far round from a seam (0 all along the inside)
+	var p := _leg_pt(side, y, a)
+	p.x *= 1.0 - smoothstep(0.745, CROTCH, y) * smoothstep(1.0, 0.0, near)
+	var k := smoothstep(0.79, 0.975, y)
+	var d := 0.0125 + 0.0095 * g(y - 1.08, 0.13)
+	if k > 0.0:
+		# (his hips as they are over the thighs, let straight down: the cloth does not follow him in between them)
+		var q: Vector3
+		if near > 0.0:
+			q = M.torso_th(maxf(y, 1.04), (a + SEAM) / (PI + 2.0 * SEAM) * PI, d, 1.0)
+			# (it widens on its way down, so the legs grow out of it with no step)
+			q.x = absf(q.x) * side * smoothstep(0.0, 0.05, near) * (1.0 + 0.17 * smoothstep(1.3, 0.95, y))
+			# (off the fold of his hips, where another set's shirt tucked in there would show when he lifts a knee)
+			q.z += signf(cos(a)) * 0.024 * g(y - 1.04, 0.11) * smoothstep(0.1, 0.7, absf(cos(a)))
+			q.z *= 1.0 + 0.07 * smoothstep(1.28, 0.95, y) * smoothstep(0.1, 1.0, near)
+		else:
+			var f := clampf((a - PI - SEAM) / (PI - 2.0 * SEAM), 0.0, 1.0) if a > 0.0 else 1.0
+			q = Vector3(0, y, lerpf(M.torso_th(maxf(y, 1.04), PI, d, 1.0).z, M.torso_th(maxf(y, 1.04), 0.0, d, 1.0).z, f))
+		p = p.lerp(Vector3(q.x, y, q.z), k)
+	var deep := 0.0135 * smoothstep(1.362, 1.22, y) * smoothstep(0.47, 0.62, y) * smoothstep(0.0, 0.5, near)
+	var c := Vector3(M.leg_center(side, y).x * (1.0 - 0.75 * k), y, 0.0)
+	var out := Vector3(p.x - c.x, 0.0, p.z - c.z).normalized()
+	return p + out * deep * _fold(y, a)
+
+
+# The thighs carry the cloth; at the middle both do, by halves, down to a little under the crotch.
+static func _cloth_weights(side: float, p: Vector3) -> Dictionary:
+	var own := Vector3(side * maxf(p.x * side, 0.05), p.y, p.z)
+	return M.body_weights(own.lerp(p, smoothstep(0.7, CROTCH - 0.01, p.y)))
 
 
 # x kept over 0, easing in over k.
@@ -667,8 +707,6 @@ static func _soft(x: float, k: float) -> float:
 
 static func _legs_mesh() -> ArrayMesh:
 	var b = _bag()
-	b.paint(Color.WHITE, Mat.P_TROUSER)
-	_seat(b)
 	# the waistband's drawstring and a narrow belt (seen under another set's short top)
 	b.paint(Color(0, 0, 0), Mat.P_LEATHER)
 	Q.plate(b, func(u: float, v: float, h: float) -> Vector3:
@@ -677,64 +715,47 @@ static func _legs_mesh() -> ArrayMesh:
 	b.paint(Color(0, 1, 0), Mat.P_GOLD)
 	var bp := M.torso_th(1.373, 0.0, 0.0165, 1.0)
 	_ring_buckle(b, Q.frame(bp, Vector3(0, 0, 1)), 0.021, 0.0185, 0.0034)
+	b.group()
+	var cloth: int = b.cur_grp          # (both halves: no crease down the seam)
 	for s: float in [-1.0, 1.0]:
+		b.cur_grp = cloth
+		b.use(func(p: Vector3) -> Dictionary: return _cloth_weights(s, p))
 		b.paint(Color.WHITE, Mat.P_TROUSER)
-		var rows := []
-		var uvs := []
-		var uv2s := []
-		var ys := [1.21, 1.15, 1.09, 1.02, 0.94, 0.86, 0.78, 0.7, 0.63, 0.58, 0.54, 0.51, 0.485, 0.462, 0.442, 0.424, 0.408, 0.39]
-		for y: float in ys:
-			var row := []
-			var ur := []
-			var u2 := []
-			for j in 33:
-				row.append(_leg_pt(s, y, TAU * (j % 32) / 32.0))
-				ur.append(Vector2(j / 32.0, y))
-				u2.append(Vector2(y, s))
-			rows.append(row)
-			uvs.append(ur)
-			uv2s.append(u2)
+		# round the outside from seam to seam, then the inside of the leg (over the crotch there is none)
+		_cloth(b, s, [1.395, 1.355, 1.3, 1.235, 1.17, 1.11, 1.065, 1.025, 0.985, 0.94, 0.895, CROTCH + 0.022, CROTCH, 0.795, 0.735, 0.67, 0.61, 0.565, 0.53, 0.505, 0.482, 0.46, 0.442, 0.424, 0.408, 0.39], -SEAM, PI + SEAM, 28)
+		_cloth(b, s, [0.94, 0.895, CROTCH + 0.022, CROTCH, 0.795, 0.735, 0.67, 0.61, 0.565, 0.53, 0.505, 0.482, 0.46, 0.442, 0.424, 0.408, 0.39], PI + SEAM, TAU - SEAM, 6)
 		b.group()
-		Q.sheet(b, rows, uvs, uv2s, [], (rows[7][16] as Vector3) - M.leg_center(s, 0.7))
+		b.use(M.rule())
 		_boot(b, s)
 	return b.commit()
 
 
-# The seat: the cloth hangs in one piece from his waist to a low crotch between the thighs, folds falling in from both hips.
-static func _seat(b) -> void:
+static func _cloth(b, s: float, ys: Array, a0: float, a1: float, n: int) -> void:
 	var rows := []
 	var uvs := []
 	var uv2s := []
-	for y: float in [1.395, 1.33, 1.26, 1.19, 1.13, 1.08, 1.03, 0.98, 0.935, 0.89, 0.855, 0.834, 0.826]:
+	var cols := []
+	for y: float in ys:
 		var row := []
 		var ur := []
 		var u2 := []
-		for j in 37:
-			var th := TAU * (j % 36) / 36.0
-			# (down to the crotch it stands off his whole pelvis: another set's shirt is tucked in there)
-			var p := M.torso_th(maxf(y, 0.965), th, 0.0115, 1.0)
-			p.z += signf(cos(th)) * 0.012 * g(y - 0.965, 0.055) * g(p.x, 0.075)
-			var k := smoothstep(0.965, 0.87, y)
-			var low := clampf((0.96 - y) / 0.134, 0.0, 1.0)
-			var c := cos(th)
-			var sn := sin(th)
-			var end := sqrt(maxf(1.0 - low * low, 0.0))
-			var deep := 1.0 - 0.6 * smoothstep(1.0, 0.826, y)      # (drawn back between the thighs, no pouch)
-			var q := Vector3(signf(sn) * pow(absf(sn), 0.8) * (0.03 + 0.15 * end), y, signf(c) * pow(absf(c), 0.75) * 0.128 * deep * sqrt(maxf(1.0 - pow(low, 6.0), 0.0)) + 0.006)
-			p = Vector3(p.x, y, p.z).lerp(q, k)
-			# (folds from the hips to the crotch)
-			p.z += signf(c) * 0.0055 * sin(absf(p.x) * 90.0 + (y - 0.9) * 42.0) * absf(c) * smoothstep(1.27, 1.1, y) * end * smoothstep(0.01, 0.06, absf(p.x))
-			row.append(p)
-			ur.append(Vector2(0.02 * j / 36.0 + 0.6, y))
-			u2.append(Vector2(y, 0.0))
+		var cr := []
+		for j in n + 1:
+			var a := lerpf(a0, a1, float(j) / n)
+			if n > 10:      # (closer together at the seams, where one leg's pull turns into the other's)
+				var m := mini(j, n - j)
+				a = lerpf(a0 + 0.46, a1 - 0.46, (j - 4.0) / (n - 8.0)) if m > 4 else (a0 + [0.0, 0.09, 0.19, 0.31, 0.46][m] if j < n - j else a1 - [0.0, 0.09, 0.19, 0.31, 0.46][m])
+			row.append(_cloth_pt(s, y, a))
+			ur.append(Vector2(a / TAU, y))
+			u2.append(Vector2(y, s))
+			cr.append(Color(lerpf(0.72, _fold(y, a), smoothstep(1.362, 1.25, y) * smoothstep(0.47, 0.62, y)), 0, 0))
 		rows.append(row)
 		uvs.append(ur)
 		uv2s.append(u2)
-	b.group()
-	Q.sheet(b, rows, uvs, uv2s, [], Vector3(0, 0, -1))      # (its middle column is his back)
+		cols.append(cr)
+	Q.sheet(b, rows, uvs, uv2s, cols, Vector3(s if n > 10 else -s, 0, 0))
 
 
-# A foot-shaped ring at t (0 the heel .. 1 the toe), its toe turned up a little; fat: how much fuller.
 static func _foot_ring(path: Array, fr: Array, i: int, n: int, fat: float, t_of: Callable) -> Array:
 	var t: float = t_of.call(i)
 	var w := 0.0515 + 0.0085 * sin(PI * clampf(t * 1.2 - 0.08, 0.0, 1.0)) - 0.032 * smoothstep(0.74, 1.0, t) + fat

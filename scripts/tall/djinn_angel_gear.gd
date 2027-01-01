@@ -2,7 +2,7 @@
 #   - the burning sword at his left hip: a curved blade with the outline of a torch's flame, blue-white where it leaves the guard and
 #     pale gold on, a flame round it that runs off its point; brass guard, leather grip, a gold flame for a pommel; no scabbard could
 #     hold it, so it hangs by a brass hook from a strap on the belt;
-#   - the crossbow across his back, muzzle down, its butt over his right shoulder: a walnut stock with brass mounts, a tempered steel
+#   - the crossbow across his back, muzzle down, its butt over his right shoulder: a walnut stock with brass mounts, a brass-faced
 #     bow bound on with cord, the string drawn to the nut, a bolt in the groove whose tip glows, a spare one clipped to its side.
 # Each is built in a space of its own (y along it) and set in place by a transform. The fire is in djinn_angel_mat.gd (FIRE).
 extends RefCounted
@@ -160,19 +160,20 @@ static func _fire_mesh() -> ArrayMesh:
 
 # ================================================================ the crossbow
 
-# y toward its muzzle, z up off the stock (away from his back), x across
+# y toward its muzzle, z up off the stock (away from his back), x across. The bow comes under both wings, where there is nothing behind
+# him but his sash: thick enough, with the lit bolt, to be told from ten meters
 static func _bow_at() -> Transform3D:
 	var y := Vector3(0.2, -0.98, -0.03).normalized()
 	var z := Vector3(0.0, 0.0, -1.0)
 	z = (z - y * z.dot(y)).normalized()
-	return Transform3D(Basis(y.cross(z).normalized(), y, z), Vector3(0.004, 1.615, -0.212))
+	return Transform3D(Basis(y.cross(z).normalized(), y, z) * 1.15, Vector3(0.006, 1.64, -0.226))
 
 
 # the stock: [along, half its width, its underside, its top]
 const STOCK := [[-0.405, 0.0135, -0.026, 0.009], [-0.4, 0.0195, -0.05, 0.0155], [-0.35, 0.0215, -0.047, 0.0165], [-0.29, 0.0195, -0.034, 0.015], [-0.22, 0.0155, -0.0165, 0.013], [-0.15, 0.0155, -0.0145, 0.0155],
 		[-0.1, 0.0195, -0.021, 0.0195], [-0.04, 0.0235, -0.0255, 0.021], [0.04, 0.0235, -0.0255, 0.021], [0.14, 0.0205, -0.022, 0.0205], [0.24, 0.0205, -0.0215, 0.0205], [0.305, 0.0205, -0.021, 0.0205], [0.325, 0.0155, -0.0155, 0.016]]
 const BOW_Y := 0.272
-const TIP_X := 0.262
+const TIP_X := 0.285
 
 
 static func _limb(x: float) -> float:
@@ -235,19 +236,33 @@ static func _bow_mesh() -> ArrayMesh:
 	# a stirrup at the muzzle to draw it by
 	Q.tube(b, K.spline([T * Vector3(-0.0195, 0.3, -0.004), T * Vector3(-0.036, 0.335, -0.004), T * Vector3(-0.034, 0.386, -0.004), T * Vector3(0.0, 0.405, -0.004), T * Vector3(0.034, 0.386, -0.004), T * Vector3(0.036, 0.335, -0.004), T * Vector3(0.0195, 0.3, -0.004)], 12), 0.0056, 5, 0.0, true, 1.0, T.basis.z)
 	_plain(b, from)
-	# ---- the bow: tempered steel, thick in the middle, its tips turned forward again
-	b.paint(Color.WHITE, Mat.P_STEEL)
-	for s: float in [1.0, -1.0]:
-		Q.plate(b, func(u: float, v: float, h: float) -> Vector3:
-			var x := lerpf(-TIP_X - 0.012, TIP_X + 0.012, v)
-			var k := absf(x) / TIP_X
-			var hz := lerpf(0.0265, 0.0095, pow(minf(k, 1.0), 1.2))
-			var th := lerpf(0.0092, 0.0044, minf(k, 1.0))
-			var bulge := 1.0 - pow(absf(u - 0.5) * 2.0, 2.0)
-			return T * Vector3(x, _limb(x) + s * (th * (0.35 + 0.65 * bulge) + h), (u - 0.5) * 2.0 * hz + 0.001), 2, 20, {"thick": 0.003, "rim": 0.0002, "rw": 0.0035, "edges": [1, 1, 1, 1], "g": 1.0})
-	b.paint(Color(0, 1, 0), Mat.P_GOLD)
+	# ---- the bow: one bar of beaten brass over steel, thick in the middle, its tips turned forward again into small flames
+	b.paint(Color(0, 0.35, 0), Mat.P_GOLD)
+	var limbs := []
+	var luv := []
+	var luv2 := []
+	for i in 19:
+		var x := lerpf(-TIP_X - 0.012, TIP_X + 0.012, i / 18.0)
+		var k := minf(absf(x) / TIP_X, 1.0)
+		var hz := lerpf(0.027, 0.011, pow(k, 1.2))
+		var th := lerpf(0.0185, 0.0095, k)
+		var row := []
+		var ur := []
+		var u2 := []
+		for j in 9:
+			var a := TAU * (j % 8) / 8.0
+			row.append(T * Vector3(x, _limb(x) + th * signf(sin(a)) * pow(absf(sin(a)), 0.7), hz * signf(cos(a)) * pow(absf(cos(a)), 0.7) + 0.001))
+			ur.append(Vector2(0.0, (1.0 - k) * 0.06 + 0.001))
+			u2.append(Vector2(0.034, 0.5))
+		limbs.append(row)
+		luv.append(ur)
+		luv2.append(u2)
+	b.group()
+	Q.sheet(b, limbs, luv, luv2, [], (limbs[9][4] as Vector3) - (limbs[9][0] as Vector3))
+	b.paint(Color(0, 0, 0), Mat.P_GOLD)
 	for s: float in [-1.0, 1.0]:
-		_ball(b, T * Vector3(s * (TIP_X + 0.006), _limb(TIP_X), 0.001), 0.0088)
+		var tip := Vector3(s * TIP_X, _limb(TIP_X), 0.001)
+		Q.tube(b, [T * (tip + Vector3(-s * 0.03, -0.006, 0)), T * (tip + Vector3(s * 0.006, 0.0, 0)), T * (tip + Vector3(s * 0.024, 0.018, 0)), T * (tip + Vector3(s * 0.02, 0.05, 0))], func(t: float) -> float: return 0.0175 * pow(maxf(1.0 - t, 0.0), 0.6) + 0.0015, 6)
 	# (bound to the stock with cord, crossing over it)
 	b.paint(Color(0, 0, 0), Mat.P_CORD)
 	for k in 4:
@@ -261,9 +276,9 @@ static func _bow_mesh() -> ArrayMesh:
 	# ---- the string, drawn back to the nut
 	var tip_y := _limb(TIP_X)
 	for s: float in [-1.0, 1.0]:
-		Q.tube(b, [T * Vector3(s * TIP_X, tip_y + 0.002, 0.004), T * Vector3(s * 0.016, 0.006, 0.0262), T * Vector3(0.0, 0.003, 0.0272)], 0.0026, 5)
+		Q.tube(b, [T * Vector3(s * TIP_X, tip_y + 0.002, 0.004), T * Vector3(s * 0.016, 0.006, 0.0262), T * Vector3(0.0, 0.003, 0.0272)], 0.0036, 4)
 	# ---- the bolt in the groove, a spare one clipped along the stock's side
-	_bolt(b, T * Transform3D(Basis(), Vector3(0, 0.012, 0.0295)), 0.345)
+	_bolt(b, T * Transform3D(Basis(), Vector3(0, 0.012, 0.0335)), 0.352)
 	var side := T * Transform3D(Basis(Vector3(0, 1, 0), PI * 0.5), Vector3(0.0315, 0.0, 0.0))
 	_bolt(b, side * Transform3D(Basis(), Vector3(0.0, -0.06, 0.0005)), 0.26, false)
 	b.paint(Color(0, 1, 0), Mat.P_GOLD)
@@ -302,9 +317,26 @@ static func _cap(b, ring: Array, out: Vector3) -> void:
 
 # A bolt along y from the origin: a pale shaft, two vanes, a steel socket and the point; `lit`: the point glows.
 static func _bolt(b, T: Transform3D, len: float, lit := true) -> void:
-	b.paint(Color(0, 0, 0), Mat.P_CORD)
 	b.paint(Color(0, 0, 0), Mat.P_WOOD)
-	Q.tube(b, [T * Vector3(0, 0, 0), T * Vector3(0, len * 0.5, 0), T * Vector3(0, len, 0)], 0.0047, 7)
+	var fat := 0.0105 if lit else 0.0047
+	if lit:
+		# (its front half is hot already, more the nearer its head)
+		b.paint(Color(0, 0, 0), Mat.P_TIP)
+		var rows := []
+		var cs := []
+		for i in 7:
+			var row := []
+			var cr := []
+			for j in 8:
+				var a := TAU * (j % 7) / 7.0
+				row.append(T * Vector3(cos(a) * fat, len * i / 6.0, sin(a) * fat))
+				cr.append(Color(lerpf(0.3, 0.84, smoothstep(0.1, 1.0, i / 6.0)), 0, 0))
+			rows.append(row)
+			cs.append(cr)
+		b.group()
+		Q.sheet(b, rows, [], [], cs, (rows[3][3] as Vector3) - (rows[3][0] as Vector3))
+	else:
+		Q.tube(b, [T * Vector3(0, 0, 0), T * Vector3(0, len * 0.5, 0), T * Vector3(0, len, 0)], fat, 7)
 	b.paint(Color(0, 0, 0), Mat.P_SASH)
 	for a: float in [0.5, PI - 0.5]:
 		var dir := T.basis * Vector3(cos(a), 0, sin(a))
@@ -313,14 +345,14 @@ static func _bolt(b, T: Transform3D, len: float, lit := true) -> void:
 			b.group()
 			var p0: Vector3 = T * Vector3(0, 0.008, 0) + side * 0.0005 * s
 			var ids := []
-			for q: Vector2 in [Vector2(0.0, 0.0), Vector2(0.006, 0.0145), Vector2(0.03, 0.0155), Vector2(0.066, 0.0)]:
+			for q: Vector2 in ([Vector2(0.0, 0.0), Vector2(-0.012, 0.026), Vector2(0.03, 0.025), Vector2(0.1, 0.0)] if lit else [Vector2(0.0, 0.0), Vector2(0.006, 0.0145), Vector2(0.03, 0.0155), Vector2(0.066, 0.0)]):
 				ids.append(b.add(p0 + T.basis.y * q.x + dir * (0.0035 + q.y), Vector2(q.x, q.y)))
 			b.tri(ids[0], ids[1], ids[2], side * s)
 			b.tri(ids[0], ids[2], ids[3], side * s)
 	b.paint(Color(0, 0, 0), Mat.P_STEEL)
 	var from: int = b.v.size()
 	var along := Transform3D(T.basis * Basis(Vector3(1, 0, 0), -PI * 0.5), T.origin)
-	Q.lathe(b, along, [[0.0046, len - 0.022], [0.0068, len - 0.018], [0.0068, len], [0.0052, len + 0.004]], 8)
+	Q.lathe(b, along, [[fat, len - 0.022], [fat + 0.0024, len - 0.018], [fat + 0.0024, len], [fat, len + 0.004]], 8)
 	if not lit:
 		Q.lathe(b, along, [[0.0052, len + 0.003], [0.0088, len + 0.01], [0.0, len + 0.046]], 4, true, PI * 0.25)
 		_plain(b, from)
@@ -328,7 +360,7 @@ static func _bolt(b, T: Transform3D, len: float, lit := true) -> void:
 	_plain(b, from)
 	# (four-sided, white-hot at its point)
 	b.group()
-	for q: Array in [[[0.0056, 0.003, 0.3], [0.0118, 0.014, 0.52]], [[0.0118, 0.014, 0.52], [0.0068, 0.04, 0.85]], [[0.0068, 0.04, 0.85], [0.0004, 0.066, 1.0]]]:
+	for q: Array in [[[0.011, 0.003, 0.6], [0.026, 0.016, 0.76]], [[0.026, 0.016, 0.76], [0.015, 0.052, 0.92]], [[0.015, 0.052, 0.92], [0.0004, 0.092, 1.0]]]:
 		var row := []
 		var cs := []
 		for k in 2:
@@ -354,5 +386,6 @@ static func _plain(b, from: int) -> void:
 
 static func _glow_mesh() -> ArrayMesh:
 	var b = C.bag()
-	C.glow(b, _bow_at() * Vector3(0, 0.012 + 0.345 + 0.036, 0.0295), 0.075, 0.2, 0.9)
+	C.glow(b, _bow_at() * Vector3(0, 0.012 + 0.352 + 0.045, 0.036), 0.19, 0.2, 1.0)
+	C.glow(b, _bow_at() * Vector3(0, 0.27, 0.038), 0.12, 0.5, 0.6)
 	return b.commit_rigid()
