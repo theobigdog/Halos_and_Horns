@@ -1011,13 +1011,18 @@ func _sweep(move: Vector3) -> Dictionary:
 		if _map_piece(c) and _in_way(c) and (info["normal"] as Vector3).dot(way) < -0.2:
 			return {"normal": info["normal"], "collider": c, "rid": info["rid"]}
 		skip.append(info["rid"])
-	return _gets_into(move, lift, was_in)
+	var stuck := not was_in.is_empty()
+	var into := _gets_into(move, lift, was_in, OVERLAP_IN)
+	if into.is_empty() and stuck:   # (the ones it lies in already: a little deeper is the end of it, or every shove takes it further)
+		into = _gets_into(move, lift, _overlaps(_box_query(basis, pos, 0.01 + DEEPEST, lift)), DEEPEST)
+	return into
 
 
 # One that fell over lies up to TIP_SLACK deep in a wall, and from in there the engine tells any way out: shoved again, such a chair slid on into the
-# wall as if it only grazed it. No move may take it OVERLAP_IN deep into a wall it wasn't that deep in before. (Jan 1 2027)
-func _gets_into(move: Vector3, lift: float, was_in: Array[RID]) -> Dictionary:
-	var q := _box_query(basis, pos + move, 0.01 + OVERLAP_IN, lift)
+# wall as if it only grazed it. No move may take it `deep` into a wall it wasn't that deep in before. (Jan 1 2027)
+const DEEPEST := 0.08
+func _gets_into(move: Vector3, lift: float, was_in: Array[RID], deep: float) -> Dictionary:
+	var q := _box_query(basis, pos + move, 0.01 + deep, lift)
 	var space := prop.get_world_3d().direct_space_state
 	for attempt in 3:
 		q.exclude = was_in
@@ -1026,6 +1031,12 @@ func _gets_into(move: Vector3, lift: float, was_in: Array[RID]) -> Dictionary:
 			return {}
 		var c := instance_from_id(info["collider_id"])
 		var n: Vector3 = info["normal"]
+		if n.y >= 0.5 and _map_piece(c):   # (only its top reaches this high, a glass partition's low base: looked at from lower down that is a wall, a slope is not)
+			var low := _box_query(basis, pos + move, 0.01 + deep, lift * 0.5)
+			low.exclude = was_in
+			var again := space.get_rest_info(low)
+			if again.get("rid") == info["rid"]:
+				n = again["normal"]
 		if absf(n.y) < 0.5 and _map_piece(c) and _in_way(c):
 			n.y = 0.0
 			n = n.normalized()
