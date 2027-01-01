@@ -423,7 +423,13 @@ func step(delta: float) -> void:
 			# (Dec 20: one ray through its middle let a wide prop through a gap narrower than it is, and never
 			# saw a wall it had started in. Its own box, from the ray's height up, has to fit through as well.)
 			hit = _sweep(move)
-		if hit.is_empty():
+		if hit.is_empty() and _tilt_vel > 0.0 and not _tip_clear([_tip_dir, _tip_reach], move, LIES):
+			# (Jan 1 2027, Ted: a chair half in a wall, and a table. There was room to go over where it began to, and then it slid on while it fell,
+			# till it lay in the wall. It goes no further than it can lie down.)
+			vel.x = 0.0
+			vel.z = 0.0
+			flat = Vector3.ZERO
+		elif hit.is_empty():
 			pos += move
 			if ball:
 				_keep_inside()
@@ -987,6 +993,7 @@ func _sweep(move: Vector3) -> Dictionary:
 	var q := _box_query(basis, pos, 0.01, lift)
 	var space := prop.get_world_3d().direct_space_state
 	var skip := _overlaps(_box_query(basis, pos, 0.01 + OVERLAP_IN, lift))
+	var was_in := skip.duplicate()
 	var way := move.normalized()
 	q.motion = move
 	for attempt in 6:
@@ -999,32 +1006,55 @@ func _sweep(move: Vector3) -> Dictionary:
 		var info := space.get_rest_info(q)
 		q.transform = at
 		if info.is_empty():
-			return {}
+			break
 		var c := instance_from_id(info["collider_id"])
 		if _map_piece(c) and _in_way(c) and (info["normal"] as Vector3).dot(way) < -0.2:
 			return {"normal": info["normal"], "collider": c, "rid": info["rid"]}
 		skip.append(info["rid"])
+	return _gets_into(move, lift, was_in)
+
+
+# One that fell over lies up to TIP_SLACK deep in a wall, and from in there the engine tells any way out: shoved again, such a chair slid on into the
+# wall as if it only grazed it. No move may take it OVERLAP_IN deep into a wall it wasn't that deep in before. (Jan 1 2027)
+func _gets_into(move: Vector3, lift: float, was_in: Array[RID]) -> Dictionary:
+	var q := _box_query(basis, pos + move, 0.01 + OVERLAP_IN, lift)
+	var space := prop.get_world_3d().direct_space_state
+	for attempt in 3:
+		q.exclude = was_in
+		var info := space.get_rest_info(q)
+		if info.is_empty():
+			return {}
+		var c := instance_from_id(info["collider_id"])
+		var n: Vector3 = info["normal"]
+		if absf(n.y) < 0.5 and _map_piece(c) and _in_way(c):
+			n.y = 0.0
+			n = n.normalized()
+			return {"normal": n if n.dot(move) < 0.0 else -move.normalized(), "collider": c, "rid": info["rid"]}
+		was_in.append(info["rid"])
 	return {}
 
 
 # Is there room to go over on `edge` ([way, reach], _edge_toward)? Its box part way down and lying flat must be
 # clear of the map's pieces (a wall a hand's width away stops it; other props don't, as before). A few cm of
 # slack (TIP_SLACK) all round: the end of a lamp landing on the edge of a block still goes over.
+# (`ahead`: ...if it were that much further on; `angles`: how far over it is looked at.)
 const TIP_SLACK := 0.06
-func _tip_clear(edge: Array) -> bool:
+const TIPS: Array[float] = [PI * 0.125, PI * 0.25, PI * 0.5]   # (the first: a beam right before its face, which it is under again by half way: Dec 26)
+const LIES: Array[float] = [PI * 0.5]
+func _tip_clear(edge: Array, ahead := Vector3.ZERO, angles := TIPS) -> bool:
 	if not prop.is_inside_tree():
 		return true
 	var dir: Vector3 = edge[0]
-	var pivot := _foot_middle() + dir * float(edge[1])
+	var pivot := _foot_middle() + dir * float(edge[1]) + ahead
 	var axis := Vector3.UP.cross(dir).normalized()
 	if axis.length() < 0.5:
 		return true
 	var space := prop.get_world_3d().direct_space_state
 	var up := Vector3.UP * (TIP_SLACK + 0.01)   # (clear of the floor it falls onto)
 	var skip := _overlaps(_box_query(basis, pos + up, TIP_SLACK + OVERLAP_IN, 0.0))
-	for ang: float in [PI * 0.125, PI * 0.25, PI * 0.5]:   # (the first: a beam right before its face, which it is under again by half way: Dec 26)
+	for ang: float in angles:
 		var r := Basis(axis, ang)
-		var q := _box_query(r * basis, pivot + r * (pos - pivot) + up, TIP_SLACK, 0.0)
+		var q := _box_query(r * basis, pivot + r * (pos + ahead - pivot) + up, TIP_SLACK, 0.0)
 		q.exclude = skip
 		for c: Dictionary in space.intersect_shape(q, 8):
 			if _map_piece(c["collider"]):
