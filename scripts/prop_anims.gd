@@ -21,31 +21,18 @@ static var Animator: GDScript:
 		if Animator == null:
 			Animator = load("res://scripts/prop_animator.gd")
 		return Animator
-const Armoury = preload("res://scripts/armoury.gd")
-const Band = preload("res://scripts/band.gd")
-const BandMusic = preload("res://scripts/band_music.gd")
-const BandPlayer = preload("res://scripts/band_player.gd")
-const Bookshelves = preload("res://scripts/bookshelves.gd")
-const ToolProps = preload("res://scripts/tool_props.gd")
-const MedievalProps = preload("res://scripts/medieval_props.gd")
-const Outhouse = preload("res://scripts/outhouse.gd")
-const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21)
-const SandboxProps = preload("res://scripts/sandbox_props.gd")   # (Dec 22)
-const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22)
-const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
-const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
-const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25)
-const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26)
-const Sandcastle = preload("res://scripts/sandcastle.gd")   # (Dec 25)
-const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
-const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26)
-const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
-const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27)
-const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27)
-const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27)
-const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27)
-const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24)
-const CoffinDance = preload("res://scripts/coffin_dance.gd")   # (Dec 26)
+# (The props' own scripts, the same way: prop_kits.gd. Band to PoolProps others ask for by these names.)
+const Kits = preload("res://scripts/prop_kits.gd")
+static var Band: GDScript:
+	get: return Kits.of("band")
+static var BandMusic: GDScript:
+	get: return Kits.of("band_music")
+static var BandPlayer: GDScript:
+	get: return Kits.of("band_player")
+static var ShopKit: GDScript:   # (Dec 27)
+	get: return Kits.of("coffee_props_kit")
+static var PoolProps: GDScript:   # (Dec 24)
+	get: return Kits.of("pool_props")
 
 # kind -> what the hint says ("E: <verb>")
 const VERBS := {
@@ -88,7 +75,12 @@ const ROCKET_SPEED := 12.0   # m/s straight up while it burns
 const ROCKET_BURN := 1.1     # s of burn
 const ROCKET_TIME := 1.8     # s from lift-off to the burst (about its peak)
 
-static var TABLE := _build()
+static var TABLE := _table()
+
+
+static func _table() -> Dictionary:
+	var made = Kits.table("acts")   # (worked out before the release)
+	return made if made is Dictionary else _build()
 
 
 static func _build() -> Dictionary:
@@ -180,55 +172,46 @@ static func _build() -> Dictionary:
 	t["snowman_angel"] = {"kind": "carol"}   # (Sara, Dec 13: notes over its head, a choir song)
 	t["snowman_demon"] = {"kind": "pelt"}    # (and the demon throws snowballs)
 	t["fire_extinguisher"] = {"kind": "foam"}   # (Dec 16, Ted's wife: foam out of the nozzle; fire_extinguisher.gd, foam_spray.gd)
-	for id: String in Bookshelves.TYPES:   # (Dec 20: each style its own trick)
-		t[id] = {"kind": Bookshelves.KINDS[Bookshelves.style(id)]}
-	for id: String in ToolProps.SPECS:   # (Dec 20: the tools)
-		if ToolProps.act(id) != "":
-			t[id] = {"kind": ToolProps.act(id)}
-	for id: String in MedievalProps.SPECS:   # (Dec 21)
-		t[id] = {"kind": MedievalProps.act(id), "on": true}   # ("on": the candle stand is lit to begin with)
-	for p: Array in Outhouse.PROPS:
+	var shelves := Kits.of("bookshelves")   # (Dec 20: each style its own trick)
+	for id: String in shelves.TYPES:
+		t[id] = {"kind": shelves.KINDS[shelves.style(id)]}
+	_acts(t, "tool_props")   # (Dec 20: the tools)
+	_acts(t, "medieval_props", {"on": true})   # (Dec 21; "on": the candle stand is lit to begin with)
+	for p: Array in Kits.of("outhouse").PROPS:
 		t[p[0]] = {"kind": "o_peek"}   # (Dec 21: the door opens, a demon peeks out, the door slams)
-	for id: String in SportsProps.SPECS:   # (Dec 21: the basketball bounces, the bikes ring and honk)
-		if SportsProps.act(id) != "":
-			t[id] = {"kind": SportsProps.act(id)}
-	for id: String in SandboxProps.ACTS:   # (Dec 22: the toy digger digs, the toy dump truck tips)
-		t[id] = {"kind": SandboxProps.act(id)}
-	for id: String in YardProps.SPECS:   # (Dec 22: the birdhouse's bird...)
-		t[id] = {"kind": YardProps.act(id)}
-	for id: String in TropicalFruit.SPECS:   # (Dec 23: the pineapple hulas...)
-		if TropicalFruit.act(id) != "":
-			t[id] = {"kind": TropicalFruit.act(id)}
-	t[Sandcastle.ID] = {"kind": "c_crumble"}   # (Dec 25)
-	for id: String in ElectronicsProps.SPECS:   # (Dec 26)
-		t[id] = {"kind": ElectronicsProps.act(id)}
-	for id: String in FlatTV.SPECS:   # (Dec 25)
-		t[id] = {"kind": "v_tv"}
-	for id: String in ClockProps.SPECS:   # (Dec 26: they strike)
-		t[id] = {"kind": ClockProps.act(id)}
-	for id: String in LostProps.SPECS:   # (Dec 28: an umbrella opens and shuts)
-		if LostProps.act(id) != "":
-			t[id] = {"kind": LostProps.act(id)}
-	for id: String in ToyProps.SPECS:   # (Dec 27: the lid opens, the train rolls)
-		t[id] = {"kind": ToyProps.act(id)}
-	for id: String in HouseholdProps.SPECS:   # (Dec 27: the closet gasps, the washer turns...)
-		t[id] = {"kind": HouseholdProps.act(id)}
-	for id: String in PropaneProp.SPECS:   # (Dec 27: the propane tank hisses and hops)
-		t[id] = {"kind": PropaneProp.act(id)}
+	_acts(t, "sports_props")   # (Dec 21: the basketball bounces, the bikes ring and honk)
+	var toys := Kits.of("sandbox_props")   # (Dec 22: the toy digger digs, the toy dump truck tips)
+	for id: String in toys.ACTS:
+		t[id] = {"kind": toys.act(id)}
+	_acts(t, "yard_props")   # (Dec 22: the birdhouse's bird...)
+	_acts(t, "tropical_fruit")   # (Dec 23: the pineapple hulas...)
+	t[Kits.of("sandcastle").ID] = {"kind": "c_crumble"}   # (Dec 25)
+	_acts(t, "electronics_props")   # (Dec 26)
+	_acts(t, "flat_tv")   # (Dec 25)
+	_acts(t, "clock_props")   # (Dec 26: they strike)
+	_acts(t, "lost_props")   # (Dec 28: an umbrella opens and shuts)
+	_acts(t, "toy_props")   # (Dec 27: the lid opens, the train rolls)
+	_acts(t, "household_props")   # (Dec 27: the closet gasps, the washer turns...)
+	_acts(t, "propane_prop")   # (Dec 27: the propane tank hisses and hops)
 	for id: String in ShopKit.ids():   # (Dec 27: the coffee shop, the market, the carnival: each has a move of its own)
 		t[id] = {"kind": ShopKit.act(id)}
-	for id: String in TownProps.SPECS:   # (Dec 25: the grill lights, the garbage can dents...)
-		t[id] = {"kind": TownProps.act(id)}
-	for id: String in OfficeProps.SPECS:   # (Dec 26: the office chair spins...)
-		t[id] = {"kind": OfficeProps.act(id)}
-	for id: String in PoolProps.SPECS:   # (Dec 24: the ducky squeaks...)
-		t[id] = {"kind": PoolProps.act(id)}
-	t[CoffinDance.ID] = {"kind": CoffinDance.KIND}   # (Dec 26)
-	for id: String in Armoury.ROCKETS:
+	_acts(t, "town_props")   # (Dec 25: the grill lights, the garbage can dents...)
+	_acts(t, "office_props")   # (Dec 26: the office chair spins...)
+	_acts(t, "pool_props")   # (Dec 24: the ducky squeaks...)
+	t[Kits.of("coffin_dance").ID] = {"kind": Kits.of("coffin_dance").KIND}   # (Dec 26)
+	for id: String in Kits.of("armoury").ROCKETS:
 		t[id] = {"kind": "rocket"}
 	for id: String in Band.players():   # (the instruments: each plays its own part of the band's song, band_music.gd)
 		t[id] = {"kind": "band"}
 	return t
+
+
+# What the props of that script do on E, those that do anything.
+static func _acts(t: Dictionary, kit: String, more := {}) -> void:
+	var its := Kits.of(kit)
+	for id: String in its.SPECS:
+		if its.act(id) != "":
+			t[id] = {"kind": its.act(id)}.merged(more)
 
 
 static func entry(type_name: String) -> Dictionary:
@@ -254,7 +237,7 @@ const STATEFUL := ["light", "lamp", "jack", "oven", "spill", "disarray", "dirty"
 		"n_lid",   # (Dec 27: toy_props.gd)
 		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold",   # (Dec 27: household_props.gd)
 		"coffee_menu_board", "coffee_latte",   # (Dec 27: coffee_props_kit.gd)
-		LostProps.BROLLY]   # (Dec 28: lost_props.gd)
+		"u_brolly"]   # (Dec 28: lost_props.gd BROLLY)
 const PICTURES := 4   # (the pictures "picture" goes through, after the one it came with)
 
 
@@ -269,7 +252,7 @@ static func cooldown(type_name: String) -> float:
 # How many states it has: 2 for on/off, more for the picture and the TV (its program and on/off in one).
 static func state_count(type_name: String) -> int:
 	if kind(type_name) == "v_tv":
-		return FlatTV.state_count()
+		return Kits.of("flat_tv").state_count()
 	return PICTURES + 1 if kind(type_name) == "picture" else (2 if has_state(type_name) else 1)
 
 
@@ -288,14 +271,14 @@ static func state_name(type_name: String, n: int) -> String:
 		"disarray": return "messy" if n % 2 == 1 else "tidy"
 		"dirty": return "dirty" if n % 2 == 1 else "clean"
 		"blood": return "bloody" if n % 2 == 1 else "clean"
-		"y_shade", "y_fold": return YardProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
-		"b_grill", "b_dent": return TownProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 25)
-		"c_crumble": return Sandcastle.TOGGLES["c_crumble"][n % 2]   # (Dec 25)
-		"v_tv": return FlatTV.state_name(n)   # (Dec 25)
-		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": return ElectronicsProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 26)
-		"n_lid": return ToyProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 27)
-		LostProps.BROLLY: return LostProps.TOGGLES[LostProps.BROLLY][n % 2]   # (Dec 28)
-		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold": return HouseholdProps.state_name(kind(type_name), n)   # (Dec 27)
+		"y_shade", "y_fold": return Kits.of("yard_props").TOGGLES[kind(type_name)][n % 2]   # (Dec 22)
+		"b_grill", "b_dent": return Kits.of("town_props").TOGGLES[kind(type_name)][n % 2]   # (Dec 25)
+		"c_crumble": return Kits.of("sandcastle").TOGGLES["c_crumble"][n % 2]   # (Dec 25)
+		"v_tv": return Kits.of("flat_tv").state_name(n)   # (Dec 25)
+		"e_monitor", "e_crt", "e_tower", "e_computer", "e_laptop", "e_console", "e_arcade": return Kits.of("electronics_props").TOGGLES[kind(type_name)][n % 2]   # (Dec 26)
+		"n_lid": return Kits.of("toy_props").TOGGLES[kind(type_name)][n % 2]   # (Dec 27)
+		"u_brolly": return Kits.of("lost_props").TOGGLES["u_brolly"][n % 2]   # (Dec 28)
+		"h_closet", "h_fan", "l_washer", "l_dryer", "l_fold": return Kits.of("household_props").state_name(kind(type_name), n)   # (Dec 27)
 		"coffee_menu_board", "coffee_latte": return ShopKit.toggles(kind(type_name))[n % 2]   # (Dec 27)
 		"p_fold", "p_lounge": return PoolProps.TOGGLES[kind(type_name)][n % 2]   # (Dec 24)
 		"picture": return "its own picture" if n == 0 else "picture %d" % ((n - 1) % PICTURES + 1)
@@ -335,33 +318,32 @@ static func is_rocket(type_name: String) -> bool:
 
 
 static func verb(type_name: String) -> String:
-	if Sandcastle.VERBS.has(kind(type_name)):   # (Dec 25)
-		return Sandcastle.VERBS[kind(type_name)]
-	if CoffinDance.VERBS.has(kind(type_name)):   # (Dec 26)
-		return CoffinDance.VERBS[kind(type_name)]
-	if ElectronicsProps.VERBS.has(kind(type_name)):   # (Dec 26)
-		return ElectronicsProps.VERBS[kind(type_name)]
-	if ClockProps.VERBS.has(kind(type_name)):   # (Dec 26)
-		return ClockProps.VERBS[kind(type_name)]
-	if LostProps.VERBS.has(kind(type_name)):   # (Dec 28)
-		return LostProps.VERBS[kind(type_name)]
-	if ToyProps.VERBS.has(kind(type_name)):   # (Dec 27)
-		return ToyProps.VERBS[kind(type_name)]
-	if HouseholdProps.VERBS.has(kind(type_name)):   # (Dec 27)
-		return HouseholdProps.VERBS[kind(type_name)]
-	if PropaneProp.VERBS.has(kind(type_name)):   # (Dec 27)
-		return PropaneProp.VERBS[kind(type_name)]
-	if ShopKit.has(kind(type_name)):   # (Dec 27)
-		return ShopKit.verb(kind(type_name))
-	if FlatTV.VERBS.has(kind(type_name)):   # (Dec 25)
-		return FlatTV.VERBS[kind(type_name)]
-	if TownProps.VERBS.has(kind(type_name)):   # (Dec 25)
-		return TownProps.VERBS[kind(type_name)]
-	if OfficeProps.VERBS.has(kind(type_name)):   # (Dec 26)
-		return OfficeProps.VERBS[kind(type_name)]
-	if PoolProps.VERBS.has(kind(type_name)):   # (Dec 24)
-		return PoolProps.VERBS[kind(type_name)]
-	return VERBS.get(kind(type_name), ToolProps.VERBS.get(kind(type_name), MedievalProps.VERBS.get(kind(type_name), Outhouse.VERBS.get(kind(type_name), SportsProps.VERBS.get(kind(type_name), SandboxProps.VERBS.get(kind(type_name), YardProps.VERBS.get(kind(type_name), TropicalFruit.VERBS.get(kind(type_name), ""))))))))
+	return VERB.get(kind(type_name), "")
+
+
+# kind -> what the hint says of it: VERBS above, and those of the props' own scripts. The first of these that has a word for it ("": ours).
+const VERBS_OF := ["sandcastle", "coffin_dance", "electronics_props", "clock_props", "lost_props", "toy_props", "household_props", "propane_prop", "coffee_props_kit", "flat_tv",
+		"town_props", "office_props", "pool_props", "", "tool_props", "medieval_props", "outhouse", "sports_props", "sandbox_props", "yard_props", "tropical_fruit"]
+static var VERB := _verbs()
+
+static func _verbs() -> Dictionary:
+	var made = Kits.table("verbs")
+	return made if made is Dictionary else _all_verbs()
+
+
+static func _all_verbs() -> Dictionary:
+	var out := {}
+	for e: Dictionary in TABLE.values():
+		var k: String = e["kind"]
+		for n: String in VERBS_OF:
+			if n == "coffee_props_kit":
+				if ShopKit.has(k):
+					out[k] = ShopKit.verb(k)
+			elif (VERBS if n == "" else Kits.of(n).VERBS).has(k):
+				out[k] = (VERBS if n == "" else Kits.of(n).VERBS)[k]
+			if out.has(k):
+				break
+	return out
 
 
 # Called on every prop visual as it's built: things that look different from the start (a lit candle gets

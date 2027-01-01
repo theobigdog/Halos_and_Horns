@@ -4,7 +4,7 @@
 # Visual only, and local: every screen runs its own copy from the presses the host passes along.
 extends Node3D
 
-# (load(), not preload: they have all been read by the time the first prop moves, and a preload reads the whole text of each once more)
+# (load(), not preload: these have all been read by the time the first prop moves, and a preload reads the whole text of each once more)
 static var PropAnims: GDScript = load("res://scripts/prop_anims.gd")
 const Look = preload("res://scripts/prop_anim_look.gd")
 static var Sounds: GDScript = load("res://scripts/prop_anim_sounds.gd")
@@ -12,28 +12,52 @@ static var Refined: GDScript = load("res://scripts/refined_models.gd")
 static var Models: GDScript = load("res://scripts/models.gd")
 static var Surfaces: GDScript = load("res://scripts/surfaces.gd")
 static var Sfx: GDScript = load("res://scripts/sfx.gd")
-const BandPlayer = preload("res://scripts/band_player.gd")
-static var CPP: GDScript = load("res://scripts/classic_props.gd")
-static var ToolProps: GDScript = load("res://scripts/tool_props.gd")
-static var MedievalProps: GDScript = load("res://scripts/medieval_props.gd")
-static var Outhouse: GDScript = load("res://scripts/outhouse.gd")
-static var SportsProps: GDScript = load("res://scripts/sports_props.gd")   # (Dec 21)
-static var SandboxProps: GDScript = load("res://scripts/sandbox_props.gd")   # (Dec 22)
-static var YardProps: GDScript = load("res://scripts/yard_props.gd")   # (Dec 22)
-static var LostProps: GDScript = load("res://scripts/lost_props.gd")   # (Dec 28: its umbrellas)
-static var TropicalFruit: GDScript = load("res://scripts/tropical_fruit.gd")   # (Dec 23)
-static var TownProps: GDScript = load("res://scripts/town_props.gd")   # (Dec 25)
-static var OfficeProps: GDScript = load("res://scripts/office_props.gd")   # (Dec 26)
-static var Sandcastle: GDScript = load("res://scripts/sandcastle.gd")   # (Dec 25)
-static var FlatTV: GDScript = load("res://scripts/flat_tv.gd")   # (Dec 25)
-static var ElectronicsProps: GDScript = load("res://scripts/electronics_props.gd")   # (Dec 26)
-static var ClockProps: GDScript = load("res://scripts/clock_props.gd")   # (Dec 26)
-static var ToyProps: GDScript = load("res://scripts/toy_props.gd")   # (Dec 27)
-static var HouseholdProps: GDScript = load("res://scripts/household_props.gd")   # (Dec 27)
-static var PropaneProp: GDScript = load("res://scripts/propane_prop.gd")   # (Dec 27)
-static var ShopKit: GDScript = load("res://scripts/coffee_props_kit.gd")   # (Dec 27)
-static var CoffinDance: GDScript = load("res://scripts/coffin_dance.gd")   # (Dec 26)
-static var PoolProps: GDScript = load("res://scripts/pool_props.gd")   # (Dec 24)
+# (Of the props' own scripts only the one that is asked for: prop_kits.gd.)
+static var Kits: GDScript = load("res://scripts/prop_kits.gd")
+static var BandPlayer: GDScript:
+	get: return Kits.of("band_player")
+static var CPP: GDScript:
+	get: return Kits.of("classic_props")
+static var ToolProps: GDScript:
+	get: return Kits.of("tool_props")
+static var MedievalProps: GDScript:
+	get: return Kits.of("medieval_props")
+static var Outhouse: GDScript:
+	get: return Kits.of("outhouse")
+static var SportsProps: GDScript:   # (Dec 21)
+	get: return Kits.of("sports_props")
+static var SandboxProps: GDScript:   # (Dec 22)
+	get: return Kits.of("sandbox_props")
+static var YardProps: GDScript:   # (Dec 22)
+	get: return Kits.of("yard_props")
+static var LostProps: GDScript:   # (Dec 28: its umbrellas)
+	get: return Kits.of("lost_props")
+static var TropicalFruit: GDScript:   # (Dec 23)
+	get: return Kits.of("tropical_fruit")
+static var TownProps: GDScript:   # (Dec 25)
+	get: return Kits.of("town_props")
+static var OfficeProps: GDScript:   # (Dec 26)
+	get: return Kits.of("office_props")
+static var Sandcastle: GDScript:   # (Dec 25)
+	get: return Kits.of("sandcastle")
+static var FlatTV: GDScript:   # (Dec 25)
+	get: return Kits.of("flat_tv")
+static var ElectronicsProps: GDScript:   # (Dec 26)
+	get: return Kits.of("electronics_props")
+static var ClockProps: GDScript:   # (Dec 26)
+	get: return Kits.of("clock_props")
+static var ToyProps: GDScript:   # (Dec 27)
+	get: return Kits.of("toy_props")
+static var HouseholdProps: GDScript:   # (Dec 27)
+	get: return Kits.of("household_props")
+static var PropaneProp: GDScript:   # (Dec 27)
+	get: return Kits.of("propane_prop")
+static var ShopKit: GDScript:   # (Dec 27)
+	get: return Kits.of("coffee_props_kit")
+static var CoffinDance: GDScript:   # (Dec 26)
+	get: return Kits.of("coffin_dance")
+static var PoolProps: GDScript:   # (Dec 24)
+	get: return Kits.of("pool_props")
 
 var id := ""
 var e := {}
@@ -1774,7 +1798,7 @@ func _arrows(n: int) -> void:
 		var at := Vector2(cos(ang), sin(ang)) * (0.5 * pow(rng.randf(), 0.65))
 		var hit := face * Vector3(at.x, 0.1, at.y)
 		var dir := (face.basis * Vector3(rng.randf_range(-0.1, 0.1), 1.0, rng.randf_range(-0.06, 0.1))).normalized()
-		var arrow: Node3D = PropAnims.Armoury.arrow([Color(0.8, 0.15, 0.12), Color(0.16, 0.36, 0.72), Color(0.86, 0.68, 0.16)][j])
+		var arrow: Node3D = Kits.of("armoury").arrow([Color(0.8, 0.15, 0.12), Color(0.16, 0.36, 0.72), Color(0.86, 0.68, 0.16)][j])
 		var y := dir
 		var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 		var rest := Transform3D(Basis(x, y, x.cross(y)), hit)
@@ -1801,12 +1825,12 @@ func _band(playing: bool) -> void:
 	if not _p.has("band"):
 		if not playing:
 			return
-		var bp := BandPlayer.new()
+		var bp: Node3D = BandPlayer.new()
 		bp.name = "Band"
 		bp.setup(id, holder)
 		add_child(bp)
 		_p["band"] = bp
-	(_p["band"] as BandPlayer).set_on(playing)
+	_p["band"].set_on(playing)
 
 
 # ---------- the bakery (bakery_props.gd: its moving parts are named nodes) ----------
@@ -2476,7 +2500,8 @@ func _eyes_at(t: float) -> void:
 # He bobs down, pops up onto his toes with a squeak (beak open, eyes squeezed happy), flaps his flippers and settles;
 # every third press he squeaks twice. penguin_prop.gd's pose() places every named part from the press count and the
 # time since the press, and sounds() says when each sound goes, so every screen plays the same thing.
-static var PenguinProp: GDScript = load("res://scripts/penguin_prop.gd")
+static var PenguinProp: GDScript:
+	get: return Kits.of("penguin_prop")
 
 
 func _build_squeak() -> void:
@@ -2511,7 +2536,8 @@ func _squeak_pose(t: float) -> void:
 # ---------- "HP" the printer (printer_prop.gd, Ted, Dec 11: "it will say HP on it") ----------
 # The page in the tray goes back inside, the printer whirrs, and a fresh one slides out of the slot and lands in the
 # tray while the status light blinks. All from the time since the press (printer_prop.gd's sheet_at / led_on).
-static var PrinterProp: GDScript = load("res://scripts/printer_prop.gd")
+static var PrinterProp: GDScript:
+	get: return Kits.of("printer_prop")
 
 
 func _build_print() -> void:
@@ -2550,7 +2576,8 @@ func _print_at(t: float) -> void:
 # A book flies, bites, opens a secret, falls over with its neighbours or tugs at its chain, by the style of the shelf.
 # bookshelves.gd's pose() places every moving book from the time since the press, so every screen shows the same; at the
 # end each is back exactly on its shelf.
-static var Bookshelves: GDScript = load("res://scripts/bookshelves.gd")
+static var Bookshelves: GDScript:
+	get: return Kits.of("bookshelves")
 
 
 func _build_shelf_act() -> void:
@@ -2656,7 +2683,15 @@ func _find_acts() -> bool:
 	return (_p["acts"] as Dictionary).has("Body")
 
 
-func _tool_kit() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
+var _kit: GDScript     # (asked for in every frame of a move)
+
+func _tool_kit() -> GDScript:
+	if _kit == null:
+		_kit = _whose()
+	return _kit
+
+
+func _whose() -> GDScript:   # (medieval_props.gd works the same way: Dec 21)
 	if id.begins_with("sport_"):
 		return SportsProps   # (Dec 21)
 	if SandboxProps.act(id) != "":
@@ -2757,7 +2792,8 @@ func _shelf_act_at(t: float) -> void:
 # glints come and go round it, and a light inside throws the ball's spots round the room, turning with it. Off: it eases
 # to a stop and goes back to its own look. Flicker rule: every glint lasts well over a second, nothing pulses faster
 # than ~0.2 Hz, the spots sweep at the ball's own slow pace, and nothing glows past the threshold.
-static var DiscoBall: GDScript = load("res://scripts/disco.gd")
+static var DiscoBall: GDScript:
+	get: return Kits.of("disco")
 const DISCO_PERIOD := 26.0
 const DISCO_SPOTS := 5.0
 
@@ -2954,7 +2990,8 @@ func _throw_snowball(i: int) -> void:
 # the horn's mouth, so the stream follows the horn as it sweeps. Every pose comes from the time since the press
 # (FireExt.pose_at). A press while it's still spraying carries straight on from the aim (the pin is already out) and
 # the older spray stops sending foam. Looks only.
-static var FireExt: GDScript = load("res://scripts/fire_extinguisher.gd")
+static var FireExt: GDScript:
+	get: return Kits.of("fire_extinguisher")
 const FoamSpray = preload("res://scripts/foam_spray.gd")
 
 
