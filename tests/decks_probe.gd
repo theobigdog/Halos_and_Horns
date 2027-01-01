@@ -219,11 +219,12 @@ func _seen(who: String, at: Vector2, turn := 0.0) -> void:
 	o[0] = maxf(o[0], by)
 
 
-# In its first seconds Late's clock may be off by one and the same, and then right: [in how many goes it was put right, how many pictures till then].
+# In its first seconds Late's clock may be off by one and the same, and then right: [in how many goes it was put right, how many pictures till then, by how much].
 # (Eight pictures running that agree are a clock; one or two by themselves are the PC hanging)
 static func _put_right(by: Array, mid: float) -> Array:
 	var goes := 0
 	var till := 0
+	var most := 0.0
 	var at := INF
 	var i := 0
 	while i + 8 <= by.size():
@@ -234,8 +235,9 @@ static func _put_right(by: Array, mid: float) -> Array:
 			at = now
 			if absf(now - mid) > 0.03:
 				till = i + 8
+				most = maxf(most, absf(now - mid))
 		i += 1
-	return [goes, till]
+	return [goes, till, most]
 
 
 # (not the last picture's: a PC that runs four games may hang in just that one)
@@ -246,7 +248,7 @@ static func _middle(all: Array) -> float:
 
 func _tell() -> void:
 	var lag := {}
-	var sets := [0, 0]   # (Late: how often its clock was put right in one go, and for how many pictures it was off till then)
+	var sets := [0, 0, 0.0]   # (Late: how often its clock was put right in one go, for how many pictures it was off till then, and by how much)
 	for kind: String in _lags:   # (the middle one of all, and how many are off it: then it doesn't go by any clock)
 		var all: Array = _lags[kind]
 		if all.is_empty():
@@ -256,12 +258,12 @@ func _tell() -> void:
 		var mid := _middle(by.duplicate())
 		if me == "Late" and _set_till > 0:
 			var now: Array = _put_right(by.slice(0, _set_till), mid)
-			sets = [maxi(sets[0], now[0]), maxi(sets[1], now[1])]
+			sets = [maxi(sets[0], now[0]), maxi(sets[1], now[1]), maxf(sets[2], now[2])]
 			by = by.slice(now[1])
 		lag[kind] = [fposmod(first + mid, PERIODS[kind]), by.filter(func(l: float) -> bool: return absf(l - mid) > 0.03).size()]
 	print("decks-lag carousel %.3f merry-go-round %.3f in %d pictures (%d and %d over 0.03 s)" % [lag["carousel"][0], lag["merry_go_round"][0], _lags["carousel"].size(),
 			lag["carousel"][1], lag["merry_go_round"][1]])
-	print("decks-set %d times, off for %d pictures till then" % sets)
+	print("decks-set %d times, off for %d pictures till then, by %.3f s" % sets)
 	print("decks-stood %.4f" % _stood)
 	for who: String in _off:
 		var o: Array = _off[who]
