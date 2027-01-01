@@ -93,14 +93,14 @@ static func dress(m: ShaderMaterial, sh: Shader) -> void:
 			_naked[t] = []
 			_left.append(t)   # (next: somebody needs it)
 			first = true
-		if m != null:
+		if m:
 			_naked[t].append(m)
 	_lock.unlock()
 	if first:
 		FirstDraw.met(t)
 	if not there:
 		_on()
-	elif m != null:
+	elif m:   # (not `m != null`, on several threads at once: finished_ahead.gd `_lane`)
 		m.shader = sh
 
 

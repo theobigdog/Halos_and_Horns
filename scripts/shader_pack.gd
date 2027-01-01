@@ -225,6 +225,8 @@ static func _look_over() -> void:
 
 
 # One block after another, whichever nobody has taken yet.
+# (From here to `_four`: no operator without a built-in type on both sides, no `match` against a name, no `/` or `%` between whole numbers. Several threads are at these lines
+# for the first time at once, and the engine can die of that: finished_ahead.gd `_lane` says how.)
 static func _rest() -> void:
 	while not BgTasks.stopping:
 		_lock.lock()
@@ -267,15 +269,17 @@ static func read_index(path: String) -> Array:
 static func files_of(path: String, b: Array, want := Callable()) -> Array:
 	var out := []
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
+	if not is_instance_valid(f):
 		return out
 	f.seek(b[0])
-	var all := f.get_buffer(b[1]).decompress(b[2], ZSTD)
+	var size: int = b[2]
+	var all := f.get_buffer(b[1]).decompress(size, ZSTD)
 	var at := 0
-	for e in b[3]:
-		if all.size() == b[2] and (not want.is_valid() or want.call(e[0])):
-			out.append([e[0], all.slice(at, at + e[1])])
-		at += e[1]
+	for e: Array in b[3]:
+		var long: int = e[1]
+		if all.size() == size and (not want.is_valid() or want.call(e[0])):
+			out.append([e[0], all.slice(at, at + long)])
+		at += long
 	return out
 
 
@@ -283,23 +287,24 @@ static func _block(n: int) -> void:
 	var t := Time.get_ticks_msec()
 	var b: Array = _index[n]
 	var missing := {}
-	for e in b[3]:
-		if not FileAccess.file_exists(to + e[0]):
+	var its: Array = b[3]
+	for e: Array in its:
+		if not FileAccess.file_exists(to + str(e[0])):
 			missing[e[0]] = true
 	var new := 0
 	if not missing.is_empty():
-		for f in files_of(file, b, func(k): return missing.has(k)):
+		for f: Array in files_of(file, b, func(k): return missing.has(k)):
 			if BgTasks.stopping:
 				break
 			var p := packed(f[1], light)
-			if put(to + f[0], p):
+			if put(to + str(f[0]), p):
 				new += 1
 				if light:
 					_has_it(f[0], p.size())
 		if light:
 			save_list()
 	_lock.lock()
-	had += b[3].size() - missing.size()
+	had += its.size() - missing.size()
 	written += new
 	spent += Time.get_ticks_msec() - t
 	_out += 1
@@ -315,10 +320,10 @@ static func _block(n: int) -> void:
 static func put(path: String, bytes: PackedByteArray) -> bool:
 	var new := path + ".new%d" % OS.get_process_id()
 	var f := FileAccess.open(new, FileAccess.WRITE)
-	if f == null:
+	if not is_instance_valid(f):
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 		f = FileAccess.open(new, FileAccess.WRITE)
-	if f == null:
+	if not is_instance_valid(f):
 		return false
 	var whole := f.store_buffer(bytes)
 	f.close()
@@ -383,12 +388,13 @@ static func _light_until(end: int) -> void:
 		_lock.unlock()
 		if i >= _todo.size():
 			return
-		var b := FileAccess.get_file_as_bytes(to + _todo[i])
+		var name: String = _todo[i]
+		var b := FileAccess.get_file_as_bytes(to + name)
 		var p := packed(unpacked(b), true)
 		if p.is_empty() or p == b:
-			_has_it(_todo[i], b.size())
-		elif put(to + _todo[i], p):
-			_has_it(_todo[i], p.size(), 1)
+			_has_it(name, b.size())
+		elif put(to + name, p):
+			_has_it(name, p.size(), 1)
 
 
 static func _has_it(name: String, size: int, new := 0) -> void:
@@ -543,19 +549,20 @@ static func _container(c: PackedByteArray, how: Callable, mark: int) -> PackedBy
 		if (flags & F_ZSTD) == mark and head.decode_u32(12) > 0:
 			var r: Array = how.call(code, head.decode_u32(12))
 			code = r[0]
+			var zipped: int = r[1]
 			head.encode_u32(4, code.size())
-			head.encode_u32(8, (flags & ~F_ZSTD) | r[1])
+			head.encode_u32(8, (flags & ~F_ZSTD) | zipped)
 			if r.size() > 2:
 				head.encode_u32(12, r[2])
 		out.append_array(head)
 		out.append_array(code)
-		while out.size() % 4 != 0:
+		while out.size() & 3 != 0:
 			out.append(0)
 	return out if at == c.size() else PackedByteArray()
 
 
 static func _four(n: int) -> int:
-	return (n + 3) / 4 * 4
+	return (n + 3) & ~3
 
 
 # ---- is it still the right one? The release workflow asks the finished game (HalosAndHorns.x86_64 -- --check-shaders, in a new user folder; it
