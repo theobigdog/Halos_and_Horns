@@ -21,6 +21,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -53,14 +54,14 @@ const MOUTH_Y := -0.0735       # the closed mouth's line at its middle
 const MOUTH_W := 0.0285
 const GRIN := 0.0034           # (a small warm smile)
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same): an older man's, a little back at the temples, down into sideburns that run into the
 # beard, up over the ears, low at the nape.
-const HAIRLINE := [[0.0, 0.074], [0.25, 0.079], [0.45, 0.087], [0.6, 0.088], [0.75, 0.08], [0.9, 0.06], [1.05, 0.03],
-		[1.2, -0.004], [1.35, -0.024], [1.5, -0.02], [1.6, 0.012], [1.72, 0.032], [1.85, 0.018], [2.0, -0.03], [2.3, -0.085],
+const HAIRLINE := [[0.0, 0.074], [0.25, 0.079], [0.45, 0.087], [0.6, 0.088], [0.75, 0.08], [0.882, 0.06], [0.977, 0.03],
+		[1.073, -0.004], [1.168, -0.024], [1.31, -0.02], [1.42, 0.012], [1.545, 0.042], [1.68, 0.032], [1.86, -0.03], [2.209, -0.085],
 		[2.7, -0.108], [3.1416, -0.114]]
 
 # Model-space rest points.
@@ -514,9 +515,9 @@ static func _outer(q: Vector3, lift: float) -> Vector3:
 # The arm's path from the hinge back (his left; mirrored): [a point from DC (its direction counts), how far off the
 # head it stands]: over the temple, just over the top of the ear, hooked down behind it, where it ends.
 const TEMPLE := [
-	[Vector3(0.092, 0.0165, 0.05), 0.0036], [Vector3(0.104, 0.0195, 0.01), 0.0034], [Vector3(0.108, 0.0225, -0.012), 0.003],
-	[Vector3(0.108, 0.0225, -0.025), 0.003], [Vector3(0.106, 0.0135, -0.0365), 0.0022], [Vector3(0.102, -0.001, -0.0405), 0.002],
-	[Vector3(0.098, -0.0145, -0.039), 0.0018],
+	[Vector3(0.092, 0.019, 0.05), 0.0036], [Vector3(0.104, 0.0275, 0.02), 0.0034], [Vector3(0.108, 0.034, 0.0), 0.003],
+	[Vector3(0.108, 0.034, -0.016), 0.003], [Vector3(0.106, 0.026, -0.029), 0.0022], [Vector3(0.102, 0.008, -0.036), 0.002],
+	[Vector3(0.1, -0.006, -0.037), 0.0018],
 ]
 
 
@@ -719,61 +720,9 @@ static func _blend_neck(m: ArrayMesh, n: int) -> ArrayMesh:
 	return out
 
 
-# An ear, standing out toward the back: round its own middle, a rolled rim, the fold inside it, the bowl, the little flap in
-# front, a soft rounded lobe; then round its back into his head. COLOR.r: how much light gets in there.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + Vector3(0.1085 * s, -0.0125, -0.0215)
-	var out := Vector3(0.88 * s, 0.0, 0.47).normalized()
-	var up := Vector3(0.0, 1.0, -0.2).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	if fwd.z < 0.0:
-		fwd = -fwd
-	var sides := 20
-	var rows := []
-	var cols := []
-	for e: Array in [[0.03, 0], [0.26, 0], [0.42, 0], [0.55, 0], [0.68, 0], [0.8, 0], [0.92, 0], [1.0, 0], [1.0, -0.0035], [0.86, -0.0065], [0.62, -0.014], [0.55, -0.024]]:
-		var k: float = e[0]
-		var row := []
-		var cr := []
-		for j in sides:
-			var th := TAU * j / sides          # (0 forward, PI / 2 up)
-			var cw := cos(th)
-			var sv := sin(th)
-			var low := smoothstep(-0.35, -0.95, sv)
-			var rw := 0.0178 * (1.0 - 0.3 * low) * (1.0 - 0.16 * smoothstep(0.2, 1.0, cw))
-			var h := 0.0
-			var lit := 1.0
-			if float(e[1]) == 0.0:
-				var open := 1.0 - smoothstep(0.35, 0.95, cw) * smoothstep(0.75, 0.1, sv)      # (no rim in front of the bowl)
-				open *= 1.0 - 0.85 * low
-				h += 0.0036 * g2(k - 0.94, 0.0, 0.1, 1.0) * open
-				var fold := smoothstep(0.35, -0.3, cw) * (1.0 - low)
-				h += 0.0034 * g2(k - 0.55, 0.0, 0.1, 1.0) * fold
-				h -= 0.0024 * g2(k - 0.76, 0.0, 0.08, 1.0) * open
-				h -= 0.0078 * smoothstep(0.52, 0.2, k) * (1.0 - 0.0 * low)
-				h += 0.0034 * g2(k - 0.6, th if th < PI else th - TAU, 0.16, 0.42)            # (the flap)
-				lit = 1.0 - 0.5 * smoothstep(0.5, 0.15, k) - 0.22 * g2(k - 0.76, 0.0, 0.09, 1.0) * open
-			else:
-				h = e[1]
-			row.append(c + fwd * (cw * rw * k + 0.001) + up * (sv * 0.0312 * k - 0.0006) + out * (h + 0.0015))
-			cr.append(Color(lit, 1, 1, 1))
-		rows.append(row)
-		cols.append(cr)
-	var base: int = b.v.size()
-	for i in rows.size():
-		for j in sides:
-			b.paint(cols[i][j], P_SKIN)
-			b.add(rows[i][j])
-	# (wound by its middle, which faces out)
-	var q0: Vector3 = rows[1][0]
-	var flip: bool = ((rows[1][1] as Vector3) - q0).cross((rows[2][1] as Vector3) - q0).dot(out) > 0.0
-	for i in rows.size() - 1:
-		for j in sides:
-			var j2 := (j + 1) % sides
-			var q := [base + i * sides + j, base + i * sides + j2, base + (i + 1) * sides + j2, base + (i + 1) * sides + j]
-			b.idx.append_array([q[0], q[2], q[1], q[0], q[3], q[2]] if flip else [q[0], q[1], q[2], q[0], q[2], q[3]])
-	b.paint(Color(1, 1, 1), P_SKIN)
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the material ----------------
@@ -1226,7 +1175,7 @@ void fragment() {
 				back = mix(back, beard_col * 0.12, bd.a);
 			}
 		}
-		c *= mix(vec3(0.62, 0.5, 0.48), vec3(1.0), vcol.r);     // (down inside his ear)
+		c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);     // (down inside his ear)
 		if (!neck) {
 			// the hair on the scalp above the line (the shell over it is hair all through)
 			float az = at2(abs(q.x), q.z);

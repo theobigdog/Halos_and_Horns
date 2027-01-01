@@ -20,6 +20,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -54,7 +55,7 @@ const MOUTH_W := 0.0300
 const GRIN_L := 0.0040        # his left corner drawn up by this
 const GRIN_R := 0.0004        # his right, barely
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 # The skull's changes from Amari's (a bald head shows its whole shape).
 const BACK_BULGE := 0.03     # the occiput's fullness (Amari 0.07)
 const BACK_SHORT := 0.04     # the back of the head a little shorter
@@ -74,10 +75,10 @@ const ANCHORS := {
 # smooth curve (K.curve; the shader's `hairline` is the same sum): a soft rounded line across the forehead, easing down
 # over the temples into short sideburns, up round the ears, and a neat nape well above the neck. Rows past +-PI keep
 # it smooth across the back.
-const HAIRLINE := [[-4.08, -0.042], [-3.1416, -0.048], [-2.6, -0.04], [-2.2, -0.014], [-1.95, 0.016], [-1.75, 0.029],
-		[-1.55, 0.022], [-1.4, -0.008], [-1.25, -0.002], [-1.08, 0.016], [-0.85, 0.046], [-0.55, 0.068], [-0.25, 0.078],
-		[0.0, 0.08], [0.25, 0.078], [0.55, 0.068], [0.85, 0.046], [1.08, 0.016], [1.25, -0.002], [1.4, -0.008],
-		[1.55, 0.022], [1.75, 0.029], [1.95, 0.016], [2.2, -0.014], [2.6, -0.04], [3.1416, -0.048], [4.08, -0.042]]
+const HAIRLINE := [[-4.08, -0.042], [-3.1416, -0.048], [-2.577, -0.04], [-2.087, -0.014], [-1.8, 0.016], [-1.576, 0.039],
+		[-1.365, 0.032], [-1.2, -0.008], [-1.105, -0.002], [-0.996, 0.016], [-0.85, 0.046], [-0.55, 0.068], [-0.25, 0.078],
+		[0.0, 0.08], [0.25, 0.078], [0.55, 0.068], [0.85, 0.046], [0.996, 0.016], [1.105, -0.002], [1.2, -0.008],
+		[1.365, 0.032], [1.576, 0.039], [1.8, 0.016], [2.087, -0.014], [2.577, -0.04], [3.1416, -0.048], [4.08, -0.042]]
 
 static var _cache := {}
 
@@ -283,22 +284,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the hair ----------------
@@ -1051,7 +1039,7 @@ void fragment() {
 	if (abs(rp.x) > 0.09) {
 		float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 		c = mix(c, blush_col, ear * 0.16);
-		c *= 1.0 - 0.22 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+		c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 	}
 	if (!neck && q.y < -0.1) {
 		c *= 1.0 - 0.08 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);

@@ -187,7 +187,7 @@ static func _sdf_w(q: Vector3, o: Dictionary) -> float:
 	# (nothing of the skull or the cheekbones stands out past the lower face's outline below the cheekbones)
 	var jw := (1.0 + float(o["jaw"]) * smoothstep(-0.02, -0.08, p.y)) * jaw_narrow(p.y) * _taper(p.y)
 	var wl := face_w(p.y) * jw
-	var clip := wl - 0.001 + 0.3 * smoothstep(-0.042, 0.0, p.y) + 0.6 * maxf(-0.032 - p.z, 0.0) - p.x
+	var clip := wl - 0.001 + 0.3 * smoothstep(-0.042, 0.0, p.y) + 0.6 * maxf(-0.032 - p.z, 0.0) + 0.03 * smoothstep(0.045, -0.005, p.z) - p.x
 	f = _i(f, clip, 0.022)
 	# the lower face: WF's horseshoe sections, squarer toward the chin (a flat front with square corners)
 	var zf := face_z(p.y) + float(o["wchin"]) * smoothstep(-0.08, -0.105, p.y)

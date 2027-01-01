@@ -30,6 +30,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -62,16 +63,16 @@ const MOUTH_Y := -0.0715       # the closed mouth's line at its middle
 const MOUTH_W := 0.0285
 const GRIN := 0.0026           # both corners drawn up by this (a gentle smile)
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same Hermite sum): a little higher at the temples (an older man's gentle recession), flowing
 # down in front of the ears into the sideburns (which the beard's run up into), round over the ears, low at the nape.
-const HAIRLINE := [[0.0, 0.088], [0.25, 0.091], [0.45, 0.099], [0.6, 0.1], [0.75, 0.088], [0.9, 0.062], [1.05, 0.03],
-		[1.2, -0.01], [1.35, -0.027], [1.5, -0.03], [1.6, -0.01], [1.7, 0.025], [1.85, 0.033], [2.1, -0.005],
-		[2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.088], [0.25, 0.091], [0.45, 0.099], [0.6, 0.1], [0.75, 0.088], [0.882, 0.062], [0.977, 0.03],
+		[1.073, -0.01], [1.168, -0.027], [1.31, -0.03], [1.42, -0.01], [1.524, 0.035], [1.68, 0.043], [1.968, -0.005],
+		[2.393, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the hair hangs to (from HEAD_C) behind the ears: below the hairline, free of the neck (the drape).
-const HEM := [[1.85, 0.03], [2.05, -0.04], [2.35, -0.1], [2.75, -0.122], [3.1416, -0.127]]
+const HEM := [[1.68, 0.04], [1.914, -0.04], [2.27, -0.1], [2.75, -0.122], [3.1416, -0.127]]
 
 # Model-space rest points.
 const ANCHORS := {
@@ -539,23 +540,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe (a touch bigger
-# than a young man's).
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.8, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0058 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.0325) + fwd * (w * 0.0185 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the material ----------------
@@ -943,7 +930,7 @@ void fragment() {
 		if (abs(sp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.24);
-			c *= 1.0 - 0.2 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(sp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && uv2v.y > 1.5 && q.y < 0.03 && q.z > -0.09) {
 			// the beard: the skin itself pushed out, its hair growing in as stubble getting denser over the top

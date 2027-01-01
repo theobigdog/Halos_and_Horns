@@ -18,6 +18,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HC := Vector3(0.0, 2.093, 0.016)
 
@@ -31,7 +32,7 @@ const NOSE_Y := MF.NOSE_Y * KS      # the tip
 const MOUTH_Y := MF.MOUTH_Y * KS
 const MOUTH_W := 0.0195
 const CHIN_Y := MF.CHIN_Y * KS
-const EAR := MF.EAR * KS
+const EAR := HE.MAN * KS
 const FACE := {"lips": 0.6, "mouth_w": MOUTH_W / KS}
 
 const P_SKIN := 0.0
@@ -196,25 +197,11 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# A human ear: a rounded C close to the head (its top the broadest, a soft lobe below), the bowl cupped forward and
-# the rim rolled; the root sunk into the side of the head.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := HC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.18).normalized()
-	var up := Vector3(0.0, 1.0, -0.12).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 8, 14, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		# broad round top, narrowing to the lobe; the back edge fuller than the front
-		var width := lerpf(0.68, 1.0, smoothstep(-0.95, 0.05, v)) * (1.0 - 0.12 * smoothstep(0.55, 1.0, v))
-		width *= 1.0 + 0.08 * clampf(-w, 0.0, 1.0)
-		var rr := v * v + w * w
-		var bowl := 0.0042 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0012 * exp(-pow((rr - 0.78) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.0085 - bowl + rim + 0.0012) + up * (v * 0.0255) + fwd * (w * 0.0165 * width))
+	var h := HE.MAN_H * KS
+	var w := HE.MAN_W * KS
+	HE.add(b, HC + HE.seat(EAR, s, h, w, _head_r), s, h, w)
 
 
 # ---------------- the neck (its own mesh, no shadows on it) ----------------
@@ -1113,6 +1100,7 @@ void fragment() {
 		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
 		if (abs(rp.x) > 0.085) {
 			c = mix(c, blush_col, exp(-dot(eq.yz / vec2(0.032, 0.022), eq.yz / vec2(0.032, 0.022))) * 0.14);
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		// under a hood: its soft shade painted over the brow and temples (the hood casts none: it read as a black mask)
 		if (hooded > 0.5 && !neck) {

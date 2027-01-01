@@ -22,6 +22,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const WF = preload("res://scripts/tall/woman_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 # As the other tall heads: the head and its hair are BUILT in a design space (head centre DC) and grown GROW times
 # about PIVOT (above the crown), so the chin comes down toward the neck. The shader shrinks rest positions back.
@@ -60,22 +61,24 @@ const EYE := WF.EYE      # an eye's middle from DC (x out from the nose)
 const EYE_W := 0.0258    # an eye's half width (large)
 const PART_X := 0.036    # her soft side parting, on her left
 const NOSE_Y := WF.NOSE_Y
+const EAR_H := HE.WOMAN_H
+const EAR_W := HE.WOMAN_W
 # The grin: the mouth's middle line (MOUTH_Y) with the opening above and below it, its corners meeting CORNER_Y high
 # (lifted in the smile) at MOUTH_W out.
 const MOUTH_Y := WF.MOUTH_Y
 const MOUTH_W := 0.0262
 const CORNER_Y := MOUTH_Y + 0.007
 const CHIN_Y := WF.CHIN_Y
-const EAR := Vector3(0.0, -0.01, -0.024)   # an ear's middle from DC (x found on her skin, +her left): y and z
+const EAR := Vector3(0.0, -0.004, -0.009)   # an ear's middle from DC (x found on her skin, +her left): y and z
 
 # The hairline: its height (from DC) by the SIGNED angle round the head (0 the front, + her left, - her right, +-PI the
 # back), one smooth curve through every row (K.curve, the same sum in the shader's `hairline`). Highest just by her
 # parting on her left; down the temples to a short point in front of each ear, up over the ear (her hair is drawn back,
 # so the ears show) and down behind it to the nape. A row past each end of +-PI keeps the curve smooth across the back.
-const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, -0.072], [-2.12, -0.035], [-2.0, 0.012],
-		[-1.85, 0.03], [-1.6, 0.01], [-1.4, -0.013], [-1.2, -0.004], [-0.95, 0.02], [-0.7, 0.05], [-0.4, 0.072], [-0.2, 0.085],
-		[0.0, 0.094], [0.3, 0.096], [0.55, 0.082], [0.75, 0.058], [0.95, 0.025], [1.2, -0.004], [1.4, -0.013], [1.6, 0.01],
-		[1.85, 0.03], [2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.27, -0.072], [-1.99, -0.035], [-1.86, 0.012],
+		[-1.68, 0.038], [-1.42, 0.01], [-1.2, -0.013], [-1.073, -0.004], [-0.914, 0.02], [-0.7, 0.05], [-0.4, 0.072], [-0.2, 0.085],
+		[0.0, 0.094], [0.3, 0.096], [0.55, 0.082], [0.75, 0.058], [0.914, 0.025], [1.073, -0.004], [1.2, -0.013], [1.42, 0.01],
+		[1.68, 0.038], [1.86, 0.012], [1.99, -0.035], [2.27, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 
 static var _cache := {}
 
@@ -488,32 +491,13 @@ static func _skin_mesh() -> ArrayMesh:
 
 # An ear's frame (design space): [middle, out, up, forward].
 static func _ear_frame(s: float) -> Array:
-	var x := _side_x(EAR.y, EAR.z)
-	var c := DC + Vector3((x + 0.005) * s, EAR.y, EAR.z)
-	var out := Vector3(s, -0.1, 0.32).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	return [c, out, up, fwd]
+	return [DC + HE.seat(Vector3(0.09, EAR.y, EAR.z), s, EAR_H, EAR_W, _head_fast)] + HE.frame(s)
 
 
 # An ear (they show: her hair is drawn back): turned out and a little forward, the top leaning back; a rolled rim, a soft
 # bowl inside it, a round lobe. Its inner half is buried in the head.
 static func _ear(b, s: float) -> void:
-	var fr := _ear_frame(s)
-	var c: Vector3 = fr[0]
-	var out: Vector3 = fr[1]
-	var up: Vector3 = fr[2]
-	var fwd: Vector3 = fr[3]
-	b.blob(c, 10, 14, func(d: Vector3) -> Vector3:
-		var u := d.x * s          # out
-		var v := d.y              # up
-		var w := d.z              # forward
-		var lobe := lerpf(0.72, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0048 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0011 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.0102 - bowl + rim + 0.0025) + up * (v * 0.0255) + fwd * (w * 0.0158 * lobe))
+	HE.add(b, _ear_frame(s)[0], s, EAR_H, EAR_W)
 
 
 # The neck: its own mesh, drawn with the head's shader but taking no shadows (woman_face.gd's: tucked under the body's
@@ -700,7 +684,7 @@ static func _earring(b, s: float) -> void:
 	var out: Vector3 = fr[1]
 	var up: Vector3 = fr[2]
 	var fwd: Vector3 = fr[3]
-	var lobe := c + up * -0.0205 + out * 0.0012 + fwd * 0.003
+	var lobe := c + up * -0.0305 + out * 0.0045 + fwd * 0.005
 	var nrm := Vector3(s * 0.62, 0.0, 0.78).normalized()
 	var across := Vector3.UP.cross(nrm).normalized()
 	var hc := lobe + Vector3(0, -0.0125, 0) + nrm * 0.0015 + Vector3(0.0015 * s, 0, 0)
@@ -812,7 +796,7 @@ static func _arm_path(s: float) -> Array:
 	var up: Vector3 = fr[2]
 	var fwd: Vector3 = fr[3]
 	# (over the top of the ear, where it joins her head)
-	var top := ec + up * 0.027 + fwd * 0.002
+	var top := ec + up * 0.033 + fwd * 0.014
 	var top_d := (top - DC).normalized()
 	var hinge_d := (hinge - DC).normalized()
 	var pts := [h0 + Vector3(0.001 * s, 0.0, -0.001), hinge]
@@ -821,8 +805,8 @@ static func _arm_path(s: float) -> Array:
 		var d := _slerp(hinge_d, top_d, t)
 		pts.append(_over(d, lerpf(0.0032, 0.0019, t) + ARM_R * 0.5))
 	pts.append(_over(top_d, 0.0016 + ARM_R * 0.5))
-	pts.append(_over(ec + up * 0.012 - fwd * 0.0195 - DC, 0.0013 + ARM_R * 0.5))
-	pts.append(_over(ec - up * 0.006 - fwd * 0.021 - DC, 0.0012 + ARM_R * 0.5))
+	pts.append(_over(ec + up * 0.03 - fwd * 0.012 - DC, 0.0013 + ARM_R * 0.5))
+	pts.append(_over(ec + up * 0.008 - fwd * 0.021 - DC, 0.0012 + ARM_R * 0.5))
 	var path := K.spline(pts, 26)
 	_cache[key] = path
 	return path
@@ -1304,6 +1288,7 @@ void fragment() {
 		if (vcol.a > 0.75 && vcol.a < 0.95) {
 			// an ear: a touch rosier, the bowl inside it shaded
 			c = mix(c, c * vec3(1.0, 0.9, 0.88), 0.35);
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 			back = vec3(0.75, 0.42, 0.36);
 		}
 		if (q.y < -0.1 && vcol.a > 0.75) {

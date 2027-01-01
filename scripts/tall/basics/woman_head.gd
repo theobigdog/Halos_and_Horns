@@ -32,13 +32,16 @@ const F = preload("res://scripts/tall/tall_figure.gd")
 const WF = preload("res://scripts/tall/woman_face.gd")
 const DH = preload("res://scripts/tall/drape_hair.gd")
 const H = preload("res://scripts/tall/basics/woman_hair.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const DC := Vector3(0.0, 2.1015, 0.014)
 const GROW := 1.05
 const PIVOT := Vector3(0.0, 2.4, 0.014)
 const HEAD_C := PIVOT + (DC - PIVOT) * GROW
 const NECK := [[1.84, 0.083], [1.9, 0.078], [1.918, 0.0665], [1.95, 0.0635], [2.04, 0.063]]   # (tall_figure.gd's)
-const EAR := Vector3(0.0955, -0.008, -0.026)   # an ear's middle from DC (her left)
+const EAR := HE.WOMAN   # an ear's middle from DC (her left)
+const EAR_H := HE.WOMAN_H     # its half height (her brow to the bottom of her nose) and half width
+const EAR_W := HE.WOMAN_W
 
 # Part ids (CUSTOM0.w)
 const P_SKIN := 0.0      # COLOR.a 1 the head, 0.9 an ear (both grown), 0.5 the neck (model space)
@@ -119,20 +122,20 @@ const LINE_COVER := [[-4.08, -0.085], [-3.1416, -0.092], [-2.2, -0.085], [-1.75,
 		[0.72, 0.06], [0.88, 0.032], [1.05, 0.0], [1.25, -0.028], [1.45, -0.052], [1.75, -0.07], [2.2, -0.085], [3.1416, -0.092],
 		[4.08, -0.085]]
 # (over the ears and down behind them, both sides: jess_head.gd's)
-const LINE_EARS := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, -0.072], [-2.12, -0.035], [-2.0, 0.012], [-1.85, 0.03],
-		[-1.6, 0.014], [-1.4, 0.003], [-1.2, 0.008], [-0.95, 0.027], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
-		[0.35, 0.085], [0.65, 0.062], [0.95, 0.027], [1.2, 0.008], [1.4, 0.003], [1.6, 0.014], [1.85, 0.03],
-		[2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const LINE_EARS := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.27, -0.072], [-1.99, -0.035], [-1.86, 0.012], [-1.68, 0.038],
+		[-1.42, 0.014], [-1.2, 0.003], [-1.073, 0.008], [-0.914, 0.027], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
+		[0.35, 0.085], [0.65, 0.062], [0.914, 0.027], [1.073, 0.008], [1.2, 0.003], [1.42, 0.014], [1.68, 0.038],
+		[1.86, 0.012], [1.99, -0.035], [2.27, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 # (drawn back: LINE_EARS with a slight widow's peak and the temples a little higher, so it never runs round in one even curve)
-const LINE_BACK := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, -0.072], [-2.12, -0.035], [-2.0, 0.012], [-1.85, 0.03],
-		[-1.6, 0.014], [-1.4, 0.003], [-1.2, 0.007], [-0.95, 0.027], [-0.66, 0.07], [-0.48, 0.088], [-0.3, 0.0935], [-0.12, 0.0905], [0.0, 0.0865],
-		[0.11, 0.0905], [0.3, 0.0945], [0.5, 0.087], [0.67, 0.068], [0.95, 0.027], [1.2, 0.007], [1.4, 0.003], [1.6, 0.014], [1.85, 0.03],
-		[2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const LINE_BACK := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.27, -0.072], [-1.99, -0.035], [-1.86, 0.012], [-1.68, 0.038],
+		[-1.42, 0.014], [-1.2, 0.003], [-1.073, 0.007], [-0.914, 0.027], [-0.66, 0.07], [-0.48, 0.088], [-0.3, 0.0935], [-0.12, 0.0905], [0.0, 0.0865],
+		[0.11, 0.0905], [0.3, 0.0945], [0.5, 0.087], [0.67, 0.068], [0.914, 0.027], [1.073, 0.007], [1.2, 0.003], [1.42, 0.014], [1.68, 0.038],
+		[1.86, 0.012], [1.99, -0.035], [2.27, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 # (covering her right side, tucked behind her left ear)
 const LINE_TUCK := [[-4.08, -0.085], [-3.1416, -0.092], [-2.2, -0.085], [-1.75, -0.07], [-1.45, -0.052], [-1.25, -0.028],
 		[-1.05, 0.0], [-0.88, 0.028], [-0.7, 0.053], [-0.5, 0.071], [-0.25, 0.087], [0.0, 0.096], [0.25, 0.096], [0.45, 0.086],
-		[0.65, 0.067], [0.85, 0.043], [1.05, 0.028], [1.25, 0.021], [1.45, 0.021], [1.62, 0.027], [1.85, 0.034],
-		[2.02, 0.024], [2.16, 0.0], [2.3, -0.04], [2.5, -0.074], [2.75, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+		[0.65, 0.067], [0.85, 0.043], [0.977, 0.028], [1.105, 0.021], [1.255, 0.021], [1.441, 0.035], [1.68, 0.042],
+		[2.0, 0.028], [2.16, 0.0], [2.3, -0.04], [2.5, -0.074], [2.75, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 
 const HAIR := {   # what a style leaves out
 	"line": LINE_COVER, "free": [[-9.0, 0.0], [9.0, 0.0]], "bottom": [[-9.0, 0.0], [9.0, 0.0]],
@@ -181,7 +184,7 @@ const CURTAIN := [
 const SIDE_SWEEP := [
 	[0.014, [0.24, 0.136, 0.014], [-0.06, 0.118, 0.02], [-0.36, 0.093, 0.017], [-0.64, 0.06, 0.013], [-0.84, 0.014, 0.013], [-0.95, -0.034, 0.016], [-1.0, -0.076, 0.02]],
 	[0.011, [0.22, 0.124, 0.013], [0.0, 0.104, 0.014], [-0.26, 0.088, 0.012], [-0.52, 0.064, 0.009], [-0.74, 0.028, 0.009], [-0.86, -0.008, 0.011]],
-	[0.011, [0.36, 0.128, 0.012], [0.56, 0.104, 0.011], [0.8, 0.068, 0.009], [1.04, 0.045, 0.01], [1.35, 0.04, 0.012], [1.68, 0.045, 0.012]],
+	[0.011, [0.36, 0.128, 0.012], [0.56, 0.104, 0.011], [0.8, 0.068, 0.009], [1.04, 0.054, 0.01], [1.35, 0.06, 0.011], [1.68, 0.068, 0.01]],
 ]
 
 const STYLES := {
@@ -191,7 +194,7 @@ const STYLES := {
 		"bottom": [[-3.1416, -0.146], [-2.3, -0.15], [-1.7, -0.158], [-1.35, -0.17], [-1.16, -0.168], [-1.03, -0.14], [-0.94, -0.09],
 			[-0.86, -0.04], [-0.78, 0.012], [-0.7, 0.048], [-0.6, 0.06], [2.0, 0.02], [2.09, 0.0], [2.16, -0.05], [2.24, -0.105],
 			[2.35, -0.146], [2.6, -0.152], [3.1416, -0.146]],
-		"sweep": [[-1.6, 0.0], [-1.2, 0.05], [-0.8, 0.0], [2.05, -0.24], [2.45, -0.14], [2.9, 0.0]], "hem": 0.016,
+		"sweep": [[-1.6, 0.0], [-1.2, 0.05], [-0.8, 0.0], [2.05, -0.1], [2.45, -0.1], [2.9, 0.0]], "hem": 0.016,
 		"sweeps": SIDE_SWEEP,
 		"lift": 0.009, "taper": -0.006, "turn": 0.01, "wave": 0.011, "wave_l": 0.088, "wave_y": 0.045,
 		"locks": 15, "lock_d": 0.006, "tips": 0.35},
@@ -728,7 +731,7 @@ static func _skin_mesh(o: Dictionary) -> ArrayMesh:
 	for s: float in [1.0, -1.0]:
 		if int(o["ears"]) & (1 if s > 0.0 else 2):
 			b.group()
-			_ear(b, s, float(o["ear_tip"]), float(o["ear_out"]))
+			_ear(b, s, float(o["ear_tip"]), float(o["ear_out"]), o)
 	_grow(b)
 	_cache[key] = renormal(b.commit())
 	return _cache[key]
@@ -761,23 +764,9 @@ static func _shell(b, lat: int, lon: int, o: Dictionary) -> void:
 
 # An ear (jess_head.gd's: a rolled rim, a soft bowl, a round lobe), its top round or drawn up and back to a point, standing
 # off her head by `lean`.
-static func _ear(b, s: float, tip_k: float, lean: float) -> void:
-	var out := Vector3(s * cos(lean * 0.4), -0.1 - 0.5 * sin(lean), 0.3 - 0.12 * lean).normalized()
-	var up := Vector3(s * sin(lean), cos(lean), -0.26 - 0.25 * lean).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	var c := DC + EAR * Vector3(s, 1, 1) + (up * 0.02 - Vector3(0, 0.02, 0)) * minf(lean, 1.0)
-	b.blob(c, 14, 18, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.72, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := (0.0058 - 0.0036 * minf(lean, 1.0)) * maxf(0.0, 1.0 - rr / 0.52) if u > 0.0 else 0.0
-		var rim := 0.0014 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		var tip := pow(smoothstep(0.2, 1.0, v), 1.5) * tip_k
-		return (out * (u * 0.0112 - bowl + rim + 0.003) + up * (v * 0.0265 + 0.021 * tip)
-				+ fwd * (w * 0.0165 * lobe * (1.0 - 0.6 * minf(tip, 1.0)) - 0.007 * tip)))
+static func _ear(b, s: float, tip_k: float, lean: float, o: Dictionary) -> void:
+	var look := {"tip": 0.021 * tip_k, "back": 0.007 * tip_k, "flare": 0.31 + 0.3 * lean}
+	HE.add(b, DC + HE.seat(EAR, s, EAR_H, EAR_W, func(d: Vector3) -> Vector3: return _head_r(d, o), look), s, EAR_H, EAR_W, look)
 
 
 # Two small upper fangs from the lip line down over the lower lip: slim, a little curved, sunk in at the root.
@@ -2045,8 +2034,7 @@ void fragment() {
 		}
 		if (vcol.a > 0.85 && vcol.a < 0.95) {
 			// an ear: warmer and deeper in its bowl
-			vec2 eq = (q.yz - EAR.yz) / vec2(0.02, 0.0125);
-			c = mix(c, c * vec3(0.8, 0.66, 0.64), (1.0 - smoothstep(0.2, 1.0, length(eq))) * 0.55);
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 			c = mix(c, blush_col, 0.06);
 		}
 		if (q.y < -0.1 && vcol.a > 0.95) {

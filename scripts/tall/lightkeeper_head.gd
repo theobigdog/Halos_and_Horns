@@ -32,6 +32,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const WF = preload("res://scripts/tall/woman_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 
 # As sara_head.gd: everything but the neck and the braid is BUILT in a design space (head centre DC) and grown GROW
@@ -94,7 +95,7 @@ const EYE := Vector2(0.0415, 0.0085)    # an eye's middle from DC (x out from th
 const EYE_W := 0.025                      # an eye's half width
 const PART_X := 0.0                      # (no parting: her hair is swept straight back)
 const TIE_DIR := Vector3(0.6, -0.56, -0.57)   # which way the braid's gather is from DC (her left; tie(-1) mirrors it)
-const EAR := Vector3(0.09, -0.014, -0.02)   # an ear's middle from DC (her left), on woman_face.gd's skull
+const EAR := HE.WOMAN   # an ear's middle from DC (her left)
 const CURL_ROOT := Vector3(-0.098, 0.088, 0.03)   # where the lifted curl grows, from DC (her right temple)
 const TEND_ROOT := Vector3(0.098, 0.045, 0.052)  # where a tendril leaves the hair, from DC (her left; x mirrored)
 const WIND := Vector3(0.35, 0.12, -0.93)          # the sea wind's way through her hair (back and to her left)
@@ -102,8 +103,8 @@ const WIND := Vector3(0.35, 0.12, -0.93)          # the sea wind's way through h
 # The hairline: its height (from DC) by the angle round the head (0 the front, PI the back). A clean swept-back line:
 # high on the forehead (the face's classic thirds), down over the temples to a point in front of each ear, up over the
 # ear, low at the nape.
-const HAIRLINE := [[0.0, 0.098], [0.25, 0.094], [0.5, 0.083], [0.72, 0.06], [0.88, 0.034], [1.05, 0.008], [1.25, -0.01],
-		[1.42, 0.0], [1.6, 0.03], [1.85, 0.03], [2.1, 0.0], [2.4, -0.05], [2.75, -0.07], [3.1416, -0.076]]
+const HAIRLINE := [[0.0, 0.098], [0.25, 0.094], [0.5, 0.083], [0.72, 0.06], [0.869, 0.034], [0.977, 0.008], [1.105, -0.01],
+		[1.222, 0.0], [1.42, 0.038], [1.68, 0.038], [1.968, 0.0], [2.331, -0.05], [2.75, -0.07], [3.1416, -0.076]]
 
 # Where the face's features are (from DC): the nose tip, the line between the lips at the middle, the chin.
 const NOSE_Y := WF.NOSE_Y
@@ -461,20 +462,7 @@ static func _grow(b, from: int) -> void:
 # An ear (they show: her hair is drawn back behind them): turned out and a little forward, the top leaning back; a
 # rolled rim, a soft bowl inside it, a round lobe.
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.32).normalized()
-	var up := Vector3(0.0, 1.0, -0.24).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s          # out
-		var v := d.y              # up
-		var w := d.z              # forward
-		var lobe := lerpf(0.74, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0052 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0012 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.0115 - bowl + rim + 0.003) + up * (v * 0.028) + fwd * (w * 0.0165 * lobe))
+	HE.woman(b, DC, s, _head_r)
 
 
 # ---------------- the hair over her head ----------------
@@ -1392,7 +1380,7 @@ void fragment() {
 		if (abs(rp.x) > 0.073) {
 			float ear = exp(-dot(eq.yz / vec2(0.034, 0.022), eq.yz / vec2(0.034, 0.022)));
 			c = mix(c, blush_col, ear * 0.32);
-			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.013, 0.008), eq.yz / vec2(0.013, 0.008))) * smoothstep(0.089, 0.095, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (q.y < -0.1 && vcol.a > 0.75) {
 			c *= 1.0 - 0.14 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z);

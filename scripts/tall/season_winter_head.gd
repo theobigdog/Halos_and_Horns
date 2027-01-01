@@ -28,6 +28,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -56,15 +57,15 @@ const MOUTH_Y := -0.0722       # the closed mouth's line at its middle
 const MOUTH_W := 0.0285
 const GRIN := 0.0004           # (level: barely any lift at the corners)
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 const FALL_CLEAR := 0.07
 
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same Hermite sum): a young man's full line across the forehead, down in front of the ears to
 # short sideburns, up over the ears (their tips show), low at the nape.
-const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.087], [0.6, 0.085], [0.75, 0.077], [0.9, 0.058], [1.05, 0.03],
-		[1.2, 0.0], [1.35, -0.014], [1.5, -0.01], [1.6, 0.014], [1.72, 0.04], [1.85, 0.04], [2.0, 0.008], [2.3, -0.04],
+const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.087], [0.6, 0.085], [0.75, 0.077], [0.882, 0.058], [0.977, 0.03],
+		[1.073, 0.0], [1.168, -0.014], [1.31, -0.01], [1.42, 0.014], [1.545, 0.05], [1.68, 0.05], [1.86, 0.008], [2.209, -0.04],
 		[2.7, -0.07], [3.1416, -0.076]]
 
 # Model-space rest points.
@@ -490,25 +491,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, a rolled rim, a soft bowl, a lobe; its top drawn up and back to a slight point
-# (it shows through the hair).
+# An ear (human_ear.gd), its top drawn up to a small point.
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.3).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 10, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.78, 1.0, smoothstep(-0.9, 0.1, v))
-		var tip := smoothstep(0.25, 1.0, v)
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * ((u * 0.012 - bowl + rim + 0.003) * (1.0 - 0.35 * tip * tip)) + up * (v * 0.031 * (1.0 + 0.42 * tip * tip)) \
-				+ fwd * (w * 0.0178 * lobe * (1.0 - 0.55 * tip * tip) - 0.006 * tip * tip * tip))
+	HE.man(b, DC, s, _head_r, {"tip": 0.013, "back": 0.006})
 
 
 # ---------------- the material ----------------
@@ -897,7 +882,7 @@ void fragment() {
 		}
 		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
 		if (abs(rp.x) > 0.09) {
-			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.105, 0.112, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck) {
 			// the hair on the scalp above the line (the shell over it is hair all through)

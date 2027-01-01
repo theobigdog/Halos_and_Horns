@@ -26,6 +26,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -52,13 +53,13 @@ const NOSE_Y := MF.NOSE_Y
 const MOUTH_Y := -0.0705      # the smile's middle line (the corners rise 8.4 mm above it)
 const MOUTH_W := 0.033
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 # The painted hairline (the line-up and the fade's lower edge) by the angle round the head (0 the front, PI the back):
 # straight across the forehead, a sharp corner at each temple, short sideburns down to the beard, round over the ears,
 # a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.4, 0.08], [0.62, 0.077], [0.72, 0.072], [0.8, 0.058], [0.95, 0.05], [1.07, 0.045],
-		[1.17, -0.01], [1.3, -0.02], [1.42, -0.02], [1.5, 0.03], [1.62, 0.036], [1.85, 0.03], [2.1, -0.01], [2.45, -0.058],
+const HAIRLINE := [[0.0, 0.081], [0.4, 0.08], [0.62, 0.077], [0.72, 0.072], [0.8, 0.058], [0.914, 0.05], [0.99, 0.045],
+		[1.054, -0.01], [1.136, -0.02], [1.222, -0.02], [1.31, 0.03], [1.441, 0.046], [1.68, 0.04], [1.968, -0.01], [2.393, -0.058],
 		[2.8, -0.084], [3.1416, -0.09]]
 # Where the fade reaches the top's full density (at the front the line-up: no fade).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.08], [0.62, 0.077], [0.72, 0.072], [0.9, 0.052], [1.2, 0.042], [1.7, 0.05],
@@ -352,22 +353,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the material ----------------
@@ -727,7 +715,7 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.16);
-			c *= 1.0 - 0.22 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.16 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);
