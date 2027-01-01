@@ -1,4 +1,5 @@
 armoury 37 22
+arrivals 29 18
 ash_day 176 114
 auras 449 25
 awning 52 50
@@ -11,6 +12,7 @@ beach_water 34 60
 boat 29 17
 body_pack 12 24
 body_rest 6 24
+bonk_bonus 21 13
 boot 46 45
 box27 270 36
 breath 23 4
@@ -23,6 +25,7 @@ by_the_clock 13 8
 cache_guard 43 3
 camera 18 7
 carried 20 100
+chains 21 14
 cheaters 269 14
 choice_voucher 86 22
 choir_colors 926 48
@@ -46,12 +49,13 @@ decks_net.sh:relay 41 72
 decoy_net.sh 112 113
 decoy_net.sh:relay 112 127
 decoy_room 66 131
+demon_pace 3 9
 demon_skills 27 20
 drop 32 25
 dungeon 24 9
 eaves 70 41
 edges 36 63
-effects 153 55
+effects 157 48
 electronics 119 6
 even_pictures 6 24
 faces 1186 813
@@ -59,11 +63,13 @@ fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
 fall_smooth 10 16
+fast_flight 25 17
 finished_ids 48 42
 finished_pieces 35 20
 fire_lay 39 4
 flat_faces 21 73
 flat_tv 40 9
+fly_momentum 19 10
 foam_cloud 61 37
 gameplay 178 31
 gate_net.sh 35 66
@@ -74,7 +80,9 @@ ground_parts 11 6
 ground_pull 22 44
 ground_shapes 54 16
 guest_map 78 62
+guise 42 13
 haven 351 16
+head_look 41 40
 heads 8 170
 home_facing 77 22
 honest_belts 50 113
@@ -91,7 +99,9 @@ host_checks 199 60
 host_rules 186 64
 host_sets 95 30
 hot_tub 16 24
+hound 27 13
 household 234 15
+hover 30 15
 hud_relics 51 15
 hung 68 44
 in_stone 19 60
@@ -100,6 +110,7 @@ instruments 21 17
 jingle 53 15
 jingle_seen 82 51
 kept_out 89 71
+kick_wall 28 14
 kitchen 29 7
 kitchen_train 22 19
 lava_swamp 113 51
@@ -124,6 +135,7 @@ map_vote_net.sh 16 104
 map_vote_net.sh:relay 16 113
 map_ways 57 160
 maps.sh 76 944
+melee_pace 7 12
 menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
@@ -157,13 +169,14 @@ password_net.sh:relay 17 45
 piece_cache 26 39
 piece_copies 63 62
 ping_true 9 54
-plain_first 20 18
 place_front 513 45
+plain_first 20 18
 pool 119 8
 portals 34 92
 power 108 47
 practice_start 46 152
 prop_fit 47 24
+prop_riding 43 40
 prop_tell 957 97
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
@@ -186,7 +199,7 @@ room_door 94 60
 room_limits 59 37
 round_decks 52 25
 round_ends 48 45
-rules 138 25
+rules 159 36
 run_round 5 54
 sandcastle 52 8
 sara 33 25
@@ -205,6 +218,9 @@ shrine_pillars 59 125
 shrine_solid 32 30
 skill_sounds 103 28
 skills 280 168
+skills_net.sh 20 58
+skills_net.sh:relay 20 65
+slow_ground 24 25
 snow_and_rain 441 54
 soft_props 124 26
 sounds 57 34
@@ -223,7 +239,7 @@ switches 71 1
 table_tops 19 20
 teleport_room 61 45
 tent 18 9
-throw_legs 120 29
+throw_legs 168 51
 throw_start 41 36
 thuds 329 330
 tipping 335 118
@@ -235,6 +251,7 @@ toys 50 5
 tree_house_looks 105 7
 tree_tops 13 66
 tropics 93 5
+turn_back 7 13
 tutorial 62 40
 twin_props 179 20
 twin_props_net.sh 216 347
