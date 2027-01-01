@@ -154,6 +154,34 @@ func throws() -> void:
 			body.play_action("Throw", 0.45)
 
 
+# They flap for dear life (an angel's Wing and a Prayer: hover_flap.gd), for so many seconds or until they are seen to drop.
+var _hovers := 0.0
+var _hover_at := 0.0       # s since it began
+var _hover_y := 0.0
+
+func hovers(seconds: float) -> void:
+	_hovers = clampf(seconds, 0.0, 12.0)
+	_hover_at = 0.0
+	_hover_y = _drawn.origin.y
+	load("res://scripts/hover_flap.gd").sounds(self, _hovers)
+
+
+func _flap_on(delta: float) -> void:
+	if _hovers <= 0.0:
+		return
+	_hovers -= delta
+	_hover_at += delta
+	var drops := (_hover_y - _drawn.origin.y) / maxf(delta, 0.001)
+	_hover_y = _drawn.origin.y
+	if form != "" or _vanished or _hover_at > 0.8 and drops > 3.5:
+		_hovers = 0.0
+	if _hovers <= 0.0 and has_node("HoverFlap"):
+		get_node("HoverFlap").stop()
+	for body in [_visual, _old_visual]:
+		if is_instance_valid(body) and body.get("hovering") != null:
+			body.hovering = _hovers > 0.0
+
+
 # The host told us how this player (or minion) looks.
 func set_outfit(o: Dictionary) -> void:
 	if o == outfit:
@@ -619,6 +647,7 @@ func _process(delta: float) -> void:
 		if not snap:   # (what is seen of them is what is run into here, as it is of a real one)
 			_box_lies(sm[2] if _going != null else _pose_to)
 	_on_its_back(sm, delta)
+	_flap_on(delta)
 	_drawn = Transform3D(Basis(Vector3.UP, sm[1]), sm[0])
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):

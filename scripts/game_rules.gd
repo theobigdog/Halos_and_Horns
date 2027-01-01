@@ -16,7 +16,7 @@ extends RefCounted
 const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fast_hatred", "fire_burst", "heal", "vanish"]
 # The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
 # are written down here as well; tests/test_rules.gd compares the two.
-const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize",
+const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover",
 		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
@@ -121,6 +121,9 @@ const RULES := {
 	"cd_neutralize": ["skills", "Hatred Neutralizer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"neutralize_range": ["skills", "Hatred Neutralizer", "Range", 0.5, 2.0, 0.1, 1.0, "x", "How far the pulse reaches (x1: 10 m)."],
 	"neutralize_exhaust": ["skills", "Hatred Neutralizer", "Exhausted afterwards", 0.0, 3.0, 0.25, 1.0, "x", "How long the angel who used it has no blessing stamina and can't throw (x1: 2 s; 0: not at all)."],
+	"cd_hover": ["skills", "Wing and a Prayer", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
+	"hover_time": ["skills", "Wing and a Prayer", "Hovers for", 0.25, 3.0, 0.25, 1.0, "x", "How long the wings hold an angel up there (x1: 2.5 s)."],
+	"hover_rise": ["skills", "Wing and a Prayer", "Height", 0.5, 2.0, 0.1, 1.0, "x", "How high up it takes an angel (x1: 3.5 m)."],
 	"melee_damage": ["skills", "Melee (F)", "Damage", 0.0, 3.0, 0.25, 1.0, "x", "How much an angel's melee swing hurts (x1: four hits catch a demon)."],
 	# ---------------- Skills (demons) ----------------
 	"cd_minion": ["dskills", "Minion", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],

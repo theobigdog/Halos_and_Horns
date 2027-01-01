@@ -44,6 +44,7 @@ const CLIPS := {
 	"word": {"lines": ["Shout one holy word at a flying demon.", "It drops like a stone."]},
 	"kick": {"lines": ["Too close, little demon.", "One holy boot, and away it goes, prop and all."]},
 	"neutralize": {"lines": ["A pulse of holy light washes the Hatred right out of a demon. All of it.", "Then you'll need a moment to catch your breath."]},
+	"hover": {"lines": ["Jump, and flap like you mean it.", "Those little wings won't get you far, but what a view."]},
 	# ---- demons ----
 	"fly": {"when": "hold it",
 		"lines": ["Hold the key, and rise on pure Hatred.", "Let go, and you fall. Don't worry, it never hurts."]},

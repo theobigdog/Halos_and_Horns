@@ -54,6 +54,7 @@ const OwnFade = preload("res://scripts/own_fade.gd")   # (our own disguise, when
 const Bounce = preload("res://scripts/bounce.gd")       # (Dec 29: ...and bouncing as that kind of ball does)
 const HoopPlay = preload("res://scripts/hoop_play.gd")   # (Dec 22: disguised as a ball, through a basketball hoop)
 const Rides = preload("res://scripts/rides.gd")   # (riding the carousel: Dec 15, _ride_along)
+const HoverFlap = preload("res://scripts/hover_flap.gd")
 const Vortex = preload("res://scripts/vortex.gd")   # (dragged in by a Vacuum Orb: _drag)
 
 const ANGEL_SPEED := 6.0
@@ -287,6 +288,7 @@ func set_role(new_role: String) -> void:
 	skill_lock = 0.0
 	skill_cd.clear()
 	stunned = 0.0
+	hover_left = 0.0
 	_struck_down = false
 	melee_cd = 0.0
 	clear_dash()
@@ -793,6 +795,11 @@ func _physics_step(delta: float) -> void:
 		_flames.emitting = flying
 	if _rig:
 		_rig.flying = flying
+		_rig.hovering = hover_left > 0.0
+		if (_flaps != null) != (hover_left > 0.0):
+			if _flaps != null:
+				_flaps.stop()
+			_flaps = HoverFlap.sounds(self, hover_left + 1.0) if hover_left > 0.0 else null
 		_rig.crouching = sneaking
 		_rig.look = shown_look()
 	_since_throw += delta
@@ -965,6 +972,8 @@ func _physics_step(delta: float) -> void:
 			_rocket_burn -= delta
 			velocity.y = maxf(velocity.y, PropAnims.ROCKET_SPEED)
 			_fall_speed = 0.0
+		if hover_left > 0.0:
+			_hover(delta, on_floor)
 		# A little forgiveness: jump just after running off a ledge, or press it just
 		# before landing. (Same jump either way.)
 		_coyote = tuning["coyote_time"] if on_floor else _coyote - delta
@@ -990,6 +999,8 @@ func _physics_step(delta: float) -> void:
 		direction.y = 0.0
 		direction = direction.normalized()
 		var speed := ANGEL_SPEED * GameRules.f("angel_speed") * TeamLean.mult("angel", "speed") if role == "angel" else demon_walk(possessed_type)
+		if hovering():
+			speed *= Skills.HOVER_STEER
 		if burning > 0.0:
 			speed *= maxf(1.0 - (1.0 - Skills.FIRE_SLOW) * GameRules.f("fire_slow"), 0.1)
 		if running:
@@ -1040,6 +1051,8 @@ func _physics_step(delta: float) -> void:
 		_update_dash_momentum(delta, input_dir, on_floor)
 		velocity.x = current.x + _momentum.x
 		velocity.z = current.y + _momentum.y
+	if hover_left > 0.0 and (_dash_time > 0.0 or _pull_time > 0.0 or _stomping or _shove != null or not _ladder.is_empty() or role != "angel"):
+		hover_left = 0.0   # (something else has us now)
 	_leap_peak = global_position.y if is_on_floor() else maxf(_leap_peak, global_position.y)
 	if _stomping:
 		clear_dash()
@@ -3073,6 +3086,16 @@ func use_skill(slot: int) -> bool:
 				return false
 			_stomping = true
 			point = Vector3(global_position.x, _leap_peak, global_position.z)
+		"hover":
+			# Wing and a Prayer: up we go, and for a while we stay there (_physics_process).
+			if _stomping or _pull_time > 0.0 or _mantle_time > 0.0 or _wet > 0.0 or _shove != null or not _ladder.is_empty() or hover_left > 0.0:
+				return false
+			clear_dash()
+			velocity.y = maxf(velocity.y, Skills.hover_launch(gravity * tuning["gravity_scale"] * GameRules.f("gravity")))
+			hover_left = Skills.hover_time()
+			_coyote = 0.0
+			_jump_buffer = 0.0
+			point = global_position
 		"kick":
 			origin = pivot.global_position     # reach is measured from us, not the camera
 			Effects.swing(get_parent(), origin - Vector3.UP * 0.8, dir)
@@ -3673,6 +3696,25 @@ func slip() -> void:
 
 
 signal slipped
+
+
+# Wing and a Prayer (an angel's skill, hover_flap.gd): a great jump, and from its top the wings hold us there for a moment, more or less.
+var hover_left := 0.0            # s of hovering still to come (it counts from the top of the jump)
+var _flaps: Node3D
+
+func hovering() -> bool:
+	return hover_left > 0.0 and velocity.y <= Skills.HOVER_BOB
+
+
+func _hover(delta: float, on_floor: bool) -> void:
+	if sneaking or stunned > 0.0 or frozen or _wet > 0.0 or on_floor and velocity.y <= 0.0:
+		hover_left = 0.0   # (given up, or there is something under us after all)
+		return
+	_fall_speed = 0.0
+	if velocity.y > 0.0 and hover_left >= Skills.hover_time():
+		return   # (still on the way up)
+	hover_left = maxf(hover_left - delta, 0.0)
+	velocity.y = Skills.HOVER_BOB * sin(TAU * hover_left * 2.0 / HoverFlap.LENGTH) - Skills.HOVER_SINK
 
 
 func strike_down(seconds: float) -> void:

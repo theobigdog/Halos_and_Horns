@@ -49,14 +49,20 @@ static func add(ap: AnimationPlayer) -> void:
 
 
 static func _make(src: Animation, sk: Skeleton3D) -> Animation:
+	return between(src, sk, REACH, SWAY, LENGTH, func(_bone: String, time: float) -> float: return 0.5 - 0.5 * cos(TAU * time / LENGTH))
+
+
+# A loop `length` s long that goes to and fro between two poses (written as the dash punch's are), everything else as `src` begins. `how`(bone, time):
+# how far toward the second one (0..1). (The angels' hover has one as well: hover_flap.gd.)
+static func between(src: Animation, sk: Skeleton3D, first: Dictionary, second: Dictionary, length: float, how: Callable) -> Animation:
 	var fly := {}
 	for t in src.get_track_count():
 		if src.track_get_type(t) == Animation.TYPE_ROTATION_3D and src.track_get_key_count(t) > 0:
 			fly[str(src.track_get_path(t)).get_slice(":", 1)] = src.track_get_key_value(t, 0)
-	var one := DashPunch._pose(sk, REACH, fly)
-	var two := DashPunch._pose(sk, SWAY, fly)
+	var one := DashPunch._pose(sk, first, fly)
+	var two := DashPunch._pose(sk, second, fly)
 	var a := Animation.new()
-	a.length = LENGTH
+	a.length = length
 	a.loop_mode = Animation.LOOP_LINEAR
 	for t in src.get_track_count():
 		if src.track_get_key_count(t) == 0:
@@ -68,8 +74,8 @@ static func _make(src: Animation, sk: Skeleton3D) -> Animation:
 		if src.track_get_type(t) != Animation.TYPE_ROTATION_3D or not one.has(bone):
 			a.track_insert_key(n, 0.0, src.track_get_key_value(t, 0))
 			continue
-		var steps := int(ceil(LENGTH * FPS))
+		var steps := int(ceil(length * FPS))
 		for i in steps + 1:
-			var time := minf(i / FPS, LENGTH)
-			a.track_insert_key(n, time, (one[bone] as Quaternion).slerp(two[bone], 0.5 - 0.5 * cos(TAU * time / LENGTH)).normalized())
+			var time := minf(i / FPS, length)
+			a.track_insert_key(n, time, (one[bone] as Quaternion).slerp(two[bone], how.call(bone, time)).normalized())
 	return a

@@ -28,6 +28,9 @@ const SKILLS := {
 	# angel uses this new skill, he incurs a two second exhausted debuff". Numbers are first guesses.)
 	"neutralize": {"team": "angel", "label": "Hatred Neutralizer", "cooldown": 12.0,
 		"desc": "Fire a short pulse of quenching holy light down your crosshair (about 10 m). Every demon it washes over loses ALL its Hatred: no flying, no Hatred skills until it fills back up (at the usual rate, or fast if it has a Hatred Surge). It costs you: for 2 seconds afterwards you're exhausted, with no blessing stamina and no throwing."},
+	# (Ted, Dec 31: "desperately flapping its fairly useless wings to hover for a couple seconds and get a good look around", "need a better name")
+	"hover": {"team": "angel", "label": "Wing and a Prayer", "cooldown": 9.0,
+		"desc": "Jump higher than you should and flap for dear life: your wings hold you up there for 2.5 seconds, long enough for a good look around, and you can throw from up there. Press it in mid-air for one more push up. Crouch to give up early. Everybody near can hear you flap."},
 	# Not pickable: the second half of Holy Leap.
 	"stomp": {"team": "angel", "label": "Cloud Stomp", "cooldown": 0.0, "part_of": "leap"},
 	# ---- demons ----
@@ -110,6 +113,12 @@ const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this 
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
 const STOMP_STUN := 1.0           # s they can't use skills ("STUNNED!")
+# Wing and a Prayer (Dec 31; first guesses)
+const HOVER_RISE := 3.5           # m it takes you up, from the ground or from wherever you are
+const HOVER_TIME := 2.5           # s it holds you there, once up
+const HOVER_SINK := 0.25          # m/s you come down meanwhile, for all your flapping
+const HOVER_BOB := 0.6            # m/s up and down with every beat
+const HOVER_STEER := 0.5          # of walking speed: all you can do up there is drift
 const LEAPER_JUMP := 12.0         # every jump with Holy Leap picked (normal: 5.6; Ted, Nov 18: "MUCH higher")
 const LEAPER_AIR_ACCEL := 40.0    # ...and steering in the air (normal: 12)
 # Hatred for naughtiness (handed out by the host)
@@ -252,6 +261,15 @@ static func kick_range() -> float:
 
 static func kick_damage(slammed := false) -> int:
 	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
+
+
+static func hover_time() -> float:
+	return HOVER_TIME * GameRules.f("hover_time")
+
+
+# How fast you leave the ground for it (m/s), with things falling at `pull` m/s2: as high up, whatever the rules make of gravity.
+static func hover_launch(pull: float) -> float:
+	return sqrt(2.0 * maxf(pull, 0.01) * HOVER_RISE * GameRules.f("hover_rise"))
 
 
 static func word_range() -> float:

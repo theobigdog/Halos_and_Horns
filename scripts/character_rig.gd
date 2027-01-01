@@ -52,6 +52,7 @@ const WingMotion = preload("res://scripts/wing_motion.gd")
 # as the dash is approved) waits for the burst of speed to show in the motion it sees, so it lands mid-burst there too.
 const DashPunch = preload("res://scripts/dash_punch.gd")
 const FastFlight = preload("res://scripts/fast_flight.gd")
+const HoverFlap = preload("res://scripts/hover_flap.gd")
 const PUNCH_FAST := 15.0           # m/s: the burst of speed a dash shows (walking 6, sprinting 9.6, a dash 22)
 const PUNCH_WAIT := 0.4            # seconds someone else's punch waits for that burst before it is thrown anyway
 const PUNCH_LATE := 0.12           # seen late: it starts at most this far in, so the strike itself still shows
@@ -63,6 +64,7 @@ var wings: Node3D
 var role := "angel"
 var flying := false              # set by whoever owns it (demons flying)
 var fast_flight := false         # ...at a run (fast_flight.gd)
+var hovering := false            # an angel flapping for dear life (hover_flap.gd)
 var wings_open := false          # the Wardrobe's: a demon's wings spread to be seen (in the game they shut standing still)
 var look := Vector2.ZERO         # where they look, against the way the body faces: up (radians), round to the left. Angels only (head_look.gd)
 var _looks: HeadLook
@@ -140,6 +142,7 @@ func setup(player: AnimationPlayer, wing_node: Node3D, team: String) -> void:
 	SneakGait.add(anim, tall)
 	DashPunch.add(anim)
 	FastFlight.add(anim)
+	HoverFlap.add(anim)
 	var sk = anim.get_parent().find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
 		_sk = sk[0]
@@ -356,6 +359,7 @@ func _process(delta: float) -> void:
 		elif _vel.y < 0.3:
 			_rising = false
 		grounded = not _rising and _ay > -6.0 and _vel.y > -(1.0 + 0.8 * across)
+	grounded = grounded and not hovering
 	_air = 0.0 if grounded else _air + delta
 	# someone else's dash punch, waiting for their burst of speed to show
 	var speed := _vel.length()
@@ -392,6 +396,8 @@ func _process(delta: float) -> void:
 	if Time.get_ticks_msec() / 1000.0 >= _action_until:
 		if flying and fast_flight and not _tight():
 			_play(FastFlight.NAME, 0.22)
+		elif hovering and not _tight():
+			_play(HoverFlap.NAME, 0.12)
 		elif (flying or _air > 0.2) and not _tight():   # (arms up in the air: not with a floor right over their head)
 			_play("Jump_Idle")
 		elif _speed > 0.4:

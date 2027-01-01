@@ -5800,6 +5800,12 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 				user.confirm_hit()
 			broadcast_fx("word", [origin, aim * reach])
 			print("[decider] holy word struck down %d flier(s)" % n)
+		"hover":
+			# (their own game takes them up; the others are told, to see and hear them flap)
+			if net:
+				var up := Skills.hover_launch(net._gravity())
+				broadcast_fx("hover", [net.eid_of(user_key), up / net._gravity() + Skills.hover_time()], user_key)
+			print("[decider] wing and a prayer")
 		"neutralize":
 			_neutralize(user, origin, dir)
 		"scripture":
@@ -6891,6 +6897,9 @@ func fx(kind: String, args: Array) -> void:
 		"firework":
 			if args.size() >= 2 and args[0] is Vector3 and args[1] is String:
 				firework_fx(args[0], args[1])
+		"hover":   # (an angel flaps for dear life: hover_flap.gd. Our own we know of: player.gd)
+			if net and net.remotes.has(int(args[0])) and net.remotes[int(args[0])].role == "angel":
+				net.remotes[int(args[0])].hovers(float(args[1]))
 		"bouncy_gone":
 			if bouncies.has(args[0]) and is_instance_valid(bouncies[args[0]]):
 				Effects.puff(_fx_parent(), bouncies[args[0]].global_position + Vector3.UP * 0.4, Color(1.0, 0.85, 0.4, 0.8), 1.0)

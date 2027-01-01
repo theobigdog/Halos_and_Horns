@@ -21,7 +21,7 @@ const PITCH := Color(0.1, 0.02, 0.04)
 const VIOLET := Color(0.78, 0.5, 1.0)
 enum { READY, COOLING, POOR, LOCKED, OFF, ON }
 const SWEEP_STEPS := 180.0     # how finely the cooling-down shade moves (each step is one redraw)
-const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "stomp", "melee"]
+const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "stomp", "melee"]
 const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
 const SHIELD := "M9 3 C13 14 25 18 50 18 C75 18 87 14 91 3 C98 20 95 34 92 48 C88 72 70 89 50 99 C30 89 12 72 8 48 C5 34 2 20 9 3 Z"
 const SHIELD_IN := "M15 20 C24 24 36 25 50 25 C64 25 76 24 85 20 C88 30 87 38 85 47 C81 68 67 82 50 91 C33 82 19 68 15 47 C13 38 12 30 15 20 Z"
@@ -205,6 +205,20 @@ func _g_neutralize() -> void:
 	poly("M50 78 C39 77 35 69 39 60 C40 55 38 49 33 44 C42 45 46 49 47 53 C49 50 50 46 50 41 C50 46 51 50 53 53 C54 49 58 45 67 44 C62 49 60 55 61 60 C65 69 61 77 50 78 Z", {"c1": Color(1.0, 0.45, 0.12), "c2": Color(0.8, 0.06, 0.08), "mat": GLOW, "bevel": 9.0, "line": 1.7}, 5)
 	poly("M50 74 C45 73 44 68 50 60 C56 68 55 73 50 74 Z", {"c1": HOT, "c2": Color(1.0, 0.8, 0.3), "mat": GLOW, "bevel": 6.0}, 5)
 	stroke("M35 53 Q32 60 35 68", [0.8, 2.4, 0.8], {"c1": Color(1, 1, 1, 0.9), "mat": GLOW}, 6)
+
+
+# (two small wings beating hard over a pair of bare feet that have left the ground)
+func _g_hover() -> void:
+	_at(Vector2(57, 47), 0.9, -0.5)
+	_ivory(WING, {"bevel": 3.0})
+	_at(Vector2(43, 47), 0.9, 0.5, true)
+	_ivory(WING, {"bevel": 3.0})
+	xf = Transform2D.IDENTITY
+	stroke("M14 43 Q11 54 17 63 M24 50 Q21 58 25 65 M86 43 Q89 54 83 63 M76 50 Q79 58 75 65", [0.8, 2.6, 0.8], {"c1": GOLD, "mat": GLOW, "line": 1.2}, 6)
+	stroke([ring(Vector2(50, 20), 11.0, 3.6, 24), ], 2.2, {"c1": GOLD, "c2": GOLD, "mat": GLOW, "line": 1.4})
+	_ivory("M40 34 C41 29 59 29 60 34 L64 62 C60 66 40 66 36 62 Z", {"bevel": 6.0})
+	stroke("M44 64 L40 78 L33 81", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
+	stroke("M56 64 L61 74 L56 84", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
 
 
 # (a fist from the front, in a burst: not the dash's, which flies sideways with a wing)

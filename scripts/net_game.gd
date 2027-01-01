@@ -4298,7 +4298,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 		return
 	if t < float(rec.get("raised_until", 0.0)):
 		rec["high_ok"] = maxf(rec["high_ok"], rec["raised"])   # (off the ground: thrown up by now)
-	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0):
+	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0) or t < rec.get("hover_until", 0.0):
 		_landed(rec)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
@@ -4438,9 +4438,11 @@ func highest_launch(rec: Dictionary, standard := false) -> float:
 	var angel: bool = rec["role"] == "angel"
 	var skills: Array = rec["loadout"].get(rec["role"], [])
 	var rule := 1.0 if standard else sqrt(GameRules.f("angel_jump" if angel else "demon_jump"))
-	if angel and "leap" in skills:
-		return Skills.LEAPER_JUMP * rule * (1.0 if standard else sqrt(GameRules.f("leap_jump")))
 	var up: float = main.player.tuning["jump_velocity"] * rule
+	if angel and "leap" in skills:
+		up = Skills.LEAPER_JUMP * rule * (1.0 if standard else sqrt(GameRules.f("leap_jump")))
+	if angel and "hover" in skills:   # (may well get here before the word that they used it)
+		up = maxf(up, Skills.hover_launch(_gravity(standard)))
 	if not angel and "fly" in skills:
 		up = maxf(up, main.player.FLY_MAX_RISE * (1.0 if standard else GameRules.f("fly_rise")))
 	return up
@@ -5870,7 +5872,24 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	_starts_cooldown(rec, skill, t)
 	if skill == "neutralize":
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
+	if skill == "hover":
+		_hovers(rec, t)
 	return true
+
+
+# Wing and a Prayer: so high up, from where the host has them, and that long in the air isn't floating. (Up there their own height counts as anybody's:
+# no higher than that, and they come down at the end of it.)
+const HOVER_LAG := 1.0       # s: they may have begun, or be seen to end, so much later (first guess)
+
+func _hovers(rec: Dictionary, t: float) -> void:
+	var up := Skills.hover_launch(_gravity())
+	var long := up / _gravity() + Skills.hover_time()
+	_throws_up(rec, rec["pos"].y + up * up / (2.0 * _gravity()) + RAISED_SPARE, long)
+	rec["hover_until"] = t + long + HOVER_LAG
+
+
+func eid_of(key: int) -> int:
+	return my_eid if key in [0, 1] else int(peers[key]["eid"]) if peers.has(key) else 0
 
 
 # A word may come sooner after the last one than it was said: that one was held up. So being early is fine, and it is taken off the next
