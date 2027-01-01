@@ -4413,7 +4413,7 @@ func creative_pressed() -> void:
 	if _editor_gd == null:
 		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 	await get_tree().process_frame
-	Kits.rest = true   # (its list of all there is to put down is one picture: 1.5 s, or 0.65 with nobody reading scripts beside it)
+	Kits.rest = true   # (its list of all there is to put down is one picture: 1 s, or 0.65 with nobody reading scripts beside it)
 	FrameProbe.note("Creative: itself")
 	var made: Node = _editor_gd.new()
 	made.main = self
