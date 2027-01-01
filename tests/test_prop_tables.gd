@@ -237,6 +237,8 @@ func _who_reads() -> void:
 		if by.has(n) and n != "graphics":
 			back.append("%s (preloaded by %s)" % [n, by[n]])
 	check(by.size() > 100 and back.is_empty(), "main.gd's preloads, %d scripts, bring none of them along%s" % [by.size(), "" if back.is_empty() else ": " + ", ".join(back)])
+	# (A new script that no menu needs is asked for by a getter too: one preload of it brings along all that it preloads itself.)
+	check(by.size() < 180, "...and the menu waits for no more scripts than it needs (%d)" % by.size())
 	# (what isn't there before the menu may just be on its way on another thread: prop_kits.gd)
 	var rx := RegEx.create_from_string("(?m)^static var (\\w+)[^\\n#]*=[^\\n#]*(?<!pre)load\\(\"res://scripts/([^\"]+)\\.gd\"")
 	var stuck := []
