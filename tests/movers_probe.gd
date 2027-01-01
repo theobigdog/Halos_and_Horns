@@ -173,7 +173,12 @@ func _ride(p, t: float) -> void:
 		if p.is_on_floor() and p.global_position.y < 0.3:
 			_done["down"] = true
 	elif p.is_on_floor() and p.global_position.y > 0.5:
-		if p.ride_at >= 0.0 and absf(_s(p.global_position).y) < 0.1:   # (the hatch leaves him 0.25 m to each side: further off he stood at its frame till the next goods pushed him through)
+		if p.ride_at >= 0.0 and absf(_s(p.global_position).y) < 0.3:
+			# (set down in its middle: the hatch leaves him 0.25 m to each side, and a little more aside he stood at its frame till the next goods pushed him through)
+			var r := the("conveyor_belt")
+			var mid: Vector3 = r._frame.global_transform * (r.path.at(_s(p.global_position).x, 0.0, Belt.TOP) as Vector3)
+			p.global_position = Vector3(mid.x, p.global_position.y, mid.z)
+			p.velocity = Vector3(0, p.velocity.y, 0)
 			_done["on"] = t
 			print("movers-probe: Cal is on at %.1f" % t)
 		else:
