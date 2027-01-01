@@ -223,7 +223,8 @@ static func closing() -> int:
 	if saved_since(FirstDraw.noted_at):   # (else what was drawn since would be taken for known at the next start, with its pipelines lost)
 		FirstDraw.keep_looks()
 	ProjectSettings.set_setting(SAVE_SETTING, 1000000.0)
-	RenderingServer.render_loop_enabled = false   # (nothing more is drawn, so no more pipelines are asked for: drained)
+	RenderingServer.render_loop_enabled = false   # (hardly anything is drawn, so few pipelines are asked for. Not none:
+	# with something still to upload or free the engine draws all the same, after quit() too. drained and BgTasks.empty_queue)
 	return 1500 if now - _asked_ms < 20000 else 0
 
 

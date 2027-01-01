@@ -161,6 +161,30 @@ static func finish_all() -> void:
 			_let_go(id)
 
 
+# The very last wait (closing_log.gd's Bye: every node is gone): nothing may be left waiting in the queue of the engine's pool, whoever
+# asked for it. False if there still is after `most_ms`.
+#
+# Why (Dec 30; most likely what kept a game on GitHub from ever closing): as it closes the engine waits for each thread of its pool to say that it has nothing
+# to do. A thread that looks while a job of low priority still waits for its turn says nothing, goes to sleep, and is never woken to look
+# again. Only a third of the threads take such jobs: one of four on a small PC, so there a single one waiting behind another was enough
+# (6 of 6 in a small project; a pool of 16 threads needs five at once). main.close_game empties the queue before it quits
+# (cache_guard.drained), but one more frame comes after that, and whatever is asked for in it, or as the nodes leave, can still be waiting.
+static func empty_queue(most_ms: int) -> bool:
+	var until := Time.get_ticks_msec() + most_ms
+	var last := -1
+	while true:
+		# (last in the queue: done, everything before it has at least begun. The engine's own function: nothing of ours stays with it)
+		var id := WorkerThreadPool.add_task(OS.get_processor_count)
+		serve_until(func() -> bool: return not WorkerThreadPool.is_task_completed(id) and Time.get_ticks_msec() < until)
+		if not WorkerThreadPool.is_task_completed(id):
+			return false
+		WorkerThreadPool.wait_for_task_completion(id)
+		if id == last + 1:
+			return true   # (the numbers follow each other: nobody asked for anything meanwhile)
+		last = id
+	return false
+
+
 # How many tasks added here are still running (the loading screen waits for the startup ones: main._finish_loading).
 static func pending() -> int:
 	_lock.lock()

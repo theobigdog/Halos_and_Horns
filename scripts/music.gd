@@ -60,6 +60,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if _task != -1:
+		preload("res://scripts/closing_log.gd").step("waiting for the song being made")
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 
@@ -154,7 +155,7 @@ func is_ready(song: String) -> bool:
 
 
 func _next() -> void:
-	if _task != -1 or _queue.is_empty():
+	if _task != -1 or _queue.is_empty() or BgTasks.stopping:   # (closing: a new player's game went on to the next song, and the next)
 		return
 	var song: String = _queue.pop_front()
 	# (read in the background too: the eight of them one after another were 130 ms of every start. That goes before the

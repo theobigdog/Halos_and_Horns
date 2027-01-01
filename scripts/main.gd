@@ -3758,6 +3758,7 @@ var _closing := false
 func close_game() -> void:
 	if _closing:
 		ClosingLog.step("asked twice: quitting at once")
+		ClosingLog.leaving(get_tree())
 		get_tree().quit()   # (asked twice: go now)
 		return
 	_closing = true
@@ -3797,7 +3798,8 @@ func close_game() -> void:
 			return
 		await get_tree().process_frame
 	FirstDraw.keep_looks()   # (the engine saves the pipelines themselves as it goes, and nothing waits for one any more)
-	ClosingLog.step("quitting: the nodes leave (the music and a relay line wait for their own threads)")
+	ClosingLog.step("quitting: one last picture")
+	ClosingLog.leaving(get_tree())
 	get_tree().quit()
 
 
