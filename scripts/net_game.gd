@@ -2587,7 +2587,7 @@ func _angels_fall() -> void:
 		teleport_player(id, feet + Vector3.UP * up)
 		# (they come down right where they were: by then a word from there is no old one. _place would wait for one from up there)
 		rec["moved_wait"] = now() + FALL_WAIT
-		rec["moved_until"] = now() + FALL_WAIT + 0.4
+		rec["moved_until"] = rec["moved_wait"]   # (both end together, as in _place: a word after that is judged from where they were put)
 		rec["sky"] = [feet, feet.y + up, now() + SKY_LATE]
 
 
@@ -2601,6 +2601,8 @@ func _late_from_the_sky(rec: Dictionary, pos: Vector3, t: float) -> bool:
 		return false
 	if pos.y < feet.y + 1.0 or pos.y > float(rec["sky"][1]) + 0.5 or Vector2(pos.x - feet.x, pos.z - feet.z).length() > SKY_ROOM:
 		return false
+	if not _open_from(feet, pos):
+		return false
 	rec.erase("sky")
 	if pos.y < rec["valid_pos"].y + 0.5:
 		return false   # (in time: it comes down from where we put it)
@@ -2608,6 +2610,15 @@ func _late_from_the_sky(rec: Dictionary, pos: Vector3, t: float) -> bool:
 	main.falls_in(remotes.get(rec["eid"]))
 	rec["grace_until"] = maxf(rec["grace_until"], t + 1.0)
 	return true
+
+
+# Straight up from where they waited, then across: is that way open, for their feet and for their middle?
+func _open_from(feet: Vector3, pos: Vector3) -> bool:
+	for up: float in [0.1, 0.9]:
+		var turn := Vector3(feet.x, pos.y + up, feet.z)
+		if not _open_way(feet + Vector3.UP * up, turn) or not _open_way(turn, pos + Vector3.UP * up):
+			return false
+	return not _buried(pos + Vector3.UP * 0.9)
 
 
 func _end_round(message: String) -> void:

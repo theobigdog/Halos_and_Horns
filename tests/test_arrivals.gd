@@ -142,6 +142,28 @@ func _hosted() -> void:
 			net.clock += 1.0 / RATE
 			net.c_state(feet + cheat[1], 0.0, "", false)
 		check(before == 0 and net.cheat_log.size() > 0, "up in the sky %s: no %s" % [cheat[0], net.cheat_log.slice(0, 1)])
+	# ...nor does it lead through walls: a shut room beside that spot stays shut, for a late word and after a silence
+	for b: Array in [[Vector3(0, 2, 8), Vector3(4, 4, 0.2)], [Vector3(0, 2, 12), Vector3(4, 4, 0.2)], [Vector3(-2, 2, 10), Vector3(0.2, 4, 4)], [Vector3(2, 2, 10), Vector3(0.2, 4, 4)], [Vector3(0, 4.1, 10), Vector3(4.4, 0.2, 4.4)]]:
+		block(b[0], b[1])
+	for i in 3:
+		await physics_frame
+	for quiet: float in [0.0, 1.0, 1.25, 1.3, 1.5, 1.7]:
+		table(2, {3: "demon"})
+		stand(3, Vector3(20, 0, 24))
+		var feet := Vector3(0, 0, 7.2 if quiet == 0.0 else 2.0)
+		stand(2, feet)
+		net.phase = "hiding"
+		net.cheat_log.clear()
+		net._set_phase("hunting", 300.0)
+		net.peers[2]["blind_at"] = net.clock
+		wire.sender = 2
+		if quiet == 0.0:
+			for i in int(3.0 * RATE):
+				net.clock += 1.0 / RATE
+				net.c_state(feet, 0.0, "", false)
+		net.clock += maxf(quiet, 1.0 / RATE)
+		net.c_state(Vector3(0, 1.2, 9.8) if quiet == 0.0 else Vector3(0, 0, 10), 0.0, "", false)
+		check(net.peers[2]["valid_pos"].z < 8.0, "a shut room stays shut, %s" % ("late from the sky" if quiet == 0.0 else "%.2f s without a word" % quiet))
 	net.cheat_log.clear()
 	# asleep behind the loading screen; a round tried out in Creative
 	table(2, {3: "demon"})
