@@ -127,6 +127,7 @@ const THROW_COOLDOWN := 0.1       # clicking: up to 10 throws per second
 const HOLD_THROW_EVERY := 0.6     # holding the button down: one throw this often...
 const QUICK_HOLD_THROW_EVERY := 0.1   # ...or a machine gun with Quick Blessings
 const THROW_STAMINA_MAX := 100.0
+const QUICK_COST := 1.0 / 3.0     # ...of this with Quick Blessings (first guess; net_game.gd has the same)
 const THROW_COST := 10.0          # 10 throws from full (was 7, then 12; Nov 26: "runs out a little too quickly")
 const THROW_REGEN := 18.0         # per second, ~1.5 throws a second once empty (was 30; Quick Blessings: x6)
 const THROW_REGEN_DELAY := 0.0    # pause after a throw before regen starts (0 = always regenerating)
@@ -4180,17 +4181,23 @@ func daze(seconds: float) -> void:
 	print("[player] dazed by an explosion")
 
 
-static func throw_cost() -> float:
-	return THROW_COST * GameRules.f("throw_cost")
+# `quick`: with Quick Blessings going a throw costs a third (Ted, Jan 1: "pretty much impossible to run out", button held down): ten a second took
+# 100, and no more than 108 came back. Now it lasts with the cost rule at its dearest too, and while Liquid Fire slows it.
+static func throw_cost(quick := false) -> float:
+	return THROW_COST * GameRules.f("throw_cost") * (QUICK_COST if quick else 1.0)
+
+
+func my_throw_cost() -> float:
+	return throw_cost(powerup_left("quick_throw") > 0.0)
 
 
 func try_throw() -> bool:
 	if stunned > 0.0 or aim_forfeit() or exhausted > 0.0:
 		return false
-	if _throw_cooldown > 0.0 or throw_stamina < throw_cost():
+	if _throw_cooldown > 0.0 or throw_stamina < my_throw_cost():
 		return false
 	_throw_strength = clampf(throw_stamina / (THROW_STAMINA_MAX * WEAK_THROW_BELOW), 0.0, 1.0)
-	throw_stamina -= throw_cost()
+	throw_stamina -= my_throw_cost()
 	_throw_regen_wait = THROW_REGEN_DELAY
 	_shoot()
 	return true

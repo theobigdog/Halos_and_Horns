@@ -1595,6 +1595,19 @@ func _run() -> void:
 			"host: refuses an exhausted angel's throws (0.3 s and 1.6 s in)")
 	check(nz_rec["stamina"] <= 0.0, "...its copy of their blessing stamina is empty")
 	check(nz_net.throw_stamina_ok(nz_rec, 10.0 + Skills.exhaust_time() + 0.05), "...and takes them again once it has worn off")
+	# Quick Blessings with the button held down (ten a second): it lasts from empty too, at the dearest cost rule, and scalded (Ted, Jan 1)
+	for hard in [[1.0, false], [3.0, false], [1.0, true]]:
+		Skills.GameRules.current["throw_cost"] = hard[0]
+		var q_rec := {"stamina": 0.0, "stamina_time": 20.0, "quick_throw_until": 40.0}
+		if hard[1]:
+			q_rec["scalded_until"] = 40.0
+		var q_no := 0
+		for i in 120:
+			if not nz_net.throw_stamina_ok(q_rec, 20.0 + i * 0.1):
+				q_no += 1
+		check(q_no == 0 and q_rec["stamina"] >= -player.throw_cost(true), "host: 12 s of Quick Blessings never run dry (cost x%s%s)" % [hard[0], ", scalded" if hard[1] else ""])
+	Skills.GameRules.current["throw_cost"] = 1.0
+	check(is_equal_approx(nz_net.QUICK_COST, player.QUICK_COST), "...and both know the same cost")
 	nz_net.free()
 
 	main.role = "angel"

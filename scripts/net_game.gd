@@ -61,6 +61,7 @@ const END_SCREEN_TIME := 8.0
 const THROW_COST := 10.0          # (must match player.gd; was 12 here after player.gd went to 10)
 const THROW_STAMINA_MAX := 100.0
 const THROW_REGEN := 18.0
+const QUICK_COST := 1.0 / 3.0      # (player.gd: a throw with Quick Blessings)
 const SCOREBOARD_RATE := 1.0     # roster (Tab) updates per second
 const FLUNG_SPEED := 46.0         # m/s: out of a portal, as fast sideways as they fell into it
 const DASH_WINDOW := 4.0          # s after a dash in which other things (going up, where a skill starts) allow for it
@@ -4461,7 +4462,7 @@ func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	if t < rec.get("exhausted_until", 0.0):
 		return false
 	throw_stamina(rec, t)
-	var cost := THROW_COST * GameRules.f("throw_cost")
+	var cost := THROW_COST * GameRules.f("throw_cost") * (QUICK_COST if t < rec.get("quick_throw_until", 0.0) else 1.0)
 	if rec["stamina"] < -cost:
 		return false
 	rec["stamina"] -= cost

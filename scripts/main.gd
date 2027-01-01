@@ -8898,7 +8898,7 @@ func _hud_values() -> Dictionary:
 			"tired": player._sprint_exhausted, "low": false, "slots": slots, "costs": []}
 	if angel:
 		v["power"] = player.throw_stamina / player.THROW_STAMINA_MAX
-		v["low"] = player.throw_stamina < player.throw_cost() or player.exhausted > 0.0
+		v["low"] = player.throw_stamina < player.my_throw_cost() or player.exhausted > 0.0
 		slots.append(["melee", SkillIcon.OFF if player.stunned > 0.0 else (SkillIcon.COOLING if player.melee_cd > 0.0 else SkillIcon.READY),
 				player.melee_cd, Skills.MELEE_COOLDOWN, _hud_keys[2], false])
 	else:
