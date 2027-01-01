@@ -11,48 +11,41 @@ const Models = preload("res://scripts/models.gd")
 # big = tanky but slow. First guesses, to be tuned in playtests.
 # mass: how hard it is to shove (knock.gd). round: it rolls instead of tipping.
 # lying: already on its side, so it only slides.
-# The original hand-built props. Random scatter and practice bots still use just these.
-const ClassicLook = preload("res://scripts/classic_look.gd")
-const ExtraProps = preload("res://scripts/extra_props.gd")
-const Armoury = preload("res://scripts/armoury.gd")
-const Band = preload("res://scripts/band.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
-const ClassicProps = preload("res://scripts/classic_props.gd")
-const PenguinProp = preload("res://scripts/penguin_prop.gd")   # (Sarge the penguin: Dec 10)
-const PrinterProp = preload("res://scripts/printer_prop.gd")   # ("HP" the printer: Dec 11)
-const SundryProps = preload("res://scripts/sundry_props.gd")   # (Dec 13: the raccoon plushie, the pile of rubbish bags, the bakery aprons)
-const ToolProps = preload("res://scripts/tool_props.gd")   # (Dec 20: tools, contemporary and medieval)
-const MedievalProps = preload("res://scripts/medieval_props.gd")   # (Dec 21: cauldron, handcart, stall, lectern...)
-const Outhouse = preload("res://scripts/outhouse.gd")   # (Dec 21: the outhouse a demon peeks out of)
-const FireExtinguisher = preload("res://scripts/fire_extinguisher.gd")   # (Dec 16: foam on E)
-const Bookshelves = preload("res://scripts/bookshelves.gd")   # (Dec 20: five styles, low and tall)
-const SportsProps = preload("res://scripts/sports_props.gd")   # (Dec 21: basketball, beach ball, bicycle, tricycle)
-const WinterProps = preload("res://scripts/winter_props.gd")   # (Dec 23: wrapped presents, a sled)
-const BeachProps = preload("res://scripts/beach_props.gd")   # (Dec 23: lounger, surfboard, swim ring...)
-const LostProps = preload("res://scripts/lost_props.gd")   # (Dec 26: umbrellas, suitcases, backpacks...)
-const YardProps = preload("res://scripts/yard_props.gd")   # (Dec 22: birdhouses...)
-const TropicalFruit = preload("res://scripts/tropical_fruit.gd")   # (Dec 23)
-const AcreProps = preload("res://scripts/acre_props.gd")   # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
-const PoolProps = preload("res://scripts/pool_props.gd")   # (Dec 24: deck chairs, loungers, pool toys)
-const TikiTorch = preload("res://scripts/tiki_torch.gd")   # (Dec 24)
-const OfficeProps = preload("res://scripts/office_props.gd")   # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
-const TownProps = preload("res://scripts/town_props.gd")   # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
-const FlatTV = preload("res://scripts/flat_tv.gd")   # (Dec 25)
-const ChoirProps = preload("res://scripts/choir_props.gd")   # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
-const ChoirColors = preload("res://scripts/choir_colors.gd")   # (Dec 28: its chairs in any color)
-const ElectronicsProps = preload("res://scripts/electronics_props.gd")   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
+static var ChoirColors: GDScript:   # (Dec 28: the opera house's chairs in any color)
+	get:
+		if ChoirColors == null:
+			ChoirColors = load("res://scripts/choir_colors.gd")
+		return ChoirColors
 const LifeSize = preload("res://scripts/life_size.gd")   # (Dec 26)
-const ClockProps = preload("res://scripts/clock_props.gd")   # (Dec 26)
-const HaloWorksProps = preload("res://scripts/halo_works_props.gd")   # (Dec 26: a stack of halos, a box of them, a raw casting)
-const ToyProps = preload("res://scripts/toy_props.gd")   # (Dec 27: the toy chest, the toy train)
-const HouseholdProps = preload("res://scripts/household_props.gd")   # (Dec 27: the closet, folded clothes, brooms, a laundromat's things)
-const PropaneProp = preload("res://scripts/propane_prop.gd")   # (Dec 27: the tank beside the grill)
-const BoatProps = preload("res://scripts/boat_props.gd")   # (Dec 28)
-const ShopKit = preload("res://scripts/coffee_props_kit.gd")   # (Dec 27: the coffee shop, the market, the carnival)
-const FlowerColors = preload("res://scripts/flower_colors.gd")
-const Paintings = preload("res://scripts/paintings.gd")   # (Dec 21, Ted 3: paintings to hang on walls)
+static var FlowerColors: GDScript:
+	get:
+		if FlowerColors == null:
+			FlowerColors = load("res://scripts/flower_colors.gd")
+		return FlowerColors
 const StayPut = preload("res://scripts/stay_put.gd")   # (Dec 25)
+# The scripts that make the props, TYPES_OF and MAKERS below, are read when somebody first wants one (prop_kits.gd). These few are asked for by name as well.
+const Kits = preload("res://scripts/prop_kits.gd")
+static var ClassicLook: GDScript:
+	get: return Kits.of("classic_look")
+static var ClassicProps: GDScript:
+	get: return Kits.of("classic_props")
+static var Armoury: GDScript:
+	get: return Kits.of("armoury")
+static var TownProps: GDScript:
+	get: return Kits.of("town_props")
+static var HouseholdProps: GDScript:
+	get: return Kits.of("household_props")
+static var PotionProps: GDScript:
+	get: return Kits.of("potion_props")
+static var Paintings: GDScript:   # (Dec 21: paintings to hang on walls)
+	get: return Kits.of("paintings")
+# (Asked of every prop a map places. So they are written out here: household_props.gd's own STACK, paintings.gd's PROP and MARK. tests/test_prop_tables.gd looks.)
+const STACK := "house_clothes_stack"
+const PAINTING := "painting"
+const PAINTED := "="
 
+# The original hand-built props. Random scatter and practice bots still use just these.
 const CLASSIC := {
 	"barrel": {"shape": "cylinder", "radius": 0.45, "height": 1.0, "label": "Barrel", "hp": 120, "speed": 5.0, "mass": 2.5},
 	"crate": {"shape": "box", "size": Vector3(0.9, 0.9, 0.9), "label": "Crate", "hp": 110, "speed": 5.5, "mass": 2.0},
@@ -69,54 +62,66 @@ const CLASSIC := {
 const DEMON_FORM_HP := 100
 const DEMON_FORM_SPEED := 6.5
 
-# Every prop: the classic ones, then every model the catalog marks as a prop (scripts/models.gd).
-static var TYPES := _build_types()
+# Every prop: the classic ones, those of TYPES_OF, then every model the catalog marks as a prop (scripts/models.gd).
+static var TYPES := _types()
+
+# Whose props they are, in this order: the first that has a name keeps it.
+const TYPES_OF := [
+	"evil_flora",          # (hell's plants)
+	"flora_garden",        # (potted and cut flowers: Dec 6)
+	"extra_props",         # (hand-built ones added later: not in the random scatter)
+	"bakery_props",        # (the bakery's: Dec 3)
+	"keepsake_props",      # (the honey pot, the server rack, the pteranodons: Dec 3)
+	"potion_props",        # (the Demon Store's jars, vials and tubes, their brew any colour: Dec 9)
+	"disco",               # (the disco ball: Dec 10)
+	"sandbox_props",       # (sandbox toys: Dec 10)
+	"armoury",             # (weapons, giant cutlery, firework rockets: Nov 29)
+	"band",                # (musical instruments that play together: Nov 29)
+	"penguin_prop",        # (Sarge the penguin: Dec 10)
+	"printer_prop",        # ("HP" the printer: Dec 11)
+	"sundry_props",        # (Dec 13: the raccoon plushie, the pile of rubbish bags, the bakery aprons)
+	"tool_props",          # (Dec 20: tools, contemporary and medieval)
+	"medieval_props",      # (Dec 21: cauldron, handcart, stall, lectern...)
+	"outhouse",            # (Dec 21: the outhouse a demon peeks out of)
+	"fire_extinguisher",   # (Dec 16: foam on E)
+	"bookshelves",         # (Dec 20: five styles, low and tall)
+	"sports_props",        # (Dec 21: basketball, beach ball, bicycle, tricycle)
+	"winter_props",        # (Dec 23: wrapped presents, a sled)
+	"beach_props",         # (Dec 23: lounger, surfboard, swim ring...)
+	"lost_props",          # (Dec 26: umbrellas, suitcases, backpacks...)
+	"yard_props",          # (Dec 22: birdhouses...)
+	"tropical_fruit",      # (Dec 23)
+	"acre_props",          # (Dec 23: the graveyard map's stones, leaves, lamp, basket)
+	"pool_props",          # (Dec 24: deck chairs, loungers, pool toys)
+	"tiki_torch",          # (Dec 24)
+	"town_props",          # (Dec 25: grill, park trash can, hanging beehive; the garbage can's look)
+	"office_props",        # (Dec 26: waiting room chair, office chair, box of files, water cooler, office plant)
+	"flat_tv",             # (Dec 25)
+	"choir_props",         # (Dec 26: the opera house: music stand, gilt chair, harp, instrument case, hat box)
+	"electronics_props",   # (Dec 26: monitor, old TV, tower, computer, laptop, speaker, boombox, phone, console, arcade machine)
+	"clock_props",         # (Dec 26)
+	"halo_works_props",    # (Dec 26: a stack of halos, a box of them, a raw casting)
+	"toy_props",           # (Dec 27: the toy chest, the toy train)
+	"household_props",     # (Dec 27: the closet, folded clothes, brooms, a laundromat's things)
+	"propane_prop",        # (Dec 27: the tank beside the grill)
+	"coffee_props_kit",    # (Dec 27: the coffee shop, the market, the carnival)
+	"boat_props",          # (Dec 28)
+	"paintings",           # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
+]
+
+
+static func _types() -> Dictionary:
+	var made = Kits.table("types")   # (worked out before the release)
+	return made if made is Dictionary else _build_types()
 
 
 # A model prop's health, speed and weight come from its size, on the same curve as the classic props
 # (a crate, about 0.7 m³, is 110 hp / 5.5 speed / 2.0 mass; an apple is fragile and quick). First guesses.
 static func _build_types() -> Dictionary:
 	var out := CLASSIC.duplicate(true)
-	out.merge(ExtraProps.EvilFlora.TYPES.duplicate(true))   # (hell's plants)
-	out.merge(ExtraProps.FloraGarden.TYPES.duplicate(true))   # (potted and cut flowers: Dec 6)
-	out.merge(ExtraProps.TYPES.duplicate(true))   # (hand-built ones added later: not in the random scatter)
-	out.merge(ExtraProps.BakeryProps.TYPES.duplicate(true))   # (the bakery's: Dec 3)
-	out.merge(ExtraProps.KeepsakeProps.TYPES.duplicate(true))   # (the honey pot, the server rack, the pteranodons: Dec 3)
-	out.merge(ExtraProps.PotionProps.types())   # (the Demon Store's jars, vials and tubes, their brew any colour: Dec 9)
-	out.merge(ExtraProps.Disco.types())   # (the disco ball: Dec 10)
-	out.merge(ExtraProps.SandboxProps.types())   # (sandbox toys: Dec 10)
-	out.merge(Armoury.types().duplicate(true))    # (weapons, giant cutlery, firework rockets: Nov 29)
-	out.merge(Band.types().duplicate(true))       # (musical instruments that play together: Nov 29)
-	out.merge(PenguinProp.types())   # (Sarge the penguin: Dec 10)
-	out.merge(PrinterProp.types())   # ("HP" the printer: Dec 11)
-	out.merge(SundryProps.types())   # (Dec 13: sundry_props.gd)
-	out.merge(ToolProps.types())   # (Dec 20: tool_props.gd)
-	out.merge(MedievalProps.types())   # (Dec 21: medieval_props.gd)
-	out.merge(Outhouse.types())
-	out.merge(FireExtinguisher.types())   # (Dec 16: the fire extinguisher)
-	out.merge(Bookshelves.types())   # (Dec 20)
-	out.merge(SportsProps.types())   # (Dec 21: sports_props.gd)
-	out.merge(WinterProps.types())   # (Dec 23: winter_props.gd)
-	out.merge(BeachProps.types())   # (Dec 23: beach_props.gd)
-	out.merge(LostProps.types())   # (Dec 26: lost_props.gd)
-	out.merge(YardProps.types())   # (Dec 22: yard_props.gd)
-	out.merge(TropicalFruit.types())   # (Dec 23: tropical_fruit.gd)
-	out.merge(AcreProps.types())   # (Dec 23: acre_props.gd)
-	out.merge(PoolProps.types())   # (Dec 24: pool_props.gd)
-	out.merge(TikiTorch.types())   # (Dec 24)
-	out.merge(TownProps.types())   # (Dec 25)
-	out.merge(OfficeProps.types())   # (Dec 26)
-	out.merge(FlatTV.types())   # (Dec 25: flat_tv.gd)
-	out.merge(ChoirProps.types())   # (Dec 26: choir_props.gd)
-	out.merge(ElectronicsProps.types())   # (Dec 26)
-	out.merge(ClockProps.types())   # (Dec 26: clock_props.gd)
-	out.merge(HaloWorksProps.types())   # (Dec 26: halo_works_props.gd)
-	out.merge(ToyProps.types())   # (Dec 27: toy_props.gd)
-	out.merge(HouseholdProps.types())   # (Dec 27: household_props.gd)
-	out.merge(PropaneProp.types())   # (Dec 27: propane_prop.gd)
-	out.merge(ShopKit.types())   # (Dec 27: coffee_props_kit.gd)
-	out.merge(BoatProps.types())   # (Dec 28: boat_props.gd)
-	out.merge(Paintings.types())   # (Dec 21: "painting"; its sizes, frames and pictures are of_piece's types)
+	for n: String in TYPES_OF:
+		var kit := Kits.of(n)
+		out.merge((kit.types() if kit.has_method("types") else kit.TYPES).duplicate(true))
 	for id in Models.ids("prop") + SMALL.filter(func(t): return "/" in t):
 		if RETIRED.has(id):
 			continue   # (no longer a prop: an old map's piece of one loads as the model, a structure: MapData.clean)
@@ -206,10 +211,14 @@ const RETIRED := {
 # finger; but not the hatchet and the tambourine (Ted, Dec 21: both stay props), nor the single book (Ted, Dec 21: "should be a Prop"). Nobody can be one: no random, starting, bot's or copied disguise. Creative lists them under Structures (the
 # catalog's "kind" for the models, small_things.gd for the rest), and a map that placed one as a prop loads it as that,
 # in its place and at its size (MapData.clean). They stay in TYPES ("small") for how they look and what a palm drops: its
-# coconuts are still loose (guard_small: they can't be possessed or copied).
+# coconuts are still loose (guard_small: they can't be possessed or copied). The fruit and the court things are the SMALL of their own scripts
+# (tropical_fruit.gd, net_gear.gd), written out: asking those would read them (tests/test_prop_tables.gd looks).
 const SMALL := ["dungeon/coin", "dungeon/key", "dungeon/plate_small", "dungeon/candle_thin", "dungeon/candle_thin_lit", "halloween/candle_thin",
 		"halloween/bone_A", "restaurant/food_ingredient_tomato_slice",
-		"apple", "coconut", "sandbox_sifter", "sandbox_shovel"] + TropicalFruit.SMALL + SportsProps.SMALL
+		"apple", "coconut", "sandbox_sifter", "sandbox_shovel",
+		"fruit_coconut_green", "fruit_coconut_brown", "fruit_coconut_shelled", "fruit_coconut_half", "fruit_coconut_green_half", "fruit_watermelon_slice", "fruit_pineapple",
+		"fruit_mango", "fruit_mango_cut", "fruit_banana", "fruit_banana_green", "fruit_banana_hand", "fruit_banana_hand_green", "fruit_banana_scale",
+		"sport_racket_tennis", "sport_racket_badminton", "sport_paddle_pickle", "sport_paddle_pong", "sport_ball_can"]
 
 
 static func is_small(type_name: String) -> bool:
@@ -297,7 +306,7 @@ static func scaled(type_name: String, k: float, hp := 0) -> String:
 		if d.has("radius"):
 			d["radius"] = d["radius"] * k
 			d["height"] = d["height"] * k
-		if base == HouseholdProps.STACK:
+		if base == STACK:
 			d["size"] = HouseholdProps.stack_size(k)   # (folded clothes: sized up there are more of them, no larger. Dec 27)
 		d["hp"] = hp if hp > 0 else int(clampf(d["hp"] * pow(k, 1.2), 20.0, 400.0 * maxf(k, 1.0)))
 		d["speed"] = snappedf(clampf(d["speed"] - 1.5 * (k - 1.0), 3.5, 8.5), 0.1)
@@ -322,11 +331,11 @@ static func base_type(type_name: String) -> String:
 # loads on every screen (as with_color's are), so a demon who copies or possesses it is the same painting everywhere.
 static func of_piece(p: Dictionary) -> String:
 	var t := str(p.get("prop", ""))
-	if t != Paintings.PROP:
+	if t != PAINTING:
 		return t
-	var key := Paintings.type_of(Paintings.choices(p))
+	var key: String = Paintings.type_of(Paintings.choices(p))
 	if not TYPES.has(key):
-		var c := Paintings.parse(key)
+		var c: Array = Paintings.parse(key)
 		TYPES[key] = Paintings.entry(c[0], c[1])
 	return key
 
@@ -374,7 +383,7 @@ static func own_color(type_name: String) -> Color:
 		return TownProps.own_color("wheelie_bin")
 	if ChoirColors.PROPS.has(base_type(type_name)):
 		return ChoirColors.own(base_type(type_name))
-	return ExtraProps.PotionProps.own_color(base_type(type_name))
+	return PotionProps.own_color(base_type(type_name))
 
 
 # A prop placed in Creative as "Fixed in place" (Ted, Nov 27): nothing shoves, knocks, blasts or sucks it
@@ -500,7 +509,7 @@ static func speed(type_name: String) -> float:
 
 
 static func type_names() -> Array:
-	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t and not "^" in t and not Paintings.MARK in t)
+	return TYPES.keys().filter(func(t): return not "@" in t and not "!" in t and not "^" in t and not PAINTED in t)
 
 
 static func label(type_name: String) -> String:
@@ -881,14 +890,14 @@ static func made_visual(type_name: String) -> Node3D:
 		elif ChoirColors.PROPS.has(base_type(type_name)):   # (Dec 28)
 			ChoirColors.paint(cv, base_type(type_name), 0, Color("#" + type_name.get_slice("^", 1)))
 		else:
-			ExtraProps.PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
+			PotionProps.tint(cv, Color("#" + type_name.get_slice("^", 1)))   # (its brew in the chosen colour)
 		return cv
 	if "#" in type_name:
 		var sv := made_visual(type_name.get_slice("#", 0))
 		PropAnims.set_state(sv, type_name, state_of(type_name))
 		return sv
-	if "@" in type_name and base_type(type_name) == HouseholdProps.STACK:   # (Dec 27)
-		return HouseholdProps.make(HouseholdProps.STACK, scale_of(type_name))
+	if "@" in type_name and base_type(type_name) == STACK:   # (Dec 27)
+		return HouseholdProps.make(STACK, scale_of(type_name))
 	if "@" in type_name:
 		var v := made_visual(base_type(type_name))
 		v.scale = Vector3.ONE * scale_of(type_name) * grown(type_name)
@@ -900,127 +909,43 @@ static func made_visual(type_name: String) -> Node3D:
 	return made
 
 
+# Who makes a prop: the first of these that has it, or "" (classic_props.gd, or the shapes below). A finished game has the answers ready, so one prop is one
+# script to read, not forty.
+const MAKERS := ["penguin_prop", "tool_props", "outhouse", "medieval_props", "sundry_props", "fire_extinguisher", "paintings", "bookshelves", "sports_props", "winter_props",
+		"acre_props", "lost_props", "beach_props", "yard_props", "tropical_fruit", "pool_props", "tiki_torch", "office_props", "town_props", "choir_props", "flat_tv",
+		"electronics_props", "clock_props", "halo_works_props", "toy_props", "household_props", "propane_prop", "coffee_props_kit", "boat_props", "printer_prop", "band", "armoury",
+		"bakery_props", "keepsake_props", "potion_props", "disco", "sandbox_props", "evil_flora", "flora_garden", "extra_props"]
+static var _makers = Kits.table("makers")
+
+static func maker(type_name: String) -> String:
+	var t := type_name.get_slice(PAINTED, 0)
+	if _makers is Dictionary and _makers.has(t):
+		return _makers[t]
+	for n: String in MAKERS:
+		var kit := Kits.of(n)
+		if kit.is_prop(t) if n == "outhouse" else (kit.has(t) if kit.has_method("has") else kit.TYPES.has(t)):
+			return n
+	return ""
+
+
 static func _make_plain(type_name: String) -> Node3D:
 	if TYPES.get(type_name, {}).has("model"):
 		var mv := Models.instance(TYPES[type_name]["model"])
 		PropAnims.dress(mv, type_name)
 		return mv
-	if PenguinProp.has(type_name):
-		var pv := PenguinProp.make(type_name)
-		PropAnims.dress(pv, type_name)
-		return pv
-	if ToolProps.has(type_name):   # (Dec 20)
-		var tv := ToolProps.make(type_name)
-		PropAnims.dress(tv, type_name)
-		return tv
-	if Outhouse.is_prop(type_name):   # (Dec 21; every look: Dec 23)
-		var ov := Outhouse.make_prop(Outhouse.look_of(type_name))
-		PropAnims.dress(ov, type_name)
-		return ov
-	if MedievalProps.has(type_name):   # (Dec 21)
-		var mdv := MedievalProps.make(type_name)
-		PropAnims.dress(mdv, type_name)
-		return mdv
-	if SundryProps.has(type_name):   # (Dec 13: sundry_props.gd)
-		var sv2 := SundryProps.make(type_name)
-		PropAnims.dress(sv2, type_name)
-		return sv2
-	if FireExtinguisher.has(type_name):   # (Dec 16)
-		var fv := FireExtinguisher.make(type_name)
-		PropAnims.dress(fv, type_name)
-		return fv
-	if Paintings.has(type_name):   # (Dec 21)
-		var pnv := Paintings.make(type_name)
-		PropAnims.dress(pnv, type_name)
-		return pnv
-	if Bookshelves.has(type_name):   # (Dec 20)
-		var bsv := Bookshelves.make(type_name)
-		PropAnims.dress(bsv, type_name)
-		return bsv
-	if SportsProps.has(type_name):   # (Dec 21: sports_props.gd)
-		var spv := SportsProps.make(type_name)
-		PropAnims.dress(spv, type_name)
-		return spv
-	if WinterProps.has(type_name):   # (Dec 23: winter_props.gd)
-		var wpv := WinterProps.make(type_name)
-		PropAnims.dress(wpv, type_name)
-		return wpv
-	if AcreProps.has(type_name):   # (Dec 23: acre_props.gd)
-		var acv := AcreProps.make(type_name)
-		PropAnims.dress(acv, type_name)
-		return acv
-	if LostProps.has(type_name):   # (Dec 26: lost_props.gd)
-		var lpv := LostProps.make(type_name)
-		PropAnims.dress(lpv, type_name)
-		return lpv
-	if BeachProps.has(type_name):   # (Dec 23: beach_props.gd)
-		var bpv := BeachProps.make(type_name)
-		PropAnims.dress(bpv, type_name)
-		return bpv
-	if YardProps.has(type_name):   # (Dec 22: yard_props.gd)
-		var ypv := YardProps.make(type_name)
-		PropAnims.dress(ypv, type_name)
-		return ypv
-	if TropicalFruit.has(type_name):   # (Dec 23: tropical_fruit.gd)
-		var tfv := TropicalFruit.make(type_name)
-		PropAnims.dress(tfv, type_name)
-		return tfv
-	if PoolProps.has(type_name):   # (Dec 24: pool_props.gd)
-		var plv := PoolProps.make(type_name)
-		PropAnims.dress(plv, type_name)
-		return plv
-	if TikiTorch.has(type_name):   # (Dec 24)
-		var ttv := TikiTorch.make(type_name)
-		PropAnims.dress(ttv, type_name)
-		return ttv
-	if OfficeProps.has(type_name):   # (Dec 26: office_props.gd)
-		var opv := OfficeProps.make(type_name)
-		PropAnims.dress(opv, type_name)
-		return opv
-	if TownProps.has(type_name):   # (Dec 25: town_props.gd)
-		var twv := TownProps.make(type_name)
-		PropAnims.dress(twv, type_name)
-		return twv
-	if ChoirProps.has(type_name):   # (Dec 26: choir_props.gd)
-		var chv := ChoirProps.make(type_name)
-		PropAnims.dress(chv, type_name)
-		return chv
-	if FlatTV.has(type_name):   # (Dec 25)
-		return FlatTV.make(type_name)
-	if ElectronicsProps.has(type_name):   # (Dec 26: electronics_props.gd)
-		return ElectronicsProps.make(type_name)
-	if ClockProps.has(type_name):   # (Dec 26)
-		return ClockProps.make(type_name)
-	if HaloWorksProps.has(type_name):   # (Dec 26: halo_works_props.gd)
-		var hwv := HaloWorksProps.make(type_name)
-		PropAnims.dress(hwv, type_name)
-		return hwv
-	if ToyProps.has(type_name):   # (Dec 27)
-		return ToyProps.make(type_name)
-	if HouseholdProps.has(type_name):   # (Dec 27)
-		return HouseholdProps.make(type_name)
-	if PropaneProp.has(type_name):   # (Dec 27)
-		return PropaneProp.make(type_name)
-	if ShopKit.has(type_name):   # (Dec 27)
-		return ShopKit.make(type_name)
-	if BoatProps.has(type_name):   # (Dec 28)
-		return BoatProps.make(type_name)
-	if PrinterProp.has(type_name):   # ("HP" the printer: Dec 11)
-		var hv := PrinterProp.make(type_name)
-		PropAnims.dress(hv, type_name)
-		return hv
-	if Band.has(type_name):
-		var bv := Band.make(type_name)
-		PropAnims.dress(bv, type_name)
-		return bv
-	if Armoury.has(type_name):
-		var av := Armoury.make(type_name)
-		PropAnims.dress(av, type_name)
-		return av
-	if ExtraProps.has(type_name):
-		var ev := ExtraProps.make(type_name)
-		PropAnims.dress(ev, type_name)
-		return ev
+	var by := maker(type_name)
+	if by != "":
+		var kit := Kits.of(by)
+		var v: Node3D
+		match by:
+			"outhouse": v = kit.make_prop(kit.look_of(type_name))   # (every look: Dec 23)
+			"disco": v = kit.make_prop(type_name)
+			"evil_flora", "flora_garden":
+				v = Node3D.new()
+				kit.make(type_name, v)
+			_: v = kit.make(type_name)
+		PropAnims.dress(v, type_name)
+		return v
 	var root := Node3D.new()
 	if ClassicProps.make(type_name, root):   # (the classic props, made properly: classic_props.gd)
 		PropAnims.dress(root, type_name)

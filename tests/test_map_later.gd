@@ -88,10 +88,10 @@ func _run() -> void:
 	main.load_map(start, here)
 	await frames(4)
 
-	# As a windowed start leaves it: only the built-in map's ground, till the last map is there.
+	# As a windowed start leaves it: no map at all, only what is asked about one, till the last map is there.
 	main._first_map(true)
 	await frames(4)
-	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up the ground and the spawns only")
+	check(main.map_path == "" and main.map_data["pieces"].size() == 2 and main.world_root != null, "a start puts up nothing: it only says where the two sides would begin")
 	_pend(a)
 	check(await until(func(): return not main.map_pending()), "...and the last map takes its place")
 	await frames(4)
@@ -190,6 +190,25 @@ func _run() -> void:
 	check(got == 7 and jobs.pending() > jobs.pool_size(), "work somebody waits for goes before the rest (%d others still to do)" % jobs.pending())
 	await until(func(): return jobs.pending() == 0, 60000)
 
+	# What a round may ask for is there before it begins, from source too: read in the middle of one, it held the host still, and a disguise slid further than the real crate (Jan 1).
+	check(["minion", "choir_works", "tipping", "knock", "rides", "prop_settle"].all(func(n): return ResourceLoader.has_cached("res://scripts/%s.gd" % n)), "a round's scripts are read at the start")
+	# What moves the props is read when no button of the menu waits for anything any more, and at once where there is an E to press (Jan 1).
+	var kits: GDScript = load("res://scripts/prop_kits.gd")
+	var movers := func() -> int: return jobs._work.values().filter(func(c): return c is Callable and c.is_valid() and c.get_object() == main.PropsAhead).size()
+	var were: int = movers.call()
+	kits._until = Time.get_ticks_msec() + 60000
+	kits._going = true   # (as if the others were still being read: from source they never are)
+	main._read_movers([["dungeon/chest", Vector3.ZERO]])
+	await frames(5)
+	var in_menu: int = movers.call() - were
+	main.mode = "practice"
+	await frames(2)
+	var in_round: int = movers.call() - were
+	main.mode = "menu"
+	kits._going = false
+	check(in_menu == 0 and in_round == 1, "what moves the props waits in the menu, and not in a round (%d, %d)" % [in_menu, in_round])
+	await until(func(): return jobs.pending() == 0, 60000)
+
 	# While a worker is making a piece, the main thread keeps off the scripts it uses.
 	var ahead: GDScript = main.PropsAhead
 	var off: GDScript = main.OffMain
@@ -209,6 +228,15 @@ func _run() -> void:
 	ahead._next = 0
 	ahead.tick(main.PLACED_PROPS)
 	check(none.call() >= 1, "...and after it they are made again")   # (the menu may have made one more by then)
+
+	# What a start says of a map before one is made is what the small map's own file says (main._first_map), and the game begins with its sizes.
+	var first: Dictionary = MapData.load_file(MapData.BUILT_IN[0])
+	first["pieces"] = first["pieces"].filter(func(p): return p["type"] in ["angel_spawn", "demon_spawn"])
+	check(var_to_str(main.NO_MAP_YET) == var_to_str(first) and var_to_str(MapData.clean(main.NO_MAP_YET)) == var_to_str(first), "the map a start begins with, in a few words, is the small one without its pieces")
+	var fresh: Node = main.get_script().new()
+	var at: Array = first["pieces"].map(func(p): return MapData.vec(p["pos"]))
+	check(fresh.MAP_HALF == first["size"] and fresh.CEILING == first["ceiling"] and fresh.PROP_COUNT == first["random_props"] and [fresh.ANGEL_SPAWN, fresh.DEMON_SPAWN] == at, "...and as large, and with its starts")
+	fresh.free()
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(a))
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "FAILURES", failures])

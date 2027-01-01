@@ -620,7 +620,7 @@ func _make_node(p: Dictionary, i: int) -> Node3D:
 
 # What a worker may make ahead: the kinds it makes for a round too (main.gd MADE_AHEAD, props_ahead.gd).
 func ahead_of(p: Dictionary) -> bool:
-	return p["type"] == "prop" or p["type"] in main.MADE_AHEAD
+	return p["type"] == "prop" or p["type"] in main.MapPieces.MADE_AHEAD
 
 
 # A piece of a whole map being put up: what its scripts make of it is kept on disk, as a round's is, and shared with it. (Dec 31: a building or a piece of ground that was made for a round is
@@ -7335,7 +7335,7 @@ func _sync_inspector() -> void:
 	_style_btn.visible = not style_parts.is_empty()
 	if painting:
 		(_style_row.get_child(0) as Label).text = "Painting"
-		var pc := PropLib.Paintings.choices(p)
+		var pc: Array = PropLib.Paintings.choices(p)
 		_style_btn.text = "%s, %s" % [str(PropLib.Paintings.PICTURES[pc[2]][1]), str(PropLib.Paintings.FRAMES[pc[1]]).to_lower()]
 		_style_btn.tooltip_text = "%s\n%s frame, %s\nClick to choose its size, frame and picture" % [PropLib.Paintings.PICTURES[pc[2]][1], PropLib.Paintings.FRAMES[pc[1]], str(PropLib.Paintings.SIZES[pc[0]][0]).to_lower()]
 	elif not style_parts.is_empty():
@@ -8356,7 +8356,7 @@ func _sync_style_box(parts: Array) -> void:
 			_style_checks.append(checks)
 	var p := piece(selected)
 	_style_box_title.text = "%s: tick one of each" % piece_name(p)
-	var choices := PropLib.Paintings.choices(p) if _is_painting(p) else _style_choices(int(p.get("style", 0)), parts)
+	var choices: Array = PropLib.Paintings.choices(p) if _is_painting(p) else _style_choices(int(p.get("style", 0)), parts)
 	for k in _style_checks.size():
 		for o in (_style_checks[k] as Array).size():
 			(_style_checks[k][o] as BaseButton).set_pressed_no_signal(o == int(choices[k]))

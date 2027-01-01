@@ -5,7 +5,7 @@
 # release. At a first start (and after an update: whatever is new) they are written to where Godot looks for them.
 #   - A shader that isn't in it, or whose text was changed since, is made on the spot, as before: nothing can be wrong, only slower.
 #   - What stays: every card's own driver still makes its pipelines out of these. That can't be brought along.
-#   - Not in it: the engine's own shaders (asked for before our first line runs), and those that compute (Godot makes them another way for NVIDIA).
+#   - Not in it: the engine's own shaders, asked for before our first line runs. They come along another way (Dec 31): addons/engine_shaders/plugin.gd.
 #
 # And every file gets a SECOND ENTRY POINT (Dec 30). Godot 4.7 sends each shader it reads from there through an optimizer of its own ("re-spirv"),
 # one shader at a time, and keeps a copy: 26 ms and 8 MB each, 9 s and 3 GB for a map that has 355 of them. It gives up at once on one with two entry
@@ -25,6 +25,7 @@ extends RefCounted
 const BgTasks = preload("res://scripts/bg_tasks.gd")
 const FILE := "res://assets/shaders/shaders.pack"
 const TO := "user://shader_cache/"
+const ENGINE := "res://assets/shaders/engine/"   # the engine's own, where the tool leaves them for the export (a finished game has them elsewhere)
 static var file := FILE     # (a test has its own two)
 static var to := TO
 const MAGIC := "HHSP"
@@ -53,7 +54,7 @@ static var spent := 0      # msec of work
 static var _index := []    # a block each: [where it is in the file, its size there, its size unpacked, [[file's name, size], ...]]
 static var _next := 0      # the first one nobody has taken yet...
 static var _out := 0       # ...and how many are on disk
-static var _engines := []  # (for `check`: what was there before anything of ours)
+static var _engines := []  # (for `check`: what was there before anything of ours: the engine made that itself)
 
 
 # boot.gd, before the game's scripts are read. The first block (the menu and the map behind it) is waited for, the rest come in the background, at once (Dec 31):
@@ -70,10 +71,10 @@ static func start(tree: SceneTree) -> void:
 		_drop()
 	if not _index.is_empty():
 		if CHECK in OS.get_cmdline_user_args():
-			_engines = on_disk()
+			_engines = on_disk(DirAccess.get_directories_at(to))
 		var t := Time.get_ticks_msec()
 		_next = 1
-		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along")])
+		await _done(tree, [BgTasks.add(_block.bind(0), "shaders brought along", true)])   # (first: with few processors the engine has one place for what isn't, and the thread at the game's scripts is in it)
 		print("boot: %d shaders brought along, %d of them new here (%d ms)" % [written + had, written, Time.get_ticks_msec() - t])
 		for i in clampi(OS.get_processor_count() / 4, 1, 4):
 			BgTasks.thread(_rest)   # (not in the engine's pool: that has few places for work of ours)
@@ -580,6 +581,7 @@ static func check(main: Node) -> void:
 		for e in b[3]:
 			ours[e[0]] = true
 	var made := on_disk().filter(func(f): return not ours.has(f) and not _engines.has(f))
+	print("[shaders] the engine's own: %s" % ("none had to be made here" if _engines.is_empty() else "%d STILL MADE HERE (addons/engine_shaders): %s" % [_engines.size(), ", ".join(_engines.slice(0, 5))]))
 	its.clear()
 	print("[shaders] %d came along, %d written here, %d still made here: %s" % [ours.size(), written, made.size(),
 			"every shader comes ready made" if made.is_empty() and written > 0 else "STALE or MISSING (run tools/make_shader_pack.gd)"])

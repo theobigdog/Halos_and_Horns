@@ -11,7 +11,11 @@ extends Node3D
 
 const Horns = preload("res://scripts/horn_mill_horns.gd")
 const Shaders = preload("res://scripts/horn_mill_shaders.gd")   # (the horns' glow is made with it at the first pull: it has been read by then)
-static var Rides: GDScript = load("res://scripts/rides.gd")     # (not a preload: that reads the whole of it once more, though it is there)
+static var Rides: GDScript:     # (not a preload: that reads the whole of it once more, though it is there)
+	get:
+		if Rides == null:
+			Rides = load("res://scripts/rides.gd")
+		return Rides
 
 const STAND := 1.92                        # how far a stand is from the middle
 const CROWN := 1.76                        # where a head's horns are measured from

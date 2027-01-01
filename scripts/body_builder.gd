@@ -12,7 +12,12 @@ extends RefCounted
 
 const Characters = preload("res://scripts/characters.gd")
 const FirstDraw = preload("res://scripts/first_draw.gd")
-const PlainFirst = preload("res://scripts/plain_first.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
+static var PlainFirst: GDScript:
+	get:
+		if PlainFirst == null:
+			PlainFirst = load("res://scripts/plain_first.gd")
+		return PlainFirst
 
 const SPARES := 1          # finished bodies kept ready per look
 const KEEP := 40           # ...and in all (the longest unused go first)
@@ -99,7 +104,7 @@ static func body(role: String, outfit: Dictionary, height: float, stand_in: Call
 	outfit = Characters.clean_outfit(outfit, role)
 	var k := key(role, outfit, height)
 	_touch(k)
-	var rig := _take(k) if _seen.has(k) and not PlainFirst.busy or _settled(k) else null
+	var rig := _take(k) if _seen.has(k) and not _plain_on() or _settled(k) else null
 	if rig != null:
 		if Characters.finish(rig, false):
 			_seen[k] = true
@@ -337,7 +342,7 @@ static func _run() -> void:
 				job = _jobs.pop_at(i)
 				break
 		if job == null and not _jobs.is_empty():
-			if PlainFirst.at_it() and not PlainFirst.begun:   # (nobody waits for these, and each would have the graphics driver make all it needs at once, in the middle of a round: later)
+			if Kits.there("plain_first") and PlainFirst.at_it() and not PlainFirst.begun:   # (nobody waits for these, and each would have the graphics driver make all it needs at once, in the middle of a round: later)
 				_mx.unlock()
 				_sem.post()
 				OS.delay_msec(100)
@@ -526,8 +531,8 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 		if not is_instance_valid(rig):
 			return
 		var since := -1
-		while since != PlainFirst.waits:   # (somebody waited behind a loading screen meanwhile, and this view drew nothing (plain_first.gd `rests`): once more from the start)
-			since = PlainFirst.waits
+		while since != _plain_waits():   # (somebody waited behind a loading screen meanwhile, and this view drew nothing (plain_first.gd `rests`): once more from the start)
+			since = _plain_waits()
 			while is_instance_valid(v) and v.disable_3d:
 				await tree.process_frame
 			if not is_instance_valid(rig) or not is_instance_valid(v):
@@ -536,7 +541,7 @@ static func _draw_once(rig: Node3D, k: String) -> void:
 			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			await FirstDraw.settle(null, 20000, true)
 			for g in FirstDraw.parts(rig) if is_instance_valid(rig) else []:
-				if is_instance_valid(g) and since == PlainFirst.waits:
+				if is_instance_valid(g) and since == _plain_waits():
 					FirstDraw._show(g)
 					await tree.process_frame
 			if not is_instance_valid(rig) or not is_instance_valid(v):
@@ -580,7 +585,7 @@ static func _views() -> Array:
 		v.transparent_bg = i == 0
 		v.msaa_3d = Viewport.MSAA_4X if i == 0 else root.msaa_3d
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		PlainFirst.rests(v)
+		FirstDraw.rests(v)
 		var stage := Node3D.new()
 		v.add_child(stage)
 		var sun := DirectionalLight3D.new()
@@ -613,6 +618,16 @@ static func _prime_new() -> void:
 	_hold = false
 
 
+# Is some of what is drawn still plain (plain_first.gd)? As long as nobody has read that script, nothing is: and nobody reads it for this question
+# (the menu's first body stood still for it).
+static func _plain_on() -> bool:
+	return Kits.there("plain_first") and PlainFirst.busy
+
+
+static func _plain_waits() -> int:
+	return PlainFirst.waits if Kits.there("plain_first") else 0
+
+
 # Has the first finished body of this look been built settle_ms ago (or is this look already shown this run)?
 static func _settled(k: String) -> bool:
 	_mx.lock()
@@ -623,7 +638,7 @@ static func _settled(k: String) -> bool:
 	_mx.unlock()
 	if at < 0:
 		return false
-	return (Time.get_ticks_msec() - at >= settle_ms or _all_drawn(d)) and PlainFirst.body_there(first)
+	return (Time.get_ticks_msec() - at >= settle_ms or _all_drawn(d)) and (not _plain_on() or PlainFirst.body_there(first))
 
 
 # The shaders a body draws (hashes of their code): worked out by the worker as it builds.
@@ -712,7 +727,7 @@ static func _tick_inner() -> void:
 				_cancel_one()
 			continue
 		var k: String = p.pending
-		var rig := _take(k) if _seen.has(k) and not PlainFirst.busy or _settled(k) else null
+		var rig := _take(k) if _seen.has(k) and not _plain_on() or _settled(k) else null
 		if rig == null:
 			i += 1
 			continue

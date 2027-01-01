@@ -282,7 +282,8 @@ func _work() -> void:
 	check(PieceCopies.is_made(FILE, 1) and not PieceCopies.is_made(FILE, 2), "the map has its mark, for these graphics")
 	check(PieceCopies._left.is_empty(), "nothing looked for yet")
 	PieceCopies._find(1, [FILE, "res://maps/playground.json"])
-	check(PieceCopies._left == [FILE, "res://maps/playground.json"], "the other map is still to make, and of this one the list of its looks (%s)" % [PieceCopies._left])
+	var other := [] if FileAccess.file_exists("res://assets/pieces/pieces.pack") else ["res://maps/playground.json"]   # (where the pack for a release lies, all its pieces are there)
+	check(PieceCopies._left == [FILE] + other, "the other map is still to make, and of this one the list of its looks (%s)" % [PieceCopies._left])
 	PieceCopies._left = []
 	check("res://maps/playground.json" in PieceCopies.maps(), "all maps there are, the game's own with them")
 	# (known times: the dearest first)

@@ -11,8 +11,9 @@
 # - The characters go in ready built (tools/make_body_pack.gd), so a new player's
 #   computer doesn't have to build them. They aren't in git: they're made here,
 #   from the release's own source. That is most of what this workflow does.
-# - So do the shaders (tools/make_shader_pack.gd) and the pieces of the maps
-#   (tools/make_piece_pack.gd), made here as well.
+# - So do the shaders (tools/make_shader_pack.gd), the pieces of the maps
+#   (tools/make_piece_pack.gd) and what every prop is
+#   (tools/make_prop_tables.gd), made here as well.
 # - The two "Steam" builds are the game for Steam: rooms on Steam, and no
 #   updates of our own (the custom feature "steam" in export_presets.cfg says
 #   so). They are neither signed nor attached to the release: whoever publishes
@@ -117,6 +118,15 @@ jobs:
       - name: Write down who makes what
         run: timeout 300 "$GODOT" --headless -s res://tools/make_building_owners.gd
 
+      # What every prop is and does, asked of the scripts that make them and
+      # written into one small file: the game takes it from there, or it would
+      # read all those scripts at every start before its menu. The second line
+      # asks them once more and compares.
+      - name: Write down what every prop is
+        run: |
+          timeout 300 "$GODOT" --headless -s res://tools/make_prop_tables.gd
+          timeout 300 "$GODOT" --headless -s res://tools/make_prop_tables.gd -- --check
+
       # The game finds these by a hash of each skin's source, so the table of
       # hashes is made again first: it can't be behind the source then. The
       # last line loads every finished piece, for the Windows build too (the
@@ -135,6 +145,7 @@ jobs:
         run: |
           timeout 5400 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --jobs="$(nproc)"
           timeout 900 "$GODOT" --headless -s res://tools/make_piece_pack.gd -- --check
+          test "$(stat -c %s assets/pieces/pieces.pack)" -gt 100000000 || { echo "::error::The file of the map pieces is far too small"; exit 1; }
 
       # And so do the shaders, turned into what graphics cards take: a new
       # player's computer spent minutes on that. Godot only does it with a window
@@ -151,6 +162,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/shaders" timeout 4800 xvfb-run -a "$GODOT" --headless -s res://tools/make_shader_pack.gd
           test -s assets/shaders/shaders.pack
           test -s assets/shaders/looks.pack
+          test -d assets/shaders/engine/CanvasShaderRD
 
       - name: Export the ${{ matrix.preset }} build
         run: |
@@ -159,9 +171,11 @@ jobs:
           test -s "builds/${{ matrix.file }}"
           grep -aq "assets/bodies/index.bodies" "builds/${{ matrix.file }}" || { echo "::error::The built characters are not in the game file"; exit 1; }
           grep -aq "assets/pieces/pieces.ids" "builds/${{ matrix.file }}" || { echo "::error::The map pieces' ids are not in the game file"; exit 1; }
+          grep -aq "assets/pieces/props.tables" "builds/${{ matrix.file }}" || { echo "::error::The list of what every prop is is not in the game file"; exit 1; }
           grep -aq "assets/pieces/pieces.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made map pieces are not in the game file"; exit 1; }
           grep -aq "assets/shaders/shaders.pack" "builds/${{ matrix.file }}" || { echo "::error::The ready made shaders are not in the game file"; exit 1; }
           grep -aq "assets/shaders/looks.pack" "builds/${{ matrix.file }}" || { echo "::error::The lists of looks are not in the game file"; exit 1; }
+          grep -aq ".godot/shader_cache/CanvasShaderRD" "builds/${{ matrix.file }}" || { echo "::error::The engine's own shaders are not in the game file (addons/engine_shaders)"; exit 1; }
           chmod +x "builds/${{ matrix.file }}"
 
       # The game for Steam says that it leaves updates to Steam, and no other
@@ -192,6 +206,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/new_player"
           XDG_DATA_HOME="$RUNNER_TEMP/new_player" timeout 900 xvfb-run -a "builds/${{ matrix.file }}" --audio-driver Dummy --resolution 64x64 -- --check-shaders | tee "$RUNNER_TEMP/shaders.txt"
           grep -q "every shader comes ready made" "$RUNNER_TEMP/shaders.txt"
+          grep -q "the engine's own: none had to be made here" "$RUNNER_TEMP/shaders.txt"
           # (Mesa's drivers are what most players on Linux have. Without a yes the game still runs there: slower, and with more memory.)
           grep -q "a second entry point: taken" "$RUNNER_TEMP/shaders.txt" || echo "::warning::Mesa takes no shaders with two entry points (scripts/shader_pack.gd)"
 

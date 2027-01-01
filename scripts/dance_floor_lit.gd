@@ -3,7 +3,9 @@
 # building one, and finds those materials here.
 extends Node3D
 
-static var Disco: GDScript = load("res://scripts/disco.gd")     # (not a preload: that reads the whole of it once more, though it is there)
+const Kits = preload("res://scripts/prop_kits.gd")
+static var Disco: GDScript:     # (not a preload: that reads the whole of it once more, though it is there. Nor a load() as this one is read: prop_kits.gd)
+	get: return Kits.of("disco")
 
 const BEAT := 0.5                       # 120 beats a minute
 const TEMPOS := [0.0, 0.1, 0.2, 0.4, 0.7, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]

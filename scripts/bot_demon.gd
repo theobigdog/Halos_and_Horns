@@ -13,7 +13,11 @@ signal caught(bot)
 
 const PropLib = preload("res://scripts/prop_library.gd")
 const Effects = preload("res://scripts/effects.gd")
-const Taunts = preload("res://scripts/taunts.gd")
+static var Taunts: GDScript:
+	get:
+		if Taunts == null:
+			Taunts = load("res://scripts/taunts.gd")
+		return Taunts
 const Sfx = preload("res://scripts/sfx.gd")
 
 const MAX_HEALTH := 100

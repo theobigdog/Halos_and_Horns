@@ -14,7 +14,11 @@ const Progress = preload("res://scripts/progress.gd")
 const OutfitThumbs = preload("res://scripts/outfit_thumbs.gd")
 const Pieces = preload("res://scripts/wardrobe_pieces.gd")
 const LootTable = preload("res://scripts/loot_table.gd")
-const BlessingPreview = preload("res://scripts/blessing_preview.gd")
+static var BlessingPreview: GDScript:   # (no round needs it)
+	get:
+		if BlessingPreview == null:
+			BlessingPreview = load("res://scripts/blessing_preview.gd")
+		return BlessingPreview
 const CardFrame = preload("res://scripts/card_frame.gd")
 const SkinCard = preload("res://scripts/skin_card.gd")
 const WardrobeTiers = preload("res://scripts/wardrobe_tiers.gd")
@@ -83,7 +87,7 @@ static func choice_card(it: Dictionary, size := Vector2(360, 440)) -> Button:
 static func picture_rect(it: Dictionary, card: Control) -> TextureRect:
 	var tr := TextureRect.new()
 	if it["kind"] == "trail":
-		var live := BlessingPreview.new(str(it["value"]), str(it["role"]), Characters.trail_color(str(it["role"]), {"trail": it["value"]}))
+		var live: SubViewport = BlessingPreview.new(str(it["value"]), str(it["role"]), Characters.trail_color(str(it["role"]), {"trail": it["value"]}))
 		card.add_child(live)
 		tr.texture = live.get_texture()
 	elif it["kind"] == "skin" and SkinCard.SkinCycle.is_cycle(str(it["value"])):

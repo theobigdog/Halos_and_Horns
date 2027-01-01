@@ -98,6 +98,8 @@ func _files() -> void:
 				if not _in_a_hedge(p, pieces):
 					in_the_air.append("%s at %s of %s" % [p["kind"], p["pos"], path.get_file()])
 	check(peeps > 0 and in_the_air.is_empty(), "the eyes, wings and halos that peep out now and then (%d placed) do it out of the side of a hedge %s" % [peeps, in_the_air])
+	var wrong: Array = Array(MapData.BUILT_IN).filter(func(p): return MapData.NAMES.get(p) != JSON.parse_string(MapData.read_text(p)).get("name"))
+	check(wrong.is_empty() and MapData.NAMES.size() == MapData.BUILT_IN.size(), "the table of names says what the files say %s" % [wrong])
 	check(names.size() == MapData.BUILT_IN.size(), "each has a name of its own: %s" % ", ".join(PackedStringArray(names.keys())))
 	var listed: Array = MapData.list_maps().filter(func(e): return e["built_in"]).map(func(e): return e["path"])
 	check(listed == Array(MapData.BUILT_IN), "all of them are listed, in order")

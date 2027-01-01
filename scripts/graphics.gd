@@ -6,6 +6,7 @@ const Surfaces = preload("res://scripts/surfaces.gd")
 const Effects = preload("res://scripts/effects.gd")
 const Models = preload("res://scripts/models.gd")
 const WetStreet = preload("res://scripts/wet_street.gd")
+const CloudBank = preload("res://scripts/cloud_bank.gd")
 
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 # Settings' Graphics list (Dec 14): "Potato" is Low with the last costly extras off too (integrated graphics, old
@@ -211,6 +212,7 @@ void sky() {
 
 static var quality := 1
 static var gloom_light := []   # the look's light, for a darkhouse built later (darkhouse_gloom.gd)
+static var to_sun := Vector3(0.32, 0.77, 0.56)   # ...and where the sun stands, for sunflowers (flora.gd). How dark it is: Lamp.darkness
 static var _sky_shaders := {}
 
 
@@ -293,7 +295,7 @@ const TIME_NAMES := ["day", "dusk", "night"]
 var time_of_day := "day"
 const Lamp = preload("res://scripts/lamp.gd")
 const Decor = preload("res://scripts/decor.gd")
-const Flora = preload("res://scripts/flora.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
 var sky_mat: ShaderMaterial
 
 # Weather (a map setting: Ted, Nov 20). Each changes the clouds, sun, haze, and maybe adds snow or rain.
@@ -639,15 +641,20 @@ func _apply_look(t: Dictionary) -> void:
 	env.fog_density = 0.0045 * w["fog"]
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if t.get("mirror", true) else Environment.REFLECTION_SOURCE_DISABLED   # (map_moods.gd)
 	env.tonemap_exposure = t["exposure"] * w.get("exposure", 1.0)   # (snow was washed out: Nov 21)
-	load("res://scripts/cloud_bank.gd").set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
+	CloudBank.set_sky(t, w["overcast"])   # (the sky's light on a walk-through cloud)
 	gloom_light = [t, w, scenery_hell]   # (how much daylight a darkhouse can drink. Not read for this: it brings the whole darkhouse, 1 s of every start)
 	if ResourceLoader.has_cached("res://scripts/darkhouse_gloom.gd"):
 		load("res://scripts/darkhouse_gloom.gd").set_light(t, w, scenery_hell)
 	Lamp.darkness = t["stars"]   # (lamps with a daylight sensor come on from dusk)
 	Decor.set_night(t["stars"])   # (window pictures light up at night)
-	Models.TownFronts.TownWindows.set_night(t["stars"])   # (town buildings' lit windows come on after dark)
-	load("res://scripts/peepers.gd").set_night(t["stars"])   # (eyes in the hell garden's bushes, wings and halos in heaven's: bolder after dark)
-	Flora.set_sun(sun.transform.basis.z, t["stars"])   # (sunflowers face the sun; +z of the light points at it)
+	to_sun = sun.transform.basis.z.normalized()
+	# (whoever isn't read yet is not read for this: it looks for itself as its first piece is made)
+	if Kits.there("town_windows"):
+		load("res://scripts/town_windows.gd").set_night(t["stars"])   # (town buildings' lit windows come on after dark)
+	if Kits.there("peepers"):
+		load("res://scripts/peepers.gd").set_night(t["stars"])   # (eyes in the hell garden's bushes, wings and halos in heaven's: bolder after dark)
+	if Kits.there("flora"):
+		load("res://scripts/flora.gd").set_sun(to_sun, t["stars"])   # (sunflowers face the sun; +z of the light points at it)
 	_lean_look = t   # (team ahead: the tint goes on top of this look)
 	_tint_lean()
 

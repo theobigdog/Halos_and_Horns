@@ -57,6 +57,7 @@ func _run() -> void:
 	_list()
 	_what_it_sees()
 	_left_out()
+	_wanted()
 	_pack()
 	_empty(DIR)
 	Ids.file = Ids.FILE
@@ -234,6 +235,16 @@ func _left_out() -> void:
 
 
 # ---------------- the pack ----------------
+
+# What goes into the pack for a map: an empty answer once made a pack with next to nothing in it, and every map called whole (Jan 1).
+func _wanted() -> void:
+	var m: Dictionary = load("res://scripts/map_data.gd").load_file("res://maps/battleground_polished.json")
+	var needs: Dictionary = Pack._needs(m)
+	var of := [0, 0, 0]   # pieces, props' looks, parts of the title's set
+	for what in needs.values():
+		of[0 if what is Dictionary else 1 if what is String else 2] += 1
+	check(of[0] > 50 and of[1] > 50 and of[2] == load("res://scripts/title_stage.gd").SET.size(), "the packing tool knows what a map needs: %d pieces, %d props, %d parts of the title's set" % of)
+
 
 func _pack() -> void:
 	var files := Array(DirAccess.get_files_at(DIR)).filter(func(n): return n.ends_with(".done") or n.ends_with(".bulk"))

@@ -17,9 +17,21 @@
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
-const GroundBlock = preload("res://scripts/ground_block.gd")
-const Terrain = preload("res://scripts/terrain.gd")
-const HollowBuildings = preload("res://scripts/hollow_buildings.gd")
+static var GroundBlock: GDScript:
+	get:
+		if GroundBlock == null:
+			GroundBlock = load("res://scripts/ground_block.gd")
+		return GroundBlock
+static var Terrain: GDScript:
+	get:
+		if Terrain == null:
+			Terrain = load("res://scripts/terrain.gd")
+		return Terrain
+static var HollowBuildings: GDScript:
+	get:
+		if HollowBuildings == null:
+			HollowBuildings = load("res://scripts/hollow_buildings.gd")
+		return HollowBuildings
 const Models = preload("res://scripts/models.gd")
 const MapEdge = preload("res://scripts/map_edge.gd")
 const SafeFile = preload("res://scripts/safe_file.gd")
@@ -34,6 +46,13 @@ const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "
 		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
 		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json", "res://maps/take_a_number.json", "res://maps/halo_works.json", "res://maps/choir_practice.json", "res://maps/lost_and_found.json",
 		"res://maps/battleground_polished.json"]
+# What they are called, as their files say (tests/test_builtin_maps.gd compares). Every start asks (report.gd) and so does the list of maps: 0.07 s to read it out of the files.
+const NAMES := {"res://maps/playground.json": "Playground", "res://maps/lava_swamp.json": "Lava Swamp", "res://maps/ash_island.json": "Ash Island", "res://maps/snowed_in.json": "Snowed In",
+		"res://maps/last_call.json": "Last Call", "res://maps/restless_acre.json": "Restless Acre", "res://maps/undercroft.json": "The Undercroft", "res://maps/cloud_nine.json": "Cloud Nine",
+		"res://maps/last_resort.json": "The Last Resort", "res://maps/day_care.json": "Cherub Day Care", "res://maps/everything_must_go.json": "Everything Must Go",
+		"res://maps/well_done.json": "Well Done", "res://maps/do_not_touch.json": "Do Not Touch", "res://maps/no_refunds.json": "No Refunds", "res://maps/take_a_number.json": "Take a Number",
+		"res://maps/halo_works.json": "Halo Works", "res://maps/choir_practice.json": "Choir Practice", "res://maps/lost_and_found.json": "Lost & Found",
+		"res://maps/battleground_polished.json": "Battleground polished"}
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"
@@ -64,8 +83,16 @@ const MAX_GRID := 1600           # copies in one floor, at most
 #   bouncy / bouncy_once, shrine, angel_spawn, demon_spawn: special pieces (pos, rot)
 #   effect: fireflies, sparkles, fireworks... looks only ("kind", "scale", "amount", "color", "color2", "color3": map_fx.gd)
 #   sidewalk: a raised concrete slab ("size"); window: a picture for a window ("size" x/y, "look" 0..4)
-const MapFx = preload("res://scripts/map_fx.gd")
-const LightDim = preload("res://scripts/light_dim.gd")   # (a lamp's Brightness: Dec 21)
+static var MapFx: GDScript:
+	get:
+		if MapFx == null:
+			MapFx = load("res://scripts/map_fx.gd")
+		return MapFx
+static var LightDim: GDScript:   # (a lamp's Brightness: Dec 21)
+	get:
+		if LightDim == null:
+			LightDim = load("res://scripts/light_dim.gd")
+		return LightDim
 const TYPES := ["block", "cylinder", "prop", "model", "light", "ice", "sidewalk", "window", "ground", "building", "bouncy", "bouncy_once", "bouncy_super", "shrine", "angel_spawn", "demon_spawn", "portal", "effect", "water"]
 const SHAPED := ["block", "cylinder"]
 
@@ -200,6 +227,8 @@ static var _names := {}    # path -> [its time, its size, the name]
 
 
 static func _name_in(path: String) -> String:
+	if NAMES.has(path):
+		return NAMES[path]
 	var at := FileAccess.get_modified_time(path)
 	var size := FileAccess.get_size(path)
 	var was: Array = _names.get(path, [])
@@ -794,8 +823,8 @@ static func clean(raw: Dictionary) -> Dictionary:
 					c["stray"] = ds
 			if PropLib.colourable(c["prop"]) and typeof(p.get("color")) == TYPE_STRING and Color.html_is_valid(p["color"]):
 				c["color"] = p["color"]   # a potion's brew (Ted, Dec 9)
-			if c["prop"] == PropLib.Paintings.PROP:   # a painting's size, frame and picture (Ted 3, Dec 21): kept only when not the default
-				var pc := PropLib.Paintings.choices({"canvas": int(_num(p.get("canvas"), 0.0, 99.0, PropLib.Paintings.DEF_CANVAS)),
+			if c["prop"] == PropLib.PAINTING:   # a painting's size, frame and picture (Dec 21): kept only when not the default
+				var pc: Array = PropLib.Paintings.choices({"canvas": int(_num(p.get("canvas"), 0.0, 99.0, PropLib.Paintings.DEF_CANVAS)),
 						"frame": int(_num(p.get("frame"), 0.0, 99.0, PropLib.Paintings.DEF_FRAME)), "picture": int(_num(p.get("picture"), 0.0, 999.0, PropLib.Paintings.DEF_PICTURE))})
 				for ki in 3:
 					if pc[ki] != [PropLib.Paintings.DEF_CANVAS, PropLib.Paintings.DEF_FRAME, PropLib.Paintings.DEF_PICTURE][ki]:

@@ -122,16 +122,8 @@ static func _hold(main: Node) -> void:
 	for view in [main.FxWarmup._view, FirstDraw._eye]:
 		if is_instance_valid(view):
 			view.disable_3d = begun
-	for view: SubViewport in main.get_tree().get_nodes_in_group(RESTS):
+	for view: SubViewport in main.get_tree().get_nodes_in_group(FirstDraw.RESTS):
 		view.disable_3d = begun
-
-
-# The small views with a world of their own draw nothing meanwhile either (the lobby's two figures, whoever takes the outfits' pictures or has a body drawn for the first time): a friend who joined
-# waited 12 s for a map that takes 3 alone (Dec 31). They come and go with the lobby's page.
-const RESTS := &"rests meanwhile"
-static func rests(view: SubViewport) -> void:
-	view.add_to_group(RESTS)
-	view.tree_entered.connect(func(): view.disable_3d = begun)
 
 
 # Somebody joins a game. Our own map is under the lobby till the host's comes: a PC that never drew it would ask the graphics driver for all of it, and the host's would have to wait behind that.

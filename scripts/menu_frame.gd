@@ -19,6 +19,7 @@ extends Control
 
 const Kit = preload("res://scripts/menu_kit.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
 
 signal changed   # another page is up
 
@@ -47,7 +48,7 @@ var _plate_was := ""
 var _tween: Tween
 
 
-func setup(m, files: Dictionary) -> void:
+func setup(m, pages: Dictionary) -> void:
 	main = m
 	name = "Menus"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -68,9 +69,9 @@ func setup(m, files: Dictionary) -> void:
 	add_child(_over)
 	visible = false
 	m.hud_layer.add_child(self)
-	for k in files:
-		m.menu_pages[k] = load(files[k]).new()   # (kept there, or the pages would be gone)
-	for k in files:
+	for k in pages:
+		m.menu_pages[k] = pages[k].new()   # (kept there, or the pages would be gone)
+	for k in pages:
 		m.menu_pages[k].setup(self)
 	resized.connect(measure)
 
@@ -125,6 +126,14 @@ func close() -> void:
 func go(id: String, arg = null) -> void:
 	if base == "":
 		return
+	var reads := str(pages[id].get("reads", ""))
+	if Kits.coming(reads):   # (pressed so soon that its script isn't read yet: that one comes next, and meanwhile the game goes on drawing)
+		var way := stack.duplicate()
+		Kits.soon(reads)
+		while Kits.coming(reads):
+			await get_tree().process_frame
+		if stack != way:
+			return
 	if pages[id].has("open"):
 		pages[id]["open"].call(arg)
 		return

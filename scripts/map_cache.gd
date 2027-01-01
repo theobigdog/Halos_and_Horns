@@ -20,7 +20,11 @@ extends RefCounted
 const Graphics = preload("res://scripts/graphics.gd")
 const Models = preload("res://scripts/models.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
-const MultiFill = preload("res://scripts/multi_fill.gd")
+static var MultiFill: GDScript:
+	get:
+		if MultiFill == null:
+			MultiFill = load("res://scripts/multi_fill.gd")
+		return MultiFill
 const PieceCopies = preload("res://scripts/piece_copies.gd")
 const Ahead = preload("res://scripts/finished_ahead.gd")
 
@@ -986,12 +990,17 @@ static func _live(i: int, res: Array, live: Array):
 		var im: Array = e["image"]
 		o = ImageTexture.create_from_image(Image.create_from_data(im[0], im[1], im[2], im[3], im[4]))
 	elif e.has("plain"):
-		o = ClassDB.instantiate(e["plain"])
+		o = Ahead.small(ClassDB.instantiate(e["plain"]))
+		var size := Ahead.NOISE_SIZE
 		for n in e["vals"]:
 			var v = _dec(e["vals"][n], res, live)
 			if v is Dictionary and v.has("@no"):
 				return null
-			o.set(n, v)
+			if Ahead.small_first and o is NoiseTexture2D and n in ["width", "height"]:
+				size[int(n == "height")] = v
+			else:
+				o.set(n, v)
+		Ahead.grow(o, size)
 	for n in e.get("notes", {}):
 		var v = _dec(e["notes"][n], res, live)
 		if v is Dictionary and v.has("@no"):

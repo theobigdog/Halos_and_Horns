@@ -488,6 +488,8 @@ static func sun_material(necks: Array) -> ShaderMaterial:
 		for i in 4:
 			pv.append(necks[i] if i < necks.size() else Vector3.ZERO)
 		_sun_mat.set_shader_parameter("necks", pv)
+		_to_sun = load("res://scripts/graphics.gd").to_sun   # (as it is now: it tells of changes only)
+		_night = load("res://scripts/lamp.gd").darkness
 		_sun_mat.set_shader_parameter("to_sun", _to_sun)
 		_sun_mat.set_shader_parameter("night", _night)
 	return _sun_mat

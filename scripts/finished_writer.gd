@@ -24,7 +24,7 @@ const SKIPPED := ["script", "resource_path", "resource_scene_unique_id", "resour
 # Scripts on nodes that have been looked at: theirs are kept, with what their variables hold. After each: the variables that are left as the
 # script itself starts them, because no copy's is like another's or nothing is in them till it runs. ("a.gd/B": the class B inside a.gd.)
 const SCRIPTS := {
-	"lamp.gd": [], "prop_animator.gd": ["_tw"], "traffic_signal.gd": [], "dance_floor_lit.gd": [], "power_triggers.gd": ["_tw", "_snd", "_feel", "_face"], "bouncy.gd": ["on_used"], "shrine.gd": [],
+	"lamp.gd": [], "prop_animator.gd": ["_tw", "_kit"], "traffic_signal.gd": [], "dance_floor_lit.gd": [], "power_triggers.gd": ["_tw", "_snd", "_feel", "_face"], "bouncy.gd": ["on_used"], "shrine.gd": [],
 	"disco.gd": [], "awning_piano.gd": [], "clock_hands.gd": [], "chapel_bell.gd": [], "swing_gate.gd": [], "door_leaf.gd": [], "angel_school_fliers.gd": ["_rng"], "office_speaker.gd": [],
 	"border_solids.gd/Guard": [], "firepit_burning.gd": [], "hot_tub_running.gd": [], "resort_hotel_pool_basin.gd": [], "fitted.gd/Volley": [], "fitted.gd/NetCourts": [],
 	"fitted.gd/Choir": [], "fitted.gd/Funfair": [], "fitted.gd/HaloWorks": [], "fitted.gd/Lost": [], "fitted.gd/Museum": [],

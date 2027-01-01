@@ -42,6 +42,13 @@ const DAWN_TIME := 1.4        # (seconds) no faster than this from night to day.
 const DAWN_STEP := 0.07       # ...one frame counting for this much of it at most...
 const DAWN_END := 0.5         # ...except what is left of it once the game is ready, which waits for nothing
 const NIGHT := 1.5            # a load that is over sooner than this has no sunrise: it fades away as it is
+# The start of the game takes about as long as the last one, and nothing in it says how far it is. So there the sun comes up in time: it has risen when the
+# menu is there. With the last of the loading it was too late, and the menu waited half a second for it at every start (Dec 31).
+const EVENING := 0.35         # (seconds) the night before that, at least
+const DAWN_QUICK := 0.7       # such a sunrise takes as long as there is time for, from this much to DAWN_TIME
+const DAWN_EARLY := 0.15      # so much before the end it is over
+const MELT := 0.5             # ...but most starts are shorter than that by now (Jan 1: a second). Then the screen begins to fade with the sun so far up, and the rest of the sunrise goes on meanwhile
+static var took_file := "user://start_took.txt"
 const FADE := 0.5             # (seconds) how long it takes to fade away
 # It starts to fade once the game runs smoothly: a stall halfway would leave the menu showing through it like a ghost.
 const CALM := 0.05            # (seconds) three frames in a row no longer than this...
@@ -108,6 +115,7 @@ var _from := 0.0      # how much is done...
 var _until := 0.0     # ...and how much will be once this step is
 var _since := 0.0     # how long the step has been going
 var _t := 0.0
+var due := 0.0         # when the game will be ready, as far as anybody knows: on this screen's own clock (_t). 0: nobody does
 var _to_come := []    # which of LATER aren't there yet
 var _lit: Array[float] = []   # how long each lamp has been on (seconds), -1 before that
 var _next_lamp := FIRST_LAMP
@@ -117,6 +125,13 @@ var _closing := false
 var _fade := 0.0
 var _calm := 0        # how many frames in a row were short
 var _waited := 0.0
+
+
+# (boot.gd asks for the game's scripts right after this: on a PC with few processors the engine reads one thing at a time, and these two are quick)
+func _init() -> void:
+	for k in LATER:
+		ResourceLoader.load_threaded_request(LATER[k])
+		_to_come.append(k)
 
 
 func _ready() -> void:
@@ -134,9 +149,6 @@ func _ready() -> void:
 	_pic.stretch_mode = TextureRect.STRETCH_SCALE
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pic.material = _made(PICTURE, {"aspect": TitleArt.SPLASH_ASPECT / (16.0 / 9.0), "lamp": LAMPS.map(func(l): return Vector4(l[0].x, l[0].y, l[1].x, l[1].y))})
-	for k in LATER:
-		ResourceLoader.load_threaded_request(LATER[k])
-		_to_come.append(k)
 	_back.add_child(_pic)
 	_shade = TextureRect.new()   # the very bottom darkens, so the bar and its line read over the picture
 	var g := Gradient.new()
@@ -216,8 +228,25 @@ func finish() -> void:
 	_closing = true
 	FrameProbe.report("loading screen")
 	step(1.0, "")
-	_left = 1.0 - _dawn if _t >= NIGHT and _to_come.is_empty() else 0.0
+	_left = 1.0 - _dawn if (_t >= NIGHT or _dawn > 0.0) and _to_come.is_empty() else 0.0
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+# How long the last two starts took, on this screen's own clock. The quicker one counts: the first after an update is slow. 0: nobody knows.
+static func last_took() -> float:
+	var were := _starts()
+	return clampf(Array(were).min(), 0.0, 60.0) if not were.is_empty() else 0.0
+
+
+func note_took() -> void:
+	var were := _starts()
+	var f := FileAccess.open(took_file, FileAccess.WRITE)
+	if f != null:
+		f.store_string("%s%.2f" % ["%.2f " % were[-1] if not were.is_empty() else "", _t])
+
+
+static func _starts() -> PackedFloat64Array:
+	return FileAccess.get_file_as_string(took_file).split_floats(" ", false) if FileAccess.file_exists(took_file) else PackedFloat64Array()
 
 
 func _fetch() -> void:
@@ -236,13 +265,15 @@ func _process(delta: float) -> void:
 	_t += d
 	_since += d
 	var goal := lerpf(_from, _until, 1.0 - exp(-_since / EASE))
+	if due > 0.0 and not _closing:
+		goal = maxf(goal, minf(_t / due, 1.0) * 0.97)   # (as the game starts, by the clock: it stood at half until the scripts were read)
 	_bar.filled = maxf(_bar.filled, lerpf(_bar.filled, goal, 1.0 - exp(-d * 6.0)))
 	_bar.clock = _t
 	_bar.queue_redraw()
 	_lamps(d)
 	_sunrise(minf(delta, DAWN_STEP), goal)
 	_calm = _calm + 1 if delta <= CALM else 0
-	if _closing and (_left <= 0.0 or _dawn >= 1.0):
+	if _closing and (_left <= 0.0 or _dawn >= (MELT if due > 0.0 else 1.0)):
 		_waited += delta
 		if _fade > 0.0 or _calm >= 3 or _waited >= CALM_WAIT:
 			_fade += minf(delta, DAWN_STEP) / FADE
@@ -263,15 +294,25 @@ func _lamps(d: float) -> void:
 			_next_lamp = NEXT_LAMP
 
 
-# It follows the loading (`goal` is how far that is), softly, and never goes back.
+# It follows the loading (`goal` is how far that is) or the clock (`due`), softly, and never goes back.
 func _sunrise(d: float, goal: float) -> void:
 	if _closing:
 		if _left > 0.0:
 			_dawn = minf(_dawn + d * maxf(1.0 / DAWN_TIME, _left / DAWN_END), 1.0)
-	elif _t >= NIGHT and _to_come.is_empty():
-		var to := clampf(inverse_lerp(DAWN[0], DAWN[1], goal), 0.0, 1.0)
-		var most := d / DAWN_TIME
-		_dawn = maxf(_dawn, minf(to, _dawn + clampf((to - _dawn) * (1.0 - exp(-d * 4.0)), most * 0.25, most)))
+	elif not _to_come.is_empty():
+		pass
+	elif due > 0.0:
+		var long := clampf(due - DAWN_EARLY - EVENING, DAWN_QUICK, DAWN_TIME)
+		var from := maxf(due - DAWN_EARLY - long, EVENING)
+		if _t >= from:
+			_rise(clampf((_t - from) / long, 0.0, 1.0), d, long)
+	elif _t >= NIGHT:
+		_rise(clampf(inverse_lerp(DAWN[0], DAWN[1], goal), 0.0, 1.0), d, DAWN_TIME)
+
+
+func _rise(to: float, d: float, long: float) -> void:
+	var most := d / long
+	_dawn = maxf(_dawn, minf(to, _dawn + clampf((to - _dawn) * (1.0 - exp(-d * 4.0)), most * 0.25, most)))
 
 
 func _show() -> void:

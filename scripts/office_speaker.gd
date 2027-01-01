@@ -3,7 +3,11 @@
 # remain seated (its power link: power_links.gd). A voice that noticed players would point at the demons.
 extends Node3D
 
-static var Rides: GDScript = load("res://scripts/rides.gd")   # (not a preload: that reads the whole of it once more, though it is there)
+static var Rides: GDScript:   # (not a preload: that reads the whole of it once more, though it is there)
+	get:
+		if Rides == null:
+			Rides = load("res://scripts/rides.gd")
+		return Rides
 const EVERY := 100.0        # as office_numbers.gd ROUND: the round of the board
 # [when in that round, what it says]: the board's own words come when it drops to 6; the other place goes to one of REST in turn
 const DROP := [64.8, "office_now_serving_six"]

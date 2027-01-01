@@ -1,5 +1,6 @@
 armoury 37 22
 ash_day 176 114
+asked_names 3 3
 auras 493 30
 awning 52 50
 ball_bounce 356 420
@@ -11,7 +12,7 @@ beach_water 34 60
 boat 29 17
 body_pack 12 24
 body_rest 6 24
-boot 50 45
+boot 69 14
 box27 270 36
 breath 23 4
 bright_days 99 15
@@ -60,8 +61,8 @@ fair_doors 132 25
 fall_net.sh 6 46
 fall_net.sh:relay 6 50
 fall_smooth 10 16
-finished_ids 48 42
-finished_pieces 35 20
+finished_ids 49 42
+finished_pieces 39 26
 fire_lay 39 4
 flashes 52 29
 flat_faces 51 100
@@ -118,7 +119,7 @@ map_cost 36 51
 map_deal 14 10
 map_edge 240 39
 map_faces 26 210
-map_later 32 111
+map_later 36 111
 map_moods 284 9
 map_same 61 1200
 map_vote 83 64
@@ -166,6 +167,7 @@ portals 34 92
 power 108 47
 practice_start 46 152
 prop_fit 47 24
+prop_tables 46 30
 prop_tell 957 97
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
@@ -197,7 +199,7 @@ seen_online 73 82
 set_bonuses 336 6
 set_flames 26 45
 settings 124 42
-shader_pack 51 6
+shader_pack 54 6
 shop_props 577 7
 shove_net.sh 36 62
 shove_net.sh:relay 36 67

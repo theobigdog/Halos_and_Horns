@@ -10,13 +10,25 @@
 # Angels also get feathered wings and demons bat wings, so the teams always read at a glance.
 extends RefCounted
 
-const DemonWings = preload("res://scripts/demon_wings.gd")
+static var DemonWings: GDScript:
+	get:
+		if DemonWings == null:
+			DemonWings = load("res://scripts/demon_wings.gd")
+		return DemonWings
 const WingMotion = preload("res://scripts/wing_motion.gd")
-const HornCrowns = preload("res://scripts/horn_crowns.gd")
+static var HornCrowns: GDScript:
+	get:
+		if HornCrowns == null:
+			HornCrowns = load("res://scripts/horn_crowns.gd")
+		return HornCrowns
 const Graphics = preload("res://scripts/graphics.gd")
 # One person's own set (scripts/sara/): listed in the Wardrobe only on its owner's machine, accepted from anyone.
 const SaraSet = preload("res://scripts/sara/sara_set.gd")
-const SaraBody = preload("res://scripts/sara/sara_body.gd")
+static var SaraBody: GDScript:   # (no round needs it)
+	get:
+		if SaraBody == null:
+			SaraBody = load("res://scripts/sara/sara_body.gd")
+		return SaraBody
 const TallRig = preload("res://scripts/tall_rig.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
 # The tall, hand-built characters (Ted, Dec 6: angel/demon pairs, scripts/tall/): name -> its script. Each has NAME,
@@ -1078,7 +1090,8 @@ static func release() -> void:
 	if is_instance_valid(_base):
 		_base.free()
 	_base = null
-	SaraBody.release()
+	if ResourceLoader.has_cached("res://scripts/sara/sara_body.gd"):   # (nothing may begin to be read on the way out)
+		SaraBody.release()
 
 
 static func _source(c: String) -> Node:
@@ -2585,7 +2598,7 @@ static func _demon_wing(wing: Node3D, side: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Wing"
 	mi.mesh = DemonWings.mesh(side)
-	var mats := DemonWings.materials()
+	var mats: Array = DemonWings.materials()
 	mi.set_surface_override_material(0, mats[0])
 	mi.set_surface_override_material(1, mats[1])
 	wing.add_child(mi)

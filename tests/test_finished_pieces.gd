@@ -47,6 +47,7 @@ func _go() -> void:
 	_grass()
 	_turned()
 	_ids()
+	await _noise()
 	await _switches()
 	_empty()
 	load("res://scripts/bg_tasks.gd").finish_all()   # (as the game does before it closes)
@@ -276,3 +277,23 @@ func _ids() -> void:
 	check(Pack._own("building", "gallows") == Pack._own("building", "stocks") and Pack._own("model", "city/bush") == "", "...the same for all in that script, and nothing for the rest")
 	var one := {[null, null]: PackedStringArray(["x"])}
 	check(Pack._numbers(one, "a") != Pack._numbers(one, "b") and Pack._numbers(one, "a") == Pack._numbers(one, "a"), "another text, another id")
+
+
+# A picture of noise begins with a few points and gets its size right after: Godot makes the first one on the main thread, whoever asked for it.
+func _noise() -> void:
+	var noise := FastNoiseLite.new()
+	var was := Ahead.small_first
+	Ahead.small_first = true   # (without a window they get their size at once)
+	var made: Array = [Ahead.make([Ahead.PLAIN, null, null, PackedInt32Array([0]), [&"NoiseTexture2D", ["width", 64, "seamless", true], ["noise", 0], "", {}]], [noise]),
+			MapCache._dec({"@r": 0}, [{"plain": "NoiseTexture2D", "vals": {"width": 64, "seamless": true}}], [null])]
+	made[1].noise = noise
+	Ahead.small_first = was
+	for t: NoiseTexture2D in made:
+		check(t.get_size() == Vector2(4, 4) and t.seamless, "a picture of noise off the disk begins with a few points")
+	for i in 3:
+		await process_frame
+	for t: NoiseTexture2D in made:
+		var till := Time.get_ticks_msec() + 10000   # (by the clock: a thread makes it, and frames without a window take no time at all)
+		while Time.get_ticks_msec() < till and (t.get_image() == null or t.get_image().get_size() != Vector2i(64, 512)):
+			await process_frame
+		check(t.get_size() == Vector2(64, 512) and t.get_image() != null and t.get_image().get_size() == Vector2i(64, 512), "...and has its own size a moment later")

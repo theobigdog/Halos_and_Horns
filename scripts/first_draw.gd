@@ -10,6 +10,13 @@
 extends RefCounted
 
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const Kits = preload("res://scripts/prop_kits.gd")
+# (Read when it is first asked for: boot.gd reads this script before the first picture, and a preload of that one brought 130 more. Dec 31)
+static var Graphics: GDScript:
+	get:
+		if Graphics == null:
+			Graphics = load("res://scripts/graphics.gd")
+		return Graphics
 const SLOW_MS := 60        # a frame longer than this, and three times the usual, had to wait for something...
 const STALL_MS := 250      # ...and longer than this, for a new pipeline: one at a time from there on
 const MOST := 8            # at most this many new things in one frame...
@@ -21,6 +28,7 @@ const LONGEST_MS := 20000   # after this long the rest come 4 a frame, waits or 
 static var fresh := false      # cache_guard.gd: this run began without the pipelines of the last one (or is a new version)
 static var bare := false       # ...without any, or without any that can still be used. (A new version has the old one's, and most of its shaders are the
                                # same: Dec 25, 347 looks of Battleground one at a time were 12.6 s of the first round after an update, and nothing had to be made)
+static var under_screen := false   # main.gd: a loading screen is up, nobody minds what the effects' warm-up draws behind it (fx_warmup.gd; here, where it can be said before anybody has read that one)
 static var how := ""           # what else the code the driver gets depends on, beside the shaders' own text (shader_pack.gd)
 static var _cold := false      # new pipelines are being made, not read from the cache on disk: one thing at a time
 static var _calm := 0          # frames in a row that had to wait for nothing
@@ -51,6 +59,15 @@ static func now_known(what: String) -> void:
 static func forget_shown() -> void:
 	if FileAccess.file_exists(shown_file):
 		DirAccess.remove_absolute(shown_file)
+
+
+# A small view with a world of its own (the lobby's two figures, whoever takes the outfits' pictures or has a body drawn for the first time) draws nothing either while
+# somebody waits for a map that is new to this PC (plain_first.gd `_hold`): a friend who joined waited 12 s for a map that takes 3 alone (Dec 31). They come and go with the
+# lobby's page. (Here, as some of them are there before that script is read.)
+const RESTS := &"rests meanwhile"
+static func rests(view: SubViewport) -> void:
+	view.add_to_group(RESTS)
+	view.tree_entered.connect(func(): view.disable_3d = Kits.there("plain_first") and load("res://scripts/plain_first.gd").begun)
 
 
 # ---- what this PC has drawn already, look by look (Dec 30) ----
@@ -173,7 +190,7 @@ static func _number_of(its: String, view: Viewport) -> int:
 
 static func _set_up(view: Viewport) -> String:
 	var v := view if view != null else (Engine.get_main_loop() as SceneTree).root as Viewport
-	return "|%d|%d|%s" % [preload("res://scripts/graphics.gd").quality, v.msaa_3d, how]
+	return "|%d|%d|%s" % [Graphics.quality, v.msaa_3d, how]
 
 
 static func _shown() -> PackedStringArray:
@@ -182,7 +199,7 @@ static func _shown() -> PackedStringArray:
 
 # (other graphics settings, other pipelines)
 static func _line(what: String) -> String:
-	return "%s | %d" % [what, preload("res://scripts/graphics.gd").quality]
+	return "%s | %d" % [what, Graphics.quality]
 
 
 static func parts(root: Node) -> Array:
@@ -403,7 +420,7 @@ static func _keep_eye(open: bool) -> void:
 		_eye.positional_shadow_atlas_size = 0
 		var cam := Camera3D.new()
 		_eye.add_child(cam)
-		preload("res://scripts/graphics.gd").as_the_game(_eye)
+		Graphics.as_the_game(_eye)
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_eye)
 	if is_instance_valid(_eye):
 		_eye.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED

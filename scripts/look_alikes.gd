@@ -8,7 +8,11 @@
 extends RefCounted
 
 const PropLib = preload("res://scripts/prop_library.gd")
-const DoorLeaf = preload("res://scripts/door_leaf.gd")
+static var DoorLeaf: GDScript:
+	get:
+		if DoorLeaf == null:
+			DoorLeaf = load("res://scripts/door_leaf.gd")
+		return DoorLeaf
 
 static var _now := []        # everybody, as of...
 static var _at := -1         # ...this physics step

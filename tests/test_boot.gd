@@ -7,6 +7,7 @@ const LoadingScreen = preload("res://scripts/loading_screen.gd")
 const TitleArt = preload("res://scripts/title_art.gd")
 const MemoryMark = preload("res://scripts/memory_mark.gd")
 const LONG := 3.0   # (seconds) one long frame
+const FIRST_SCRIPTS := 20   # no more than these are read before the first picture
 
 var failures := 0
 
@@ -22,14 +23,60 @@ func check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	await _few_scripts()   # (first: what is read later in here stays read)
+	_nothing_made()
 	_memory_mark()
 	_pictures()
 	await _screen()
 	await _night_to_dawn()
+	await _in_time()
 	await _soon_over()
 	await _boot()
 	print("%d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+# The first picture waits for all that boot.gd and the loading screen preload, and for what those do: one preload of graphics.gd in a small
+# script of theirs, inside a function, had brought 130 more and 1.3 s (Dec 31). Whatever is big is read by `load` when it is needed.
+func _few_scripts() -> void:
+	load("res://scripts/boot.gd")
+	var s := LoadingScreen.new()
+	root.add_child(s)
+	await process_frame
+	s.free()
+	var read := []
+	for n in DirAccess.get_files_at("res://scripts"):
+		if n.ends_with(".gd") and ResourceLoader.has_cached("res://scripts/" + n):
+			read.append(n.trim_suffix(".gd"))
+	check("boot" in read and "loading_screen" in read and read.size() <= FIRST_SCRIPTS,
+			"few scripts are read before the first picture: %d of at most %d (%s)" % [read.size(), FIRST_SCRIPTS, ", ".join(read.slice(0, 40))])
+	_read_first = read
+
+
+# The game's scripts are read before the shaders brought along are on disk (boot.gd): one that made a shader as it is read would have Godot make that on the spot.
+var _read_first := []
+
+func _nothing_made() -> void:
+	load("res://main.tscn")
+	var made := []
+	var read := 0
+	for n in DirAccess.get_files_at("res://scripts"):
+		if not n.ends_with(".gd") or n.trim_suffix(".gd") in _read_first or not ResourceLoader.has_cached("res://scripts/" + n):
+			continue
+		read += 1
+		var s: GDScript = load("res://scripts/" + n)
+		for line in s.source_code.split("\n"):
+			if line.begins_with("static var ") and not line.get_slice("#", 0).strip_edges().ends_with(":"):   # (one with a getter is worked out when it is asked for)
+				var v := line.trim_prefix("static var ").get_slice(":", 0).get_slice("=", 0).strip_edges()
+				if _drawn(s.get(v), 3):
+					made.append("%s %s" % [n, v])
+	check(read > 100 and made.is_empty(), "no script of the game's makes a shader, a material, a mesh or a picture as it is read (%d scripts)%s" % [read, "" if made.is_empty() else ": " + ", ".join(made)])
+
+
+func _drawn(v: Variant, deep: int) -> bool:
+	if v is Array or v is Dictionary:
+		return deep > 0 and (v if v is Array else v.values()).any(func(x): return _drawn(x, deep - 1))
+	return v is Shader or v is Material or v is Mesh or v is Texture2D
 
 
 # Linux ends the game before anything else when memory runs out (memory_mark.gd). A file stands in for the system's.
@@ -147,6 +194,59 @@ func _on(s: CanvasLayer) -> int:
 	return s._lit.filter(func(l): return l >= 0.0).size()
 
 
+# As the game starts, the sun is up when the menu is there: nobody waits for it any more.
+func _in_time() -> void:
+	LoadingScreen.took_file = "user://start_took_test.txt"
+	DirAccess.remove_absolute(LoadingScreen.took_file)
+	check(LoadingScreen.last_took() == 0.0, "how long the very first start takes, nobody knows")
+	for took in [1.2, 4.0, 1.9]:
+		var s := LoadingScreen.new()
+		s._t = took
+		s.note_took()
+		s.free()
+	check(is_equal_approx(LoadingScreen.last_took(), 1.9), "of the last two starts the quicker one counts (%.2f s)" % LoadingScreen.last_took())
+	DirAccess.remove_absolute(LoadingScreen.took_file)
+	for due: float in [1.2, 1.9, 5.0]:
+		var s: CanvasLayer = await _made()
+		s.due = due
+		s.step(0.5, "scripts")
+		var was := 0.0
+		var most := 0.0
+		var began := 0.0
+		for i in int(due * 60.0):
+			s._process(1.0 / 60.0)
+			most = maxf(most, s._dawn - was)
+			was = s._dawn
+			if began == 0.0 and was > 0.0:
+				began = s._t
+		check(s._bar.filled > 0.8 and s._bar.filled < 1.0, "...the bar is nearly full then (%.2f)" % s._bar.filled)
+		check(began >= LoadingScreen.EVENING and began > due - 1.8 and was > 0.8 and most < 1.0 / 60.0 / LoadingScreen.DAWN_QUICK + 0.0001, "a start of %.1f s: night till %.2f s, and the sun is up (%.2f) as the menu comes" % [due, began, was])
+		s.finish()
+		var waited := 0
+		while s._fade == 0.0 and waited < 600:
+			s._process(1.0 / 60.0)
+			waited += 1
+		check(waited <= 18, "...which waits %.2f s for the rest" % (waited / 60.0))
+		s.free()
+	var q: CanvasLayer = await _made()
+	q.due = 0.7
+	q.step(0.5, "scripts")
+	for i in 42:
+		q._process(1.0 / 60.0)
+	q.finish()
+	var half := -1.0   # when the screen began to fade
+	var up := -1.0     # how far it had faded as the sun was up
+	var all := 0
+	while not q.is_queued_for_deletion() and all < 600:
+		all += 1
+		q._process(1.0 / 60.0)
+		if half < 0.0 and q._fade > 0.0:
+			half = all / 60.0
+		if up < 0.0 and q._dawn >= 1.0:
+			up = q._fade
+	check(half > 0.0 and half <= 0.25 and up > 0.2 and up < 0.9 and all <= 50, "a start of 0.7 s is shorter than the sunrise: the screen fades after %.2f s, the sun is up when %.0f %% of it is gone, and all is gone after %.2f s" % [half, up * 100.0, all / 60.0])
+
+
 func _night_to_dawn() -> void:
 	var s: CanvasLayer = await _made()
 	check(_on(s) == 0 and s._dawn == 0.0 and s._back.modulate.a == 1.0, "it begins at night, every lamp out")
@@ -252,3 +352,6 @@ func _boot() -> void:
 	check(main != null and main == current_scene, "main.tscn has taken over, as /root/Main")
 	check(main != null and bool(main.get("booted")) and main.get("loading") == null, "and has started, with no loading screen (headless)")
 	check(not is_instance_valid(boot), "boot.tscn is gone")
+	var its := FileAccess.get_file_as_string("res://scripts/boot.gd")
+	check(its.contains("_reader.start(func() -> void: _game = load(GAME))") and not its.contains("ResourceLoader.load_threaded_request("),
+			"a thread of the game's own reads its scripts, not one of the engine's pool (why: there)")

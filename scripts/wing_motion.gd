@@ -32,7 +32,11 @@
 # deeper fold on the upstroke, the fingers closing, the skin billowing.
 extends RefCounted
 
-const WingFold = preload("res://scripts/wing_fold.gd")
+static var WingFold: GDScript:
+	get:
+		if WingFold == null:
+			WingFold = load("res://scripts/wing_fold.gd")
+		return WingFold
 const META := "wing_rig"
 
 # Bursts (Ted, Dec 6: "make the wings of angels flap a bit, when they jump, or especially when a dash or holy leap are
@@ -342,7 +346,7 @@ func _make_joints() -> void:
 
 # The shut wing's shape (wing_fold.gd) on a jointed wing's meshes, worked out in the SHUT pose. [the meshes that got it]
 func _add_fold(wing: Node3D, sk: Skeleton3D, side: float) -> Array:
-	var fit := WingFold.fit_of(wing.get_parent())
+	var fit: Dictionary = WingFold.fit_of(wing.get_parent())
 	var p := _pose_of(SHUT[0], SHUT[1], SHUT[2], SHUT[3], SHUT[4])
 	var b := _shoulder(p)
 	_set_joints(sk, side, _joint_quats(sk.get_meta("axes"), p, b, NO_LAG, _style == "membrane"))
@@ -381,7 +385,7 @@ func _add_feather_fold(e: Dictionary) -> Array:
 	var at := Transform3D(_mirror_basis(b, side) * (e["basis0"] as Basis), Vector3.ZERO)
 	var joints := [Vector3.ZERO, (ch["nodes"][1] as Node3D).position * m, ((ch["nodes"][1] as Node3D).position + (ch["nodes"][2] as Node3D).position) * m]
 	var far: Vector3 = wing.get_meta("hand_end", joints[2] + (joints[2] - joints[1]) * 0.6)
-	var fit := WingFold.fit_of(wing.get_parent())
+	var fit: Dictionary = WingFold.fit_of(wing.get_parent())
 	var out := []
 	for k in 3:
 		var n: Node3D = ch["nodes"][k]
