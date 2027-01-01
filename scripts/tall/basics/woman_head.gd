@@ -49,7 +49,7 @@ const P_TOOTH := 3.0     # fangs
 const COLOURS := {   # as seen (the shader turns them linear)
 	"skin": "#e8bf9f",
 	"hair": "#5a3a26", "hair_dark": "#24140c", "hair_light": "#e8c49a", "hair_tip": "#7a5236",
-	"eyes": "#6a4526", "eyes_ring": "#24140a", "amber": "#a8763c", "white": "#e8e0d6",
+	"eyes": "#6a4526", "eyes_ring": "#24140a", "amber": "#a8763c", "white": "#f1f5f2",
 	"brows": "#3a2418", "lashes": "#1c100a", "lids": "#a8765c",
 	"lips": "#c8766c", "lips_dark": "#8a4240", "blush": "#e88a7c", "freckle": "#a8704a", "tooth": "#fbf4e6",
 	"tie": "#6a5a50", "burn_a": "#ff5a1c", "burn_b": "#ffd24a",
@@ -1350,7 +1350,7 @@ static func _coils(b, g: Dictionary, o: Dictionary) -> void:
 		var floor_y: float = low.call(ph)
 		if root.y < floor_y + 0.012 or root.y < -0.085:
 			continue
-		if absf(ph) < (1.85 if ears else 1.22) and root.y < (0.045 if ears else 0.03):
+		if absf(ph) < (1.85 if ears else 1.36) and root.y < (0.045 if ears else 0.03):   # (1.36: her hair hangs behind that; a curl before it hung in the air)
 			continue
 		if absf(ph) < 1.02 and root.y < float(K.curve(h["line"], ph)) + 0.004:
 			continue
@@ -1799,7 +1799,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	if (din < 0.004) {
 		// the white: warm, shaded toward the corners and under the upper lid; a rosy inner corner
 		vec3 white = white_col * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
-		white = mix(white, vec3(0.88, 0.6, 0.58), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.8);
+		white = mix(white, vec3(0.88, 0.66, 0.64), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.55);
 		vec2 ic = vec2(0.0001 + o_gaze.x * side, 0.0001 + o_gaze.y);
 		vec2 iq = (q - ic) / vec2(o_iris, o_iris * 1.014);
 		float r = length(iq);
@@ -1821,7 +1821,7 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 		col = mix(white, iris, in_iris);
 		emit += iris * o_eye_glow * in_iris * (1.0 - smoothstep(-0.003, 0.0, q.y - up)) * inside(din);
 		// the upper lid's soft, warm shadow over the eye
-		col *= mix(vec3(1.0), vec3(0.72, 0.6, 0.56), smoothstep(-0.0038, 0.0, q.y - up));
+		col *= mix(vec3(1.0), vec3(0.72, 0.66, 0.65), smoothstep(-0.0038, 0.0, q.y - up));
 		// catchlights: a round one up toward the light, a small soft one low
 		vec2 g1 = ic + vec2(-0.0034 * side, min(0.0042, o_lid_h - 0.0052));
 		vec2 g2 = ic + vec2(0.0036 * side, -0.0036);

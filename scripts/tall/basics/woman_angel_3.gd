@@ -14,7 +14,7 @@ const PALETTE := {"skin": "#a5836c"}
 const LOOK := {
 	"skin": "#a5836c",
 	"hair": "#6a564c", "hair_dark": "#30221d", "hair_light": "#c9a488", "hair_tip": "#6e5648",
-	"eyes": "#6b4428", "eyes_ring": "#1a0d07", "amber": "#99683a", "white": "#ece4da",
+	"eyes": "#6b4428", "eyes_ring": "#1a0d07", "amber": "#99683a", "white": "#f5f9f6",
 	"brows": "#2a1a14", "lashes": "#0c0605", "lids": "#7a5442",
 	"lips": "#a8686a", "lips_dark": "#5e3034", "blush": "#c27860",
 	"ears": 0, "style": "curls",

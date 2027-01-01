@@ -907,8 +907,8 @@ vec4 eye(vec2 q, float side, out float wet, inout vec3 emit) {
 	float cov = 0.0;
 	if (din < 0.004) {
 		// the white: warm, shaded toward the corners and under the upper lid; a deep rosy inner corner
-		vec3 white = vec3(0.9, 0.89, 0.9) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
-		white = mix(white, vec3(0.88, 0.6, 0.58), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.8);
+		vec3 white = vec3(0.935, 0.950, 0.940) * (1.0 - 0.22 * smoothstep(0.3, 1.0, abs(t)));
+		white = mix(white, vec3(0.88, 0.66, 0.64), (1.0 - smoothstep(0.0, 0.0035, abs(q.x + W * 0.93) + abs(q.y - tilt(-1.0)) * 0.6)) * 0.55);
 		vec2 ic = vec2(0.0001, 0.0001);
 		vec2 iq = (q - ic) / vec2(0.0158, 0.0158);
 		float r = length(iq);
