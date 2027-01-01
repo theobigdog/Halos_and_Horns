@@ -104,22 +104,26 @@ func _prop(t: String, slack := 0.012, twosided := false) -> Array:
 func _pickle() -> void:
 	_prop("pickle")
 	var d: Dictionary = PropLib.TYPES["pickle"]
-	check(d["size"] == Vector3(0.5, 0.42, 1.5) and d["lying"] and int(d["hp"]) == 90, "the pickle's box, weight and floppiness are as they were")
+	check(d["size"] == Vector3(0.54, 0.42, 1.5) and d["lying"] and int(d["hp"]) == 90, "the pickle's box, weight and floppiness are what they should be")
 	var v: Node3D = PropLib.make_visual("pickle")
 	var mesh: Mesh = (v.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-	# (blunt: 8 cm in from the tip it is already most of its full width. The old one was at 0.55.)
-	var full := 0.0
-	var near := [0.0, 0.0]
+	# (blunt: 8 cm in from the tip it is already most of its full width. The one before Dec 27 was at 0.55.)
 	var pts := mesh.get_faces()
 	var ends := [INF, -INF]
 	for p in pts:
 		ends = [minf(ends[0], p.z), maxf(ends[1], p.z)]
-	for p in pts:
-		full = maxf(full, absf(p.x))
-		for k in 2:
-			if absf(p.z - float(ends[k])) < 0.085:
-				near[k] = maxf(near[k], absf(p.x + 0.03))
-	check(near[0] > full * 0.7 and near[1] > full * 0.7, "both its ends are round and blunt (%.2f and %.2f of its width, 8 cm in)" % [near[0] / full, near[1] / full])
+	var wide := []   # how wide it is in its middle and just short of each tip, and where the middle of that is
+	for at: Array in [[-0.05, 0.05], [float(ends[0]), float(ends[0]) + 0.085], [float(ends[1]) - 0.085, float(ends[1])]]:
+		var lo := INF
+		var hi := -INF
+		for p in pts:
+			if p.z >= at[0] and p.z <= at[1]:
+				lo = minf(lo, p.x)
+				hi = maxf(hi, p.x)
+		wide.append([hi - lo, (hi + lo) * 0.5])
+	check(wide[1][0] > wide[0][0] * 0.65 and wide[2][0] > wide[0][0] * 0.65, "both its ends are round and blunt (%.2f and %.2f of its width, 8 cm in)" % [wide[1][0] / wide[0][0], wide[2][0] / wide[0][0]])
+	var bend: float = wide[0][1] - (float(wide[1][1]) + float(wide[2][1])) * 0.5
+	check(bend > 0.06 and bend < 0.14, "...and it is bent, gently (its middle %.0f mm to the side of its ends)" % (bend * 1000.0))
 	v.free()
 
 
