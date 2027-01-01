@@ -6,14 +6,16 @@
 # old answer, and a release without the file is only slower. tests/test_prop_tables.gd compares the two.
 #   Kits.of("tool_props")   the script. Once read it stays
 #   Kits.table("types")     what the file says, or null. PropLib.TYPES, PropLib._makers, PropAnims.TABLE and PropAnims.VERB begin with it
-#   Kits.read_on()          (main.gd, as the menu comes up) all of them, one at a time on a thread: first what a round needs and an E asks for, and no round begins before
+#   Kits.read_on()          (main.gd, before it makes the menu) all of them, one at a time on a thread: first what a round needs and an E asks for, and no round begins before
 #                           those are there (main._when_map_ready), then hosting and joining, and what makes a prop that no round needed so far
 #   Kits.read_on(true)      (main.gd, once the map is there and nobody waits) Creative's as well, and the buildings'
-#   Kits.soon("net_game")   somebody pressed a button that takes this one: it comes next, with all it needs
-#   Kits.coming("net_game") ...and is not there yet
+#   Kits.soon("net_game")   somebody pressed a button that takes this one: it comes next, with all it needs ("map": what puts a map into the world)
+#   Kits.coming("net_game") ...and is not all there yet
 #   Kits.there("rides")     has anybody read it?
 # The engine reads one script at a time, under one lock, with everything it preloads that isn't there yet: whoever wants any other meanwhile stands still for all of that. So
-# each is read by itself here, after all that it preloads. (editor.gd in one go had one picture stand for 1.2 to 1.9 s on a busy PC if somebody pressed Host just then.)
+# each is read by itself here, after all that it preloads. (editor.gd in one go had one picture stand for 1.2 to 1.9 s on a busy PC if somebody pressed Host just then.
+# A few in one go, by a made-up script that preloads them, would save an eighth of the time. But GDScript.reload() of one of ours doesn't have that lock: two threads
+# would be at the same scripts at once.)
 #
 # Never `static var X = load("res://scripts/x.gd")` of one that the game reads only later: that load() runs while the engine holds that lock, and if another thread is just
 # fetching x.gd each waits for the other for ever (tried out, Dec 31: always). With `get:`, as here, it runs when X is asked for. tests/test_prop_tables.gd looks for it.
@@ -37,6 +39,7 @@ static var _now := ""           # the one it is at
 static var _asked: Array = []   # what somebody waits for: before all others
 static var _until := 0
 static var busy := false        # (main.gd) somebody plays or waits for a map: Creative's can wait
+static var rest := false        # (main.gd) the main thread has half a second of work in one piece, and with this thread beside it that takes half as long again. Only what somebody asked for goes on
 
 
 static func of(name: String) -> GDScript:
@@ -74,11 +77,11 @@ static func read_on(all := false) -> void:
 
 
 static func soon(name: String) -> void:
-	var needs: Dictionary = _tables.get("needs", {})
-	if not needs.has(name) or there(name):
+	var needs: Array = _tables.get("needs", {}).get(name, [])
+	if needs.is_empty() or there(needs.back()):
 		return
 	_lock.lock()
-	for n: String in needs[name]:
+	for n: String in needs:
 		if not n in _asked and not there(n):
 			_asked.append(n)
 	_lock.unlock()
@@ -99,6 +102,10 @@ static func _read() -> void:
 	var names: Array = _tables["order"]
 	while true:
 		_lock.lock()
+		if rest and _asked.is_empty() and not BgTasks.stopping:
+			_lock.unlock()
+			OS.delay_msec(4)
+			continue
 		if _at >= int(_tables["first"]) or BgTasks.stopping:
 			_reading = false
 		_now = ""
@@ -127,6 +134,9 @@ static func reading() -> bool:
 
 # Not read yet, but on its way: whoever can wait waits, and the game goes on drawing instead of standing still for it.
 static func coming(name: String) -> bool:
+	var needs: Array = _tables.get("needs", {}).get(name, [])
+	if not needs.is_empty():
+		name = needs.back()   # (the last one to come)
 	if not _going or there(name) or Time.get_ticks_msec() > _until:
 		return false
 	_lock.lock()

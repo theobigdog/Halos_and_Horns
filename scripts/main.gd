@@ -443,6 +443,7 @@ func _ready() -> void:
 		# ~15 s without it. The 3D view stays off until the title screen or a lobby takes over, below.)
 		get_viewport().disable_3d = true
 	await _boot_step(0.5, 0.52, "start")
+	Kits.read_on()   # (half of the scripts: they no longer hold up the menu, and what follows here wants none of them, so they may begin: a round is there 0.25 s sooner if somebody presses at once)
 	_build_fps_label()
 	var numbers := Updater.version_numbers(game_version)
 	while numbers.size() < 3:   # "dev" has no numbers and "0.4" has two: the rest count as 0
@@ -523,7 +524,7 @@ func _ready() -> void:
 	_load_settings()
 	Models.grime_material()
 	GroundMix.globals()
-	load("res://scripts/cloud_bank.gd").globals()
+	graphics.CloudBank.globals()
 	ShaderAhead.globals()   # (all the game-wide values shaders look at are there)
 	if DisplayServer.get_name() != "headless":
 		_use_steam_name()
@@ -559,7 +560,6 @@ func _ready() -> void:
 			f.call(true)
 		get_viewport().disable_3d = title_screen != null and title_screen.showing()   # (the command line may have gone on)
 		_finish_loading()
-	Kits.read_on()   # (half of the scripts: they no longer hold up the menu)
 	booted = true
 	ShaderAhead.go(false)
 	boot_done.emit()
@@ -844,6 +844,10 @@ func _map_work(want := "") -> void:
 		return
 	_map_light = false
 	times.append(Time.get_ticks_msec())
+	await _read_next("map")   # (from here on it is the main thread's work)
+	if token != _map_token:
+		_free_made(made)
+		return
 	_premade = made
 	_map_in = token
 	await load_map(m, path if given.is_empty() else "", true)   # (a guest has no file of it to play on or to build on)
@@ -1062,7 +1066,7 @@ func _when_map_ready(go: Callable, needs := "") -> void:
 		_map_hurry = true
 		_loading_up(true)
 		ShaderAhead.go(true)
-		FxWarmup.under_screen = FirstDraw.bare and not PlainFirst.may(self)   # (else they come off the disk as they are needed, and here they would only take turns with the map)
+		FirstDraw.under_screen = FirstDraw.bare and not PlainFirst.may(self)   # (else they come off the disk as they are needed, and here they would only take turns with the map)
 		if title_screen != null:
 			title_screen.hold(true)
 		# (what every round draws as well, if this PC has never drawn it. Else it comes off the disk as it is needed)
@@ -1084,7 +1088,7 @@ func _when_map_ready(go: Callable, needs := "") -> void:
 		if mode == was and state == State.LOBBY and not plain and not map_there:   # (a guest's round may have begun: _host_map_now)
 			await _draw_ahead()
 		_map_in = -1
-		while state == State.LOBBY and FxWarmup.busy and FirstDraw.bare and not plain and Time.get_ticks_msec() < effects_till and mode == was:
+		while state == State.LOBBY and Kits.there("fx_warmup") and FxWarmup.busy and FirstDraw.bare and not plain and Time.get_ticks_msec() < effects_till and mode == was:
 			_map_screen.step(_map_done, "first", 0.2)   # (the effects had to wait for the map)
 			await get_tree().process_frame
 		while missing.call() and mode == was:   # (pressed the moment the menu was up: in the round all of this would be read as it is first wanted, with the game standing still)
@@ -1094,7 +1098,7 @@ func _when_map_ready(go: Callable, needs := "") -> void:
 		_free_ahead()
 		_map_hurry = false
 		_loading_up(false)
-		FxWarmup.under_screen = false
+		FirstDraw.under_screen = false
 		if title_screen != null:
 			title_screen.hold(false)
 		PlainFirst.go_on(self)
@@ -1103,7 +1107,9 @@ func _when_map_ready(go: Callable, needs := "") -> void:
 		if mode != was:
 			return   # (joined a game meanwhile, or left the lobby)
 	MapCache.PieceCopies.stop()   # (the round has the processors to itself)
+	Kits.rest = true   # (a lobby or a round opens in one picture)
 	go.call()
+	Kits.rest = false
 
 
 # ---------- input ----------
@@ -2062,7 +2068,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 func _onto_new_map() -> void:
 	if player == null:
 		return
-	player.held = false
+	player.held = Kits.reading()   # (its first step asks for some of what a round needs: one that is only just being read would have the game stand still)
 	if state != State.LOBBY or not mode in ["menu", "online"]:
 		return
 	player.velocity = Vector3.ZERO
@@ -4407,11 +4413,13 @@ func creative_pressed() -> void:
 	if _editor_gd == null:
 		_editor_gd = await OffMain.run(func(): return load("res://scripts/editor.gd"), "Creative's script")
 	await get_tree().process_frame
+	Kits.rest = true   # (its list of all there is to put down is one picture: 1 s, or 0.65 with nobody reading scripts beside it)
 	FrameProbe.note("Creative: itself")
 	var made: Node = _editor_gd.new()
 	made.main = self
 	add_child(made)
 	await made.get_ready()
+	Kits.rest = false
 	_loading_up(false)
 	title_screen.hold(false)
 	if mode == "menu" and editor == null and not _closing:
@@ -5092,8 +5100,8 @@ func _tick_barrier() -> void:
 
 func _process(delta: float) -> void:
 	_update_fps(delta)
-	if player != null and player.held and not map_pending():
-		player.held = false   # (a map that was dropped half made, and the one wanted instead was there already)
+	if player != null and player.held and not map_pending() and not Kits.reading():
+		player.held = false   # (all is read now. Or a map was dropped half made, and the one wanted instead was there already)
 	_tick_map_later()
 	Kits.busy = mode != "menu" or _map_screen != null
 	_tick_graphics()
@@ -5102,19 +5110,22 @@ func _process(delta: float) -> void:
 	else:
 		_rest_physics()
 	CacheGuard.tick()
-	PlainFirst.round_on(self, state in [State.HIDING, State.HUNTING])
-	if PlainFirst.begun and _map_screen == null:
-		_till_their_map()
+	var plain: bool = Kits.there("plain_first")   # (one of the first that is read behind the menu: nobody stands still for it only to ask)
+	if plain:
+		PlainFirst.round_on(self, state in [State.HIDING, State.HUNTING])
+		if PlainFirst.begun and _map_screen == null:
+			_till_their_map()
+		plain = PlainFirst.busy
 	# (looks never drawn on this PC get their first draw, unseen, only while nobody is playing: body_builder.gd)
 	# (nor in an online lobby, Dec 21: each may hold a frame for a second or more, and a host's players hang on its frames)
-	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not (editor != null and (editor.active() or editor.testing))
+	Bodies.BodyBuilder.predraw_ok = mode == "menu" and state == State.LOBBY and _map_screen == null and not plain and not watching() and not (editor != null and (editor.active() or editor.testing))
 	# (and nothing at all is built for later before the menu has been left alone for a while, with all that is wanted sooner done)
 	Bodies.BodyBuilder.set_round(_map_screen != null or mode in ["practice", "online"] and state != State.LOBBY or _busy_menu())
 	if state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait():
 		PropsAhead.tick(_next_props())
 	# (and the graphics card gets ready for maps nobody has opened here: also while somebody looks round in the menus, it leaves them enough threads)
 	FirstDraw.spare = FirstDraw.SPARE + MapCache.PieceCopies.at_work()
-	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not PlainFirst.busy and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
+	LooksAhead.tick(booted and state == State.LOBBY and _map_screen == null and not plain and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and (title_screen == null or title_screen.built()))
 	MapCache.PieceCopies.tick(booted and state == State.LOBBY and _map_screen == null and not watching() and not map_pending() and mode in ["menu", "online"] and _map_can_wait()
 			and not _busy_menu())   # (his other maps, made quietly)

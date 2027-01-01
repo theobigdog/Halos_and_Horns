@@ -164,7 +164,13 @@ func _creative() -> void:
 	var without: Array = HB.PARTS.filter(func(part): return not HB._part(part).resource_path.trim_prefix("res://scripts/").trim_suffix(".gd") in all) + main_parts().filter(func(part): return not part in all)
 	check(without.is_empty() and main_parts().size() > 20, "...every building's among them, and every prop's that main.gd names%s" % ("" if without.is_empty() else ", but not " + ", ".join(without)))
 	var needs: Dictionary = Tool.tables()["needs"]
-	check(needs.size() == 3 and needs.keys().all(func(n): return needs[n][-1] == n and n in all and Tool.preloads(n).all(func(d): return d in needs[n])), "for %s it is known what they take" % ", ".join(needs.keys()))
+	var each := {"net_game": ["net_game", "plain_first"], "editor": ["editor", "rides", "plants", "house_shop", "dance_floor"], "wardrobe": ["wardrobe"], "map": ["portal", "power_links", "start_spots", "hollow_buildings"]}
+	check(needs.size() == each.size() and needs.keys().all(func(n): return each[n].all(func(s): return s in needs[n]) and needs[n].all(func(s): return s in all and _in_order(s, needs[n]))),
+			"for %s it is known what they take, each after what it needs itself" % ", ".join(needs.keys()))
+
+
+func _in_order(n: String, its: Array) -> bool:
+	return Tool.preloads(n).all(func(d): return its.find(d) >= 0 and (its.find(d) < its.find(n) or n in Tool.preloads(d)))
 
 
 func main_parts() -> Array:
@@ -185,15 +191,19 @@ func _queue() -> void:
 				for x in its:
 					taken[x] = true
 	check(six.size() == 6, "scripts that nobody has read here: %s" % ", ".join(six))
-	Kits._tables = {"order": Tool.order(six.slice(0, 5)), "first": Tool.order(six.slice(0, 2)).size(), "creative": Tool.order(six.slice(0, 3)).size(), "needs": {six[5]: Tool.order([six[5]])}}
-	check(not Kits.reading() and not Kits.coming(six[0]) and not Kits.coming(six[5]), "nothing is on its way")
+	Kits._tables = {"order": Tool.order(six.slice(0, 5)), "first": Tool.order(six.slice(0, 2)).size(), "creative": Tool.order(six.slice(0, 3)).size(), "needs": {"a button": Tool.order([six[5]])}}
+	check(not Kits.reading() and not Kits.coming(six[0]) and not Kits.coming("a button"), "nothing is on its way")
 	Kits.busy = true
+	Kits.rest = true
 	Kits.read_on()
-	Kits.soon(six[5])
-	check(Kits.reading() and Kits.coming(six[2]) and Kits.coming(six[5]) and not Kits.coming(six[3]) and not Kits.coming("no_such_script"), "what a round needs is, and what somebody waits for, but not Creative's")
-	while Kits.coming(six[5]):
+	Kits.soon("a button")
+	check(Kits.reading() and Kits.coming(six[2]) and Kits.coming("a button") and Kits.coming(six[5]) and not Kits.coming(six[3]) and not Kits.coming("no_such_script"), "what a round needs is, and what somebody waits for, but not Creative's")
+	while Kits.coming("a button"):
 		await process_frame
-	var still := Kits.coming(six[2]) or Kits.there(six[2])
+	var still := Kits.coming(six[2])
+	await create_timer(0.1).timeout
+	check(Kits.there(six[5]) and not six.slice(0, 5).any(Kits.there), "while the main thread is at much work, only what somebody asked for is read")
+	Kits.rest = false
 	while Kits._going:
 		await process_frame
 	check(still and Kits.there(six[5]) and six.slice(0, 3).all(Kits.there) and not Kits.reading() and not Kits.there(six[3]), "...and in the end they are there")
@@ -227,11 +237,19 @@ func _who_reads() -> void:
 		if by.has(n) and n != "graphics":
 			back.append("%s (preloaded by %s)" % [n, by[n]])
 	check(by.size() > 100 and back.is_empty(), "main.gd's preloads, %d scripts, bring none of them along%s" % [by.size(), "" if back.is_empty() else ": " + ", ".join(back)])
+	# (A new script that no menu needs is asked for by a getter too: one preload of it brings along all that it preloads itself.)
+	check(by.size() < 180, "...and the menu waits for no more scripts than it needs (%d)" % by.size())
 	# (what isn't there before the menu may just be on its way on another thread: prop_kits.gd)
 	var rx := RegEx.create_from_string("(?m)^static var (\\w+)[^\\n#]*=[^\\n#]*(?<!pre)load\\(\"res://scripts/([^\"]+)\\.gd\"")
 	var stuck := []
 	var others := 0
-	for n in DirAccess.get_files_at("res://scripts"):
+	var all := []
+	var dirs := ["res://scripts"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		dirs.append_array(Array(DirAccess.get_directories_at(d)).map(func(n: String) -> String: return d + "/" + n))
+		all.append_array(Array(DirAccess.get_files_at(d)).map(func(n: String) -> String: return (d + "/" + n).trim_prefix("res://scripts/")))
+	for n: String in all:
 		if n.ends_with(".gd"):
 			for m in rx.search_all(FileAccess.get_file_as_string("res://scripts/" + n)):
 				others += 1

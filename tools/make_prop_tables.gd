@@ -10,7 +10,12 @@ const Kits = preload("res://scripts/prop_kits.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const PropAnims = preload("res://scripts/prop_anims.gd")
 const MORE := ["classic_props", "classic_look", "band_music"]   # beside those the lists of these two name, and prop_animator.gd
-const SOONEST := ["title_screen", "body_builder", "characters", "wing_motion", "map_data", "models"]   # whose late scripts come first: the title's set and the map begin the moment the menu is there
+const PRESSED := ["plain_first"]   # first of all what the main thread asks for the moment a button of the menu is pressed: it would stand still till the one that is just being read is through
+const SOONEST := ["title_screen", "wing_motion", "", "body_builder", "characters", "map_data", "models"]   # whose late scripts come first: the title's set and the map begin the moment the menu is there...
+const MAP_GOES_IN := "load_map"   # ...and at the "" those that this function of main.gd asks for, or one that it calls: they run on the main thread, and the menu would stand still for each
+const EDITOR_OPENS := "_enter_editor_mode"   # the same for Creative...
+const EDITOR_PANELS := "_build_ui"           # ...and for what editor.gd makes as it opens: its panels name some buildings...
+const EDITOR_MAP := ["plants"]               # ...and every building of the map there goes through this one (_made_node)
 const NO_ROUND := "(no round needs it)"   # what a getter says of its script if that one can wait till all that a round needs is read
 
 
@@ -37,7 +42,8 @@ static func tables() -> Dictionary:
 		if not types[t].has("model"):
 			makers[t] = PropLib.maker(t)
 	return {"types": types, "acts": PropAnims._build(), "verbs": PropAnims._all_verbs(), "makers": makers, "order": order(), "first": order(late() + movers()).size(), "creative": order(menus()).size(),
-			"needs": {"net_game": order(["net_game"]), "editor": order(["editor"]), "wardrobe": order(["wardrobe"])}}
+			"needs": {"net_game": order(PRESSED + ["net_game"]), "editor": order(PRESSED + for_editor()), "wardrobe": order(["wardrobe"]),
+			"map": order(named("main", MAP_GOES_IN).map(func(g: Array) -> String: return g[0]))}}
 
 
 # Every script that is read behind the menu, and all that they preload, each after what it needs itself: so each is one short piece of work. First those
@@ -66,11 +72,13 @@ static func creative() -> Array:
 # `no_round`: those that say so, else the others.
 static func late(no_round := false) -> Array:
 	var from := with_main().keys()
-	var whose := SOONEST.filter(func(n: String) -> bool: return n in from) + from.filter(func(n: String) -> bool: return not n in SOONEST)
+	var whose := SOONEST.filter(func(n: String) -> bool: return n == "" or n in from) + from.filter(func(n: String) -> bool: return not n in SOONEST)
 	var out := {}
 	var other := {}
+	for n: String in PRESSED:
+		(other if no_round else out)[n] = true
 	for n: String in whose:
-		for g: Array in getters(n):
+		for g: Array in getters(n) if n != "" else named("main", MAP_GOES_IN):
 			(out if g[1] == no_round else other)[g[0]] = true
 	return out.keys().filter(func(n: String) -> bool: return not no_round or not other.has(n))
 
@@ -93,13 +101,53 @@ static var _rx_late: RegEx
 static var _rx_load: RegEx
 
 static func getters(n: String) -> Array:
+	return getters_in(text(n))
+
+
+static func getters_in(its: String) -> Array:
 	if _rx_late == null:
 		_rx_late = RegEx.create_from_string("(?m)^static var \\w+: GDScript:([^\\n]*)\\n\\tget:[^\\n]*((?:\\n\\t\\t[^\\n]*)+)")
 		_rx_load = RegEx.create_from_string("(?<!pre)load\\(\"res://scripts/([^\"]+)\\.gd\"\\)")
 	var out := []
-	for m in _rx_late.search_all(text(n)):
+	for m in _rx_late.search_all(its):
 		for l in _rx_load.search_all(m.get_string(2)):
 			out.append([l.get_string(1), m.get_string(1).contains(NO_ROUND)])
+	return out
+
+
+# Creative, pressed at once: whatever its way in and its panels ask for is read before they do, one after the other, and the loading screen goes on.
+static func for_editor() -> Array:
+	var out := named("main", EDITOR_OPENS).map(func(g: Array) -> String: return g[0]) + ["editor"] + EDITOR_MAP
+	var its := told("editor", EDITOR_PANELS, "_build_")   # (the lists of all there is to put down: as they are opened)
+	for m in RegEx.create_from_string("(?m)^static var (\\w+): GDScript:[^\\n]*\\n\\tget:").search_all(text("hollow_buildings")):
+		if RegEx.create_from_string("\\bHollowBuildings\\.%s\\b" % m.get_string(1)).search(its) != null:
+			out += getters_in(text("hollow_buildings").substr(m.get_start(), 400)).slice(0, 1).map(func(g: Array) -> String: return g[0])
+	return out
+
+
+# Those of a script's getters that this function of it names, or one that it calls.
+static func named(n: String, start: String) -> Array:
+	var its := told(n, start)
+	var out := []
+	for m in RegEx.create_from_string("(?m)^static var (\\w+): GDScript:[^\\n]*\\n\\tget:").search_all(text(n)):
+		if RegEx.create_from_string("\\b%s\\." % m.get_string(1)).search(its) != null:
+			out += getters_in(text(n).substr(m.get_start(), 400)).slice(0, 1)
+	return out
+
+
+# What stands in this function, and in those of the same script that it calls (`only`: if their names begin like this).
+static func told(n: String, start: String, only := "") -> String:
+	var funcs := {}
+	for m in RegEx.create_from_string("(?m)^(?:static )?func (\\w+)\\([^\\n]*((?:\\n(?:[\\t#][^\\n]*)?)+)").search_all(text(n)):
+		funcs[m.get_string(1)] = m.get_string(2)
+	var calls := RegEx.create_from_string("(?<![\\w.])\\w+(?=\\(|\\.bind\\(|\\.call)")
+	var out := ""
+	var next := [start]
+	while not next.is_empty():
+		var its: String = funcs.get(next[0], "")
+		funcs.erase(next.pop_front())
+		out += its
+		next += calls.search_all(its).map(func(m: RegExMatch) -> String: return m.get_string()).filter(func(f: String) -> bool: return funcs.has(f) and f.begins_with(only))
 	return out
 
 

@@ -154,7 +154,7 @@ func _go() -> void:
 			await _map(maps[0], p)
 		# (what fx_warmup.gd draws once in the quiet moments of the menus, without its waiting: what every round needs, and in the last run the rest)
 		while FxWarmup.busy:
-			FxWarmup.under_screen = true
+			FxWarmup.FirstDraw.under_screen = true
 			await process_frame
 		await _note("what every round draws")
 		first_steps = steps.size()
@@ -181,7 +181,7 @@ func _go() -> void:
 func _the_rest() -> void:
 	main.graphics.apply_preset(2)
 	while is_instance_valid(FxWarmup._view):
-		FxWarmup.under_screen = true
+		FxWarmup.FirstDraw.under_screen = true
 		await process_frame
 	await _note("every other effect")
 	for l in BodyPack.looks():

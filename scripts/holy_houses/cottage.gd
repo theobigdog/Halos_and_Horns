@@ -1499,7 +1499,7 @@ static func _cut(arrays: Array, boxes: Array) -> Array:
 # A cached copy of the walk-in's Mesh or Dressing with its surfaces' materials swapped (_pick); the Dressing's glass
 # gets the core's pane UVs; hell's Dressing loses what _cuts() names.
 # The walk-in's own door lantern (house_cottage.gd `lc`): everything of the dressing round it goes, ours hangs there.
-static var LAMP := Vector3(float(load("res://scripts/house_cottage.gd").DOOR[0]) - 1.25, 2.15, 3.3)
+static var LAMP := Vector3(float(HC.DOOR[0]) - 1.25, 2.15, 3.3)
 static func _remat(src: ArrayMesh, tag: String, hv: bool, look: int) -> ArrayMesh:
 	var key := "%s:%d:%s:%d" % [tag, src.get_instance_id(), hv, look]
 	if _meshes.has(key):

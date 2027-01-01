@@ -164,7 +164,7 @@ portals 34 92
 power 108 47
 practice_start 46 152
 prop_fit 47 24
-prop_tables 44 30
+prop_tables 46 30
 prop_tell 957 97
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
