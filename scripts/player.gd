@@ -30,6 +30,7 @@ const PlainFirst = preload("res://scripts/plain_first.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
+const PropRiding = preload("res://scripts/prop_riding.gd")
 const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava slows angels, holy water demons)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water you wade in: Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")   # (shoved as a prop: we go as the real one would, Dec 22)
@@ -807,6 +808,7 @@ func _physics_step(delta: float) -> void:
 			vanish_over.emit()
 	_ghostly(vanish_time > 0.0)
 	_ride_along()
+	prop_ride.before()
 	var on_floor := is_on_floor()
 
 	var controls_active := input_enabled and not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -1111,6 +1113,7 @@ func _physics_step(delta: float) -> void:
 		_fit_to_gaps(delta, global_position - pos_before)
 	_note_struggle(delta, global_position - pos_before)
 	_ride_check()
+	prop_ride.after()
 	# (stepping up pops us up a little: the camera and body catch up smoothly)
 	_step_ahead = _step_ahead.move_toward(Vector3.ZERO, delta * STEP_AHEAD_BACK)
 	if _step_lift < 0.0:
@@ -3162,6 +3165,8 @@ func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -
 	form_changed.emit()
 
 
+var prop_ride := PropRiding.new(self)   # the prop whose back we are on, if any
+
 # ---- Power-ups we're holding ----
 var powerups := {}            # kind -> seconds left
 var sense_alarm := false      # Cherub Sense: the host says a demon is close to us
@@ -4437,6 +4442,8 @@ func _is_someone(n: Object) -> bool:
 # Once whoever was on our head is clear of us, we can bump into them again.
 func _unpin() -> void:
 	for n in _pinned_by.keys():
+		if is_instance_valid(n) and (n.get("ridden_on") != null and n.ridden_on == self or n == prop_ride.on):
+			continue
 		if not is_instance_valid(n):
 			_pinned_by.erase(n)
 			continue
@@ -4471,5 +4478,15 @@ func shown_look() -> Vector2:
 
 
 # Which way our body or prop faces, as everyone else should see it.
+# Where our own screen has us: what an angel riding on us is drawn on (remote_player.gd rides). And nobody is held down by somebody on their back.
+func drawn_now() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rotation.y), _smooth.global_position)
+
+
+func passes_rider(who: Node3D) -> void:
+	add_collision_exception_with(who)
+	_pinned_by[who] = true
+
+
 func shown_yaw() -> float:
 	return rotation.y + visual_root.rotation.y

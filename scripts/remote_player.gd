@@ -28,6 +28,7 @@ var player_name := ""         # only set for teammates
 var team := ""                # side, as the host's roster told us (arrives with the name)
 var snap := false             # host: jump straight to reported positions (hits must be exact)
 var net                       # the multiplayer controller (host only uses it for hits)
+var game                      # ...the same, in every game: who else is there (the host's copies have both)
 
 var _target_pos := Vector3.ZERO
 var _target_yaw := 0.0
@@ -106,6 +107,44 @@ func set_look(to: Vector2) -> void:
 	for body in [_visual, _old_visual]:
 		if is_instance_valid(body) and body.get("look") != null:
 			body.look = to
+
+
+# They ride a prop (prop_riding.gd): [its number, where on it], or []. Ours, or another's.
+var ridden_on: Node3D = null
+var _ridden_at := Vector3.ZERO
+var _rides_it := 0.0          # 0..1: how far we draw them there, not where their own game last had them
+const RIDE_IN := 0.15         # s
+
+func rides(what: Array) -> void:
+	var under: Node3D = null
+	if not what.is_empty() and game != null:
+		under = game.main.player if what[0] == game.my_eid else game.remotes.get(what[0])
+		if not is_instance_valid(under) or str(under.get("possessed_type" if under == game.main.player else "form")) == "":
+			under = null
+	if under != ridden_on and under != null:
+		_rides_it = 0.0
+		if under == game.main.player:
+			under.passes_rider(self)
+	ridden_on = under
+	if under != null:
+		_ridden_at = what[1]
+
+
+# Where they are drawn just now.
+func drawn_now() -> Transform3D:
+	return _drawn
+
+
+var _drawn := Transform3D.IDENTITY
+
+func _on_its_back(sm: Array, delta: float) -> void:
+	if ridden_on != null and not is_instance_valid(ridden_on):
+		ridden_on = null
+	_rides_it = move_toward(_rides_it, 1.0 if ridden_on != null else 0.0, delta / RIDE_IN)
+	if ridden_on == null:
+		return
+	var under: Transform3D = ridden_on.drawn_now()
+	sm[0] = (sm[0] as Vector3).lerp(under * _ridden_at, _rides_it)
 
 
 # A blessing just left their hand: the arm throws it (throw_layer.gd).
@@ -252,8 +291,8 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		role = new_role
 		_rebuild()
 		# (a demon among demons, as the round begins: up out of the ground. Angels aren't told of them till just before the hunt)
-		if first and role == "demon" and form == "" and net != null and net.main.role == "demon" and net.main.state == net.main.State.HIDING:
-			load("res://scripts/arrivals.gd").climb(_visual, net.main.fx_parent(), pos)
+		if first and role == "demon" and form == "" and game != null and game.main.role == "demon" and game.main.state == game.main.State.HIDING:
+			load("res://scripts/arrivals.gd").climb(_visual, game.main.fx_parent(), pos)
 	if snap:
 		_body_rides()
 
@@ -579,6 +618,8 @@ func _process(delta: float) -> void:
 			_forget_going()
 		if not snap:   # (what is seen of them is what is run into here, as it is of a real one)
 			_box_lies(sm[2] if _going != null else _pose_to)
+	_on_its_back(sm, delta)
+	_drawn = Transform3D(Basis(Vector3.UP, sm[1]), sm[0])
 	_pose = sm[2]
 	if form != "" and PropLib.TYPES.has(form) and not PropLib.is_fixed(form):
 		if _heard == null:
