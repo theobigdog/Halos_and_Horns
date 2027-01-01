@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.25.0", "date": "December 31", "title": "No more waiting", "look": "hv", "map": "holy_haven",
+		"says": "Maps load in about two seconds on most starts, and even the very first visit is many times quicker. Joining a friend is, too.",
+		"also": "Also: the game no longer hangs while closing, and a Minion always has room to appear."},
 	{"version": "0.24.0", "date": "December 30", "title": "A new map", "look": "hl", "map": "battle",
 		"says": "Battleground polished: half a medieval village, half hell already, and a bridge of bones in between. Quiet skills like Teleport have a sound now.",
 		"also": "Also: a demon press that makes horns, a rebuilt Road Captain, random skills, bouncing balls, and a sea to wade in."},
