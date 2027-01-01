@@ -197,6 +197,11 @@ func _goes_off(what: String) -> void:
 		_set_off(what)
 		var t := 0.0
 		var next := 0
+		if what == "orb":   # (it is put there full grown, which in the game takes it seconds: that is no flash)
+			for i in 3:
+				await process_frame
+				eye.make_current()
+			calm = _mean(await _shot())
 		var was := calm
 		var most := calm
 		var jump := 0.0

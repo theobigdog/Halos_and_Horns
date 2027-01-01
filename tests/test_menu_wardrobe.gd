@@ -251,6 +251,7 @@ func _cards(w) -> Array:
 # Far more looks than one sees at once: in the Wardrobe, the lobby's list and at the shrine a bar shows it, and the last one can be got to.
 func _many() -> void:
 	Unlocks.force_all = true
+	main.wardrobe_presets = []
 	var slots := {"skin": Characters.options("skin", "angel"), "trail": Characters.options("trail", "angel")}
 	var base: Dictionary = Characters.default_outfit("angel")
 	for i in 40:
@@ -275,7 +276,7 @@ func _many() -> void:
 		bad.append_array(await _bar(w._tabs.get_current_tab_control(), _cards(w)[-1], at + ", Wardrobe"))
 		main.menu_pages["lobby"]._pick_outfit("angel")
 		await frames(4)
-		var cards: Array = m.find_children("Card*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+		var cards: Array = m.windows[-1]["node"].find_children("*", "Button", true, false).filter(func(b): return b.get_parent() is GridContainer)
 		bad.append_array(await _bar(m.windows[-1]["node"].find_child("Keep_window", true, false), cards[-1], at + ", lobby (%d)" % cards.size()))
 		if cards.size() < 40 or m.overflow() != "":
 			bad.append("%s, lobby: %d cards, %s" % [at, cards.size(), m.overflow()])
@@ -294,12 +295,14 @@ func _many() -> void:
 	main.ui_scale = 1.0
 	main.role = "angel"
 	main._fill_shrine_looks()
+	main.set_process(false)   # (_update_shrine closes it outside a round)
 	main.shrine_panel.visible = true
 	await frames(4)
 	var shrine: ScrollContainer = main.shrine_panel.find_child("ShrineLooks", true, false)
 	var last: Array = await _bar(shrine, main._shrine_look.get_child(-1), "shrine")
 	check(main._shrine_look.get_child_count() > 40 and last.is_empty(), "...and at the shrine %s" % [last])
 	main.shrine_panel.visible = false
+	main.set_process(true)
 	main.wardrobe_presets = []
 	Unlocks.force_all = false
 	m.open("main")
