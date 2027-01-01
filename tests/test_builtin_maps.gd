@@ -208,7 +208,7 @@ func _play(path: String) -> void:
 	for side in ["angel", "demon"]:
 		main.role = side
 		main.start_practice()
-		await ticks(90)
+		await ticks(180)   # (an angel comes down out of the sky first: arrivals.gd)
 		var pl: Node3D = main.player
 		check(main.mode == "practice" and main.map_path == path and main.state == main.State.HUNTING, "...a practice round starts as %s, the hunt on at once" % side)
 		check(pl.is_on_floor() and not main.lost_at(pl.global_position) and Vector2(pl.global_position.x, pl.global_position.z).distance_to(

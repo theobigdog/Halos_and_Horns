@@ -372,7 +372,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		role = new_role
 		_rebuild()
 		# (a demon among demons, as the round begins: up out of the ground. Angels aren't told of them till just before the hunt)
-		if first and role == "demon" and form == "" and game != null and game.main.role == "demon" and game.main.state == game.main.State.HIDING:
+		if first and role == "demon" and form == "" and game != null and game.main.get("role") == "demon" and game.main.state == game.main.State.HIDING:
 			load("res://scripts/arrivals.gd").climb(_visual, game.main.fx_parent(), pos)
 	if snap:
 		_body_rides()
