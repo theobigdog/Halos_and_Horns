@@ -2,7 +2,7 @@
 
 <img src="icon.png" width="128" alt="Halos & Horns icon: a trident threaded through a halo">
 
-A free, non-commercial prop-hunt game: demons possess everyday objects to hide, angels hunt them down.
+A free, non-commercial prop-hunt game: demons possess everyday objects to hide, angels exorcise them.
 Passion project, inspired by Witch It. Made in Godot 4.7.
 
 The latest version is always on the [Releases page](https://github.com/theobigdog/halos_and_horns/releases).

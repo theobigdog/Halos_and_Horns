@@ -42,7 +42,7 @@ func setup(frame) -> void:
 
 func _doors(ui: Control, _arg) -> void:
 	var size := (minf(m.wide() - 160.0, 2040.0) - 150.0) / 4.0
-	main.menu_pages["play"].doors(ui, [["hv", "choir", "Tutorials", "How to hunt and hide, and every skill", main.open_tutorial],
+	main.menu_pages["play"].doors(ui, [["hv", "choir", "Tutorials", "How to exorcise, how to hide, and every skill", main.open_tutorial],
 			["&", "world", "Map", "The three lands and everything on them", main.open_maps],
 			["&", "undercroft", "Lore", "A book by an angel and her inkwell", m.go.bind("lore")],
 			["hl", "museum", "News", "What changed lately", m.go.bind("news")]], 300.0, size)

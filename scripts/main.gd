@@ -4514,7 +4514,7 @@ func start_round() -> void:
 	elif role == "angel":
 		_toast("The demons are hiding...\n(%s to skip the wait while testing)" % Keybinds.key_name("skip_hiding") + _drawn_words(), HIDE_TIME)
 	if role == "demon":
-		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for real hunting." + _drawn_words(), 5.0)
+		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for a real exorcism." + _drawn_words(), 5.0)
 
 
 # The only keys still written on the play screen (Ted, Dec 21: "The hints in the lower-left can all go... The only thing
@@ -4544,7 +4544,7 @@ func _start_hunting() -> void:
 	if role == "angel":
 		_toast("Find the %d demons hiding as props!" % bots_left, 3.0)
 	else:
-		_toast("The hunt is on!", 2.0)
+		_toast("The exorcism begins!", 2.0)
 
 
 # Practice begins out of the dark: a prop placed in the air is on its way down by then (_reset_round_props has
@@ -5094,7 +5094,7 @@ func online_phase(phase: String, seconds: float) -> void:
 			player.frozen = false
 		_blind_after_linger = false
 		blind_rect.visible = false
-		_toast("The hunt is on!" if role == "demon" else "Go find them!", 2.5)
+		_toast("The exorcism begins!" if role == "demon" else "Go find them!", 2.5)
 
 
 # Host: Start was pressed, but some games are still building the map (net_game._hold_for_loaders).
@@ -5171,12 +5171,12 @@ func online_you_were_caught(pos: Vector3, by_name := "") -> void:
 			_blind_after_linger = true
 		else:
 			blind_rect.visible = true
-		_toast("%sYou're an angel now.\nThe demons are still hiding: wait for the hunt to start." % who, 4.0)
+		_toast("%sYou're an angel now.\nThe demons are still hiding: wait for the exorcism to begin." % who, 4.0)
 		return
 	# (Ted, Nov 28: the camera stays where you were caught for a few seconds, so you can see what happened)
 	if state == State.HUNTING and not _linger_at_blast(view):
 		player.linger(view)
-	_toast("%sYou were caught and EXORCISED!\nNow you're an angel. Hunt your old friends!\n(Space: go on)" % who, 4.0)
+	_toast("%sYou were caught and EXORCISED!\nNow you're an angel. Cast out your old friends!\n(Space: go on)" % who, 4.0)
 
 
 func online_caught_fx(pos: Vector3) -> void:
@@ -8860,7 +8860,7 @@ func _update_hud(delta: float) -> void:
 	_update_chat_hint()
 	var t := maxi(int(ceil(time_left)), 0)
 	var clock := "%d:%02d" % [t / 60, t % 60]
-	var phase := "Hiding" if state == State.HIDING else ("Hunting" if state == State.HUNTING else "Round over")
+	var phase := "Hiding" if state == State.HIDING else ("Exorcising" if state == State.HUNTING else "Round over")
 	if time_left < 0.0 and state == State.HUNTING:
 		phase = "Testing"   # (an untimed test from Creative: no clock)
 	var text := phase + ("  " + clock if state != State.ENDED and time_left >= 0.0 else "")

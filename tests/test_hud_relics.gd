@@ -398,7 +398,7 @@ func _angel() -> void:
 	check(r._icons[1][0].id == "" and r._icons[1][0].angel and shows(1) == SkillIcon.READY, "an empty slot is an empty medal")
 	p.melee_cd = 0.0
 	hud()
-	check(main.status_label.text.begins_with("Hunting") and ("Demons left: %d" % main.bots_left) in main.status_label.text and not "|" in main.status_label.text,
+	check(main.status_label.text.begins_with("Exorcising") and ("Demons left: %d" % main.bots_left) in main.status_label.text and not "|" in main.status_label.text,
 			"the count of demons left is by the clock (%s)" % main.status_label.text)
 	# Nothing about a hidden demon ever reaches the gauges: they are fed by _hud_values, our own numbers.
 	var before: Dictionary = main._hud_values().duplicate(true)

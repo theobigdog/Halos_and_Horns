@@ -492,7 +492,7 @@ static func in_words(house: Dictionary) -> PackedStringArray:
 	var usual := standard()
 	var d := changes(house)
 	if d.has("hunt"):
-		out.append("Hunting time %s instead of %s" % [clock(d["hunt"]), clock(usual["hunt"])])
+		out.append("Exorcising time %s instead of %s" % [clock(d["hunt"]), clock(usual["hunt"])])
 	if d.has("hide"):
 		out.append("Hiding time %s instead of %s" % [clock(d["hide"]), clock(usual["hide"])] if d["hide"] > 0.0 else "No hiding time, instead of %s" % clock(usual["hide"]))
 	var r: Dictionary = d.get("rules", {})

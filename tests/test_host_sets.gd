@@ -320,7 +320,7 @@ func _words() -> void:
 	sets.to_standard()
 	check(HostSets.in_words(main.house_now()).is_empty(), "nothing is different in a standard room")
 	for t: Array in [
-			[{"hunt": 240}, "Hunting time 4:00 instead of 3:00"], [{"hide": 45}, "Hiding time 0:45 instead of 0:30"], [{"hide": 0}, "No hiding time, instead of 0:30"],
+			[{"hunt": 240}, "Exorcising time 4:00 instead of 3:00"], [{"hide": 45}, "Hiding time 0:45 instead of 0:30"], [{"hide": 0}, "No hiding time, instead of 0:30"],
 			[{"idle": 120}, "Angels who do nothing for 2:00 are kicked"], [{"auto_next": false}, "The next round starts when the host says so"],
 			[{"auto_secs": 60}, "The next round starts after 60 s instead of 30"], [{"next_map": MapVote.PICK}, "The host picks the next map"], [{"next_map": MapVote.SURPRISE}, "The next map is a surprise"],
 			[{"rules": {"angels": 1}}, "1 angel at the start"], [{"rules": {"angels": 3}}, "3 angels at the start"], [{"rules": {"demon_speed": 1.2}}, "Demon speed x1.2 instead of x1"],

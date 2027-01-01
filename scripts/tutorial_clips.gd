@@ -22,7 +22,7 @@ const VOICE_TIMES := VOICES + "lines.json"          # {"leap": [0.0, 2.7], ...}:
 # "when": the small print beside the key.
 const CLIPS := {
 	# ---- the first round ----
-	"round_angel": {"label": "How to Hunt", "icons": ["goal_angel", "blessing", "feather", "catch_angel"],
+	"round_angel": {"label": "How to Exorcise", "icons": ["goal_angel", "blessing", "feather", "catch_angel"],
 		"keys": [["shoot", "throw"], ["melee", "hit up close"], ["run", "run"]],
 		"lines": ["Something here is lying to you. Find every last demon before the clock runs out.",
 			"Every throw costs a little Blessing. Go easy on the pumpkins, and it comes back by itself.",
