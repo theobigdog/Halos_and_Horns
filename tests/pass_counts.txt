@@ -1,5 +1,5 @@
 armoury 37 22
-arrivals 29 18
+arrivals 31 18
 ash_day 176 114
 auras 449 25
 awning 52 50

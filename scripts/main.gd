@@ -4573,7 +4573,21 @@ func sky_over(who: Node3D, feet: Vector3) -> float:
 	var up := Arrivals.height_over(feet, CEILING, _ray, [who] + props + demon_targets() + angel_nodes())
 	if up > 0.0:
 		broadcast_fx("descend", [feet, up, Arrivals.fall_time(up, player.gravity * player.tuning["gravity_scale"] * player.tuning["fall_multiplier"] * GameRules.f("gravity"))])
+		falls_in(who)
 	return up
+
+
+# A Cloud Stomp out of that fall hits like one from an ordinary leap: nobody climbed up there. (Who: until when, ms.)
+const FALLS_IN := 5.0       # s from when they are sent up till it can't count any more: the fall, and what the host remembers of it (first guess)
+var _falls_in := {}
+
+func falls_in(who: Node3D) -> void:
+	if is_instance_valid(who):
+		_falls_in[who.get_instance_id()] = Time.get_ticks_msec() + int(FALLS_IN * 1000.0)
+
+
+func _drop_of(user: Node3D, drop: float) -> float:
+	return minf(drop, Skills.STOMP_BASE_HEIGHT) if Time.get_ticks_msec() < int(_falls_in.get(user.get_instance_id(), 0)) else drop
 
 
 func _start_hunting() -> void:
@@ -5871,6 +5885,7 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			var drop := clampf(point.y - origin.y, 0.0, 40.0)
 			if net and net.is_host and user_key > 1:
 				drop = minf(drop, net.leap_drop(user_key, origin))   # no more than the host saw them climb
+			drop = _drop_of(user, drop)
 			var hurt := 0
 			for d in demon_targets():
 				var off: Vector3 = d.global_position - origin

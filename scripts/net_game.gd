@@ -2605,6 +2605,7 @@ func _late_from_the_sky(rec: Dictionary, pos: Vector3, t: float) -> bool:
 	if pos.y < rec["valid_pos"].y + 0.5:
 		return false   # (in time: it comes down from where we put it)
 	_jump_from(rec, pos.y)
+	main.falls_in(remotes.get(rec["eid"]))
 	rec["grace_until"] = maxf(rec["grace_until"], t + 1.0)
 	return true
 

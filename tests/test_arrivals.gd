@@ -35,6 +35,9 @@ func _practice() -> void:
 		took += 1
 	var due := Arrivals.fall_time(24.0, p.gravity * p.tuning["gravity_scale"] * p.tuning["fall_multiplier"]) * 60.0
 	check(absf(took - due) < 6 and p.global_position.distance_to(feet) < 0.6, "...and lands where the round put it, %.1f s later (the light is for %.1f)" % [took / 60.0, due / 60.0])
+	check(main._drop_of(p, 21.0) == main.Skills.STOMP_BASE_HEIGHT and main._drop_of(p, 3.0) == 3.0, "...a Cloud Stomp out of that fall is an ordinary one")
+	main._falls_in[p.get_instance_id()] = Time.get_ticks_msec() - 1
+	check(main._drop_of(p, 21.0) == 21.0, "...one from a roof later on is as hard as ever")
 	for i in 40:
 		await physics_frame
 	check(_shafts() == 0, "...the light goes")
