@@ -26,6 +26,8 @@ const MirrorBall = preload("res://scripts/mirror_ball.gd")   # (the Disco Angel'
 const Snowball = preload("res://scripts/snowball.gd")   # (the Snow Angel's snowball, Dec 22)
 const CircuitBlock = preload("res://scripts/circuit_block.gd")   # (the Master Crafter's wired stone, Dec 23)
 const SynthWave = preload("res://scripts/synth_wave.gd")   # (the Oddest Cadet's note of light, Dec 26)
+const ArcSpark = preload("res://scripts/arc_spark.gd")   # (the Blessed Djinn's, Dec 31)
+const SingingBolt = preload("res://scripts/singing_bolt.gd")   # (the Valkyrie's, Dec 31)
 
 const Brush = preload("res://scripts/brush.gd")
 var _free_of_brush := -1   # 1: thrown from inside a big bush, and not out of it yet (-1: not looked)
@@ -277,6 +279,8 @@ const LOOKS := {
 	"snowball": {"w": 0.26, "len": 2.4, "style": 24, "tail": Color(0.66, 0.85, 1.0), "motes": 18.0},
 	"circuit_block": {"w": 0.36, "len": 2.8, "style": 25, "tail": Color(0.42, 0.02, 0.03), "motes": 18.0},
 	"synth_wave": {"w": 0.4, "len": 3.0, "style": 26, "tail": Color(1.0, 0.5, 0.2), "motes": 13.0},
+	"arc_spark": {"w": 0.13, "len": 2.6, "style": 27, "tail": Color(1.0, 0.36, 0.07), "motes": 26.0},
+	"singing_bolt": {"w": 0.36, "len": 3.0, "style": 28, "tail": Color(0.2, 0.42, 1.0), "motes": 9.0},
 	"": {"w": 0.14, "len": 2.5, "style": 0, "tail": Color(1.0, 1.0, 1.0), "motes": 0.0},
 }
 const TRAIL_SPACING := 0.12
@@ -330,6 +334,8 @@ func _build_look() -> void:
 		"snowball": Snowball.make(self)
 		"circuit_block": CircuitBlock.make(self)
 		"synth_wave": SynthWave.make(self)
+		"arc_spark": ArcSpark.make(self)
+		"singing_bolt": SingingBolt.make(self)
 		_: _make_plain()
 	_add_trail()
 	if Effects.quality >= 2:
@@ -855,6 +861,10 @@ func _process(delta: float) -> void:
 			CircuitBlock.spin(self, dir)
 		"synth_wave":
 			SynthWave.spin(self, dir)
+		"arc_spark":
+			ArcSpark.spin(self, dir)
+		"singing_bolt":
+			SingingBolt.spin(self, dir)
 		"storm_bolt":
 			_body.position = _rand_dir() * 0.008
 			_extras[0].set_instance_shader_parameter("spin", _t * 9.0)
@@ -1112,6 +1122,10 @@ func _trail_mote(p: Vector3) -> void:
 			CircuitBlock.mote(self, parent, p)
 		"synth_wave":
 			SynthWave.mote(self, parent, p)
+		"arc_spark":
+			ArcSpark.mote(self, parent, p)
+		"singing_bolt":
+			SingingBolt.mote(self, parent, p)
 		"storm_bolt":
 			# sparks spitting off it, a few dropping away
 			var fall := _rng.randf() < 0.3
@@ -1471,6 +1485,10 @@ func _impact_look(pos: Vector3, normal: Vector3, on_demon: bool) -> void:
 			CircuitBlock.impact(self, parent, pos, n, on_demon, count)
 		"synth_wave":
 			SynthWave.impact(self, parent, pos, n, on_demon, count)
+		"arc_spark":
+			ArcSpark.impact(self, parent, pos, n, on_demon, count)
+		"singing_bolt":
+			SingingBolt.impact(self, parent, pos, n, on_demon, count)
 		"storm_bolt":
 			# a bright forked flash: lightning cracking out across the surface, a ring of light, sparks
 			_fly(parent, q, _sprite_mat(5, Color(0.75, 0.88, 1.0, 1.0), 2.6), at + n * 0.35, {"life": 0.22, "s0": 0.6, "s1": 2.2, "spin": _rng.randf() * TAU})
@@ -2901,6 +2919,39 @@ void fragment() {
 		}
 		c = sum / max(on, 1e-3) * 0.85;
 		a = min(on, 1.0) * (1.0 - smoothstep(0.93, 1.0, abs(v)));
+	} else if (style == 27) {
+		// The Blessed Djinn (arc_spark.gd): a weld laid on the air: white-blue at the arc, cooling to orange and dull red behind, in
+		// overlapping beads, each a little crescent; a soft heat round it
+		float wob = 0.18 * sin(t * 21.0 - TIME * 6.0) * smoothstep(0.05, 0.5, t);
+		float y = v * 1.25 + wob;
+		float bead = fract(t * 30.0 - TIME * 3.0 + y * y * 0.6);
+		float wide = mix(0.5, 0.3, t);
+		float body = 1.0 - smoothstep(wide * 0.8, wide, abs(y));
+		vec3 hot = mix(vec3(0.75, 0.9, 1.2), vec3(1.1, 0.5, 0.1), smoothstep(0.03, 0.28, t));
+		hot = mix(hot, vec3(0.55, 0.07, 0.015), smoothstep(0.35, 0.95, t));
+		c = hot * (0.7 + 0.5 * smoothstep(0.1, 0.7, bead));
+		a = (body * (0.55 + 0.45 * smoothstep(0.0, 0.35, bead)) + exp(-y * y * 3.5) * 0.28 * (1.0 - body)) * smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(0.93, 1.0, abs(v)));
+	} else if (style == 28) {
+		// The Valkyrie (singing_bolt.gd): five fine lines of music waving on the air, fanning out of the bolt, note heads riding them
+		float hw = 0.18;
+		float px = fwidth(v) * hw + 1e-5;
+		float open = smoothstep(0.02, 0.3, t);
+		float wave = 0.3 * open * sin(t * 7.5 - TIME * 3.2);
+		float y = v - wave;
+		float on = 0.0;
+		float head = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float at = (float(i) - 2.0) * 0.26 * open * 0.55;
+			float d = abs(y - at) * hw;
+			float w = max(0.0016, px * 0.6);
+			on += (1.0 - smoothstep(w, w + max(px, 0.0016), d)) * min(0.0016 / w + 0.3, 1.0);
+			vec2 q = vec2((fract(t * 2.0 + float(i) * 0.37 - TIME * 0.45) - 0.5) * 1.5, (y - at) * hw);
+			head = max(head, 1.0 - smoothstep(0.85, 1.1, length(vec2(q.x * 0.95 + q.y * 0.3, q.y * 0.95 - q.x * 0.3) / vec2(0.027, 0.018))));
+		}
+		head *= smoothstep(0.1, 0.25, t);
+		c = mix(mix(vec3(0.75, 0.9, 1.1), col2.rgb, smoothstep(0.1, 0.9, t)), vec3(0.95, 1.0, 1.15), head);
+		a = (min(on, 1.0) * 0.85 + exp(-y * y * 7.0) * 0.12) * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.93, 1.0, abs(v)));
+		a = max(a, head);
 	} else if (style == 8) {
 		// Storm Seraph: a thin line of lightning down its middle, jagging anew many times a second, in a faint glow
 		float seg = t * 13.0;

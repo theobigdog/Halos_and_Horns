@@ -55,7 +55,7 @@ func values() -> Dictionary:
 		"melee_damage": float(Skills.melee_damage()), "word_stun": Skills.word_stun(), "word_range": Skills.word_range(),
 		"vacuum_time": Skills.vacuum_time(), "vacuum_lock": Skills.vacuum_lockout(), "teleport_range": Skills.teleport_range(),
 		"blind_hold": Skills.blind_hold(), "blind_fade": Skills.blind_fade(), "scald_time": Skills.scald_time(),
-		"fear_time": Skills.fear_time(), "stomp_damage": float(Skills.stomp_damage(0.0, Skills.STOMP_BASE_HEIGHT)),
+		"fear_time": Skills.fear_time(), "fear_radius": Skills.fear_radius(), "minion_time": Skills.minion_lifetime(), "stomp_damage": float(Skills.stomp_damage(0.0, Skills.STOMP_BASE_HEIGHT)),
 		"burst_radius": PowerUps.burst_radius(), "heal_amount": PowerUps.heal_amount(), "vanish_time": PowerUps.vanish_time(),
 		"pu_sense": PowerUps.duration("sense"), "pu_quick_run": PowerUps.duration("quick_run"),
 		"pu_quick_throw": PowerUps.duration("quick_throw"), "pu_quick_skills": PowerUps.duration("quick_skills"),
@@ -75,7 +75,7 @@ func _run() -> void:
 		check(SetAuras.full_set(o, b["team"]) == id, "%s's matching set is a full set of the %ss" % [id, b["team"]])
 		check(SetBonuses.set_of(o, b["team"]) == id, "...and gives %s's bonus" % id)
 		check(SetAuras.AURAS.has(id), "...and has an aura (the same sets)")
-	check(teams["angel"] == 20 and teams["demon"] == 13, "Ted's 24 sets, the six angels of Dec 22, the Master Crafter and the Oddest Cadets: 20 angels, 13 demons (%d, %d)" % [teams["angel"], teams["demon"]])
+	check(teams["angel"] == 22 and teams["demon"] == 15, "Ted's 24 sets, the six angels of Dec 22, the Master Crafter, the Oddest Cadets and the four of Dec 31: 22 angels, 15 demons (%d, %d)" % [teams["angel"], teams["demon"]])
 
 	var base := values()
 	check(near(base["cd_fire"], 2.0) and near(base["dash_damage"], 16.0) and near(base["vanish_time"], 6.5),
@@ -221,9 +221,25 @@ func _run() -> void:
 	SetBonuses.set_active(["TheoAngel"])
 	check(near(Skills.cooldown("cherub"), base["cd_cherub"] * 0.75) and near(Skills.blind_hold(), Skills.BLIND_HOLD)
 			and SetBonuses.rows() == [["angel", "Master Crafter", "Alarm Cherub cooldown 25% shorter"]], "the Master Crafter: Alarm Cherub back sooner, and Blinding Powder as it is (%s)" % str(SetBonuses.rows()))
-	# (Liquid Fire goes through the same helpers, so a set could change it with one line; none does)
-	check(near(Skills.scald_regen(), Skills.SCALD_REGEN) and SetBonuses.BONUSES.values().all(func(b): return not b.get("mult", {}).has("scald_time") and not b.get("mult", {}).has("scald_slow")),
-			"no set changes Liquid Fire")
+	# ---- Dec 31: the two djinn, the Valkyrie and the Siren ----
+	SetBonuses.set_active([])
+	check(near(Skills.scald_regen(), Skills.SCALD_REGEN) and near(Skills.scald_time(), Skills.SCALD_TIME), "Liquid Fire as tuned with no set in play")
+	SetBonuses.set_active(["DjinnAngel"])
+	check(near(Skills.scald_regen(), Skills.SCALD_REGEN) and near(Skills.scald_time(), Skills.SCALD_TIME * 0.75), "the Blessed Djinn: Blessing is slow for a shorter time, and no less slow")
+	SetBonuses.set_active(["DjinnDemon"])
+	check(near(Skills.blind_hold(), Skills.BLIND_HOLD * 1.25) and near(Skills.blind_fade(), Skills.BLIND_FADE * 1.25), "the Cursed Djinn: Blinding Powder holds and fades 25% longer")
+	SetBonuses.set_active(["DjinnDemon", "PrismaticSeraph"])
+	check(near(Skills.blind_hold(), Skills.BLIND_HOLD * 1.25 * 0.75), "...and the Prismatic Seraph's works against it (%.2f s)" % Skills.blind_hold())
+	SetBonuses.set_active(["Valkyrie"])
+	check(near(Skills.fear_radius(), Skills.FEAR_RADIUS * 0.75) and near(Skills.fear_time(), base["fear_time"]), "the Valkyrie: Fear reaches less far, and lasts as long as ever")
+	SetBonuses.set_active(["Siren"])
+	check(near(Skills.minion_lifetime(), Skills.MINION_LIFETIME * 1.5) and near(Skills.cooldown("minion"), base["cd_minion"]), "the Siren: a Minion lasts half as long again, and comes back no sooner")
+	for id in ["DjinnAngel", "DjinnDemon", "Valkyrie", "Siren"]:
+		GameRules.current["set_bonuses"] = false
+		SetBonuses.active = [id]
+		check(near(Skills.scald_time(), base["scald_time"]) and near(Skills.blind_hold(), base["blind_hold"]) and near(Skills.fear_radius(), base["fear_radius"]) and near(Skills.minion_lifetime(), base["minion_time"]),
+				"set bonuses off: %s changes nothing" % id)
+		GameRules.current["set_bonuses"] = true
 	stub.player.free()
 	net.free()
 	stub.free()

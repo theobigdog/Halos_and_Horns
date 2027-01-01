@@ -40,6 +40,9 @@ const KINDS := {
 	"circuit_block": {"label": "Master Crafter", "color": Color(1.0, 0.2, 0.14)},
 	# (Dec 26: a note of amber light in a turning wave ring, synth_wave.gd)
 	"synth_wave": {"label": "The Oddest Cadet", "color": Color(1.0, 0.68, 0.26)},
+	# (Dec 31: a ring of brass round a welding arc, arc_spark.gd; a tuning-fork bolt, singing_bolt.gd)
+	"arc_spark": {"label": "Blessed Djinn", "color": Color(1.0, 0.85, 0.63)},
+	"singing_bolt": {"label": "Valkyrie", "color": Color(0.62, 0.83, 1.0)},
 }
 
 

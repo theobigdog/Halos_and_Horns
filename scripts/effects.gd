@@ -438,6 +438,9 @@ void fragment() {
 # LOOK 14 "overdrive_fire" (Dec 26, the demon synth cadet's own): a fire turned up until it clips: the jet and the roots are
 # short columns in three steps, violet, hot magenta, orange, cut off flat like a square wave, the steps standing a while and then
 # sliding to a new height; it sheds small stepped blocks and a few square sparks.
+# LOOK 15 "curse_fire" (Dec 31, the Cursed Djinn's): cobalt smoke that folds over as it goes, violet light inside it, his powder
+# glittering out of it; LOOK 16 "siren_fire" (Dec 31, the Siren's): sea-blue fire with rings of sound running down it and
+# opening behind her, and bubbles.
 const FLY_FIRE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -521,6 +524,18 @@ vec3 ghost_ramp(float k) {
 	vec3 c = mix(vec3(0.02, 0.07, 0.1), vec3(0.08, 0.5, 0.5), smoothstep(0.0, 0.4, k));
 	c = mix(c, vec3(0.3, 1.3, 1.05), smoothstep(0.4, 0.8, k));
 	return mix(c, vec3(1.5, 2.3, 2.0), smoothstep(0.9, 1.25, k));
+}
+// (Dec 31, the Cursed Djinn's: LOOK 15) heat -> his cobalt smoke, and where the curse glows in it violet, then a cold pale blue
+vec3 curse_ramp(float k) {
+	vec3 c = mix(vec3(0.006, 0.01, 0.05), vec3(0.025, 0.06, 0.34), smoothstep(0.0, 0.4, k));
+	c = mix(c, vec3(0.3, 0.1, 1.15), smoothstep(0.5, 0.78, k));
+	return mix(c, vec3(0.5, 1.15, 1.9), smoothstep(0.84, 1.1, k));
+}
+// (Dec 31, the Siren's: LOOK 16) heat -> night blue, her blue, sea-bright cyan, foam
+vec3 siren_ramp(float k) {
+	vec3 c = mix(vec3(0.01, 0.02, 0.16), vec3(0.03, 0.17, 0.85), smoothstep(0.0, 0.36, k));
+	c = mix(c, vec3(0.08, 0.72, 1.35), smoothstep(0.36, 0.72, k));
+	return mix(c, vec3(1.0, 1.8, 1.9), smoothstep(0.85, 1.15, k));
 }
 // heat -> fire of any hue round the colour wheel (0..1 and on round again), every colour about as bright
 vec3 cyc_ramp(float k, float hu) {
@@ -832,6 +847,16 @@ void fragment() {
 			a = smoothstep(0.0, 0.14, v) * pw;
 			h = min(v * 1.7, 0.82 - 0.4 * smoothstep(1.0, 2.0, cl.y));
 			hu = 1.0 - smoothstep(0.0, 1.0, cl.y);
+		} else if (LOOK == 15) {
+			// smoke under pressure: thick and dark at its sides, folding over as it goes, the curse's light down its middle
+			h = v * 0.55 + (1.0 - y) * 0.34 + (n2 - 0.5) * 0.5 - 0.02;
+			a *= 0.94;
+		} else if (LOOK == 16) {
+			// a note held: blue fire, and rings of sound running down it, bowed like ripples, closer together toward its tip
+			float s = uvv.y * (5.0 + 2.5 * uvv.y) - x * x * 0.55 - tm * 2.6;
+			float ring = smoothstep(0.55, 0.95, sin(s * 6.2832));
+			h = h * 0.82 - 0.02 + 0.42 * ring * smoothstep(0.05, 0.35, v);
+			a *= 0.8 + 0.2 * ring;
 		}
 		a *= smoothstep(0.0, mix(LOOK == 14 ? 0.18 : 0.3, 0.16, little), y);
 	} else {
@@ -967,6 +992,29 @@ void fragment() {
 				dcol = mix(vec3(1.5, 0.4, 0.04), vec3(1.5, 0.06, 0.45), smoothstep(0.25, 0.35, rnd));
 				dcol = mix(dcol, vec3(1.8, 0.9, 1.1), body * smoothstep(0.05, 0.25, -d) * 0.6);
 				dglow = 0.45;
+				tw = 1.0;
+			} else if (LOOK == 15) {
+				// a grain of his powder: a tiny turning flake, violet or ice blue, that catches the light now and then
+				drop = 1.0;
+				float turn = tm * (1.5 + rnd * 2.0) + rnd * 30.0;
+				vec2 q = vec2(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn));
+				float face = 0.25 + 0.75 * abs(sin(turn * 1.7));
+				float d = abs(q.x) / face + abs(q.y) - 0.34;
+				float body = 1.0 - smoothstep(-0.05, 0.05, d);
+				a = body + exp(-r2 * 9.0) * 0.28 * (1.0 - body);
+				dcol = mix(vec3(0.55, 0.16, 1.5), vec3(0.3, 1.0, 1.6), step(0.5, fract(rnd * 7.0)));
+				dcol = mix(dcol, vec3(1.7, 1.9, 2.1), body * smoothstep(0.75, 1.0, face));
+				dglow = 0.55;
+				tw = 1.0;
+			} else if (LOOK == 16) {
+				// a bubble: a thin bright skin, a glint high on one side, nothing inside
+				drop = 1.0;
+				float r1 = sqrt(r2);
+				float skin = exp(-pow(abs((r1 - 0.7) * 10.0), 2.0));
+				float glint = exp(-dot(p - vec2(-0.24, 0.28), p - vec2(-0.24, 0.28)) * 70.0);
+				a = skin * 0.85 + glint + 0.1 * (1.0 - smoothstep(0.6, 0.72, r1));
+				dcol = mix(vec3(0.08, 0.5, 1.2), vec3(0.5, 1.4, 1.5), 0.5 + 0.5 * p.y) + vec3(1.0) * glint;
+				dglow = 0.6;
 				tw = 1.0;
 			}
 			if (HEARTS) {
@@ -1134,6 +1182,26 @@ void fragment() {
 					v = skyline(q, 1.0 - 0.2 * age, 1.3 / W * (1.0 - 0.42 * age), tt * 0.9, vkey);
 					h = banded(min(v * 1.7, 0.95 - 0.26 * q.y / (1.0 - 0.42 * age)) - 0.4 * smoothstep(0.35, 1.0, age));
 					soft = mix(0.45, 0.15, smoothstep(0.0, 0.3, age)) / max(smoothstep(0.0, 0.9, q.y), 0.05);
+				} else if (LOOK == 15) {
+					// a rolling puff, folding in on itself, lit from inside while it is young, then only smoke
+					float sp = rnd * 6.2832 + tt * 0.7 * (rnd < 0.5 ? 1.0 : -1.0);
+					vec2 q = vec2(p.x * cos(sp) - p.y * sin(sp), p.x * sin(sp) + p.y * cos(sp));
+					float b1 = vnoise(vec3(q * 2.1 + rnd * 20.0, tt * 0.5 + rnd * 3.0)) * 0.62 + n3 * 0.38;
+					float edge = length(p) * 1.5 + (b1 - 0.5) * 0.95;
+					v = 0.9 - edge;
+					h = 0.95 - age * 1.5 - edge * 0.55 + (b1 - 0.5) * 0.7;
+					soft = 0.45;
+				} else if (LOOK == 16) {
+					if (fract(rnd * 7.31) < 0.38) {
+						// a ring of sound let go: it opens as it rises and thins away
+						float rr = mix(0.22, 0.74, smoothstep(0.0, 0.8, age));
+						float d = abs(length(p * vec2(1.0, 1.55)) - rr);
+						v = (mix(0.13, 0.05, age) - d) * 4.5;
+						h = 0.86 - age * 0.45;
+						soft = 0.3;
+					} else {
+						h += 0.06 + 0.14 * age;
+					}
 				}
 				a = smoothstep(0.0, soft, v) * fade * box * (LOOK == 9 ? 0.8 : 1.0);
 			}
@@ -1183,6 +1251,13 @@ void fragment() {
 		// (it mostly covers: added up, magenta and orange wash out to a pale pink)
 		col = drop > 0.5 ? dcol : mix(drive_ramp(h), mix(vec3(0.2, 0.02, 0.6), vec3(0.42, 0.05, 1.25), smoothstep(0.1, 0.5, h)), hu);
 		glow = drop > 0.5 ? dglow : 0.1 + 0.3 * smoothstep(0.5, 1.1, h);
+	} else if (LOOK == 15) {
+		// (smoke covers; only the curse's own light adds)
+		col = drop > 0.5 ? dcol : curse_ramp(h);
+		glow = drop > 0.5 ? dglow : 0.04 + 0.6 * smoothstep(0.5, 1.0, h);
+	} else if (LOOK == 16) {
+		col = drop > 0.5 ? dcol : siren_ramp(h);
+		glow = drop > 0.5 ? dglow : 0.4 + 0.45 * smoothstep(0.4, 1.0, h);
 	} else if (LOOK >= 10) {
 		col = cyc_ramp(h, hu);
 		glow = 0.55 + 0.4 * smoothstep(0.3, 1.0, h);
@@ -1213,18 +1288,21 @@ const SHADERS := {
 	"frost_fire": [FLY_FIRE_SHADER, 1], "venom_fire": [FLY_FIRE_SHADER, 1], "ghost_fire": [FLY_FIRE_SHADER, 1],
 	"chroma_fire": [FLY_FIRE_SHADER, 1], "aurora_fire": [FLY_FIRE_SHADER, 1], "dragon_fire": [FLY_FIRE_SHADER, 1],
 	"griefer_fire": [FLY_FIRE_SHADER, 1], "overdrive_fire": [FLY_FIRE_SHADER, 1],
+	"curse_fire": [FLY_FIRE_SHADER, 1], "siren_fire": [FLY_FIRE_SHADER, 1],
 }
 # (Dec 11, the type-shared flames: their LOOK in FLY_FIRE_SHADER; Dec 16: the Infernal Dragon's "dragonfire", 12;
-# Dec 25: The Griefer's own, 13; Dec 26: the demon synth cadet's, 14)
+# Dec 25: The Griefer's own, 13; Dec 26: the demon synth cadet's, 14; Dec 31: the Cursed Djinn's, 15, and the Siren's, 16)
 const NEW_FLAME_LOOK := {"coin_fire": 4, "bubble_fire": 5, "swamp_fire": 6, "frost_fire": 7, "venom_fire": 8,
-	"ghost_fire": 9, "chroma_fire": 10, "aurora_fire": 11, "dragon_fire": 12, "griefer_fire": 13, "overdrive_fire": 14}
+	"ghost_fire": 9, "chroma_fire": 10, "aurora_fire": 11, "dragon_fire": 12, "griefer_fire": 13, "overdrive_fire": 14,
+	"curse_fire": 15, "siren_fire": 16}
 # Flame kinds with a look of their own -> their material (FLY_FIRE_SHADER variants). The demon's wardrobe ids
 # (Characters.TRAILS["demon"]) for the outfits' own flames, plus the owner-only set's.
 const FLAME_LOOKS := {"magma": "magma_fire", "abyss_glow": "abyss_fire", "prismatic_flame": "prismatic_fire",
 	"sara_hearts": "sara_hearts",
 	"coin_toss": "coin_fire", "bubble_spray": "bubble_fire", "swamp_gas": "swamp_fire", "frostfire": "frost_fire",
 	"venom_flame": "venom_fire", "ghostfire": "ghost_fire", "chroma_cycle": "chroma_fire", "aurora_flame": "aurora_fire",
-	"dragonfire": "dragon_fire", "griefer_flame": "griefer_fire", "overdrive_flame": "overdrive_fire"}
+	"dragonfire": "dragon_fire", "griefer_flame": "griefer_fire", "overdrive_flame": "overdrive_fire",
+	"curse_smoke": "curse_fire", "siren_song": "siren_fire"}
 
 
 static func _mat(key: String) -> ShaderMaterial:
@@ -1602,6 +1680,8 @@ class FlyFlames extends Node3D:
 		"dragonfire": [1.25, 1.6, 2.0, 1.6, 1.05, 3.2, 0.75],   # (Dec 16) forked crimson tongues; shed scales fluttering down
 		"griefer_flame": [1.45, 1.2, 2.1, 4.0, 1.0, 2.7, 1.1],  # (Dec 25) two-colored tongues, some curling; falling grapes
 		"overdrive_flame": [1.35, 1.4, 2.0, 0.0, 0.9, 1.35, 0.8],  # (Dec 26) tongues clipped flat; a few square sparks
+		"curse_smoke": [1.9, 1.9, 1.1, 0.8, 0.6, 1.5, 0.6],      # (Dec 31) rolling smoke; powder that hangs and sinks
+		"siren_song": [1.6, 1.8, 1.5, 0.0, 0.8, 1.55, 0.55],    # (Dec 31) blue fire and rings of sound; bubbles
 	}
 
 	func _ready() -> void:
