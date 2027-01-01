@@ -231,7 +231,7 @@ static func _slot_of(it: Dictionary) -> String:
 # Puts something of yours on, and shows it in the Wardrobe. (Main menu only.)
 func _wear(it: Dictionary) -> void:
 	var slot := _slot_of(it)
-	var on := Characters.with_body(main.outfits[it["role"]], slot, str(it["value"]), it["role"])
+	var on := Unlocks.dress(main.outfits[it["role"]], slot, str(it["value"]), it["role"])
 	if Unlocks.card_locked(it["role"], slot, it["value"], on):
 		m.say("That is for another body, and the rest of its outfit isn't yours yet.")
 		return

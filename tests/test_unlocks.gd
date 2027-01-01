@@ -39,6 +39,7 @@ func _run() -> void:
 	_levels()
 	_starters()
 	_owned()
+	_won_pieces()
 	_vouchers()
 	_loot()
 	_linked()
@@ -298,6 +299,45 @@ func _owned() -> void:
 	for i in all_items:
 		counts[i["kind"]] = counts.get(i["kind"], 0) + 1
 	print("      items: %d (%s)" % [all_items.size(), ", ".join(counts.keys().map(func(k): return "%s %d" % [k, counts[k]]))])
+
+
+# Ted, Dec 31: "a new player won't be able to wear any of their new skins until they're lucky enough for full outfits". One piece won, of
+# the men's or the women's, goes on with the starter set's others.
+func _won_pieces() -> void:
+	Unlocks.force_all = false
+	Progress.reset_memory()
+	_start()
+	var d := Progress.data()
+	var start: Array = d["owned"].duplicate()
+	var bad := []
+	var n := 0
+	for role in ["angel", "demon"]:
+		var home := Unlocks.home_outfit(role)
+		var wins := {}
+		for slot in Characters.BODY_SLOTS:
+			for o in Characters.options(slot, role):
+				var v := str(o[0])
+				if not Characters.body_kind(v) in ["man", "woman"] or not Unlocks.item_for(role, slot, v).contains(":%s:" % slot) or Unlocks.owns(role, slot, v):
+					continue
+				d["owned"] = start + [Unlocks.item_for(role, slot, v)]
+				var on := Unlocks.dress(home, slot, v, role)
+				n += 1
+				if on[slot] != v or Characters.body_of(on) == "" or not Unlocks.look_owned(on, role) or Characters.own_outfit(on, role)[slot] != v or Unlocks.waits_for_body(Unlocks.item(Unlocks.item_for(role, slot, v))) != "":
+					bad.append("%s %s %s" % [role, slot, v])
+				elif Characters.BODY_SLOTS.any(func(s): return s != slot and on[s] != home[s]):
+					bad.append("%s %s %s: more than it changed" % [role, slot, v])
+				if not wins.has([slot, Characters.body_kind(v)]):
+					wins[[slot, Characters.body_kind(v)]] = v
+		# a man's head on, then a woman's upper won: the head makes room
+		d["owned"] = start + [Unlocks.item_for(role, "head", wins[["head", "man"]]), Unlocks.item_for(role, "upper", wins[["upper", "woman"]])]
+		var two := Unlocks.dress(Unlocks.dress(home, "head", wins[["head", "man"]], role), "upper", wins[["upper", "woman"]], role)
+		check(two["upper"] == wins[["upper", "woman"]] and two["head"] == home["head"] and Unlocks.look_owned(two, role) and Characters.body_of(two) == "woman",
+				"%s: a woman's upper body over a man's head: the starter set's head comes back, nothing that isn't yours" % role)
+	check(n > 60 and bad.is_empty(), "a starter's outfit with any one piece won: %d pieces, all worn with the rest of it as it was %s" % [n, bad.slice(0, 5)])
+	d["owned"] = start
+	var worn := Unlocks.home_outfit("angel")
+	worn["lower"] = "SnowAngel"
+	check(Characters.own_outfit(worn, "angel") == Characters.own_outfit(Unlocks.home_outfit("angel"), "angel"), "a piece you don't own is still swapped for the starter's own")
 
 
 func _vouchers() -> void:

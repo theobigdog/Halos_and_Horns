@@ -299,14 +299,9 @@ static func owned_outfit(o: Dictionary, role: String, keep := {}) -> Dictionary:
 		for s in ["upper", "lower"]:
 			if owns(role, s, out.get(s, "")):
 				continue
-			# (for the body the other piece is, when that's owned and the head fits it: a skull on a man's body stays on one)
-			var kind := Characters.body_kind(str(out["head"]))
+			# (one that goes with the other piece too, when that's owned: a skull on a man's body stays on one)
 			var other := "lower" if s == "upper" else "upper"
-			if owns(role, other, out.get(other, "")) and Characters.head_fits(kind, Characters.body_kind(str(out[other]))):
-				kind = Characters.body_kind(str(out[other]))
-				if kind == Characters.ANY_BODY:
-					kind = Characters.worn_body(out)
-			var alt := _owned_piece(role, s, kind)
+			var alt := _owned_piece(role, s, out, owns(role, other, out.get(other, "")))
 			if alt == "":
 				for s2 in Characters.BODY_SLOTS:
 					out[s2] = home[s2]
@@ -324,11 +319,49 @@ static func owned_outfit(o: Dictionary, role: String, keep := {}) -> Dictionary:
 	return out
 
 
-static func _owned_piece(role: String, slot: String, kind: String) -> String:
+# An upper or lower of yours that goes with this outfit's head (and its other piece, if `both`): the head's own kind first (a piece cut
+# for its body, as it always was), then whatever of yours can be on one body with it: a starter set's, which goes with everybody's since
+# Jan 1. "" if none.
+static func _owned_piece(role: String, slot: String, o: Dictionary, both: bool) -> String:
+	var body := Characters.worn_body(o) if both else Characters.body_kind(str(o["head"]))
+	var any := ""
 	for e in Characters.options(slot, role):
-		if Characters.piece_fits(Characters.body_kind(str(e[0])), kind) and owns(role, slot, e[0]):
-			return str(e[0])
-	return ""
+		var v := str(e[0])
+		var w := o.duplicate()
+		w[slot] = v
+		if not both:
+			w["lower" if slot == "upper" else "upper"] = v
+		if not owns(role, slot, v) or Characters.body_of(w) == "":
+			continue
+		if Characters.body_kind(v) in [body, Characters.ANY_BODY]:
+			return v
+		if any == "":
+			any = v
+	return any
+
+
+# What picking `value` puts on over `worn`: Characters.with_body, but if that brings pieces you don't have yet, your own stay on and what
+# can't be on one body with the new piece becomes your starter set's (Ted, Dec 31: "a new player won't be able to wear any of their new
+# skins until they're lucky enough for full outfits"). A piece that isn't yours, or that nothing of yours goes with: as with_body says,
+# for its locked card.
+static func dress(worn: Dictionary, slot: String, value: String, role: String) -> Dictionary:
+	var o := Characters.with_body(worn, slot, value, role)
+	if all_unlocked() or not slot in Characters.BODY_SLOTS or look_owned(o, role) or not owns(role, slot, value):
+		return o
+	return _around(worn, slot, value, role, o)
+
+
+static func _around(worn: Dictionary, slot: String, value: String, role: String, other: Dictionary) -> Dictionary:
+	var home := home_outfit(role)
+	var rest := Characters.BODY_SLOTS.filter(func(s): return s != slot)
+	for pick in [[worn, worn], [worn, home], [home, worn], [home, home]]:
+		var w := worn.duplicate()
+		w[slot] = value
+		for i in 2:
+			w[rest[i]] = pick[i].get(rest[i], "")
+		if Characters.body_of(w) != "" and rest.all(func(s): return owns(role, s, w[s])):
+			return Characters.with_body(w, slot, value, role)
+	return other
 
 
 # May the whole body of this look be worn (the shrine and the matching sets only offer those)?
