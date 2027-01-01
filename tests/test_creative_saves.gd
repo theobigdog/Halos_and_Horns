@@ -886,13 +886,6 @@ func _ladder() -> String:
 # ---- the map lists, the updater's leftovers ----
 
 func _list() -> void:
-	MapData.list_maps()
-	var first: String = MapData.BUILT_IN[0]
-	var was: Array = MapData._names.get(first, [0, 0, ""]).duplicate()
-	MapData._names[first] = [was[0], was[1], "(not read again)"]
-	check(MapData.list_maps()[0]["name"] == "(not read again)", "the lists don't read a map file again that is as it was")
-	MapData._names[first] = [was[0], was[1] + 1, "(not read again)"]
-	check(MapData.list_maps()[0]["name"] == was[2] and was[2] != "", "...one of another size they do (%s)" % was[2])
 	var p := make("Listed aaa")
 	var called := func() -> String:
 		for e in MapData.list_maps():
@@ -900,6 +893,11 @@ func _list() -> void:
 				return e["name"]
 		return ""
 	check(called.call() == "Listed aaa", "a new map is listed")
+	var size := FileAccess.get_size(p)
+	MapData._names[p] = [FileAccess.get_modified_time(p), size, "(not read again)"]   # (the game's own maps are in a list of names: MapData.NAMES)
+	check(called.call() == "(not read again)", "the lists don't read a map file again that is as it was")
+	MapData._names[p] = [FileAccess.get_modified_time(p), size + 1, "(not read again)"]
+	check(called.call() == "Listed aaa", "...one of another size they do (%s)" % called.call())
 	var m := MapData.load_file(p)
 	m["name"] = "Listed bbb"
 	MapData.save_file(m, p)
