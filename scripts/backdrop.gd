@@ -203,11 +203,13 @@ static func _noise(seed: int, freq: float, kind := FastNoiseLite.TYPE_SIMPLEX_SM
 
 # A ring of ground from just past the map's corners out to `outer`: height(x, z) and colour(x, z, height, slope)
 # decide its shape and look. Returns the mesh's node.
-static func _terrain(n: Node3D, half: float, outer: float, height: Callable, colour: Callable, kind := "ground") -> MeshInstance3D:
+static func _terrain(n: Node3D, half: float, outer: float, height: Callable, colour: Callable, kind := "ground", to_floor := false) -> MeshInstance3D:
 	var inner := half * 1.42 + 2.0
 	var around := 120 if _low() else 180
 	var radial := 32 if _low() else 46
 	var pts := []
+	if to_floor:
+		pts = _up_to_the_floor(half, inner, around, height)
 	for i in radial + 1:
 		var t := float(i) / radial
 		var r := inner + (outer - inner) * pow(t, 1.7)   # (closer rings near the map, where you look most)
@@ -220,7 +222,7 @@ static func _terrain(n: Node3D, half: float, outer: float, height: Callable, col
 		pts.append(row)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in radial:
+	for i in pts.size() - 1:
 		for j in around:
 			var j1 := (j + 1) % around
 			var a: Vector3 = pts[i][j]
@@ -248,6 +250,8 @@ static func _terrain(n: Node3D, half: float, outer: float, height: Callable, col
 	mi.mesh = st.commit()
 	mi.material_override = _vmat(kind)
 	n.add_child(mi)
+	if to_floor:
+		return mi
 	# the flat ground between the walls and the ring (round the map's square, not under it, when it has land)
 	var big := inner * 2.0 + 4.0
 	var amat := _mat(colour.call(inner, 0.0, 0.0, 0.0))
@@ -266,6 +270,22 @@ static func _terrain(n: Node3D, half: float, outer: float, height: Callable, col
 		apron.position = Vector3(s[1].x, -0.05, s[1].y)
 		n.add_child(apron)
 	return mi
+
+
+# The rows of points that bring the ring's ground in to the map's floor, just under its edge (Jan 1 2027, Sara: "a flat sheet of sand cutting through the
+# mound"). The flat square below is for ground that is level where the ring begins. A beach isn't: the square cut through it and its corners lay on the sea.
+static func _up_to_the_floor(half: float, inner: float, around: int, height: Callable) -> Array:
+	var side := _hole if _hole > 0.0 else half + 0.5   # (the floor reaches half + 1; land of the map's own ends at _hole)
+	var rows := []
+	for k: float in ([0.0, 0.25, 0.5, 0.75] if _hole > 0.0 else [-1.0, 0.0, 0.25, 0.5, 0.75]):   # (-1: the middle, under the floor)
+		var row := []
+		for j in around:
+			var way := Vector2.from_angle(TAU * j / around)
+			var r := minf(side / maxf(absf(way.x), absf(way.y)), inner - 0.2)
+			var p := way * (lerpf(r, inner, k) if k >= 0.0 else 0.5)
+			row.append(Vector3(p.x, lerpf(-0.05, height.call(p.x, p.y), smoothstep(0.0, 1.0, maxf(k, 0.0))), p.y))
+		rows.append(row)
+	return rows
 
 
 # Rises from nothing at the inner edge of the ring (so the walls and the map's corners stay clear).
@@ -542,7 +562,10 @@ static func _ocean(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 		isles.append([Vector2(at.x, at.z), rng.randf_range(18.0, 40.0), rng.randf_range(8.0, 22.0)])
 	var height := func(x: float, z: float) -> float:
 		var d := Vector2(x, z).length()
-		var h := -smoothstep(shore - 14.0, shore + 30.0, d) * 6.0 + bumps.get_noise_2d(x, z) * 0.6   # the beach shelving away
+		var dune: float = bumps.get_noise_2d(x, z) * 0.6
+		if dune < 0.0:   # (shallow where the beach is still dry: deeper than the sea they were holes full of water, which the flat sheet hid)
+			dune *= lerpf(0.33, 1.0, smoothstep(shore - 8.0, shore + 10.0, d))
+		var h := -smoothstep(shore - 14.0, shore + 30.0, d) * 6.0 + dune   # the beach shelving away
 		for il in isles:
 			var r: float = il[1]
 			var k := 1.0 - (Vector2(x, z) - (il[0] as Vector2)).length() / r
@@ -555,7 +578,7 @@ static func _ocean(n: Node3D, half: float, rng: RandomNumberGenerator) -> void:
 			c = Color(0.34, 0.5, 0.25).lerp(Color(0.45, 0.42, 0.38), smoothstep(0.3, 0.6, slope))     # island grass and rock
 		c = c.darkened(0.06 * bumps.get_noise_2d(x * 4.0, z * 4.0))
 		return c
-	_terrain(n, half, 560.0, height, colour, "ground")
+	_terrain(n, half, 560.0, height, colour, "ground", true)
 	var sea := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(1200, 1200)
