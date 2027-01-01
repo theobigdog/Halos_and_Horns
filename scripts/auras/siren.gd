@@ -5,12 +5,14 @@
 #   - 2 little bows of sound (three thin arcs, one inside another) going out from her to the sides at shoulder height;
 #   - 3 the fine bubbles that follow the big ones;
 #   - 4 a few specks of light off her sequins, drifting, with a slow twinkle.
+#   - 5, 6 rings and bubbles with a shorter life, let go only on the run: her song hangs on behind her.
 # Her face stays clear: nothing is born in front of it. Each has a life, so on the run it is left behind where it was born; softer
 # then. (How an aura file works, what its code can use and the rules it keeps: the header of rainbow_keeper.gd.)
 extends RefCounted
 
 const LABEL := "Encore"
-const PARTS := [11, 4, 8, 12, 12]   # bubbles with notes, rings on the ground, bows of sound, fine bubbles, specks (47)
+const PARTS := [11, 4, 8, 12, 12, 6, 14]   # bubbles with notes, rings on the ground, bows of sound, fine bubbles, specks, then only in the
+# wake: rings on the ground, bubbles with notes (67)
 
 const HELPERS := """
 float si_seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
@@ -70,6 +72,21 @@ const VERTEX := """
 			pc = vec3(cos(an) * r + 0.02 * sin(age * 11.0 + rnd * 7.0), 0.06 + age * 1.15, sin(an) * r + 0.02 * cos(age * 10.0 + rnd * 5.0));
 			sz = 0.012 + 0.013 * hf(cy, s3 + 0.6);
 			fade = smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.75, 1.0, age)) * mix(1.0, 0.7, run);
+		} else if (part == 5) {
+			// a ring where she has just run, opening as it goes
+			ground = 1.0;
+			P = 2.0; t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
+			pc = vec3(0.0, 0.014, 0.0);
+			patch = 0.62;
+			sz = 1.0;
+			fade = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)) * 0.85 * smoothstep(1.5, 4.0, aura_speed(age * P));
+		} else if (part == 6) {
+			P = mix(1.8, 2.5, s2); t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
+			float an = 6.2832 * hf(cy, s3 + 0.3);
+			pc = vec3(cos(an) * 0.36, 0.25 + 0.95 * hf(cy, s3 + 0.5) + 0.35 * age, sin(an) * 0.3);
+			sz = (0.05 + 0.034 * hf(cy, s3 + 0.6)) * smoothstep(-0.25, 0.25, age);
+			ex = 0.2 * sin(age * 5.0 + rnd * 6.0);
+			fade = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.65, 1.0, age)) * smoothstep(1.5, 4.0, aura_speed(age * P));
 		} else {
 			// specks of light off the sequins
 			P = mix(4.5, 6.5, s2); t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
@@ -83,7 +100,7 @@ const VERTEX := """
 """
 
 const FRAGMENT := """
-		if (part == 0) {
+		if (part == 0 || part == 6) {
 			// a clear film, sea-blue to violet round its rim, a highlight up on its left; the note inside leans as it floats
 			float d = sqrt(r2);
 			float rim = smoothstep(0.55, 0.84, d) * (1.0 - smoothstep(0.86, 0.93, d));
@@ -100,7 +117,7 @@ const FRAGMENT := """
 			col = mix(film, ink, note);
 			col = mix(col, vec3(1.2), shine * (1.0 - note));
 			glow = mix(0.45, 0.25, note);
-		} else if (part == 1) {
+		} else if (part == 1 || part == 5) {
 			// two fine lines close together, the outer one trembling a little
 			float d = sqrt(r2);
 			float an = atan(p.y, p.x);
