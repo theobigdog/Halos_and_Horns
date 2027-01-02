@@ -79,7 +79,7 @@ func goes(prop: Node3D) -> void:
 func rests(prop: Node3D) -> void:
 	if not _on() or _type(prop) == "":
 		return
-	if prop.has_meta("leans") and prop.has_meta("rests") and not prop.has_meta("prop_index"):
+	if prop.has_meta("leans") and not prop.has_meta("prop_index") and (prop.has_meta("rests") or is_in(prop) and _once_more(prop.get_instance_id())):
 		_bot_tips(prop)   # (a practice bot, knocked off what it leant on: knock.gd _settle has the host see to a real one)
 	var at := prop.global_position
 	if not prop.has_meta("leans") or _gone.any(func(g: Array) -> bool: return at.distance_to(g[0]) < 3.0):

@@ -11,7 +11,7 @@ const LookAlikes = preload("res://scripts/look_alikes.gd")
 const TOUCH := 0.01          # m in each other before it counts as a meeting
 const WELL_IN := 0.06        # m: further in than this to begin with, they are left to get out of each other (chairs under a table; knock.gd OVERLAP_IN)
 const LEANS := 0.02          # m a falling one may sink into what it comes down on, before it lies against that
-const DEEP := 0.06           # m in something as it comes to rest: the host works out where it goes from there (prop_settle.gd STUCK_ROUND)
+const DEEP := 0.045          # m in something as it comes to rest: the host works out where it goes from there (prop_settle.gd STUCK_ROUND)
 const ON_TOP := 0.1          # m below its top: what stands from there up lies on it
 const PUSHED_UP := 3.0       # rad/s at most, by something that comes at it while it lies against that
 const OVER_US := 0.05        # m above its foot: what goes over there doesn't hold it up
@@ -22,6 +22,12 @@ const TILTS := 0.5           # m/s, the top of it: as fast as it must fall again
 static func near(k: Node, mid: Vector3, reach: float) -> Array:
 	var out := []
 	var prop: Node3D = k.prop
+	var belts: Array = k.Rides.with_paths(prop.get_tree())
+	var t: float = k.Rides.host_now()
+	var rides := func(at: Vector3) -> bool: return belts.any(func(r: Node) -> bool: return r.part_at(at, t) > -2)
+	var half := PropLib.half_width(k.type_name) if PropLib.TYPES.has(k.type_name) else 0.0
+	if not belts.is_empty() and [Vector3.ZERO, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK].any(func(way: Vector3) -> bool: return rides.call(k.pos + way * half)):
+		return out   # (pushed off a belt or out of a cabin: whatever lies beside that doesn't keep it on there, till it is clear of it)
 	var ball := SphereShape3D.new()
 	ball.radius = reach
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -38,7 +44,8 @@ static func near(k: Node, mid: Vector3, reach: float) -> Array:
 			var now := LookAlikes.of(e[0])   # (that list is as of the beginning of this step, and a real one is where it is now)
 			if not now.is_empty() and now[2].origin.distance_to(mid) < reach + now[3]:
 				out.append([now[0], now[1], now[2]])
-	return out
+	# (goods on a belt go their own way, one close behind another: what is pushed off in front of them doesn't take them along)
+	return out if belts.is_empty() else out.filter(func(e: Array) -> bool: return not rides.call(e[0].global_position))
 
 
 # How deep are two of them in each other (less than 0: that far apart)? `lift`: so much of the first one's underside doesn't count.

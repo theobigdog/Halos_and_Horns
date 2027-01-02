@@ -112,7 +112,7 @@ func _run() -> void:
 				main.bump(it, push, null)
 			await frames(240)
 			var how := them.map(func(it: Node3D) -> Basis: return it.global_basis.orthonormalized() if it != player else (Basis(Vector3.UP, player.shown_yaw()) * player._tumble).orthonormalized())
-			var tall := how.map(func(b: Basis) -> float: return snappedf(PropLib.half_tall(t, b) * 2.0, 0.01))
+			var tall := how.map(func(b: Basis) -> float: return snappedf(PropLib.half_tall(t, PropLib.lying(b) if Settle.rolls(t) else b) * 2.0, 0.01))   # (something round has rolled: its look only, its box lies flat)
 			check(not how.any(func(b: Basis) -> bool: return Settle.on_end(t, b)) and absf(tall[0] - tall[1]) < 0.03 and absf(tall[0] - tall[2]) < 0.03,
 					"a %s shoved along its %s ends up %s m high, real, bot and player (it is %.2f by %.2f by %.2f)" % [t, "width" if way == 0 else "depth", tall, PropLib.dims(t).x, PropLib.dims(t).y, PropLib.dims(t).z])
 			them[0].free()
