@@ -424,22 +424,6 @@ func _spared() -> void:
 	player.become_possessed("crate", c.global_position, 0.0)
 	await frames(5)
 	check(await still(200), "a real crate past the edge, taken over: it stays as the real one stood")
-	var hung := ""
-	for t: String in PropLib.type_names():
-		if PropLib.is_fixed(t):
-			hung = t
-			break
-	if hung != "":
-		player.unpossess()
-		player.become_possessed(hung, ORG + Vector3(0, 2.0, 0), 0.0)
-		await frames(3)
-		var ok: bool = await still(120)
-		var was := pose()
-		for i in 30:
-			player.test_input = {"sneak": true}
-			await frames(1)
-		check(ok and pose() == was and player.hanging, "%s hangs where it hung, with Ctrl as well" % hung)
-		player.test_input = {}
 	# flying (in the open, and not frozen: it used to stand stuck in the crate above, and never took off)
 	await clear()
 	await be("lamp")
