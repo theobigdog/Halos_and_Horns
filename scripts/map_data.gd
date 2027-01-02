@@ -45,14 +45,14 @@ const BUILT_IN := ["res://maps/playground.json", "res://maps/lava_swamp.json", "
 		"res://maps/restless_acre.json", "res://maps/undercroft.json",
 		"res://maps/cloud_nine.json", "res://maps/last_resort.json", "res://maps/day_care.json", "res://maps/everything_must_go.json",
 		"res://maps/well_done.json", "res://maps/do_not_touch.json", "res://maps/no_refunds.json", "res://maps/take_a_number.json", "res://maps/halo_works.json", "res://maps/choir_practice.json", "res://maps/lost_and_found.json",
-		"res://maps/battleground_polished.json"]
+		"res://maps/battleground_polished.json", "res://maps/stairway_under_repair.json"]
 # What they are called, as their files say (tests/test_builtin_maps.gd compares). Every start asks (report.gd) and so does the list of maps: 0.07 s to read it out of the files.
 const NAMES := {"res://maps/playground.json": "Playground", "res://maps/lava_swamp.json": "Lava Swamp", "res://maps/ash_island.json": "Ash Island", "res://maps/snowed_in.json": "Snowed In",
 		"res://maps/last_call.json": "Last Call", "res://maps/restless_acre.json": "Restless Acre", "res://maps/undercroft.json": "The Undercroft", "res://maps/cloud_nine.json": "Cloud Nine",
 		"res://maps/last_resort.json": "The Last Resort", "res://maps/day_care.json": "Cherub Day Care", "res://maps/everything_must_go.json": "Everything Must Go",
 		"res://maps/well_done.json": "Well Done", "res://maps/do_not_touch.json": "Do Not Touch", "res://maps/no_refunds.json": "No Refunds", "res://maps/take_a_number.json": "Take a Number",
 		"res://maps/halo_works.json": "Halo Works", "res://maps/choir_practice.json": "Choir Practice", "res://maps/lost_and_found.json": "Lost & Found",
-		"res://maps/battleground_polished.json": "Battleground polished"}
+		"res://maps/battleground_polished.json": "Battleground polished", "res://maps/stairway_under_repair.json": "Stairway Under Repair"}
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"

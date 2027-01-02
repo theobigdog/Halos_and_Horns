@@ -262,7 +262,8 @@ static func _ramp(k: Dictionary, solids: Array) -> void:
 	var hull := []
 	for x: float in [-hx, hx]:
 		for z: float in [-HALF, HALF]:
-			hull.append_array([at.call(x, 0.0, z), at.call(x, -0.16, z)])
+			hull.append_array([at.call(x, 0.01 if x > 0.0 else 0.0, z), at.call(x, -0.16, z)])
+		hull.append(Vector3(hx + 0.12, RISE - 0.03, x / hx * HALF))   # (a lip over the joint at its top: a flat-footed workbench caught on it, both being level)
 	_solid_hull(solids, hull)
 
 

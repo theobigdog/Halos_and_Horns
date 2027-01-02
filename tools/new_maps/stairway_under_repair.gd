@@ -11,6 +11,7 @@ extends SceneTree
 const HALF := 30.0
 const UP := 2.5                 # from one landing to the next
 const LANDINGS := 16
+const FLOOR := 0.02           # the marble of the yard
 const MID := 11.5               # a landing's middle; it is 9 m square: 7 to 16
 const IN := 7.0
 const LANE := 14.6              # the ramps' middle line
@@ -50,7 +51,7 @@ func _initialize() -> void:
 
 
 func _ground() -> void:
-	k.g("marble", 0, 0, HALF * 2.0, HALF * 2.0, {"y": -0.5, "thick": 0.5})
+	k.g("marble", 0, 0, HALF * 2.0, HALF * 2.0, {"y": -0.5 + FLOOR, "thick": 0.5})   # (a little over the map's own ground, or the two fight)
 	k.g("lava_pool", 0, 0, 13.2, 13.2, {"y": 0.0, "thick": 0.05})
 	for q in 4:
 		var d := Vector2.from_angle(PI * 0.5 * q)
@@ -71,21 +72,22 @@ func _tower() -> void:
 		var mid: Vector2 = (corner(n) + corner(n + 1)).normalized() * LANE
 		k.b("sr_ramp", mid.x, mid.y, [180.0, 90.0, 0.0, 270.0][n % 4], {"y": top(n), "loose": true})
 	for n: int in VENTS:
-		k.b("ember_vent", corner(n).x, corner(n).y, 45.0 if n % 2 == 0 else 135.0, {"y": top(n), "loose": true})
+		k.b("ember_vent", corner(n).x, corner(n).y, 45.0 if n % 2 == 0 else 135.0, {"y": maxf(top(n), FLOOR), "loose": true})
 	# scaffolding up the outside of every corner
 	for q in 4:
 		for lv in 4:
 			k.b("sr_scaffold", CORNER[q].x * MID, CORNER[q].y * 17.05, 0.0, {"y": lv * 10.0 - 0.52, "loose": true})
 			k.b("sr_scaffold", CORNER[q].x * 17.05, CORNER[q].y * MID, 90.0, {"y": lv * 10.0 - 0.52, "loose": true})
-	# what is left of the golden railing: a length or two on most landings, all of it at the top
+	# what is left of the golden railing: a length or two on every landing, all of it at the top. (None beside the end of a ramp:
+	# it stands 10 cm inside the ramp's width, and a workbench stuck there. One side lies 6 mm lower: where two meet, their tops would lie in one plane.)
 	for n in range(1, LANDINGS):
 		var s: Vector2 = CORNER[n % 4]
-		for i: int in [[-1, 1], [0], [1], [-1, 0]][(n * 3) % 4]:
+		for i: int in [[0, 1], [0], [1], [0]][(n * 3) % 4]:
 			k.b("gilt_balustrade", s.x * (MID + i * 3.0), s.y * 15.75, 0.0, {"y": top(n), "loose": true})
-		for i: int in [[0], [-1, 0], [1], [-1, 1]][(n * 5 + 1) % 4]:
-			k.b("gilt_balustrade", s.x * 15.75, s.y * (MID + i * 3.0), 90.0, {"y": top(n), "loose": true})
+		for i: int in [[0], [0, 1], [1], [0]][(n * 5 + 1) % 4]:
+			k.b("gilt_balustrade", s.x * 15.75, s.y * (MID + i * 3.0), 90.0, {"y": top(n) - 0.006, "loose": true})
 	for i in 6:
-		k.b("gilt_balustrade", 24.75, 8.5 + i * 3.0, 90.0, {"y": top(LANDINGS), "loose": true})
+		k.b("gilt_balustrade", 24.75, 8.5 + i * 3.0, 90.0, {"y": top(LANDINGS) - 0.006, "loose": true})
 		k.b("gilt_balustrade", 8.5 + i * 3.0, 24.75, 0.0, {"y": top(LANDINGS), "loose": true})
 
 
