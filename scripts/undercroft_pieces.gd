@@ -226,14 +226,19 @@ static func _portal() -> Array:
 	return out
 
 
+# (The tall one carries the hall's vault, six meters up, and nobody stands on what that leaves of its top: a slope from the rim up into the stone, steeper
+# than anybody stays on. Jan 1 2027: a demon hung in mid-air beside it, by the edge of its round foot.)
 static func _column(h: float, r: float) -> Array:
 	var c: Dictionary = Shapes.column_plan(h, r)
-	return [_drum(r, r, 0.0, c["foot"] * 0.62), _drum(r * 0.93, c["shaft"], c["foot"] * 0.62, c["foot"]), _drum(c["shaft"], c["neck"], c["foot"], c["cap"]),
+	var top := [_drum(r * 0.975, 0.02, h - 0.02, h + r * 1.8)] if h > 4.0 else []
+	return top + [_drum(r, r, 0.0, c["foot"] * 0.62), _drum(r * 0.93, c["shaft"], c["foot"] * 0.62, c["foot"]), _drum(c["shaft"], c["neck"], c["foot"], c["cap"]),
 			_drum(c["neck"], r * 0.97, c["cap"], h - 0.16), _drum(r * 0.97, r * 0.97, h - 0.16, h)]
 
 
 # The vault: a slab from edge to edge, and down each corner a stack of blocks that follows the groins (cut at each height, what is
 # solid in a corner is a square: Shapes.vault_in says how far in from the bay's middle it begins).
+const FOOT := 0.51   # m (times the size of the vault)
+
 static func _vault() -> Array:
 	const LOW := 0.08   # (halfway down the ribs, so a head stops between the web and the ribs)
 	var top: float = Shapes.VAULT_CROWN
@@ -249,6 +254,17 @@ static func _vault() -> Array:
 						pts.append(Vector3(p.x * sx, y, p.y * sz))
 				out.append(_hull(pts))
 	out.append(_drum(0.2, 0.32, top - 0.25, top, Vector3.ZERO, 10))   # the boss
+	# Round each foot nobody stands. What the vault leaves of the top of a column under it is too narrow for anybody: a round-footed body hung on its very
+	# edge, in mid-air beside it. This reaches as far as a cellar column's rim, and a body it holds off that far slides down. (Jan 1 2027; the hall's: _column)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var pts := []
+			for y: float in [0.02, 0.72]:
+				pts.append(Vector3(2.0 * sx, y, 2.0 * sz))
+				for i in 5:
+					var a := PI * 0.5 * i / 4.0
+					pts.append(Vector3((2.0 - cos(a) * FOOT) * sx, y, (2.0 - sin(a) * FOOT) * sz))
+			out.append(_hull(pts))
 	return out
 
 

@@ -168,7 +168,15 @@ void fragment() {
 """
 
 # What is small (the pen's SOLID) in an office: its steel is brushed and wiped, not weathered brass, its paint and plastic are scuffed here and there.
-const STEEL := """	} else if (sub == METAL) {
+const SHEET := 11   # (a substance of its own: big polished sheets, an elevator's doors: tall soft streaks and no hand marks)
+const STEEL := """	} else if (sub == 11) {
+		vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float brush = n3(vec3(lp.x * 640.0 + seed * 9.0, lp.y * 7.0, lp.z * 640.0)) - 0.5;
+		float streak = n3(vec3((lp.x + lp.z) * 6.0, lp.y * 0.25, seed * 3.0)) * 0.65 + n3(vec3((lp.x + lp.z) * 23.0, lp.y * 0.4, seed)) * 0.35;
+		col = base * (0.80 + 0.36 * streak) * mix(0.88, 1.12, room(rv)) * (1.0 + 0.12 * brush * seen(640.0, pw));
+		glow = base * 0.10;
+		metal = 0.3; rough = 0.34 + 0.1 * brush; spec = 0.6;
+	} else if (sub == METAL) {
 		vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 		float brush = n3(vec3(lp.x * 640.0 + seed * 9.0, lp.y * 7.0, lp.z * 640.0)) - 0.5;
 		float hands = smoothstep(0.52, 0.80, fb(lp * 3.1 + seed * 5.0));

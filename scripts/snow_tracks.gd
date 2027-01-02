@@ -14,11 +14,10 @@ const PRINT_RADIUS := 0.3
 const TRACKS_SHADER := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform sampler2D trample : filter_linear;
+uniform sampler2D trample : filter_nearest, repeat_disable;
 uniform vec4 area;            // centre x, centre z, width, 0
 uniform float clock;
 uniform float refill = 75.0;
-uniform float texel = 0.004;
 uniform float deep = 0.0;     // 1: prints in deep blue-white snow (a snowed-in map, Dec 23): blue shadow, not slush
 varying vec3 wp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -26,18 +25,26 @@ float n2(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
 }
+// how trampled one pixel of the map is: 1 = just now, above 1 = still melting
+float worn(ivec2 at, ivec2 most) { return max(1.0 - (clock - texelFetch(trample, clamp(at, ivec2(0), most), 0).r) / refill, 0.0); }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 uv = (wp.xz - area.xy) / area.z + 0.5;
-	// soften the pixel edges: blend this spot with its neighbours, each turned into "how trampled"
+	// A smooth curve through the 16 pixels round this spot, each first turned into "how trampled". (Jan 1 2027, Sara: "Snow looks pixelated": the
+	// card used to blend the times themselves, and between now and "never" that leaves a hard step, a staircase along every track.)
+	ivec2 size = textureSize(trample, 0);
+	vec2 at = uv * vec2(size) - 0.5;
+	ivec2 base = ivec2(floor(at));
+	vec2 f = at - vec2(base);
+	vec2 g = 1.0 - f;
+	vec2 w[4] = { g * g * g / 6.0, (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, (4.0 - 6.0 * g * g + 3.0 * g * g * g) / 6.0, f * f * f / 6.0 };
 	float raw = 0.0;
 	float tr = 0.0;
-	for (int i = 0; i < 9; i++) {
-		vec2 o = vec2(float(i % 3) - 1.0, float(i / 3) - 1.0) * texel * 0.9;
-		float r = 1.0 - (clock - texture(trample, uv + o).r) / refill;   // 1 = just trampled, above 1 = still melting
-		float w = (i == 4) ? 0.25 : 0.09375;
-		raw += r * w;
-		tr += clamp(r, 0.0, 1.0) * w;
+	for (int i = 0; i < 16; i++) {
+		float r = worn(base + ivec2(i % 4 - 1, i / 4 - 1), size - 1);
+		float k = w[i % 4].x * w[i / 4].y;
+		raw += r * k;
+		tr += min(r, 1.0) * k;
 	}
 	float melt = smoothstep(1.0, 1.15, raw);
 	float n = n2(wp.xz * 6.0) * 0.6 + n2(wp.xz * 19.0) * 0.4;
@@ -79,7 +86,6 @@ func setup(half: float, deep := false) -> void:
 	_mat.set_shader_parameter("area", Vector4(0, 0, half * 2.0, 0))
 	_mat.set_shader_parameter("refill", REFILL)
 	_mat.set_shader_parameter("deep", 1.0 if deep else 0.0)
-	_mat.set_shader_parameter("texel", 1.0 / _res)
 	plane.material_override = _mat
 	plane.position.y = 0.008
 	add_child(plane)

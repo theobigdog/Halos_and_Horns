@@ -9,7 +9,7 @@ const Room = preload("res://scripts/office_room.gd")
 const DUCTS := ["Closed", "Open below", "Open above"]
 const SMALLS := ["Telephone", "Coffee mug", "Tray of papers", "Sign: back in 5 minutes", "Stack of form 1", "Three mugs", "Stamp and ink pad", "Rolled-up tickets"]
 const DUCT := Vector3(3.0, 0.75, 0.74)      # 0.70 wide inside, its floor 3 cm up: demons only, crouching or as something
-const LIFT := Vector3(3.0, 3.0, 0.14)
+const LIFT := Vector3(3.0, 3.0, 0.3)
 const SPEAKER := Vector3(0.44, 0.3, 0.2)
 const SMALL := Vector3(0.4, 0.3, 0.3)
 const HOLE := 0.62                          # how long a duct's opening is
@@ -71,31 +71,83 @@ static func _grille(k: Pen, w: float, h: float) -> void:   # (stands in y and z,
 		k.bar(Vector3(0, -h * 0.5 + 0.055 + (h - 0.11) * i / 10.0, 0), Vector3(0.003, 0.03, w - 0.06), Room.ALU.darkened(0.2), S.GLOSS, 0.0008, 48, Basis(Vector3.BACK, 0.6))
 
 
-# The elevator everybody came by: shut, on its way down, and only a button for down.
+# The elevator everybody came by: shut but for a finger's width, on its way down. (Jan 1 2027, Ted: "it doesn't look real. Without the 666, I wouldn't ever
+# know that's what it was": a flat board with two plates on it. Now the doors stand deep in a steel portal, apart a little over a dark shaft, and it has
+# what every elevator has: a grooved sill, a dial over the doors, a plate with two buttons, a lit arrow.)
 static func lift(k: Pen) -> void:
 	var s := LIFT
-	var z := s.z * 0.5
+	var back := -s.z * 0.5
+	var z := s.z * 0.5                                                     # the portal's front
+	var door := back + 0.09                                                # the doors' face, 21 cm further in
 	var hw := 1.0
-	var tall := 2.25
-	var steel := Color(0.64, 0.645, 0.63, 1.0)
-	k.box(Vector3(0, s.y * 0.5, 0), s)
-	k.bar(Vector3(0, s.y * 0.5, -0.03), Vector3(s.x, s.y, s.z - 0.06), Room.BRONZE.lightened(0.04), S.GLOSS, 0.008)
+	var tall := 2.2
+	var steel := Color(0.70, 0.725, 0.74, 1.0)
+	var dull := steel.darkened(0.30)
+	var stone := Color(0.30, 0.255, 0.225, 1.0)
+	k.box(Vector3(0, s.y * 0.5, (back + door) * 0.5), Vector3(s.x, s.y, door - back))
+	for sg: float in [-1.0, 1.0]:                                          # the wall round it: dark polished stone in four slabs
+		k.box(Vector3(sg * (hw + 0.25), s.y * 0.5, 0), Vector3(0.5, s.y, s.z))
+		for e: Array in [[0.0, 1.0], [1.0, 2.0], [2.0, s.y]]:
+			k.bar(Vector3(sg * (hw + 0.335), (float(e[0]) + float(e[1])) * 0.5, -0.02), Vector3(0.33, float(e[1]) - float(e[0]) - 0.008, s.z - 0.04), stone, S.GLOSS, 0.006)
+		# the portal's side: a broad steel face, its cheek going back to the doors, a thin lip round the front
+		k.bar(Vector3(sg * (hw + 0.085), (tall + 0.16) * 0.5, 0), Vector3(0.17, tall + 0.16, s.z), steel, Pen.OS_.SHEET, 0.008)
+		k.bar(Vector3(sg * (hw + 0.155), (tall + 0.17) * 0.5, z - 0.004), Vector3(0.022, tall + 0.17, 0.02), steel.lightened(0.2), Pen.OS_.SHEET, 0.003)
+	k.box(Vector3(0, (tall + s.y) * 0.5, 0), Vector3(hw * 2.0, s.y - tall, s.z))
+	k.bar(Vector3(0, (tall + 0.16 + s.y) * 0.5, -0.02), Vector3(hw * 2.0 + 0.33, s.y - tall - 0.168, s.z - 0.04), stone, S.GLOSS, 0.006)
+	k.bar(Vector3(0, tall + 0.08, 0), Vector3(hw * 2.0, 0.16, s.z), steel, Pen.OS_.SHEET, 0.008)
+	k.bar(Vector3(0, tall + 0.155, z - 0.004), Vector3(hw * 2.0 + 0.33, 0.022, 0.02), steel.lightened(0.2), Pen.OS_.SHEET, 0.003)
+	# the shaft behind, and the doors before it: two leaves, each a field in a frame, a rubber edge where they meet
+	k.bar(Vector3(0, tall * 0.5, back + 0.015), Vector3(hw * 2.0, tall, 0.03), Color(0.012, 0.011, 0.012, 1.0), S.GLOSS, 0.002)
+	k.bar(Vector3(0, tall * 0.5, back + 0.034), Vector3(0.012, tall - 0.06, 0.006), Color(1.0, 0.36, 0.10, 0.5), S.GLOW, 0.001)      # (a light far down)
+	var gap := 0.028
 	for sg: float in [-1.0, 1.0]:
-		k.bar(Vector3(sg * (hw + 0.09), (tall + 0.18) * 0.5, z - 0.012), Vector3(0.18, tall + 0.18, 0.055), steel.darkened(0.12), S.METAL, 0.006, 8)
-		k.bar(Vector3(sg * hw * 0.5, tall * 0.5 + 0.005, z - 0.034), Vector3(hw - 0.006, tall - 0.01, 0.014), steel, S.METAL, 0.003)
-		for i in 5:                                                         # flutes in the leaves
-			k.bar(Vector3(sg * (0.16 + 0.17 * i), tall * 0.5, z - 0.0265), Vector3(0.012, tall - 0.3, 0.004), steel.lightened(0.13), S.METAL, 0.0015)
-		k.bar(Vector3(sg * (hw + 0.34), 1.45, z - 0.001), Vector3(0.20, 0.42, 0.02), Room.ORANGE, S.GLOSS, 0.003)   # (two quiet panels either side)
-	k.bar(Vector3(0, tall + 0.09, z - 0.012), Vector3(hw * 2.0, 0.18, 0.055), steel.darkened(0.12), S.METAL, 0.006, 3)
-	k.bar(Vector3(0, 0.006, z - 0.02), Vector3(hw * 2.0, 0.012, 0.05), Room.ALU, S.METAL, 0.003)
-	# where it is: far down, going down
-	k.bar(Vector3(0, tall + 0.42, z - 0.004), Vector3(1.1, 0.34, 0.03), DARK, S.GLOSS, 0.008)
-	k.words("B 666", _on(-0.12, tall + 0.335, z + 0.0115), 0.17, AMBER, {"weight": 0.15, "gap": 0.26, "sub": S.GLOW})
-	k.plate(PackedVector2Array([Vector2(-0.07, 0.06), Vector2(0.07, 0.06), Vector2(0.0, -0.07)]), 0.003, Transform3D(Basis(), Vector3(0.40, tall + 0.42, z + 0.0125)), AMBER, S.GLOW)
-	# its one button
-	k.bar(Vector3(hw + 0.34, 1.12, z + 0.003), Vector3(0.12, 0.16, 0.014), steel, S.METAL, 0.004)
-	k.lathe(Vector3(hw + 0.34, 1.12, z + 0.010), [[0.036, 0.0], [0.036, 0.010], [0.030, 0.014], [0.0, 0.014]], 20, CREAM, S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
-	k.plate(PackedVector2Array([Vector2(-0.016, 0.012), Vector2(0.016, 0.012), Vector2(0.0, -0.016)]), 0.001, Transform3D(Basis(), Vector3(hw + 0.34, 1.12, z + 0.0248)), RED, S.GLOSS)
+		var w := hw - gap
+		var mid := sg * (gap + w * 0.5)
+		k.bar(Vector3(mid, tall * 0.5 + 0.012, door - 0.022), Vector3(w, tall - 0.02, 0.03), steel.darkened(0.06), Pen.OS_.SHEET, 0.003)
+		for e: Array in [[-0.5, 0.055], [0.5, 0.055]]:                       # stiles and rails, standing out 6 mm
+			k.bar(Vector3(mid + float(e[0]) * (w - 0.11), tall * 0.5 + 0.012, door - 0.004), Vector3(0.11, tall - 0.02, 0.012), steel.lightened(0.10), Pen.OS_.SHEET, 0.003)
+		for y: float in [0.09, 1.02, tall - 0.07]:
+			k.bar(Vector3(mid, y, door - 0.004), Vector3(w - 0.22, 0.13, 0.012), steel.lightened(0.10), Pen.OS_.SHEET, 0.003)
+		k.bar(Vector3(sg * (gap + 0.002), tall * 0.5 + 0.012, door - 0.010), Vector3(0.012, tall - 0.02, 0.030), DARK, S.GLOSS, 0.003)
+		k.bar(Vector3(mid, 0.20, door + 0.0035), Vector3(w - 0.24, 0.07, 0.003), dull, S.METAL, 0.001)                                 # (where a thousand carts hit it)
+	# the sill: aluminum with the doors' tracks in it
+	k.bar(Vector3(0, 0.008, (door + z) * 0.5 + 0.01), Vector3(hw * 2.0, 0.016, z - door + 0.02), Room.ALU, S.METAL, 0.003)
+	for i in 5:
+		k.bar(Vector3(0, 0.0165, door + 0.035 + 0.034 * i), Vector3(hw * 2.0 - 0.02, 0.003, 0.010), DARK, S.GLOSS, 0.0008)
+	# where it is: a dial that ran out of floors, its hand hard down on the last one, and the number
+	k.bar(Vector3(0, tall + 0.08, z + 0.002), Vector3(0.56, 0.135, 0.014), DARK, S.GLOSS, 0.004)
+	k.words("B 666", _on(-0.055, tall + 0.038, z + 0.0095), 0.085, AMBER, {"weight": 0.15, "gap": 0.26, "sub": S.GLOW})
+	k.plate(PackedVector2Array([Vector2(-0.035, 0.03), Vector2(0.035, 0.03), Vector2(0.0, -0.035)]), 0.002, Transform3D(Basis(), Vector3(0.205, tall + 0.08, z + 0.0100)), AMBER, S.GLOW)
+	var hub := Vector3(0, tall + 0.25, z - 0.038)
+	for ring: Array in [[0.47, 0.0, Room.BRONZE.lightened(0.45), 0.012], [0.44, 0.012, CREAM, 0.004]]:
+		var half := PackedVector2Array()
+		for i in 25:
+			half.append(Vector2.from_angle(PI * i / 24.0) * float(ring[0]))
+		k.plate(half, ring[3], Transform3D(Basis(), hub + Vector3(0, 0, float(ring[1]) + 0.004)), ring[2], S.METAL if ring[1] == 0.0 else S.GLOSS)
+	for i in 13:
+		var a := PI * (i + 0.5) / 13.0
+		var long := 0.075 if i % 3 == 0 else 0.045
+		k.bar(hub + Vector3(cos(a), sin(a), 0) * (0.415 - long * 0.5) + Vector3(0, 0, 0.0195), Vector3(long, 0.011, 0.003), RED if i == 0 else INK, S.GLOSS, 0.0008, 0, Basis(Vector3.BACK, a))
+	var hand := PI * 0.5 / 13.0
+	k.bar(hub + Vector3(cos(hand), sin(hand), 0) * 0.16 + Vector3(0, 0, 0.026), Vector3(0.36, 0.016, 0.005), RED, S.GLOSS, 0.0015, 0, Basis(Vector3.BACK, hand))
+	k.lathe(hub + Vector3(0, 0.012, 0.014), [[0.036, 0.0], [0.036, 0.012], [0.026, 0.020], [0.0, 0.021]], 20, Room.BRONZE.lightened(0.45), S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
+	# the buttons, at the right: up was never wired, down is lit
+	var px := hw + 0.335
+	var f := z - 0.040
+	k.bar(Vector3(px, 1.14, f + 0.006), Vector3(0.17, 0.40, 0.014), steel, S.METAL, 0.005)
+	for sg: float in [1.0, -1.0]:
+		var at := Vector3(px, 1.14 + 0.085 * sg, f + 0.012)
+		var lit := sg < 0.0
+		k.lathe(at, [[0.052, 0.0], [0.052, 0.006], [0.043, 0.008]], 24, AMBER if lit else dull, S.GLOW if lit else S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
+		k.lathe(at, [[0.043, 0.0], [0.043, 0.012], [0.036, 0.016], [0.0, 0.016]], 24, CREAM if lit else CREAM.darkened(0.35), S.GLOSS, Basis(Vector3.RIGHT, PI * 0.5))
+		k.plate(PackedVector2Array([Vector2(-0.018, -0.012 * sg), Vector2(0.018, -0.012 * sg), Vector2(0.0, 0.018 * sg)]) if lit else PackedVector2Array([Vector2(0.018, -0.012), Vector2(-0.018, -0.012), Vector2(0.0, 0.018)]), 0.001,
+				Transform3D(Basis(), at + Vector3(0, 0, 0.0168)), RED if lit else INK, S.GLOSS)
+	for sg: float in [-1.0, 1.0]:
+		k.lathe(Vector3(px, 1.14 + 0.18 * sg, f + 0.012), [[0.007, 0.0], [0.006, 0.003], [0.0, 0.0035]], 8, dull, S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
+	# ...and at the left what it carries
+	k.bar(Vector3(-px, 1.45, f + 0.004), Vector3(0.25, 0.20, 0.010), Room.BRONZE.lightened(0.45), S.METAL, 0.003)
+	k.words("CAPACITY", _on(-px, 1.485, f + 0.0095), 0.032, INK, {"weight": 0.2, "gap": 0.24, "fit": 0.21})
+	k.words("13 SOULS", _on(-px, 1.405, f + 0.0095), 0.038, INK, {"weight": 0.2, "gap": 0.24, "fit": 0.21})
 
 
 # A loudspeaker on a wall, tipped down a little: everybody hears it, nobody understands why.

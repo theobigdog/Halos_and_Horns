@@ -280,7 +280,7 @@ const KINDS := {
 	"uc_niche": "Candle niche (for a wall)", "uc_door_arch": "Stepped portal in a wall", "uc_runner": "Long carpet, faded red",
 	# (Dec 23: the maps Cloud Nine and The Last Resort: day_pieces.gd; labels as in their KINDS)
 	"glory_rotunda": "Golden-domed rotunda (open pavilion)", "glory_cupola": "Golden cupola (small open turret)",
-	"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)",
+	"cascade_stair": "Marble stair with a waterfall down the middle", "cascade_rill": "Marble water channel", "cascade_pool": "Turquoise pool (half round, wade in)", "cascade_pool_slim": "Turquoise pool (narrow: the steps go past it)",
 	"garden_wall": "Marble garden wall", "garden_steps": "Marble steps", "gilt_balustrade": "Golden balustrade", "garden_pier": "Marble pier with a golden finial",
 	"cumulus_bank": "Cloud bank (long, low)", "cumulus_tower": "Cloud tower (tall heap)", "cumulus_puff": "Cloud puff (small)",
 	"beach_bar": "Beach bar, Sin & Tonic (walk-in)",   # (Dec 24: beach_bar.gd)

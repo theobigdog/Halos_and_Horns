@@ -158,9 +158,10 @@ func _way(x: float, z: float, more: float) -> bool:
 	return ways.any(func(w): return off(x, z, w[0], w[1]) < float(w[2]) + more)
 
 
-# Is a spot well inside the pool at the cascade's foot? (Its own floor is lower than the paving round it.)
+# Is a spot inside the pool at the cascade's foot, out to the middle of its rim? (Its own floor is lower than the paving round it: paving any further in
+# lies on the turquoise tiles. Jan 1 2027, Sara.)
 func _pool(x: float, z: float) -> bool:
-	return z > -9.9 and Vector2(x, z + 10.1).length() < 3.2
+	return z > -10.3 and Vector2(x / 1.44, (z + 10.1) / 3.08).length() < 1.0
 
 
 # Is a spot well under the paving, a building or the pool? (No lawn there: its blades would come up through the floor.)
@@ -204,7 +205,7 @@ func terraces() -> void:
 		k.take(0, -(fz - 1.2), 8.8, 3.4, 0.0, "cascade")
 		for s: float in [-1.0, 1.0]:
 			_front(t, y, s, i)
-	put("cascade_pool", Vector2(0, -(12.5 - 2.4 - 1.8)), 0, 0.08)
+	put("cascade_pool_slim", Vector2(0, -(12.5 - 2.4 - 1.8)), 0, 0.08)
 	k.take(0, -8.3, 7.8, 3.8, 0.0, "pool")
 	for e: Array in [[12.5, 14.6, LV], [17.0, 19.6, LV * 2]]:
 		put("cascade_rill", Vector2(0, -(e[0] + e[1]) * 0.5), 0, e[2], {"size": [1.0, 1.0, snappedf((e[1] - e[0]) / 2.3, 0.001)]})

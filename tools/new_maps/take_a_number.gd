@@ -526,7 +526,7 @@ func _signs() -> void:
 
 
 func _entrance() -> void:
-	T("tn_lift", 0.0, HALF.y - 0.155 - 0.07, 180)
+	T("tn_lift", 0.0, HALF.y - 0.155 - 0.15, 180)
 	T("tn_ticket", 2.6, 10.0, 0, {"power": 1})
 	k.b("power_button_modern", 3.3, LINE + 0.2, 0, {"loose": true, "y": 1.1, "power": 1})
 	S(10, 2.6, 2.95, 10.0, 0)
