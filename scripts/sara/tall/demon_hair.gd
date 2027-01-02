@@ -16,6 +16,11 @@ const K = preload("res://scripts/tall/tall_kit.gd")
 const VH = preload("res://scripts/tall/vesper_head.gd")
 const AH = preload("res://scripts/sara/tall/angel_head.gd")
 const Lean = preload("res://scripts/sara/tall/lean_bag.gd")
+
+# Her ears and hairline: where the angel's were until Jan 1 (the angel's moved forward; here the strands and braids hang before them).
+const EAR := Vector3(0.103, -0.02, -0.03)
+const HAIRLINE := [[0.0, 0.09], [0.6, 0.076], [1.0, 0.05], [1.25, 0.018], [1.4, 0.008], [1.58, 0.02],
+		[1.8, 0.004], [2.05, -0.04], [2.35, -0.086], [2.7, -0.1], [3.1416, -0.104]]
 const DC := VH.DC
 const TIE := Vector3(0.109, 2.192, -0.054)      # M, where her left pigtail is tied
 const LINKS := 11.0                             # how often a braid's strands cross over
@@ -34,7 +39,7 @@ static func tie_dir(s: float) -> Vector3:
 # ---------------- the cap ----------------
 
 static func line_at(a: float) -> float:
-	return K.profile(AH.HAIRLINE, absf(a))
+	return K.profile(HAIRLINE, absf(a))
 
 
 # D, from DC: the hair's surface that way
@@ -324,7 +329,7 @@ static func ears() -> ArrayMesh:
 		b.paint(Color(0.5, 1, 1), 0.0)
 		for s: float in [-1.0, 1.0]:
 			b.group()
-			AH._ear(b, s)
+			AH._ear(b, s, EAR)
 		VH._grow(b, 0)
 		_cache["ears"] = b.commit()
 	return _cache["ears"]
@@ -377,7 +382,7 @@ static func makeup(pal: Dictionary) -> ShaderMaterial:
 	if not _cache.has("code"):
 		var ha := []
 		var hy := []
-		for r in AH.HAIRLINE:
+		for r in HAIRLINE:
 			ha.append("%.4f" % r[0])
 			hy.append("%.4f" % r[1])
 		var v := VH._v3(DC)
@@ -385,7 +390,7 @@ static func makeup(pal: Dictionary) -> ShaderMaterial:
 				.replace("$PART_X", "%.4f" % VH.PART_X).replace("$PART_A", VH._v3(VH._part_dir(0.0))).replace("$PART_B", VH._v3(VH._part_dir(1.0))) \
 				.replace("$PART_N", VH._v3(VH._part_dir(0.0).cross(VH._part_dir(1.0)).normalized())).replace("$NOSE_Y", "%.4f" % VH.NOSE_Y).replace("$MOUTH_Y", "%.4f" % VH.MOUTH_Y) \
 				.replace("$MOUTH_W", "%.4f" % VH.MOUTH_W).replace("$SMILE", "%.4f" % VH.SMILE).replace("$CHIN_Y", "%.4f" % VH.CHIN_Y).replace("$PIVOT", VH._v3(VH.PIVOT)) \
-				.replace("$GROW", "%.5f" % VH.GROW).replace("$HL_N", str(AH.HAIRLINE.size())).replace("$HL_A", ", ".join(ha)).replace("$HL_Y", ", ".join(hy))
+				.replace("$GROW", "%.5f" % VH.GROW).replace("$HL_N", str(HAIRLINE.size())).replace("$HL_A", ", ".join(ha)).replace("$HL_Y", ", ".join(hy))
 		for q: Array in SWAPS:
 			if code.count(q[0]) != 1:
 				push_error("makeup: %d x %s" % [code.count(q[0]), q[0]])

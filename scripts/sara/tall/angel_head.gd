@@ -59,8 +59,8 @@ const PALETTE := {
 const ANCHORS := {
 	"tie_l": PIVOT + (Vector3(0.0736, 2.0421, -0.0573) - PIVOT) * GROW,
 	"tie_r": PIVOT + (Vector3(-0.0736, 2.0421, -0.0573) - PIVOT) * GROW,
-	"ear_l": PIVOT + (Vector3(0.0872, 2.0594, -0.005) - PIVOT) * GROW,
-	"ear_r": PIVOT + (Vector3(-0.0872, 2.0594, -0.005) - PIVOT) * GROW,
+	"ear_l": PIVOT + (Vector3(0.0872, 2.0594, 0.023) - PIVOT) * GROW,
+	"ear_r": PIVOT + (Vector3(-0.0872, 2.0594, 0.023) - PIVOT) * GROW,
 	"crown": PIVOT + (Vector3(0.0, 2.2719, 0.0003) - PIVOT) * GROW,
 	"nape": PIVOT + (Vector3(0.0, 2.0249, -0.0672) - PIVOT) * GROW,
 }
@@ -80,15 +80,15 @@ const MOUTH_W := 0.0222
 const SMILE := 0.0042
 const PART_X := -0.028                    # the fringe's parting, on her right
 const TIE_DIR := Vector3(0.62, -0.5, -0.6)   # which way her left tie is from DC (the right one mirrored): low, behind the ear
-const EAR := Vector3(0.103, -0.02, -0.03)   # an ear's middle from DC (her left)
+const EAR := Vector3(0.103, -0.02, -0.002)   # an ear's middle from DC (her left): as far forward as human_ear.gd's (Jan 1)
 const CURL_ROOT := Vector3(0.1, 0.04, 0.078)   # where a face-framing curl grows, from DC (her left)
 const AHOGE_ROOT := Vector3(-0.012, 0.172, 0.02)  # the stray curl's root, from DC
 
 # The hairline: how high it is (from DC) by the angle round the head (0 the front, PI the back). High on the
 # forehead (under the fringe), down to a point in front of each ear, up over the ear, low at the nape.
 # (low behind the ears, where the hair is gathered down into the ties)
-const HAIRLINE := [[0.0, 0.09], [0.6, 0.076], [1.0, 0.05], [1.25, 0.018], [1.4, 0.008], [1.58, 0.02],
-		[1.8, 0.004], [2.05, -0.04], [2.35, -0.086], [2.7, -0.1], [3.1416, -0.104]]
+const HAIRLINE := [[0.0, 0.09], [0.6, 0.076], [0.85, 0.05], [1.05, 0.018], [1.2, 0.008], [1.34, 0.015],
+		[1.5, 0.023], [1.67, 0.016], [1.86, -0.006], [2.08, -0.042], [2.35, -0.086], [2.7, -0.1], [3.1416, -0.104]]
 # Which way the bows face (her left; x mirrored): out to her side and forward, so they show from the front.
 const BOW_FACE := Vector3(0.75, 0.2, 0.5)
 
@@ -204,8 +204,8 @@ static func _head_fast(d: Vector3) -> Vector3:
 
 
 # An ear's middle (s 1 her left): on the skin, the way EAR points.
-static func ear_centre(s: float) -> Vector3:
-	return DC + _head_r((EAR * Vector3(s, 1, 1)).normalized())
+static func ear_centre(s: float, at := EAR) -> Vector3:
+	return DC + _head_r((at * Vector3(s, 1, 1)).normalized())
 
 
 # The stray curl's root: 6.4 mm under the hair's surface the way AHOGE_ROOT points (where it always was on the old head).
@@ -338,8 +338,8 @@ static func _grow(b, from: int) -> void:
 
 
 # A small ear, its face turned out and a little forward, the top leaning back; a soft bowl inside the rim, a lobe.
-static func _ear(b, s: float) -> void:
-	var c := ear_centre(s)   # (on the skin, as it always stood)
+static func _ear(b, s: float, at := EAR) -> void:
+	var c := ear_centre(s, at)   # (on the skin, as it always stood)
 	var out := Vector3(s, 0.0, 0.3).normalized()
 	var up := Vector3(0.0, 1.0, -0.22).normalized()
 	up = (up - out * up.dot(out)).normalized()
