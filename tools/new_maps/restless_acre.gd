@@ -7,6 +7,7 @@
 extends SceneTree
 
 const Terrain = preload("res://scripts/terrain.gd")
+const HEIGHTS = preload("res://scripts/acre_heights_shapes.gd")
 const HALF := 32.0
 const EDGE := HALF + 0.5      # where everybody is stopped (map_edge.gd FACE)
 const FACE := EDGE - 0.02     # the wall's inside face: a hair before it, so the edge's shimmer stays behind the stones
@@ -357,6 +358,11 @@ func _heights() -> void:
 	_shift("halloween/skull", 6.01, -19.02, 7.7, -18.3)
 	_shift("evil_fingers", 7.0, -20.0, 7.9, -19.3)
 	k.b("acre_bell_tower", 4.4, -19.9, -90, {"loose": true})
+	# across to the crypt's roof, 6.6 m up; a ladder from its terrace is the second way up, the coffins' chute the quick way down
+	k.b("acre_rope_bridge", 10.475, -19.9, 0, {"y": 5.95, "loose": true})
+	k.b("acre_staging", 15.6, -20.275, 0, {"y": 2.65, "loose": true})
+	k.m("medieval/ladder_lean", 14.7, -22.02, 180, {"y": 2.65, "size": [1.0, 1.317, 1.0], "loose": true})
+	k.b("acre_coffin_chute", 15.1, -18.95 + HEIGHTS.c_long() * 0.5, 0, {"loose": true})
 
 
 # The one piece of this kind that stands there goes somewhere else.

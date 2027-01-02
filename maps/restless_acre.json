@@ -7062,6 +7062,59 @@
     0.0
    ],
    "type": "building"
+  },
+  {
+   "kind": "acre_rope_bridge",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    10.475,
+    5.95,
+    -19.9
+   ],
+   "type": "building"
+  },
+  {
+   "kind": "acre_staging",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.6,
+    2.65,
+    -20.275
+   ],
+   "type": "building"
+  },
+  {
+   "locked": true,
+   "model": "medieval/ladder_lean",
+   "pos": [
+    14.7,
+    2.65,
+    -22.02
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    1.317,
+    1.0
+   ],
+   "type": "model"
+  },
+  {
+   "kind": "acre_coffin_chute",
+   "locked": true,
+   "look": 0,
+   "pos": [
+    15.1,
+    0.0,
+    -16.496
+   ],
+   "type": "building"
   }
  ],
  "random_props": 0,

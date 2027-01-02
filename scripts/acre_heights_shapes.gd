@@ -393,8 +393,293 @@ static func _tower_door(w, d, k: Dictionary) -> void:
 				FK.into(t, Transform3D(Basis(), Vector3(x0 + 0.08 + 0.27 * i, y, 2.687)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.018, 0.018, 0.01), IRON, 4, 6, 0.1)))
 
 
+# ---------------------------------------------------------------- the rope-bridge
+
+# Along x, its ends level at B_END over its foot; the planks hang B_SAG lower in the middle.
+const B_LONG := 7.35
+const B_END := 0.65
+const B_SAG := 0.45
+const B_WIDE := 1.25          # the planks; the ropes hang a little wider
+const B_SIDE := 0.68          # ...here
+const B_LOW := 0.42           # the low rope, over the planks; the hand rope is at B_HAND
+const B_HAND := 0.98
+
+
+static func b_y(x: float) -> float:
+	var t := clampf(2.0 * x / B_LONG, -1.0, 1.0)
+	return B_END - B_SAG * (1.0 - t * t)
+
+
+static func _sheets(named: Array, k: Dictionary) -> Array:
+	var out := named
+	for m: String in k:
+		out.append([m.trim_prefix("x_").capitalize(), FK.CP._end(k[m], true), m])
+	return out
+
+
+static func _rope(t: SurfaceTool, pts: Array, r: float, dark := 0.0, sides := 6) -> void:
+	FK.sweep(t, pts, pts.map(func(_p: Vector3) -> float: return r), ROPE.darkened(dark), sides, 0.6)
+
+
+# A few turns of rope round an upright post.
+static func _lashing(t: SurfaceTool, at: Vector3, half: float, turns: int, r := 0.016) -> void:
+	for i in turns:
+		var y := at.y + (i - (turns - 1) * 0.5) * r * 1.9
+		var pts := []
+		for q in 9:
+			var a := TAU * (q + 0.5) / 8.0
+			var v := Vector2(cos(a), sin(a))
+			v = v / maxf(absf(v.x), absf(v.y)) * (half + r * 0.6)
+			pts.append(Vector3(at.x + v.x, y + 0.006 * (q % 2), at.z + v.y))
+		_rope(t, pts, r, 0.1 * (i % 2), 5)
+
+
+static func _bridge() -> Array:
+	var w := U.Bag.new()
+	var d := U.Dice.new(77)
+	var k := {}
+	const N := 31
+	var step := B_LONG / N
+	for i in N:
+		var x := -B_LONG * 0.5 + step * (i + 0.5)
+		var ends := i == 0 or i == N - 1
+		var y := b_y(x) - 0.021
+		var up := Vector3(b_y(x - 0.05) - b_y(x + 0.05), 0.1, 0).normalized()
+		var wry := 0.0 if ends else d.r(-0.035, 0.035)
+		var bas := Basis(Vector3(up.y, -up.x, 0), up, Vector3.BACK).rotated(up, wry)
+		var wide := B_WIDE + (0.0 if ends else d.r(0.0, 0.1))
+		var gone := 0.0
+		if i == 12:
+			gone = 0.34       # (broken off short: one looks down through there; what is solid is whole)
+		U.plank(w, Vector3(x, y - 0.004 * d.f(), (gone * 0.5 if i == 12 else d.r(-0.03, 0.03))), Vector3(step - d.r(0.03, 0.055), 0.042, wide - gone), 2, oak(d, 0.03), bas, 0.008)
+	# the posts at both ends, a tie across their feet
+	for s: float in [-1.0, 1.0]:
+		var x := s * (B_LONG * 0.5 + 0.12)
+		for z: float in [-0.74, 0.74]:
+			beam(w, Vector3(x, B_END - 0.02, z), Vector3(x, B_END + 1.24, z), 0.12, 0.12, oak(d), 0.014)
+			U.plank(w, Vector3(x, B_END + 1.262, z), Vector3(0.155, 0.045, 0.155), 0, oak(d, -0.04), Basis(), 0.01)
+		beam(w, Vector3(x, B_END + 0.012, -0.9), Vector3(x, B_END + 0.012, 0.9), 0.11, 0.07, oak(d, -0.03), 0.014)
+	FK.into(FK.s(k, "x_rope"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for z: float in [-1.0, 1.0]:
+			var under := []
+			var low := []
+			var hand := []
+			for i in 17:
+				var x := lerpf(-B_LONG * 0.5 - 0.06, B_LONG * 0.5 + 0.06, i / 16.0)
+				var end := maxf(absf(x) / (B_LONG * 0.5), 0.0)
+				under.append(Vector3(x, b_y(x) - 0.075, z * 0.5))
+				low.append(Vector3(x, b_y(x) + B_LOW - 0.03 * (1.0 - end * end), z * B_SIDE))
+				hand.append(Vector3(x, b_y(x) + B_HAND - 0.07 * (1.0 - end * end), z * (B_SIDE + 0.02)))
+			_rope(t, under, 0.032, 0.15, 7)
+			_rope(t, low, 0.019)
+			_rope(t, hand, 0.028, 0.0, 7)
+			# the hangers, down round the planks' ends and up to the next
+			for i in 13:
+				var x := lerpf(-B_LONG * 0.5 + 0.28, B_LONG * 0.5 - 0.28, i / 12.0)
+				var e := absf(x) / (B_LONG * 0.5)
+				var y := b_y(x)
+				var lean := d.r(-0.05, 0.05)
+				_rope(t, [Vector3(x + lean, y + B_HAND - 0.07 * (1.0 - e * e), z * (B_SIDE + 0.02)), Vector3(x + lean * 0.5, y + B_LOW - 0.03 * (1.0 - e * e), z * (B_SIDE + 0.012)), Vector3(x, y - 0.02, z * (B_WIDE * 0.5 + 0.06)), Vector3(x, y - 0.08, z * 0.5)], 0.0125, 0.08, 5)
+				_lashing(t, Vector3(x + lean, y + B_HAND - 0.07 * (1.0 - e * e) - 0.012, z * (B_SIDE + 0.02)), 0.022, 2, 0.012)
+			for s: float in [-1.0, 1.0]:
+				var at := Vector3(s * (B_LONG * 0.5 + 0.12), 0, z * 0.74)
+				_lashing(t, at + Vector3.UP * (B_END + B_HAND), 0.06, 4, 0.02)
+				_lashing(t, at + Vector3.UP * (B_END + B_LOW), 0.06, 2)
+				_lashing(t, at + Vector3.UP * (B_END + 0.09), 0.06, 3, 0.02)
+			# a loose end that hangs
+			_rope(t, [Vector3(-3.72, B_END + 0.94, z * 0.82), Vector3(-3.7, B_END + 0.75, z * 0.845), Vector3(-3.71, B_END + 0.5, z * 0.84)], 0.014, 0.0, 5))
+	return _sheets([["Oak", w.mesh(), "oak"]], k)
+
+
+# ---------------------------------------------------------------- the deck on the crypt's roof
+
+# Its foot is the crypt's terrace; x and z from its middle, west (-x) to the bridge, its east edge runs into the slates.
+const D_X := 1.45
+const D_Z := 1.325
+const D_TOP := 3.95
+const D_BRIDGE := [-0.365, 1.115]      # the bridge's posts on its west edge, z
+const D_LADDER := -0.42                # the north edge is open from the west corner to here (x)
+const D_CHUTE := [-1.12, 0.12]         # ...and the south edge between these
+
+
+static func d_rail_posts() -> Array:
+	return [Vector2(-D_X + 0.08, -D_Z + 0.08), Vector2(-D_X + 0.08, D_BRIDGE[0] - 0.13), Vector2(D_LADDER + 0.07, -D_Z + 0.08), Vector2(1.0, -D_Z + 0.08), Vector2(D_CHUTE[1] + 0.1, D_Z - 0.08), Vector2(1.0, D_Z - 0.08)]
+
+
+# [from, to, is it the upper one]
+static func d_rails() -> Array:
+	var p := d_rail_posts()
+	var out := []
+	for e: Array in [[p[0], p[1]], [p[2], p[3]], [p[4], p[5]]]:
+		for up: float in [0.5, 0.95]:
+			out.append([Vector3(e[0].x, D_TOP + up, e[0].y), Vector3(e[1].x, D_TOP + up, e[1].y), up > 0.9])
+	return out
+
+
+static func _staging() -> Array:
+	var w := U.Bag.new()
+	var d := U.Dice.new(1207)
+	var k := {}
+	for i in 12:
+		var x := -D_X + 2.9 / 12.0 * (i + 0.5)
+		var out := d.r(0.0, 0.05)
+		U.plank(w, Vector3(x, D_TOP - 0.026 - 0.004 * d.f(), d.r(-0.02, 0.02)), Vector3(2.9 / 12.0 - 0.012, 0.052, D_Z * 2.0 + out), 2, oak(d, 0.02), Basis(), 0.008)
+	for z: float in [-1.2, 0.0, 1.2]:
+		beam(w, Vector3(-D_X - 0.07, D_TOP - 0.125, z), Vector3(1.3, D_TOP - 0.125, z), 0.13, 0.145, oak(d, -0.03), 0.012)
+		# a chock on the slates under each
+		beam(w, Vector3(0.45, D_TOP - 0.85, z), Vector3(0.45, D_TOP - 0.19, z), 0.14, 0.14, oak(d, -0.05), 0.012)
+	for z: float in [-1.2, 1.2]:
+		beam(w, Vector3(-D_X + 0.16, 0.0, z), Vector3(-D_X + 0.16, D_TOP - 0.19, z), 0.16, 0.16, oak(d), 0.016)
+		U.plank(w, Vector3(-D_X + 0.16, 0.045, z), Vector3(0.28, 0.09, 0.28), 0, oak(d, -0.05), Basis(), 0.014)
+		beam(w, Vector3(-D_X + 0.2, D_TOP - 1.15, z), Vector3(-0.5, D_TOP - 0.2, z), 0.1, 0.11, oak(d, -0.02), 0.012)
+	beam(w, Vector3(-D_X + 0.16, D_TOP - 0.255, -1.35), Vector3(-D_X + 0.16, D_TOP - 0.255, 1.35), 0.13, 0.13, oak(d, -0.02), 0.012)
+	for s: float in [-1.0, 1.0]:
+		beam(w, Vector3(-D_X + 0.16, D_TOP - 1.2, s * 1.15), Vector3(-D_X + 0.16, D_TOP - 0.3, s * 0.45), 0.1, 0.1, oak(d, 0.02), 0.012)
+	for p: Vector2 in d_rail_posts():
+		beam(w, Vector3(p.x, D_TOP - 0.02, p.y), Vector3(p.x, D_TOP + 1.05, p.y), 0.1, 0.1, oak(d), 0.014)
+	for e: Array in d_rails():
+		var over: Vector3 = ((e[1] as Vector3) - e[0]).normalized() * 0.11
+		beam(w, e[0] - over, e[1] + over, 0.05, 0.1 if e[2] else 0.07, oak(d, 0.05), 0.01)
+	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for z: float in [-1.2, 1.2]:
+			for y: float in [D_TOP - 0.2, D_TOP - 1.13]:
+				FK.chunk(t, Vector3(-D_X + 0.16, y, z), Vector3(0.18, 0.05, 0.18), 0.006, IRON)
+			for q: float in [-0.9, -0.1, 0.55]:
+				FK.into(t, Transform3D(Basis(), Vector3(q, D_TOP + 0.001, z)), func(e: SurfaceTool) -> void: FK.egg(e, Vector3(0.016, 0.006, 0.016), IRON, 3, 6, 0.1)))
+	FK.into(FK.s(k, "x_rope"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for p: Vector2 in d_rail_posts():
+			_lashing(t, Vector3(p.x, D_TOP + 0.95, p.y), 0.062, 3, 0.013))
+	return _sheets([["Oak", w.mesh(), "oak"]], k)
+
+
+# ---------------------------------------------------------------- the coffin chute
+
+# Down along +z from C_TOP; z from its top edge. Steeper than anybody stands on, rounded in at the top and out at the foot.
+const C_TOP := 6.6
+const C_FOOT := 0.26
+const C_STEEP := 60.0
+const C_IN := 0.7             # the two bends' radii
+const C_OUT := 1.9
+const C_END := 8.0            # its slope at the very foot
+const C_WIDE := 1.15          # clear between the boards
+const C_BOARD := 0.3
+
+
+# [[z, y], ...] from the top to the foot, six places in the first bend, eight in the last.
+static func c_way() -> PackedVector2Array:
+	var a := deg_to_rad(C_STEEP)
+	var e := deg_to_rad(C_END)
+	var out := PackedVector2Array()
+	for i in 7:
+		var q := a * i / 6.0
+		out.append(Vector2(C_IN * sin(q), C_TOP - C_IN * (1.0 - cos(q))))
+	var fall := C_OUT * (cos(e) - cos(a))
+	var at := out[6]
+	var down := at.y - C_FOOT - fall
+	at += Vector2(down / tan(a), -down)
+	out.append(at)
+	for i in range(1, 9):
+		var q := lerpf(a, e, i / 8.0)
+		out.append(at + Vector2(C_OUT * (sin(a) - sin(q)), -C_OUT * (cos(q) - cos(a))))
+	return out
+
+
+static func c_long() -> float:
+	var w := c_way()
+	return w[w.size() - 1].x
+
+
+static func _chute() -> Array:
+	var w := U.Bag.new()
+	var d := U.Dice.new(613)
+	var k := {}
+	var way := c_way()
+	var half := c_long() * 0.5
+	var put := func(p: Vector2, x: float, up: float, n: Vector2) -> Vector3: return Vector3(x, p.y + n.y * up, p.x + n.x * up - half)
+	# which way is up at each place along it
+	var ns := []
+	for i in way.size():
+		var t := (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]).normalized()
+		ns.append(Vector2(-t.y, t.x))
+	# its bed, five boards side by side, worn pale by what went down; its sides, a low board each
+	for j in 5:
+		var x0 := -C_WIDE * 0.5 + C_WIDE / 5.0 * j + 0.004
+		var col := oak(d, 0.1)
+		for i in way.size() - 1:
+			if i == 6:
+				col = oak(d, 0.1)
+			_board(w, put.call(way[i], x0, 0.0, ns[i]), put.call(way[i + 1], x0, 0.0, ns[i + 1]), Vector3.RIGHT * (C_WIDE / 5.0 - 0.008), put.call(Vector2.ZERO, 0, -0.045, ns[i]) - put.call(Vector2.ZERO, 0, 0, ns[i]), put.call(Vector2.ZERO, 0, -0.045, ns[i + 1]) - put.call(Vector2.ZERO, 0, 0, ns[i + 1]), col, i == 0, i == way.size() - 2)
+	for s: float in [-1.0, 1.0]:
+		var col := oak(d, -0.02)
+		for i in way.size() - 1:
+			if i == 6:
+				col = oak(d, -0.02)
+			var x0 := s * (C_WIDE * 0.5 + 0.025) - 0.025
+			_board(w, put.call(way[i], x0, C_BOARD, ns[i]), put.call(way[i + 1], x0, C_BOARD, ns[i + 1]), Vector3.RIGHT * 0.05, put.call(Vector2.ZERO, 0, -C_BOARD - 0.2, ns[i]) - put.call(Vector2.ZERO, 0, 0, ns[i]), put.call(Vector2.ZERO, 0, -C_BOARD - 0.2, ns[i + 1]) - put.call(Vector2.ZERO, 0, 0, ns[i + 1]), col, i == 0, i == way.size() - 2)
+	# battens across its back, a strap of iron over each on the boards
+	var a := way[6]
+	var c := way[7]
+	var n: Vector2 = Vector2(sin(deg_to_rad(C_STEEP)), cos(deg_to_rad(C_STEEP)))
+	var tilt := Basis(Vector3.RIGHT, Vector3(0, n.y, n.x), Vector3.RIGHT.cross(Vector3(0, n.y, n.x)))
+	for i in 7:
+		var p := a.lerp(c, (i + 0.5) / 7.0)
+		U.plank(w, put.call(p, 0.0, -0.09, n), Vector3(C_WIDE + 0.16, 0.085, 0.11), 0, oak(d, -0.05), tilt, 0.01)
+		for s: float in [-1.0, 1.0]:
+			U.plank(w, put.call(p, s * (C_WIDE * 0.5 + 0.075), 0.04, n), Vector3(0.05, 0.42, 0.085), 1, oak(d, -0.02), tilt, 0.01)
+	# the trestles
+	for e: Array in C_LEGS:
+		var p := a.lerp(c, e[0])
+		var y := p.y - 0.28
+		var z := p.x - half - 0.06
+		for s: float in [-1.0, 1.0]:
+			beam(w, Vector3(s * (0.68 + 0.09 * y), 0.0, z), Vector3(s * 0.64, y + 0.1, z), 0.12, 0.12, oak(d), 0.014)
+		beam(w, Vector3(-0.78, y, z), Vector3(0.78, y, z), 0.12, 0.12, oak(d, -0.03), 0.014)
+		if y > 1.5:
+			beam(w, Vector3(-(0.68 + 0.045 * y), y * 0.45, z + 0.07), Vector3(0.68 + 0.045 * y, y * 0.45, z + 0.07), 0.09, 0.09, oak(d, 0.02), 0.01)
+			beam(w, Vector3(-(0.66 + 0.08 * y), 0.3, z - 0.07), Vector3(0.66 + 0.01 * y, y * 0.93, z - 0.07), 0.08, 0.08, oak(d, 0.03), 0.01)
+	# a sill under its foot
+	var foot := way[way.size() - 1]
+	for s: float in [-1.0, 1.0]:
+		U.plank(w, Vector3(s * 0.5, (foot.y - 0.07) * 0.5, foot.x - half - 0.12), Vector3(0.14, foot.y - 0.07, 0.14), 1, oak(d, -0.04), Basis(), 0.012)
+	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for i in 7:
+			var p := a.lerp(c, (i + 0.5) / 7.0)
+			for s: float in [-1.0, 1.0]:
+				for up: float in [-0.04, 0.16]:
+					FK.into(t, Transform3D(tilt, put.call(p, s * (C_WIDE * 0.5 + 0.1), up, n)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.008, 0.015, 0.015), IRON, 3, 6, 0.1))
+		for q: float in [0.0, 1.0]:   # (the lips, shod)
+			var p := Vector2(0.03, C_TOP + 0.004) if q == 0.0 else foot + Vector2(-0.03, 0.008)
+			FK.chunk(t, Vector3(0, p.y, p.x - half), Vector3(C_WIDE - 0.01, 0.012, 0.07), 0.004, IRON))
+	return _sheets([["Oak", w.mesh(), "oak"]], k)
+
+
+const C_LEGS := [[0.18], [0.72]]      # how far down the straight part each trestle stands
+
+
+# A length of a board that bends: its near corner's place at either end, across, and how its thickness goes at either end.
+static func _board(b, a: Vector3, c: Vector3, across: Vector3, ta: Vector3, tc: Vector3, col: Color, first: bool, last: bool) -> void:
+	var from: int = b.v.size()
+	var n := across.cross(c - a).normalized()
+	if n.dot(ta) > 0.0:
+		n = -n
+	b.face(a, c, c + across, a + across, col, n)
+	b.face(a + ta, c + tc, c + tc + across, a + ta + across, col.darkened(0.15), -n)
+	b.face(a, c, c + tc, a + ta, col.darkened(0.05), -across)
+	b.face(a + across, c + across, c + across + tc, a + across + ta, col.darkened(0.05), across)
+	if first:
+		b.face(a, a + across, a + across + ta, a + ta, col, a - c)
+	if last:
+		b.face(c, c + across, c + across + tc, c + tc, col, c - a)
+	for i in range(from, b.v.size()):
+		var p: Vector3 = b.v[i]
+		b.u[i] = Vector2(p.x + (a.x * 2.3), (p.y * -0.87 + p.z * 0.5) + a.x * 1.9)
+
+
 # kind, look -> [[mesh's name, mesh, material], ...]
 static func build(kind: String, _look: int) -> Array:
 	match kind:
 		"acre_bell_tower": return _tower()
+		"acre_rope_bridge": return _bridge()
+		"acre_staging": return _staging()
+		"acre_coffin_chute": return _chute()
 	return []

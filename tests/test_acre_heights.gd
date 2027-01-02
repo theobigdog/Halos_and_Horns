@@ -1,7 +1,7 @@
 # Up and down on Restless Acre (Jan 1 2027): every stair, bridge, ladder, chute and passage of acre_heights.gd walked by the real player, both ways,
 # upright and crouched, as an angel, as a demon and as the large props that stand about there. Three hosts hear of every walk over a good, a bunching
 # and a bad line (test_movers_player.gd) and refuse none of it; they do refuse who goes under the land where nothing is dug. Run:
-#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower: that part; ROLE=demon, AS=crate: only as that; SEED=3)
+#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower,bridge,roof,ladder,chute: those parts; ROLE=demon, AS=crate: only as that; SEED=3)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -62,7 +62,7 @@ func _run() -> void:
 		if p.get("kind", "") == "acre_bell_tower":
 			tower = Transform3D(Basis(Vector3.UP, deg_to_rad(MapData.vec(p["rot"]).y)), MapData.vec(p["pos"]))
 	var only := OS.get_environment("ONLY").split(",", false)
-	var parts := {"tower": _tower}
+	var parts := {"tower": _tower, "bridge": _bridge, "roof": _roof, "ladder": _ladder, "chute": _chute}
 	for role: String in (["angel", "demon"] if OS.get_environment("ROLE") == "" else [OS.get_environment("ROLE")]):
 		await _round(role)
 		for part: String in parts:
@@ -173,6 +173,57 @@ func _tower(role: String) -> void:
 	way.append(tower * Vector3(-1.4, S.T_FLOOR, -1.4))
 	way.append(tower * Vector3(-1.4, S.T_FLOOR, 1.4))
 	await both_ways("up the bell tower's stair", role, way, [["", false], ["", true], ["crate", false], ["barrel", false], ["halloween/skull", false], ["halloween/lantern_standing", false]])
+
+
+# ---------------------------------------------------------------- over to the crypt's roof, and down again
+
+const OWN := [["", false], ["", true]]
+const LOOSE := [["crate", false], ["barrel", false], ["halloween/skull", false], ["halloween/lantern_standing", false]]
+const DECK := 6.6
+
+
+# The topmost solid over a place.
+func top_of(x: float, z: float) -> Vector3:
+	var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 12, z), Vector3(x, -1, z), 1))
+	return hit["position"] if not hit.is_empty() else Vector3(x, 0, z)
+
+
+func _bridge(role: String) -> void:
+	var way := [tower * Vector3(0, S.T_FLOOR, -1.4), Vector3(7.2, DECK, -19.9)]
+	for x: float in [8.6, 10.5, 12.3, 13.9]:
+		way.append(Vector3(x, 5.95 + S.b_y(x - 10.475), -19.9))
+	await both_ways("over the rope-bridge", role, way + [Vector3(14.9, DECK, -20.2)], OWN + LOOSE)
+
+
+func _roof(role: String) -> void:
+	await both_ways("from the deck over the crypt's roof", role, [Vector3(14.9, DECK, -20.4), Vector3(16.4, DECK, -20.4), top_of(18.0, -20.4), top_of(19.3, -20.4)], OWN + LOOSE)
+
+
+func _ladder(role: String) -> void:
+	await both_ways("up the crypt's steps, round behind it, up the ladder", role, [Vector3(18.0, 0.1, -12.6), Vector3(18.0, 2.65, -18.55), Vector3(21.35, 2.65, -18.6), Vector3(21.35, 2.65, -24.5), Vector3(14.75, 2.65, -24.5), Vector3(14.75, DECK, -20.9)], [["", false]])
+
+
+func _chute(role: String) -> void:
+	for b: Array in OWN + LOOSE:
+		if b[0] != "" and role == "angel":
+			continue
+		who = "%s%s" % [b[0] if b[0] != "" else role, ", crouched" if b[1] else ""]
+		be(b[0], Vector3(15.1, DECK, -19.9))
+		await step(30)
+		watch(role)
+		var from := clock
+		var said: String = await walk([Vector3(15.1, 0.0, -12.9)], {"sneak": true} if b[1] else {}, 0.5)
+		check(said == "ok", "%s, down the coffin chute in %.1f s %s" % [who, clock - from, said])
+		verdict("down the coffin chute")
+		# nobody goes up it
+		var high := 0.0
+		for i in 240:
+			player.stunned = 0.0
+			var l: Vector3 = player.move_basis().inverse() * Vector3(signf(15.1 - player.global_position.x) * minf(absf(15.1 - player.global_position.x), 1.0), 0, -1)
+			player.test_input = {"dir": Vector2(l.x, l.z).normalized(), "jump": i % 40 < 4}
+			await step()
+			high = maxf(high, player.global_position.y)
+		check(high < 3.2, "   ...and not up it: %.1f m at most" % high)
 
 
 # ---------------------------------------------------------------- the hosts (test_movers_player.gd)

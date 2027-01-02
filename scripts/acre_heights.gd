@@ -11,9 +11,15 @@ const Solid = preload("res://scripts/undercroft_pieces.gd")
 
 const KINDS := {
 	"acre_bell_tower": "Old bell tower (climb the stair)",
+	"acre_rope_bridge": "Rope-bridge, high up",
+	"acre_staging": "Plank deck for a crypt's roof",
+	"acre_coffin_chute": "Coffin chute (slide down)",
 }
 const SIZES := {
 	"acre_bell_tower": Vector3(5.12, 14.7, 5.12),
+	"acre_rope_bridge": Vector3(7.75, 1.94, 1.8),
+	"acre_staging": Vector3(3.05, 5.0, 2.75),
+	"acre_coffin_chute": Vector3(2.5, 6.75, 5.2),
 }
 
 static var _built := {}    # kind#look -> [[name, mesh, material], ...]
@@ -77,6 +83,9 @@ static func make(kind: String, _look := 0) -> Node3D:
 static func solids(kind: String) -> Array:
 	match kind:
 		"acre_bell_tower": return _tower()
+		"acre_rope_bridge": return _bridge()
+		"acre_staging": return _staging()
+		"acre_coffin_chute": return _chute()
 	return []
 
 
@@ -181,4 +190,78 @@ static func _head(xf: Transform3D, x: float, r: float, spring: float, top: float
 			for p: Vector2 in [a, c, Vector2(c.x, top), Vector2(a.x, top)]:
 				pts.append(xf * Vector3(p.x, p.y, z))
 		out.append(Solid._hull(pts))
+	return out
+
+
+# The planks as one unbroken way, whatever gaps are drawn; a low wall of air in the low rope, so that nobody walks off it unmeant.
+static func _bridge() -> Array:
+	const S := Shapes
+	var out := []
+	const N := 12
+	for i in N:
+		var x0 := lerpf(-S.B_LONG * 0.5, S.B_LONG * 0.5, float(i) / N)
+		var x1 := lerpf(-S.B_LONG * 0.5, S.B_LONG * 0.5, (i + 1.0) / N)
+		for part in 3:
+			var z0: float = [-S.B_SIDE - 0.05, -S.B_SIDE - 0.03, S.B_SIDE - 0.01][part]
+			var z1: float = [S.B_SIDE + 0.05, -S.B_SIDE + 0.01, S.B_SIDE + 0.03][part]
+			var pts := []
+			for z: float in [z0, z1]:
+				for e: Array in [[x0, -0.12 if part == 0 else -0.05], [x1, -0.12 if part == 0 else -0.05], [x0, 0.0 if part == 0 else S.B_LOW], [x1, 0.0 if part == 0 else S.B_LOW]]:
+					pts.append(Vector3(e[0], S.b_y(e[0]) + e[1], z))
+			out.append(Solid._hull(pts))
+			if part > 0:
+				out[-1].append("rail")
+	for s: float in [-1.0, 1.0]:
+		# (a tongue, a hair higher, runs out over what it ends at and dips into it: an upright side there held every crate that came by)
+		var lip := []
+		for z: float in [-S.B_SIDE - 0.05, S.B_SIDE + 0.05]:
+			for e: Array in [[-0.2, S.b_y(S.B_LONG * 0.5 - 0.2)], [0.0, S.B_END + 0.012], [0.1, S.B_END + 0.012], [0.5, S.B_END - 0.03], [-0.2, S.B_END - 0.12]]:
+				lip.append(Vector3(s * (S.B_LONG * 0.5 + e[0]), e[1], z))
+		out.append(Solid._hull(lip))
+		for z: float in [-0.74, 0.74]:
+			var x := s * (S.B_LONG * 0.5 + 0.12)
+			out.append(Solid._box(x - 0.06, x + 0.06, S.B_END, S.B_END + 1.28, z - 0.06, z + 0.06))
+			out[-1].append("rail")
+	return out
+
+
+static func _staging() -> Array:
+	const S := Shapes
+	var out := [Solid._box(-S.D_X, S.D_X, S.D_TOP - 0.06, S.D_TOP, -S.D_Z, S.D_Z)]
+	for z: float in [-1.2, 0.0, 1.2]:
+		out.append(Solid._box(-S.D_X - 0.07, 1.3, S.D_TOP - 0.2, S.D_TOP - 0.06, z - 0.065, z + 0.065))
+	for z: float in [-1.2, 1.2]:
+		out.append(Solid._box(-S.D_X + 0.08, -S.D_X + 0.24, 0.0, S.D_TOP - 0.2, z - 0.08, z + 0.08))
+	for p: Vector2 in S.d_rail_posts():
+		out.append(Solid._box(p.x - 0.05, p.x + 0.05, S.D_TOP, S.D_TOP + 1.05, p.y - 0.05, p.y + 0.05))
+		out[-1].append("rail")
+	for e: Array in S.d_rails():
+		out.append(_rail(e[0], e[1], 0.05, 0.1 if e[2] else 0.07))
+	return out
+
+
+static func _chute() -> Array:
+	const S := Shapes
+	var out := []
+	var way := S.c_way()
+	var half := S.c_long() * 0.5
+	for i in way.size() - 1:
+		var a := way[i]
+		var c := way[i + 1]
+		var t := (c - a).normalized()
+		var n := Vector2(-t.y, t.x)
+		for part in 3:
+			var x0: float = [-S.C_WIDE * 0.5 - 0.05, -S.C_WIDE * 0.5 - 0.05, S.C_WIDE * 0.5][part]
+			var x1: float = [S.C_WIDE * 0.5 + 0.05, -S.C_WIDE * 0.5, S.C_WIDE * 0.5 + 0.05][part]
+			var pts := []
+			for x: float in [x0, x1]:
+				for p: Vector2 in [a, c]:
+					for up: float in [-0.14, 0.0 if part == 0 else S.C_BOARD]:
+						pts.append(Vector3(x, p.y + n.y * up, p.x + n.x * up - half))
+			out.append(Solid._hull(pts))
+			out[-1].append("rail")   # (nobody goes up it by steps)
+	for e: Array in S.C_LEGS:
+		var p := way[6].lerp(way[7], e[0])
+		for s: float in [-1.0, 1.0]:
+			out.append(_rail(Vector3(s * (0.68 + 0.09 * (p.y - 0.28)), 0.0, p.x - half - 0.06), Vector3(s * 0.64, p.y - 0.18, p.x - half - 0.06), 0.12, 0.12))
 	return out
