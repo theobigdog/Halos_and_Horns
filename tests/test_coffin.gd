@@ -205,7 +205,7 @@ func _in_a_round() -> void:
 	check(real != null, "a coffin on a button")
 	var before := _solid(real)
 	var player: Node3D = main.player
-	player.become_possessed(ID, Vector3(14, 0.05, 4), 0.0, -1)
+	player.become_possessed(ID, Vector3(14, 0.05, 4), 0.0)
 	await frames(30)
 	var at: Vector3 = player.global_position
 	var shape := _solid(player)

@@ -9,6 +9,7 @@
 # Everybody's own clock is off by a second or so (--clock-off): the belt goes by the host's.
 extends RefCounted
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const Rides = preload("res://scripts/rides.gd")
 const Belt = preload("res://scripts/conveyor_belt.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")
@@ -118,6 +119,7 @@ func step(p) -> void:
 	var t := _time()
 	if the("conveyor_belt") == null:
 		return
+	InItsPlace.online(main, 1, t, 3.0)
 	if main.net.is_host:
 		if _once("knock", t > KNOCK):
 			main.knock_prop(0, Vector3(1.2, 0, 0.2).rotated(Vector3.UP, the("conveyor_belt").path.yaw(_s(main.props[0].global_position).x)) * load("res://scripts/prop_library.gd").shove_mass("crate"))
@@ -136,8 +138,6 @@ func step(p) -> void:
 			for id in main.net.peers:
 				print("movers-has %s at %s" % [main.net.peers[id]["name"], (main.net.peers[id]["pos"] as Vector3).snapped(Vector3.ONE * 0.01)])
 	elif main.role == "demon":
-		if p.possessed_type == "" and t < 12.0 and _once("possess %d" % int(t * 2.0), t > 3.0):   # (asked again: a PC too busy missed the first)
-			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[1].global_position, 1)
 		if _once("rides", t > 5.0 and (p.ride_at >= 0.0 or t > 12.5)):
 			print("movers-probe: %s is a %s, riding: %s" % [me, p.possessed_type, p.ride_at >= 0.0])
 		if not _done.has("decoy") and t > DECOY and t < DECOY + 6.0 and _free() and _once("decoy", true):

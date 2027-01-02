@@ -38,7 +38,7 @@ if [ -n "$RELAY_PID" ]; then
 fi
 off=1.7
 for n in Ben Cal; do
-	timeout 130 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --movers-probe --clock-off=$off --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
+	timeout 130 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --movers-probe --clock-off=$off --quit-after-round $([ $n = Ben ] && echo --skills=guise,minion) > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	off=-0.9
 	sleep 0.5

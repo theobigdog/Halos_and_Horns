@@ -60,7 +60,7 @@ func _run() -> void:
 	_slab(ORG + Vector3(0, -0.5, 0), Vector3(80, 1, 80))
 	await frames(3)
 	player.rotation.y = 0.0
-	player.become_possessed("bench", player.global_position, 1.0, -1)
+	player.become_possessed("bench", player.global_position, 1.0)
 	await frames(3)
 	var shape_yaw: float = player.shape_node.global_basis.get_euler().y
 	check(absf(wrapf(shape_yaw - player.shown_yaw(), -PI * 0.5, PI * 0.5)) < 0.01,

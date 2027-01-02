@@ -5,6 +5,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_table_tops.gd
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Bodies = preload("res://scripts/bodies.gd")
@@ -96,7 +97,7 @@ func _on(t: String, thing: String) -> void:
 	var lay: Vector3 = main.props[who].global_position
 	check(absf(lay.y - top) < 0.01, "%s: a small tankard put on it is on it once the round has begun (%.3f over its top)" % [t, lay.y - top])
 	player.teleport_to(Vector3(0, 0, 3))
-	main._authority_possess(player, 0, who)
+	InItsPlace.put(main, who)
 	for i in 60:
 		await physics_frame
 	check(player.possessed_type == thing and player.global_position.distance_to(lay) < 0.012, "...a demon who becomes it lies where it lay (%s, %.3f m off)" % [player.possessed_type, player.global_position.distance_to(lay)])

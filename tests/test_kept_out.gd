@@ -82,7 +82,6 @@ func _round_map(map: Dictionary, role: String) -> void:
 func _be(form: String, at: Vector3) -> void:
 	p.test_input = {}
 	if p.possessed_type != "":
-		p._leave_possessed()
 		p.possessed_type = ""
 		p._apply_form()
 	p.velocity = Vector3.ZERO

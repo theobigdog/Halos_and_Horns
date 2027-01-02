@@ -5,6 +5,7 @@
 # test_movers_net.sh.)
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const Rides = preload("res://scripts/rides.gd")
 const Belt = preload("res://scripts/conveyor_belt.gd")
 const Wheel = preload("res://scripts/big_wheel.gd")
@@ -366,7 +367,7 @@ func _left_on_the_rail() -> void:
 			var both: Array = main.props.slice(0, 2)
 			if demon >= 0:
 				player.global_position = both[demon].global_position + Vector3(0, 0, 3.0)
-				main._authority_possess(player, 1, demon)
+				InItsPlace.put(main, demon)
 				both[demon] = player
 			waits(both[0], share)
 			waits(both[1], 0.3)
@@ -654,7 +655,7 @@ func _stacks() -> void:
 		var stood := on_top(g[1], g[0])
 		check(stood.distance_to(Vector3(0.1, h, 0.1)) < 0.001 and rides(g[1]) and rides(g[3]), "%s on a %s ride with it as the map has them (%s)" % [s[1], s[0], stood])
 		player.global_position = g[3].global_position + Vector3(0, 0, 1.5)
-		main._authority_possess(player, 1, 3)
+		InItsPlace.put(main, 3)
 		var off := [0.0, 0.0]
 		var turned := 0.0
 		for i in int(the("conveyor_belt").path.loop() / Belt.SPEED * 60.0) + 60:
@@ -702,7 +703,7 @@ func _stacks() -> void:
 	p[3].global_transform = p[2].global_transform.translated_local(Vector3(0, ON + 0.2, 0))
 	main.knock_prop(3, Vector3(0, 0.5, 0))
 	player.global_position = p[5].global_position + Vector3(0, 0, 1.5)
-	main._authority_possess(player, 1, 5)
+	InItsPlace.put(main, 5)
 	await step(120)
 	for pair: Array in [[p[1], p[0]], [p[3], p[2]], [player, p[4]]]:
 		stands[pair[0]] = on_top(pair[0], pair[1])
@@ -719,7 +720,7 @@ func _stacks() -> void:
 		await round_as("demon")
 		if as_us:
 			player.global_position = main.props[1].global_position + Vector3(0, 0, 1.5)
-			main._authority_possess(player, 1, 1)
+			InItsPlace.put(main, 1)
 		ends.append(await _comes_down(player if as_us else main.props[1], true))
 	check(ends.all(func(e: Array) -> bool: return e[0] > 0.0 and e[2]) and absf(ends[0][0] - ends[1][0]) < 0.12 and absf(ends[0][1] - ends[1][1]) < 0.12,
 			"a crate shoved off at a hatch with a pot on it: that falls onto the belt and rides on (%.2f s, %.2f m), a demon as one just so (%.2f s, %.2f m)" % [ends[0][0], ends[0][1], ends[1][0], ends[1][1]])
@@ -730,22 +731,22 @@ func _stacks() -> void:
 		await round_as("demon")
 		if as_us:
 			player.global_position = main.props[1].global_position + Vector3(0, 0, 1.5)
-			main._authority_possess(player, 1, 1)
+			InItsPlace.put(main, 1)
 		ends.append(await _comes_down(player if as_us else main.props[1], false))
 	check(ends.all(func(e: Array) -> bool: return e[0] > 0.0) and absf(ends[0][0] - ends[1][0]) < 0.12 and absf(ends[0][1] - ends[1][1]) < 0.12,
 			"what is on top too high for a hatch comes down there (%.2f s, %.2f m), a demon as one just so (%.2f s, %.2f m)" % [ends[0][0], ends[0][1], ends[1][0], ends[1][1]])
-	# somebody becomes the lower one
+	# somebody in the place of the lower one
 	map_with([["crate", -3.0, 0.0, 0.0], ["pot", -3.0, 0.0, 0.0, ON]], wide, 6.0)
 	await round_as("demon")
 	await step(60)
 	player.global_position = main.props[0].global_position + Vector3(0, 0, 1.5)
-	main._authority_possess(player, 1, 0)
+	InItsPlace.put(main, 0)
 	var kept := 0.0
 	stood_at = on_top(main.props[1], main.props[0])
 	for i in 300:
 		await step()
 		kept = maxf(kept, absf(main.props[1].global_position.y - player.global_position.y - ON) + absf(ahead(sd(player.global_position).x, sd(main.props[1].global_position).x)))
-	check(rides(main.props[1]) and kept < 0.03, "somebody becomes the crate under a pot: that stays on them and rides on, round the bend as well (%.0f mm off at most)" % (kept * 1000.0))
+	check(rides(main.props[1]) and kept < 0.03, "somebody is in the place of the crate under a pot: that stays on them and rides on, round the bend as well (%.0f mm off at most)" % (kept * 1000.0))
 	player.global_position += Vector3(0, 0, 3.0)
 	await step(90)
 	check(rides(main.props[1]) and absf(main.props[1].global_position.y - Belt.TOP) < 0.02, "...and when they are off it comes down and rides on")
@@ -888,7 +889,7 @@ func _four(kind: String, a_demon: bool) -> Array:
 	var second: Node3D = main.props[1]
 	if a_demon:
 		player.global_position = second.global_position + Vector3(0, 0, 3.0)
-		main._authority_possess(player, 1, 1)
+		InItsPlace.put(main, 1)
 		second = player
 	else:
 		player.teleport_to(Vector3(0, 0, 25))
@@ -976,7 +977,7 @@ func _many_waiting() -> void:
 	await step(5)
 	var all: Array = main.props.slice(0, 40)
 	player.global_position = all[4].global_position + Vector3(0, 0, 2.5)
-	main._authority_possess(player, 1, 4)
+	InItsPlace.put(main, 4)
 	var there: Transform3D = all[17].global_transform
 	all[17].set_meta("moved_to", Vector3(0, -50, 0))
 	all[17].global_position.y = -50.0
@@ -1256,7 +1257,7 @@ func _on_it(what: Node3D, under: Node3D) -> Vector3:
 func _instead(prop: Node3D, as_what: String) -> Node3D:
 	if as_what == "demon":
 		player.global_position = prop.global_position + Vector3(0, 0, 2.5)
-		main._authority_possess(player, 1, int(prop.get_meta("prop_index")))
+		InItsPlace.put(main, int(prop.get_meta("prop_index")))
 		return player
 	if as_what in ["decoy", "bot"]:
 		var there := prop.global_transform
@@ -1556,7 +1557,7 @@ func _taken_over() -> void:
 	var other: Node3D = main.props[1]
 	var gap: Vector3 = other.global_position - p.global_position
 	player.global_position = p.global_position + Vector3(0, 0, 2.0)
-	main._authority_possess(player, 1, 0)
+	InItsPlace.put(main, 0)
 	await step(1)
 	check(player.possessed_type == "crate" and (other.global_position - player.global_position).distance_to(gap) < 0.012, "a crate on the belt that somebody becomes is where it was among the goods (%.1f mm)" % ((other.global_position - player.global_position).distance_to(gap) * 1000.0))
 	var first: Vector3 = other.global_position - player.global_position
@@ -1565,9 +1566,4 @@ func _taken_over() -> void:
 		await step()
 		worst = maxf(worst, (other.global_position - player.global_position).distance_to(first))
 	check(worst < 0.002, "...and rides on with them without a pause (%.1f mm)" % (worst * 1000.0))
-	main.authority_release(1, player.global_position, player.shown_yaw())
 	player.unpossess()
-	player.global_position = Vector3(0, 1, 9)
-	first = other.global_position - p.global_position
-	await step(60)
-	check(p.visible and (other.global_position - p.global_position).distance_to(first) < 0.002 and not off_belt(p.global_position), "...and what is left of it, when they go, fades away riding too")

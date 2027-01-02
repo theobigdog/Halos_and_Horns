@@ -135,8 +135,8 @@ func _carries() -> void:
 	main.role = "demon"
 	main.start_practice()
 	var p: CharacterBody3D = main.player
-	p.loadout["demon"] = ["possess", "fly"]
-	p.become_possessed(FORM, Vector3(0, 0, -10), 0.0, -1)
+	p.loadout["demon"] = ["guise", "fly"]
+	p.become_possessed(FORM, Vector3(0, 0, -10), 0.0)
 	p.test_input = {"dir": Vector2.ZERO, "run": false, "sneak": false, "jump": false, "fly": false, "shoot": false}
 	for i in 20:
 		await physics_frame
@@ -181,7 +181,7 @@ func _hosted() -> void:
 	var tall := PropLib.height(FORM)
 	for late: float in [0.1, 0.5]:
 		table(3, {3: "demon"})
-		net.peers[3]["loadout"]["demon"] = ["possess", "fly"]
+		net.peers[3]["loadout"]["demon"] = ["guise", "fly"]
 		net.peers[3]["form"] = FORM
 		stand(3, Vector3(0, 0, 10))
 		stand(2, Vector3(0, tall, 10))

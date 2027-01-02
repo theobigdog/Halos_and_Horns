@@ -175,7 +175,7 @@ func _nook_checks() -> void:
 		var prop: Node3D = main.props[i]
 		p.test_input = {"jump": false}
 		p._struggled = 0.0
-		p.become_possessed(prop.get_meta("prop_type"), prop.global_position, prop.rotation.y, i)
+		p.become_possessed(prop.get_meta("prop_type"), prop.global_position, prop.rotation.y)
 		prop.collision_layer = 0   # (possessed: the prop itself is gone from there)
 		await frames(40)
 		var at: Vector3 = p.global_position

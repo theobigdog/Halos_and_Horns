@@ -426,7 +426,7 @@ func _taken_over(kind: String) -> void:
 	crate.collision_layer = 0   # (it stays, to be gone by)
 	clock += 0.05
 	Rides.preview_time = clock
-	player.become_possessed("crate", crate.global_position, crate.global_rotation.y, -1)
+	player.become_possessed("crate", crate.global_position, crate.global_rotation.y)
 	await step(20)
 	var apart := off(place(on, player), place(on, crate))
 	check(apart.x < 0.002 and apart.y < 0.002, "%s: a demon who takes over the crate on it, as the picture hangs for 0.05 s, rides on at its place (%s off)" % [kind, said(apart)])

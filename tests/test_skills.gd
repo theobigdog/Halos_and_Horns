@@ -344,7 +344,7 @@ func _run() -> void:
 	player.rotation = Vector3.ZERO
 
 	# ---- Flying (a demon skill: hold its key to rise, let go to fall) ----
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	player.global_position = Vector3(0, 0.1, 20)
 	player.hatred = player.HATRED_MAX
 	await frames(5)
@@ -392,11 +392,11 @@ func _run() -> void:
 	player.test_input = {}
 	await frames(30)
 
-	player.loadout["demon"] = ["possess", ""]
+	player.loadout["demon"] = ["guise", ""]
 	player.test_input = {"fly": true}
 	await frames(20)
 	check(not player.flying, "no Fly skill picked: no flying")
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	player.test_input = {}
 
 	player.force_possess("hay")
@@ -456,7 +456,7 @@ func _run() -> void:
 	player.unpossess()
 	await frames(5)
 
-	# ---- Transform vs possess ----
+	# ---- Becoming a copy, by clicking ----
 	var props_before := visible_props().size()
 	var first: Node3D = null
 	for p in visible_props():
@@ -466,60 +466,37 @@ func _run() -> void:
 	check(first != null, "lined up on a prop")
 	player.try_transform()
 	await frames(2)
-	check(player.possessed_type == first.get_meta("prop_type") and player.possessed_index == -1,
+	check(player.possessed_type == first.get_meta("prop_type"),
 			"left click transforms into a copy")
 	check(visible_props().size() == props_before and first.visible, "the original stays put when transforming")
 	player.unpossess()
 	await frames(5)
 
-	player.loadout["demon"] = ["possess", ""]
 	check(await aim_at(player, first, 0.2), "lined up again")
-	await frames(2)
-	check(player.use_skill(0), "Q possesses the prop under the crosshair")
-	await frames(2)
-	check(player.possessed_index == first.get_meta("prop_index"), "we ARE that prop now")
-	check(not first.visible and not first.is_in_group("prop"), "the original is gone (we took its place)")
-	check(player.global_position.distance_to(first.global_position) < 0.05, "we moved exactly to where it stood")
-	check(visible_props().size() == props_before - 1, "possessing doesn't add a duplicate prop")
-	await frames(25)   # let the camera finish gliding over
-
+	player.try_transform()
+	await frames(25)
 	var second: Node3D = null
 	var others := visible_props()
 	others.sort_custom(func(a, b): return a.global_position.distance_to(first.global_position) < b.global_position.distance_to(first.global_position))
 	for p in others:
-		if await aim_at(player, p, 0.2, 3.0):
+		if p != first and p.get_meta("prop_type") != first.get_meta("prop_type") and await aim_at(player, p, 0.2, 3.0):
 			second = p
 			break
-	check(second != null, "found a second prop to hop into")
+	check(second != null, "as a prop, lined up on another kind")
 	if second:
-		player.skill_cd.clear()
-		player.global_position = first.global_position
-		await frames(25)
-		await aim_at(player, second, 0.2, 3.0)
+		player.try_transform()
 		await frames(2)
-		var left_at: Vector3 = player.global_position
-		player.use_skill(0)
-		await frames(2)
-		check(player.possessed_index == second.get_meta("prop_index"), "hopped into the second prop")
-		check(first.visible and not first.is_in_group("prop"), "the first prop was left behind")
-		check(first.global_position.distance_to(left_at) < 0.05, "...exactly where we left it")
-		await frames(120)
-		var burnt := 0.0   # (any prop now, the scatter draws from them all: its meshes' burn, Effects.dissolve)
-		for mi: MeshInstance3D in first.find_children("*", "MeshInstance3D", true, false):
-			var b = mi.get_instance_shader_parameter("burn")
-			burnt = maxf(burnt, float(b) if b != null else 0.0)
-		check(burnt > 0.05, "...and it's slowly dissolving (%.2f)" % burnt)
-		await frames(300)
-		check(not is_instance_valid(first), "...until it's gone")
+		check(player.possessed_type == second.get_meta("prop_type"), "...and a click makes us a copy of that (%s, then %s)" % [first.get_meta("prop_type"), player.possessed_type])
+		check(visible_props().size() == props_before and first.visible and second.visible and first.is_in_group("prop") and second.is_in_group("prop"), "...both originals stay")
 	player.unpossess()
 	await frames(5)
-	check(second == null or (is_instance_valid(second) and second.visible), "leaving a possessed prop leaves it behind too")
+	check(visible_props().size() == props_before, "...and nothing is left behind when we change back")
 	var walk_from: Vector3 = player.global_position
 	player.test_input = {"dir": Vector2(0, -1)}
 	await frames(30)
 	player.test_input = {}
 	var walked := Vector2(player.global_position.x - walk_from.x, player.global_position.z - walk_from.z).length()
-	check(walked > 1.0, "you can walk away right away, not stuck inside the prop you left (%.1f m)" % walked)
+	check(walked > 1.0, "...we walk away right away (%.1f m)" % walked)
 
 	# ---- Angel tools vs the test demons ----
 	main.role = "angel"
@@ -1482,7 +1459,7 @@ func _run() -> void:
 	# Holy Word: a flier high enough up, on the crosshair line, is struck out of the sky and stunned.
 	main.role = "demon"
 	player.set_role("demon")
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	player.global_position = fear_at + Vector3(8, 0.1, 0)
 	player.velocity = Vector3.ZERO
 	player.hatred = player.HATRED_MAX
@@ -1701,20 +1678,20 @@ func _run() -> void:
 	main._try_open_shrine()
 	check(main.shrine_panel.visible, "at the shrine in demon form: G opens the swap")
 	check(main._shrine_preview.model != null, "the shrine shows the big picture of you")
-	main._on_shrine_pick(0, "possess")
+	main._on_shrine_pick(0, "guise")
 	main._confirm_shrine()       # picked fast...
 	await frames(60)
 	check(player.loadout["demon"][0] == "fire", "...but the swap still takes the full 3 s")
 	await frames(140)
-	check(player.loadout["demon"] == ["possess", "fly"], "...then it goes through (%s)" % "+".join(player.loadout["demon"]))
+	check(player.loadout["demon"] == ["guise", "fly"], "...then it goes through (%s)" % "+".join(player.loadout["demon"]))
 	check(not main.shrine_panel.visible, "...and the panel closes")
 	main._try_open_shrine()
 	await frames(220)              # dawdle past 3 s before picking
-	player.skill_cd = {"possess": 9.0, "fire": 9.0}   # (some to clear, or "refreshed" says nothing)
+	player.skill_cd = {"guise": 9.0, "fire": 9.0}   # (some to clear, or "refreshed" says nothing)
 	main._on_shrine_pick(1, "fire")
 	main._confirm_shrine()
 	await frames(3)
-	check(player.loadout["demon"] == ["possess", "fire"], "taking longer than 3 s: no extra wait after confirming")
+	check(player.loadout["demon"] == ["guise", "fire"], "taking longer than 3 s: no extra wait after confirming")
 	check(player.skill_cd.values().all(func(v): return v <= 0.0), "...and every cooldown is refreshed by the swap")
 	main._close_shrine()
 

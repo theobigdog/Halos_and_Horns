@@ -4,6 +4,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_boat.gd
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Boats = preload("res://scripts/boat_props.gd")
@@ -94,9 +95,9 @@ func _taken_over(p: Node3D) -> void:
 	player.global_position = Vector3(at.x, 0.05, 3.0 if absf(at.x) < 5.0 else 5.0)
 	player.velocity = Vector3.ZERO
 	await frames(5)
-	main._authority_possess(player, 0, p.get_meta("prop_index"))
+	InItsPlace.put(main, p.get_meta("prop_index"))
 	await frames(60)
-	check(player.possessed_type == "rowboat_red" and player.possessed_index == int(p.get_meta("prop_index")), "...a demon becomes it")
+	check(player.possessed_type == "rowboat_red", "...a demon becomes it")
 	check(absf(keel(player) - low) < 0.02 and Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < 0.02, "...and stands where it stood (%.3f m higher)" % (keel(player) - low))
 	player.test_input = {"dir": Vector2(0, -1)}
 	var was: Vector3 = player.global_position
@@ -104,6 +105,5 @@ func _taken_over(p: Node3D) -> void:
 	player.test_input = {}
 	check(player.global_position.distance_to(was) > 0.8, "...and goes (%.1f m in two thirds of a second)" % player.global_position.distance_to(was))
 	await frames(40)
-	main.authority_release(0, player.global_position, player.rotation.y)
 	player.unpossess()
 	await frames(10)

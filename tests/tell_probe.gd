@@ -3,9 +3,10 @@
 #   onto: the host knocks a crate up onto each, the same way at the same moment
 #   off:  ...and shoves each barrel out from under its crate
 #   into: another crate is knocked into each (z 8)
-#   up, left: Ben takes over the map's barrel at (0, 2), on which a crate lies; and walks off from under it
+#   up, left: Ben is put in the place of the map's barrel at (0, 2), on which a crate lies; and walks off from under it
 extends RefCounted
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 
 const HIDE := 42.0
@@ -69,6 +70,7 @@ func step(p) -> void:
 	var hunting: bool = main.state == main.State.HUNTING
 	var t: float = HIDE - main.time_left if not hunting else HIDE + main.net.hunt_time - main.time_left
 	_watch(t)
+	InItsPlace.online(main, 6, t, 26.5)
 	if main.net.is_host:
 		var mass: float = PropLib.shove_mass("crate")
 		if _once("knock onto", t > 6.8):
@@ -93,8 +95,6 @@ func step(p) -> void:
 			p.force_possess("barrel")
 		elif t > 14.5 and t < 21.0:
 			_stand(p, "next", NEXT)
-		if _once("take", t > 26.5):
-			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[6].global_position, 6)
 		if t > 31.3 and t < 33.4:
 			_to(p, Vector3(0, 0, -8))
 

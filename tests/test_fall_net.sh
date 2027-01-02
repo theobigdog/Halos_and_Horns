@@ -44,7 +44,7 @@ if [ -n "$RELAY_PID" ]; then
 		sleep 0.5
 	done
 fi
-timeout 120 "$GODOT" --headless -- --join=$JOIN $NET --name=Ben --autobot --drop-probe --skills=possess,fly --quit-after-round > "$OUT/Ben.log" 2>&1 &
+timeout 120 "$GODOT" --headless -- --join=$JOIN $NET --name=Ben --autobot --drop-probe --skills=guise,fly --quit-after-round > "$OUT/Ben.log" 2>&1 &
 PIDS+=($!)
 sleep 0.5
 timeout 120 "$GODOT" --headless -- --join=$JOIN $NET --name=Cal --autobot --still --watch-falls --fps=40 --quit-after-round > "$OUT/Cal.log" 2>&1 &

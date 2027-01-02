@@ -13,6 +13,7 @@
 # On other screens: tests/test_prop_tell_net.sh.
 extends "res://tests/test_shoves.gd"
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
 const KINDS := ["crate", "barrel", "books", "pumpkin"]
 const LANES := [-12.0, 0.0, 12.0]    # (a real prop, a practice bot, a player)
@@ -343,9 +344,9 @@ func _demon_leaves() -> void:
 		await clear([c, player])
 
 
-# A demon possesses a barrel of the map's that a crate lies on: it stays up while he is there, and comes down when he goes.
+# A demon in the place of a barrel of the map's that a crate lies on: it stays up while he is there, and comes down when he goes.
 func _taken_over() -> void:
-	print("\na demon takes over a barrel of the map's that a crate lies on")
+	print("\na demon in the place of a barrel of the map's that a crate lies on")
 	var tall := PropLib.height("barrel")
 	await start({"size": 40, "pieces": [{"type": "prop", "prop": "barrel", "pos": [-10, 0, 0]}, {"type": "prop", "prop": "crate", "pos": [-10, tall, 0]}]})
 	await frames(180)   # (the round's own look at where things lie)
@@ -353,7 +354,7 @@ func _taken_over() -> void:
 	var was := drawn(c).origin
 	player.global_position = Vector3(-8, 0.02, 0)
 	await frames(10)
-	main._authority_possess(player, 0, 0)
+	InItsPlace.put(main, 0)
 	var low := INF
 	for i in 200:
 		await physics_frame
@@ -370,51 +371,7 @@ func _taken_over() -> void:
 	print("  he walks off (%.2f m): its foot at %.2f" % [player.global_position.distance_to(at), foot(c)])
 	if not table:
 		check(player.global_position.distance_to(at) > 3.0 and foot(c) < 0.03, "...and it comes down when he walks off (foot at %.2f)" % foot(c))
-	# he leaves the barrel standing there as a shell, in a crate's place... it fades after 6 s, and holds nothing up from then on
-	var top := real("crate", Vector3(player.global_position.x, tall + 0.3, player.global_position.z))
-	let_go([top])
-	await frames(70)
-	var h0 := foot(top)
-	player.unpossess()
-	player.global_position += Vector3(3, 0.02, 0)
-	await frames(60)
-	var h1 := foot(top)
-	await frames(480)
-	print("  he leaves it as a shell: the foot of a crate on it %.2f, then %.2f, and at last %.2f" % [h0, h1, foot(top)])
-	if not table:
-		check(foot(top) < 0.03, "a crate on the shell he leaves behind is down once that has faded (foot at %.2f)" % foot(top))
-	await clear([top, player])
-	for late: float in [0.0, 0.1, 0.2, 0.28, 0.5, 1.0]:
-		await _arrives(late)
-
-
-# Online the host sees whoever takes a barrel over arrive in it a while later, and only then stand still. The crate on it waits for that.
-func _arrives(late: float) -> void:
-	const AT := Vector3(10, 0, -12)
-	var tall := PropLib.height("barrel")
-	await start({"size": 40, "pieces": [{"type": "prop", "prop": "barrel", "pos": [10, 0, -12]}, {"type": "prop", "prop": "crate", "pos": [10, tall, -12]}]})
-	await frames(180)   # (the map's own: the look 0.3 s after somebody took one over is only for those)
-	var b := bot("barrel", AT + Vector3(0, 0, 8))
-	var it: Node3D = main.props[0]
-	var c: Node3D = main.props[1]
-	var was := drawn(c).origin.y
-	main.held_up.taken(it, b)
-	main.broadcast_fx("prop_taken", [it.get_meta("prop_index")])
-	create_timer(0.3).timeout.connect(func(): main._settle_props(AT))
-	var low := INF
-	for i in 150:
-		if i == int(late * 60.0):
-			b.global_position = AT
-		await physics_frame
-		low = minf(low, drawn(c).origin.y)
-	for i in 30:
-		b.global_position.z += 0.08
-		await physics_frame
-	await frames(90)
-	print("  one who is there %.2f s later: the crate went down %.2f, and is at %.2f once they have gone" % [late, was - low, foot(c)])
-	if not table:
-		check(was - low < 0.02 and foot(c) < 0.03, "taken over by one who gets there %.2f s later: the crate stays up till they go" % late)
-	await clear([b])
+	await clear([c, player])
 
 
 # Nobody may find an invisible demon by what stops at him: it goes right on through.

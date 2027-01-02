@@ -34,7 +34,7 @@ elif [ "${STEAM:-0}" = 1 ]; then
 	NET="$NET --steam=127.0.0.1:$RELAY_PORT"
 fi
 
-timeout 330 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --name=Abe --autobot --give-sense --sure-drops ${BEN_SKILLS:+--sure-pools} --autostart=5 --hide=14 --hunt=150 --quit-after-round --skills=possess,fear 	--roles=Abe:demon,Ava:angel,Ben:demon,Cal:angel,Dee:demon > "$OUT/host.log" 2>&1 &
+timeout 330 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --name=Abe --autobot --give-sense --sure-drops ${BEN_SKILLS:+--sure-pools} --autostart=5 --hide=14 --hunt=150 --quit-after-round --skills=guise,fear 	--roles=Abe:demon,Ava:angel,Ben:demon,Cal:angel,Dee:demon > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
 if [ "$HOST_ARG" != --host ]; then
@@ -81,7 +81,7 @@ done
 check "flying without Hatred was caught" "grep -q 'blocked Dee: flying without enough Hatred' '$OUT/host.log'"
 check "no false alarms (only Dee was flagged)" "! grep '^\\[host\\] blocked' '$OUT/host.log' | grep -qv 'blocked Dee'"
 check "demons flew" "grep -q 'flying' '$OUT/Ben.log' '$OUT/Abe.log' '$OUT/Dee.log'"
-check "a demon possessed a real prop" "grep -q 'a demon possessed a' '$OUT/host.log'"
+check "demons hid as copies of the props in front of them" "grep -qs 'hiding as a copy of the' '$OUT/host.log' '$OUT/Ben.log' '$OUT/Dee.log'"
 check "an angel dropped an Alarm Cherub" "grep -q 'cherub dropped' '$OUT/host.log'"
 check "an angel threw a Vacuum Orb" "grep -q 'vacuum orb' '$OUT/host.log'"
 check "an angel used the Flying Dash" "grep -q 'used dash' '$OUT/Cal.log'"

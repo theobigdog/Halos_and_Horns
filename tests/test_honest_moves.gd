@@ -121,7 +121,7 @@ func _run() -> void:
 		# (a Leap on one map and none on the next, Fly and none: how high they may be goes by it)
 		var other := (each.find(m) / 2 + int(_said("SEED"))) % 2 == 1
 		await _about(m, "angel", secs, ["dash", "cherub"] if other else ["dash", "leap"])
-		await _about(m, "demon", secs, ["possess", "teleport"] if not other else ["possess", "fly"])
+		await _about(m, "demon", secs, ["guise", "teleport"] if not other else ["guise", "fly"])
 	print("%d failed" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -158,7 +158,6 @@ func _about(m: String, role: String, secs: float, skills: Array) -> void:
 			# (In their own body, which is what `_room` found room for. Until Dec 28 the last disguise came along, a tent now and then
 			# to where a person just fits, and stood in the wall from the start: no game puts anybody so.)
 			if p.possessed_type != "":
-				p._leave_possessed()
 				p.possessed_type = ""
 				p._apply_form()
 			p.teleport_to(to)
@@ -228,7 +227,7 @@ func _round(role: String) -> void:
 func _watch(role: String, skills: Array = []) -> void:
 	var p = main.player
 	if skills.is_empty():
-		skills = ["dash", "leap"] if role == "angel" else ["possess", "fly"]
+		skills = ["dash", "leap"] if role == "angel" else ["guise", "fly"]
 	p.loadout[role] = skills.duplicate() if p.get("loadout") is Dictionary else skills
 	held = _none()
 	acts = _none()

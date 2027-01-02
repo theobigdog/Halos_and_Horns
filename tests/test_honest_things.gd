@@ -8,6 +8,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_honest_things.gd           (ONLY=tubs,copies: those)
 extends "res://tests/test_honest_moves.gd"
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")
 const Tub = preload("res://scripts/hot_tub.gd")
 const NC = preload("res://scripts/net_courts.gd")
@@ -26,7 +27,7 @@ func _run() -> void:
 	Rides.preview_time = day + clock
 	for i in 5:
 		await physics_frame
-	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "two_spots": _two_spots, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "possess": _possess, "presses": _presses, "settings": _settings, "shoves": _shoves,
+	var parts := {"tubs": _tubs, "placed": _placed, "hatches": _hatches, "two_spots": _two_spots, "courts": _courts, "chair": _chair, "water": _water, "copies": _copies, "as_one": _as_one, "presses": _presses, "settings": _settings, "shoves": _shoves,
 			"ladders": _ladders, "portals": _portals, "rides": _rides, "pads": _pads, "slopes": _slopes, "dashes": _dashes, "rules": _rules, "teleports": _teleports, "low": _low}
 	var only := _said("ONLY").split(",", false)
 	for k: String in parts:
@@ -369,12 +370,13 @@ func _copies() -> void:
 	any_copy = true
 
 
-func _possess() -> void:
+# In the place of each of the new props, loose and fixed, and off with it: no host minds anything they do there.
+func _as_one() -> void:
 	any_copy = false
 	var bad := []
 	for e: Array in COPIES + [["sport_court_bench", {}], ["sport_ball_machine", {}]]:
 		for fixed: bool in [false, true]:
-			var piece := {"type": "prop", "prop": e[0], "pos": [0, 3.0 if e[0] == "beehive_hanging" else 0.0, -6], "fixed": fixed}
+			var piece := {"type": "prop", "prop": e[0], "pos": [0, 0, -6], "fixed": fixed}
 			piece.merge(e[1])
 			_map([piece])
 			await _round("demon")
@@ -385,13 +387,16 @@ func _possess() -> void:
 			_put(Vector3(0, 0.05, -1))
 			for i in 30:
 				await _tell()
-			main._authority_possess(p, 0, 0)
-			main._possessions[7] = 0
+			InItsPlace.put(main, 0)
 			for h in hosts:
-				h.tell_possessed(7, type, q.global_position, q.rotation.y, 0)
+				h.peers[7]["form"] = type
+				h.peers[7]["form_at"] = h.now()
+				h.peers[7]["yaw"] = q.rotation.y
+				h._place(h.peers[7], q.global_position)
+				h.remotes[h.peers[7]["eid"]].apply_state(q.global_position, q.rotation.y, type, "demon")
 			held = _none()
 			last = p.global_position
-			for i in 200:   # (a hive that is fixed hangs there till it lets go)
+			for i in 60:
 				await _tell()
 			for i in 300:
 				p.test_input = {"dir": Vector2(0, 1).rotated(i * 0.01), "run": i % 200 < 120, "jump": i % 60 < 3}
@@ -405,8 +410,7 @@ func _possess() -> void:
 				hosts[n]._clear_remotes()
 				hosts[n].free()
 			hosts = []
-			main._possessions.erase(7)
-	check(bad.is_empty(), "the new props possessed, loose and fixed, the hive as it hangs, and run off with: nothing refused %s" % [bad])
+	check(bad.is_empty(), "as each of the new props, loose and fixed, and run off with: nothing refused %s" % [bad])
 	any_copy = true
 
 
@@ -658,8 +662,8 @@ func _about_there(what: String, goals: Array, start: Vector3, secs: float, ways:
 
 const LEAPER := ["angel", ["dash", "leap"], ""]
 const JUMPER := ["angel", ["dash", "cherub"], ""]
-const FLYER := ["demon", ["possess", "fly"], ""]
-const WALKER := ["demon", ["possess", "teleport"], ""]
+const FLYER := ["demon", ["guise", "fly"], ""]
+const WALKER := ["demon", ["guise", "teleport"], ""]
 
 
 func _ladders() -> void:
@@ -683,14 +687,14 @@ func _portals() -> void:
 	_map([_gate([0, 1.3, -6], [0, 0, 0], 1), _gate([14, 1.3, 0], [0, -90, 0], 1), _gate([-8, 0.06, 0], [-90, 0, 0], 2, 1.6), _gate([0, 1.3, 14], [0, 180, 0], 2), _gate([-8, 0.06, 8], [-90, 0, 0], 3, 1.6),
 			_gate([10, 0.06, 12], [-90, 0, 0], 3, 1.6), {"type": "bouncy", "pos": [-13, 0.05, 4]}, {"type": "block", "pos": [-13, 4, 0], "size": [4, 8, 4]}])
 	var goals := [Vector3(0, 0, -7.5), Vector3(15.5, 0, 0), Vector3(-8, 0, 0), Vector3(0, 0, 15.5), Vector3(-8, 0, 8), Vector3(10, 0, 12), Vector3(0, 0, 0), Vector3(-13, 0, 4), Vector3(-13, 0, 0)]
-	await _about_there("through portals", goals, Vector3(0, 0.05, 0), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["possess", "teleport"], "barrel"]])
+	await _about_there("through portals", goals, Vector3(0, 0.05, 0), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["guise", "teleport"], "barrel"]])
 
 
 func _rides() -> void:
 	for e: Array in [["carousel", [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 1), Vector3(0, 0, 8), Vector3(8, 0, 0)]], ["merry_go_round", [Vector3.ZERO, Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0.5), Vector3(0, 0, 5), Vector3(5, 0, 0)]],
 			["conveyor_belt", [Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(3, 0, 3), Vector3(-3, 0, -3), Vector3(0, 0, 1)]], ["big_wheel", [Vector3(0, 0, 0.5), Vector3(2, 0, 1), Vector3(-2, 0, 1), Vector3(0, 0, 6), Vector3(5, 0, 3)]]]:
 		_map([{"type": "building", "kind": e[0], "pos": [0, 0, 0]}])
-		await _about_there("a " + e[0], e[1], Vector3(0.5, 0.05, 7), 30.0, [LEAPER, JUMPER, WALKER, ["demon", ["possess", "fly"], "crate"], ["demon", ["possess", "teleport"], "apple"]])
+		await _about_there("a " + e[0], e[1], Vector3(0.5, 0.05, 7), 30.0, [LEAPER, JUMPER, WALKER, ["demon", ["guise", "fly"], "crate"], ["demon", ["guise", "teleport"], "apple"]])
 	# (last, on the big wheel's hand rail, their middle beside it: all that holds them up is a bar thinner than they are)
 	for z: float in [3.41, 3.19]:
 		await _round("angel")
@@ -706,7 +710,7 @@ func _pads() -> void:
 	_map([{"type": "bouncy", "pos": [0, 0.05, 0]}, {"type": "bouncy_super", "pos": [8, 0.05, 0]}, {"type": "bouncy_once", "pos": [-8, 0.05, 0]}, {"type": "bouncy_once", "pos": [-8, 0.05, 5]}, {"type": "bouncy", "pos": [0, 8.05, -6]},
 			{"type": "block", "pos": [0, 4, -7], "size": [10, 8, 6]}])
 	var goals := [Vector3(0, 0, 0), Vector3(8, 0, 0), Vector3(-8, 0, 0), Vector3(-8, 0, 5), Vector3(0, 0, -6), Vector3(4, 0, -7), Vector3(0, 0, 9), Vector3(14, 0, 6)]
-	await _about_there("bouncy pads", goals, Vector3(0, 0.05, 6), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["possess", "teleport"], "crate"]], 12.0)
+	await _about_there("bouncy pads", goals, Vector3(0, 0.05, 6), 40.0, [LEAPER, JUMPER, FLYER, WALKER, ["demon", ["guise", "teleport"], "crate"]], 12.0)
 
 
 func _slopes() -> void:
@@ -721,8 +725,8 @@ func _slopes() -> void:
 		var turn := deg_to_rad([20.0, 32.0, 44.0][i])
 		var far_end := 3.0 * cos(turn) / sin(turn)
 		await _about_there("a slope of %d degrees" % [20, 32, 44][i], [Vector3(i * 9 - 9, 0, far_end + 2.0), Vector3(i * 9 - 9, 0, -far_end - 2.0), Vector3(i * 9 - 5.5, 0, -far_end - 2.0)], Vector3(i * 9 - 9, 0.05, far_end + 1.5), 24.0,
-				[LEAPER, JUMPER, WALKER, ["demon", ["possess", "teleport"], "crate"], ["demon", ["possess", "teleport"], "apple"]], 5.0 if i < 2 else -INF)
-	await _about_there("stairs", [Vector3(16, 0, 5), Vector3(16, 0, 11), Vector3(16, 0, 8), Vector3(18, 0, 8)], Vector3(16, 0.05, 13), 24.0, [LEAPER, WALKER, ["demon", ["possess", "teleport"], "crate"]])
+				[LEAPER, JUMPER, WALKER, ["demon", ["guise", "teleport"], "crate"], ["demon", ["guise", "teleport"], "apple"]], 5.0 if i < 2 else -INF)
+	await _about_there("stairs", [Vector3(16, 0, 5), Vector3(16, 0, 11), Vector3(16, 0, 8), Vector3(18, 0, 8)], Vector3(16, 0.05, 13), 24.0, [LEAPER, WALKER, ["demon", ["guise", "teleport"], "crate"]])
 
 
 # Dashes off a roof, straight up, over walls, one after the other as fast as they come (and three times as fast as that), and a leap
@@ -780,7 +784,7 @@ func _teleports() -> void:
 	_map([{"type": "block", "pos": [0, 2, 0], "size": [10, 4, 0.4]}, {"type": "block", "pos": [8, 1.5, 6], "size": [0.4, 3, 8]}])
 	for near: bool in [true, false]:      # (just over the wall, or far off)
 		await _round("demon")
-		_watch("demon", ["possess", "teleport"])
+		_watch("demon", ["guise", "teleport"])
 		var p = main.player
 		_put(Vector3(0, 0.05, 3))
 		for go in 24:
@@ -810,7 +814,7 @@ func _low() -> void:
 	for m: String in Array(DirAccess.get_files_at("res://maps")).filter(func(f): return f.ends_with(".json")).map(func(f): return f.get_basename()):
 		main.load_map(MapData.load_file("res://maps/%s.json" % m))
 		await _round("demon")
-		_watch("demon", ["possess", "teleport"])
+		_watch("demon", ["guise", "teleport"])
 		var spots := low_spots(0.3)
 		var least := 0.0
 		for q: Vector3 in spots:

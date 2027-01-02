@@ -587,7 +587,7 @@ func _skills_off() -> void:
 	check("fire" in rec["loadout"]["demon"] and "fear" in rec["loadout"]["demon"] and "dash" in rec["loadout"]["angel"] and main.player.loadout["angel"] == own["angel"], "...then everybody has what they picked, without having to pick it again")
 	# a pick that comes when the round has begun: too late for it, and whoever sent it hears what they have
 	var has: Dictionary = rec["loadout"].duplicate(true)
-	ann.net.c_loadout.rpc_id(1, ["vacuum", "leap"], ["possess", "minion"])
+	ann.net.c_loadout.rpc_id(1, ["vacuum", "leap"], ["guise", "minion"])
 	await until(func(): return not ann.told_skills.is_empty())
 	check(ann.told_skills == [has] and rec["loadout"] == has, "a pick on its way as the round began: not for this one, and their game is told (%s)" % [ann.told_skills])
 	net.host_stop_round()

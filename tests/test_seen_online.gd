@@ -42,7 +42,7 @@ class Guest extends Node3D:
 	var role := "angel"
 	var game_build := 0
 	var game_version := "dev"
-	var loadout := {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]}
+	var loadout := {"angel": ["dash", "cherub"], "demon": ["guise", "fly"]}
 	func skills_now() -> Dictionary: return loadout
 	var map_data := {}
 	var outfits := {"angel": {}, "demon": {}}
@@ -209,7 +209,7 @@ func _run() -> void:
 	var cal: Guest = await join("Cal")
 	check(net.peers.size() == 3, "(three players)")
 	await _hacked(ben, cal)
-	main.loadout["demon"] = ["possess", "fly"]
+	main.loadout["demon"] = ["guise", "fly"]
 	net.send_loadout(main.loadout)
 	net.forced_roles = {"Abe": "demon", "Ben": "angel", "Cal": "demon"}
 	net.start_round()
@@ -573,7 +573,7 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 	rec["hp"] = 0.4
 	rec["hatred"] = 35.0
 	rec["xp_catches"] = 2
-	rec["skill_ready"] = {"possess": net.now() + 60.0}
+	rec["skill_ready"] = {"guise": net.now() + 60.0}
 	var order := names()
 	var eid: int = rec["eid"]
 	var bens_cal = ben.net.remotes[eid]
@@ -600,7 +600,7 @@ func _comebacks(ben: Guest, cal: Guest) -> void:
 	check(names() == order and net.peers.has(again.id) and not net.peers.has(cal.id), "Cal's game crashes and comes back with his secret: he is Cal again, in the same order of names (after %.1f s)" % took)
 	check(net.peers[again.id] == rec and rec["eid"] == eid and rec["role"] == "demon" and rec["form"] == OVEN and rec["xp_catches"] == 2, "...with all the host knew of him")
 	var b: Dictionary = again.back
-	check(b.get("form") == OVEN and b.get("pressed") == 1 and is_equal_approx(b.get("health", 0.0), 0.4) and absf(b.get("hatred", 0.0) - 35.0) < 10.0 and b["waits"].get("possess", 0.0) > 30.0
+	check(b.get("form") == OVEN and b.get("pressed") == 1 and is_equal_approx(b.get("health", 0.0), 0.4) and absf(b.get("hatred", 0.0) - 35.0) < 10.0 and b["waits"].get("guise", 0.0) > 30.0
 			and absf(b["yaw"] - 1.2) < 0.01, "...and his game is told how he was")
 	check(ben.net.remotes.get(eid) == bens_cal and is_instance_valid(bens_cal) and bens_cal.form == OVEN, "the others' games: the same body in the same shape")
 	check(rec["secret"] != secret and net._owner_of(secret) == 0, "his secret was good once: he has a new one")

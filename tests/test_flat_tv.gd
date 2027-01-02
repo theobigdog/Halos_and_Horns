@@ -191,7 +191,7 @@ func _in_a_round() -> void:
 	# worn
 	var player: Node3D = main.player
 	var t := str(by[2].get_meta("prop_type"))
-	player.become_possessed(t, Vector3(14, 0.05, 4), 0.0, -1)
+	player.become_possessed(t, Vector3(14, 0.05, 4), 0.0)
 	await frames(20)
 	var mine: Node3D = player._prop_visual()
 	check(_seen(mine).slice(0, 4) == _seen(by[2]).slice(0, 4), "worn, it is what the real one is: %s" % [_seen(mine).slice(0, 3)])

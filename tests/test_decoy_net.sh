@@ -27,7 +27,7 @@ if [ "${RELAY:-0}" = 1 ]; then
 	HOST_ARG="--host-relay"
 	NET="--relay=127.0.0.1:$RPORT"
 fi
-timeout 196 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=74 --skills=possess,minion \
+timeout 196 "$GODOT" --headless -- $HOST_ARG $NET --any-copy --all-seen --name=Abe --autobot --decoy-probe --autostart=3 --hide=8 --hunt=74 --skills=guise,minion \
 	--map=res://tests/test_decoy_row.json --quit-after-round --roles=Abe:demon,Ben:demon,Cal:angel > "$OUT/host.log" 2>&1 &
 PIDS=($!)
 sleep 3
@@ -39,7 +39,7 @@ if [ -n "$RELAY_PID" ]; then
 	done
 fi
 for n in Ben Cal; do
-	timeout 176 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=possess,minion) > "$OUT/$n.log" 2>&1 &
+	timeout 176 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --decoy-probe --quit-after-round $([ $n = Ben ] && echo --skills=guise,minion) > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	sleep 0.5
 done

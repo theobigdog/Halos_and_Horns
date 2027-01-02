@@ -211,7 +211,7 @@ func _run() -> void:
 	for t: Dictionary in L1.get("targets", []):
 		if t.has("prop"):
 			prop_i = t["prop"]
-	check(prop_i >= 0 and is_instance_valid(main.props[prop_i]) and main.props[prop_i].get_meta("no_possess", false), "the linked band prop is found and can't be possessed")
+	check(prop_i >= 0 and is_instance_valid(main.props[prop_i]), "the linked band prop is found")
 	var fx: Node3D = link_nodes(1, "effect")[0] if not link_nodes(1, "effect").is_empty() else null
 	var ride: Node = link_nodes(1, "building")[0] if not link_nodes(1, "building").is_empty() else null
 	var lamp_nodes := link_nodes(1, "light")

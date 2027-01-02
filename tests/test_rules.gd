@@ -613,18 +613,13 @@ func play(role: String, rules: Dictionary) -> Array:
 			await round_as(role, rules)   # (x3 damage: they were all caught)
 		await stand(Vector3(0, 0.1, 8))
 		player.end_linger()
-		player.loadout[role] = [id, spare if id != spare else "possess" if role == "demon" else "dash"]
+		player.loadout[role] = [id, spare if id != spare else "guise" if role == "demon" else "dash"]
 		player.skill_cd.clear()
 		player.exhausted = 0.0
 		player.pivot.rotation.x = -0.25
 		if id == "fly" or id == "leap":
 			player.test_input = {"fly": true, "jump": true, "dir": Vector2(0.6, -0.8), "run": true}
 			await frames(60)
-		elif id == "possess":
-			player.force_possess("barrel")
-			player.test_input = {"dir": Vector2(0.6, -0.8), "jump": true}
-			await frames(30)
-			player.unpossess()
 		else:
 			var used: bool = player.use_skill(0)
 			# (at x3 some cost more than a full bar holds: those can't be used at all)
@@ -635,6 +630,15 @@ func play(role: String, rules: Dictionary) -> Array:
 		var off := out_of_hand()
 		if off != "":
 			wrong.append("%s: %s" % [id, off])
+	if role == "demon":   # (and as a prop)
+		await stand(Vector3(0, 0.1, 8))
+		player.force_possess("barrel")
+		player.test_input = {"dir": Vector2(0.6, -0.8), "jump": true}
+		await frames(30)
+		player.unpossess()
+		var off := out_of_hand()
+		if off != "":
+			wrong.append("as a barrel: %s" % off)
 	await stand(Vector3(0, 0.1, 8))
 	for kind in (PowerUps.ANGEL_KINDS if role == "angel" else PowerUps.DEMON_KINDS):
 		player.apply_powerup(kind)
@@ -708,7 +712,7 @@ func _run() -> void:
 	main.start_practice()
 	player = main.player
 	await round_as("demon", GameRules.standard())
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	var plain := plain_reads()
 	var as_demon := demon_reads()
 	var as_angel := angel_reads()

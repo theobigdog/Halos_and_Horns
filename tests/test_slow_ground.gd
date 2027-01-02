@@ -57,7 +57,7 @@ func pace(from: Vector3, form := "", jump := false) -> float:
 	p.global_position = from
 	p.velocity = Vector3.ZERO
 	if form != "":
-		p.become_possessed(form, from, 0.0, -1)
+		p.become_possessed(form, from, 0.0)
 	p.test_input = {"dir": Vector2(0, -1), "run": true, "sneak": false, "jump": jump, "fly": false, "shoot": false}
 	for i in 50:
 		p.sprint_stamina = p.SPRINT_MAX

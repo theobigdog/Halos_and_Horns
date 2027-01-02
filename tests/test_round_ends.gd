@@ -245,13 +245,13 @@ func _over_with() -> void:
 	await frames(30)
 	# the camera's way into a prop
 	var tall := "bookcase_tall_holy"
-	player.become_possessed(tall, Vector3(0, 0.1, 6), 0.0, 0)
+	player.become_possessed(tall, Vector3(0, 0.1, 6), 0.0)
 	await frames(6)
 	player.force_possess("crate")
 	await frames(30)
 	check(absf(player.pivot.position.y - player._pivot_base) < 0.15 and Vector2(player.pivot.position.x, player.pivot.position.z).length() < 0.001,
 			"another form while the camera is still on its way: it ends up where that form has it (%.2f, %.2f)" % [player.pivot.position.y, player._pivot_base])
-	player.become_possessed(tall, Vector3(0, 0.1, 6), 0.0, 0)
+	player.become_possessed(tall, Vector3(0, 0.1, 6), 0.0)
 	await frames(30)
 	check(absf(player.pivot.position.y - player._pivot_base) < 0.15, "...and left alone it gets there")
 
@@ -267,7 +267,7 @@ func _panel() -> void:
 	main.role = "angel"
 	main.start_practice()
 	hide_again()
-	main.loadout = {"angel": ["cherub", "dash"], "demon": ["possess", "fly"]}
+	main.loadout = {"angel": ["cherub", "dash"], "demon": ["guise", "fly"]}
 	player.loadout = main.loadout.duplicate(true)
 	player.global_position = main.SHRINE_POS + Vector3(15, 0.5, 0)
 	await frames(3)
@@ -292,7 +292,7 @@ func _panel() -> void:
 	main.role = "demon"
 	main.start_round()
 	await frames(5)
-	check(not main.shrine_panel.visible and main.loadout == {"angel": ["vacuum", "dash"], "demon": ["possess", "fly"]}, "another round, on the other side: the panel is shut, and both sides keep their skills")
+	check(not main.shrine_panel.visible and main.loadout == {"angel": ["vacuum", "dash"], "demon": ["guise", "fly"]}, "another round, on the other side: the panel is shut, and both sides keep their skills")
 	main.state = main.State.HUNTING
 	player.frozen = false
 	player.global_position = main.SHRINE_POS + Vector3(1, 0.5, 0)
@@ -303,7 +303,7 @@ func _panel() -> void:
 	main._confirm_shrine()
 	player.global_position = main.SHRINE_POS + Vector3(7, 0.5, 0)
 	await frames(int(Shrine.SWAP_TIME * 60.0) + 20)
-	check(not main.shrine_panel.visible and main.loadout["demon"] == ["possess", "fly"], "pushed away from it: no swap")
+	check(not main.shrine_panel.visible and main.loadout["demon"] == ["guise", "fly"], "pushed away from it: no swap")
 
 	# two random skills each round (Dec 29): the shrine's pick is for this round only
 	main._show_menu("")
@@ -313,7 +313,7 @@ func _panel() -> void:
 	hide_again()
 	await frames(3)
 	var drawn: Array = player.loadout["angel"].duplicate()
-	check(main.loadout["angel"] == ["vacuum", "dash"] and main.skills_now()["angel"] == drawn and drawn.all(func(id): return id in main.Skills.for_team("angel")) and drawn[0] != drawn[1] and player.loadout["demon"] == ["possess", "fly"],
+	check(main.loadout["angel"] == ["vacuum", "dash"] and main.skills_now()["angel"] == drawn and drawn.all(func(id): return id in main.Skills.for_team("angel")) and drawn[0] != drawn[1] and player.loadout["demon"] == ["guise", "fly"],
 			"random skills: two angel's skills to play with, one's own picks kept, the other side's as picked (%s)" % "+".join(drawn))
 	check(main.Skills.label(drawn[0]) in main._drawn_words() and main.Skills.label(drawn[1]) in main._drawn_words(), "...and it says which")
 	main._try_open_shrine()
@@ -365,10 +365,6 @@ class Dummy extends StaticBody3D:
 func _kept() -> void:
 	start("demon")
 	await frames(5)
-	var n: int = Effects._cache.size()
-	for i in 5:
-		Effects._dissolve_mat(StandardMaterial3D.new())
-	check(Effects._cache.size() == n or Effects._cache.size() == n + 1, "somebody leaves a prop with a material of its own: nothing is kept of it")
 	var sizes := []
 	for i in 3:
 		var food := PropLib.make_visual("restaurant/food_dinner")

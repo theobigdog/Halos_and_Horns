@@ -232,13 +232,13 @@ func _flight() -> void:
 	var secs: float = 100.0 / (NetGame.HATRED_FLY_DRAIN - NetGame.HATRED_REGEN) - 0.2
 	var up := func(t: float) -> Vector3: return Vector3(cos(t) * 5.0, minf(t * 8.0, 15.0), sin(t) * 5.0)
 	for how: Array in [["at once", at_once], ["in bunches of three", bunches], ["with some late and some lost", gaps]]:
-		someone("demon", Vector3(5, 0, 0), "", ["possess", "fly"])
+		someone("demon", Vector3(5, 0, 0), "", ["guise", "fly"])
 		hand_over(up, secs, how[1], "", true)
 		check(net.cheat_log.is_empty(), "a flight of %.1f s, on all the Hatred there is, reports coming %s: nobody pulled down %s" % [secs, how[0], net.cheat_log])
-	someone("demon", Vector3(5, 0, 0), "", ["possess", "fly"])
+	someone("demon", Vector3(5, 0, 0), "", ["guise", "fly"])
 	hand_over(up, secs + 2.0, at_once, "", true)
 	check(not net.cheat_log.is_empty(), "...but nobody flies two seconds longer than that")
-	someone("demon", Vector3(5, 0, 0), "", ["possess", "fly"])
+	someone("demon", Vector3(5, 0, 0), "", ["guise", "fly"])
 	var before: float = net.peers[0]["hatred"]
 	hand_over(up, 2.0, bunches, "", true)
 	check(absf(before - net.peers[0]["hatred"] - 2.0 * (NetGame.HATRED_FLY_DRAIN - NetGame.HATRED_REGEN)) < 2.5, "two seconds of it, in bunches, count as two seconds (%.0f Hatred)" % (before - net.peers[0]["hatred"]))
@@ -400,7 +400,7 @@ func _off_the_top() -> void:
 	var over: float = (foot.z + far_end + 3.8) / fast        # (s till they jump, at the end of the block)
 	var jump := thrown_up(Vector3(0, 6, 0), v)
 	for higher: float in [0.0, 12.0]:                        # (m/s they go on up with after that)
-		var rec := someone("demon", foot, "apple", ["possess", "teleport"])
+		var rec := someone("demon", foot, "apple", ["guise", "teleport"])
 		var way := func(t: float) -> Vector3:
 			var z := foot.z - fast * t
 			var y: float = clampf(3.0 - z * tan(turn), 0.05, 6.0) if t < over else (jump.call(t - over) as Vector3).y
@@ -423,7 +423,7 @@ func _off_the_top() -> void:
 	var box := block(Vector3(12, 1.5, 0), Vector3(3, 3, 3))
 	await physics_frame
 	for on: float in [0.0, 6.0]:                             # (m/s they go on up with, where their jump would have them slow down)
-		var rec := someone("demon", Vector3(12, 0.0, 6), "apple", ["possess", "teleport"])
+		var rec := someone("demon", Vector3(12, 0.0, 6), "apple", ["guise", "teleport"])
 		var up := func(t: float) -> Vector3:
 			if t < 0.6:
 				return Vector3(12, 0.0 if t < 0.4 else 3.0, 6.0 - 10.0 * t)
@@ -448,7 +448,7 @@ func _off_the_top() -> void:
 	box.queue_free()
 	await physics_frame
 	# (nothing to climb there: up in the air after just as long a silence)
-	someone("demon", Vector3(12, 0, 0), "apple", ["possess", "teleport"])
+	someone("demon", Vector3(12, 0, 0), "apple", ["guise", "teleport"])
 	net.clock += 1.0
 	net.c_state(Vector3(12, 20, 0), 0.0, "apple", false)
 	check(net.cheat_log.size() == 1 and "going up too fast" in net.cheat_log[0], "after a silence, 20 m up with nothing to climb: refused as too fast %s" % [net.cheat_log])
@@ -478,7 +478,7 @@ func _balls() -> void:
 			for i in ROOFS.size():
 				for line: Array in lines:
 					var at := Vector3(-6.2, ROOFS[i], i * 8.0 - 12.0)
-					var rec := someone("demon", at, t, ["possess", "teleport"])
+					var rec := someone("demon", at, t, ["guise", "teleport"])
 					var way := bouncing(t, at, Vector3(net.run_speed("demon", t) * 0.9, 0, 0))
 					hand_over(way[0], way[1] + 1.0, line[1], t)
 					most = maxf(most, way[2])
@@ -499,7 +499,7 @@ func _balls() -> void:
 			var far := 0.0
 			for kick: float in [5.2, 8.3, 16.0]:
 				for line: Array in lines.slice(0, 3):
-					var rec := up_there("demon", Vector3(-20, 0, 25), t, ["possess", "teleport"])
+					var rec := up_there("demon", Vector3(-20, 0, 25), t, ["guise", "teleport"])
 					net.peers = {5: rec}
 					net.shove_node(net.remotes[rec["eid"]], Vector3(kick * PropLib.shove_mass(t), 0, 0))
 					var top: float = minf(kick, Bounce.of(t)["top"])
@@ -519,7 +519,7 @@ func _balls() -> void:
 		for what: Array in [["as high as it fell from", 8.0, 1], ["again and again as high as the first time", honest, 10]]:
 			if what[1] < 2.8:   # (no higher than a jump is let pass anyway)
 				continue
-			var rec := someone("demon", at, t, ["possess", "teleport"])
+			var rec := someone("demon", at, t, ["guise", "teleport"])
 			var fall := sqrt(2.0 * 8.0 / 16.0)
 			var up: float = sqrt(2.0 * 16.0 * what[1])
 			var highest := 0.0
@@ -536,7 +536,7 @@ func _balls() -> void:
 					highest = maxf(highest, (rec["valid_pos"] as Vector3).y)
 			check(refused > 0 and refused <= 5 and highest < honest + 0.5 + NetGame.HAND_OVER + NetGame.NEAR + 0.3, "a %s that comes up %s is refused (%.1f m: the %d. time; let up to %.1f, its ball gets to %.1f)" % [kind, what[0], what[1], refused, highest, honest])
 	for form: String in ["pumpkin", "crate", ""]:
-		var rec := someone("demon", Vector3(-6.2, 8.0, 4.0), form, ["possess", "teleport"])
+		var rec := someone("demon", Vector3(-6.2, 8.0, 4.0), form, ["guise", "teleport"])
 		var way := bouncing("sport_basketball", Vector3(-6.2, 8.0, 4.0), Vector3(3, 0, 0))
 		var highest := 0.0
 		for i in 60:
@@ -648,7 +648,7 @@ func _floating() -> void:
 	await physics_frame
 	# falling
 	main.CEILING = 60.0
-	up_there("demon", Vector3(0, 48, 0), "", ["possess", "fly"])
+	up_there("demon", Vector3(0, 48, 0), "", ["guise", "fly"])
 	check(caught_after(thrown_up(Vector3(0, 48, 0), main.player.FLY_MAX_RISE), 4.0, at_once, "demon") < 0.0, "Fly let go 48 m up: they come down by themselves %s" % [net.cheat_log])
 	someone("angel", Vector3.ZERO, "", ["dash", "leap"])
 	main.SUPER_BOUNCIES = [Vector3(12, 0, 0)]   # (the map has one, somewhere: only then can anybody go up that fast)
@@ -1224,12 +1224,12 @@ func _shrine() -> void:
 	check(not swap.call(["fire", "fly"]), "...and one after a second")
 	net.clock += 2.0
 	check(swap.call(["fire", "fly"]) and net.cheat_log.is_empty(), "...one after three goes through %s" % [net.cheat_log])
-	check(not swap.call(["possess", "fly"]), "...once")
+	check(not swap.call(["guise", "fly"]), "...once")
 	stand.call(-17.0)            # (what the host knows is a moment old: a step outside)
 	net.c_shrine_open()
 	stand.call(-18.5)
 	net.clock += 60.0
-	check(swap.call(["possess", "fly"]) and net.cheat_log.is_empty(), "opened with the last step still on its way, a minute spent choosing: fine %s" % [net.cheat_log])
+	check(swap.call(["guise", "fly"]) and net.cheat_log.is_empty(), "opened with the last step still on its way, a minute spent choosing: fine %s" % [net.cheat_log])
 	net.c_shrine_open()
 	net.clock += 3.0
 	stand.call(0.0)
