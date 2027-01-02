@@ -401,11 +401,11 @@ func _show(what: String, names: Array) -> void:
 				await _wait(1.0)
 				main._fill_shrine_looks()
 				main.shrine_panel.visible = true
-		"skills", "outfits":
-			main.set_random_skills("angel", false)
+		"skills", "skills_demon", "outfits":
+			main.set_random_skills("demon" if what == "skills_demon" else "angel", false)
 			_room(true, names)
-			if what == "skills":
-				main.menu_pages["lobby"]._pick_skills("angel")
+			if what.begins_with("skills"):
+				main.menu_pages["lobby"]._pick_skills("demon" if what == "skills_demon" else "angel")
 			else:
 				main.menu_pages["lobby"]._pick_outfit("demon")
 		"leave": _room(true, names); main.menus.back()

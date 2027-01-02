@@ -21,7 +21,7 @@ PICKS = {'angel': {
     'round_angel': ['angel/round_angel1_t3', 'angel/round_angel2_t2', 'angel/round_angel3_t2', 'angel/round_angel4_t4']},
     # (D4.8, "the dark old king" = demon_deep/D4n3_t1, says fear itself; its possess and fire are harder to understand than these)
     'demon': {
-    'fear': ('demon_deep/D4n3_t1', 8.6, 14.65), 'possess': 'demon/possess_t3', 'fire': 'demon/fire_t4', 'fly': 'demon/fly_t8', 'minion': 'demon/minion_t5', 'teleport': 'demon/teleport_t7', 'pour': 'demon/pour_t2', 'powder': 'demon/powder_t1',
+    'fear': ('demon_deep/D4n3_t1', 8.6, 14.65), 'fire': 'demon/fire_t4', 'fly': 'demon/fly_t8', 'minion': 'demon/minion_t5', 'teleport': 'demon/teleport_t7', 'pour': 'demon/pour_t2', 'powder': 'demon/powder_t1',
     'hound': 'jan1_demon2/hound_t5', 'guise': 'jan1_demon2/guise_t5',
     'fast_hatred': 'demon/fast_hatred_t3', 'fire_burst': 'demon/fire_burst_t4', 'heal': 'demon/heal_t4', 'vanish': 'demon/vanish_t1', 'rest_demon': 'demon/rest_demon_t4',
     'round_demon': ['demon/round_demon1_t4', 'demon/round_demon2_t3', 'demon/round_demon3_t4', 'demon/round_demon4_t3']}}
