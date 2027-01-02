@@ -69,6 +69,7 @@ for t in $TYPES; do
 	done
 	sizes=$(for w in $who; do line $w twin-look $t | awk '{print $8; print $10}'; done | sort -u | tr '\n' ' ')
 	check "...the same size on every screen, real and disguised ($sizes)" "[ $(wc -w <<< "$sizes") = 1 ] && [ '$sizes' != 'none ' ]"
+	check "...he is turned the same way on every screen ($(for w in $who; do line $w twin-faces $t | cut -d' ' -f3- | tr '\n' ';'; done))" "for w in $who; do line \$w twin-faces $t; done | awk '{n++; for (i = 3; i <= 5; i++) {if (n == 1) a[i] = \$i; d = \$i - a[i]; if (d > 0.03 || d < -0.03) off = 1}} END {exit !(n == $(wc -w <<< "$who") && !off)}'"
 	case $t in cutlery*) continue;; esac
 	case $t in cutout_*)   # (another line each time, so his needn't be the real one's: but the same one for everybody)
 		s=${t#cutout_}; s=${s%%_*}
