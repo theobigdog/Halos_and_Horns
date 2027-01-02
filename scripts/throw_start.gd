@@ -94,10 +94,10 @@ static func _stone(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3)
 
 
 # Is this spot inside the stone?
-static func buried(space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
+static func buried(space: PhysicsDirectSpaceState3D, spot: Vector3, mask := MASK) -> bool:
 	var q := PhysicsPointQueryParameters3D.new()
 	q.position = spot
-	q.collision_mask = MASK
+	q.collision_mask = mask
 	return space.intersect_point(q, 8).any(func(h: Dictionary) -> bool: return never_moves(h["collider"]))
 
 

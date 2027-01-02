@@ -41,6 +41,7 @@ static var Projectile: GDScript:
 const ThrowStart = preload("res://scripts/throw_start.gd")
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
 const PropRiding = preload("res://scripts/prop_riding.gd")
+const CloudStep = preload("res://scripts/cloud_step.gd")   # (who stands on a cloud, whom a vent throws)
 static var SlowGround: GDScript:   # (lava slows angels, holy water demons)
 	get:
 		if SlowGround == null:
@@ -324,6 +325,8 @@ func set_role(new_role: String) -> void:
 	_forget_shove()
 	end_linger(false)
 	role = new_role
+	collision_mask = (collision_mask & ~CloudStep.LAYER) | CloudStep.feels(role)
+	_out_of_cloud = CLOUD_LOOKS if role == "angel" else 0
 	possessed_type = ""
 	look_target_type = ""
 	_holding = false
@@ -362,6 +365,18 @@ func set_role(new_role: String) -> void:
 	_leaping = false
 	_stomping = false
 	_apply_form()
+
+
+# Whoever becomes an angel where a cloud step is (they fell through it a moment ago) is lifted out on top, not shoved out below.
+const CLOUD_LOOKS := 30     # steps after that in which we look
+var _out_of_cloud := 0
+
+func _up_through_a_cloud() -> void:
+	_out_of_cloud -= 1
+	var top: float = CloudStep.top_of(get_world_3d().direct_space_state, global_position, _form_height)
+	if top > -INF and top < global_position.y + _form_height:
+		global_position.y = top + 0.02
+		velocity.y = maxf(velocity.y, 0.0)
 
 
 # The wardrobe's last slot: an angel's blessing type, a demon's flame colour.
@@ -874,8 +889,12 @@ func _physics_step(delta: float) -> void:
 		if vanish_time <= 0.0:
 			vanish_over.emit()
 	_ghostly(vanish_time > 0.0)
+	if _out_of_cloud > 0:
+		_up_through_a_cloud()
 	_ride_along()
 	prop_ride.before()
+	if not CloudStep.vents.is_empty() and is_on_floor() and CloudStep.takes(role, possessed_type) and CloudStep.on_vent(global_position):
+		bounce(CloudStep.VENT)
 	var on_floor := is_on_floor()
 
 	var controls_active := input_enabled and not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -2682,7 +2701,7 @@ func _try_ledge_grab() -> void:
 	var space := get_world_3d().direct_space_state
 	# Feel for the top of the wall, just past its face, from hand height down to the waist.
 	var over := feet - wall_n * 0.45
-	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + reach), over + Vector3.UP * (h * 0.45), 1)
+	var q := PhysicsRayQueryParameters3D.create(over + Vector3.UP * (h + reach), over + Vector3.UP * (h * 0.45), 1 | CloudStep.feels(role))
 	q.exclude = _not_us()
 	var top := space.intersect_ray(q)
 	if top.is_empty() or top["normal"].y < 0.7:
@@ -2691,7 +2710,7 @@ func _try_ledge_grab() -> void:
 	if land.y - feet.y < 0.4:
 		return   # that's just a step
 	# Room to stand up there?
-	var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.1), 1)
+	var room := PhysicsRayQueryParameters3D.create(land + Vector3.UP * 0.05, land + Vector3.UP * (h + 0.1), 1 | CloudStep.feels(role))
 	room.exclude = _not_us()
 	if not space.intersect_ray(room).is_empty():
 		return
@@ -2700,7 +2719,7 @@ func _try_ledge_grab() -> void:
 	# behind it: its floor looked like a ledge, and the pull-up (which goes through anything) took him there. So:
 	# nothing over our head on the way up, and nothing between us and the ledge at its height (a wall that carries
 	# on upward, a roof).
-	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1)
+	var climb := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * (h * 0.9), Vector3(feet.x, land.y + h * 0.9, feet.z), 1 | CloudStep.feels(role))
 	climb.exclude = _not_us()
 	var across := PhysicsRayQueryParameters3D.create(Vector3(feet.x, land.y + 0.25, feet.z), land + Vector3.UP * 0.25, collision_mask)   # (our body goes this way: a net stops it too)
 	across.exclude = _not_us()
@@ -2725,7 +2744,7 @@ func _try_ledge_grab() -> void:
 	rise.shape = thin
 	rise.transform.origin = feet + Vector3.UP * (_form_height * 0.5)
 	rise.motion = Vector3.UP * (to.y + h - feet.y - _form_height)
-	rise.collision_mask = 1
+	rise.collision_mask = 1 | CloudStep.feels(role)
 	rise.exclude = _not_us()
 	if space.cast_motion(rise)[0] < 1.0:
 		return

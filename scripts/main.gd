@@ -76,6 +76,7 @@ static var PropAnimSounds: GDScript:
 		if PropAnimSounds == null:
 			PropAnimSounds = load("res://scripts/prop_anim_sounds.gd")
 		return PropAnimSounds
+const CloudStep = preload("res://scripts/cloud_step.gd")
 static var Bouncy: GDScript:
 	get:
 		if Bouncy == null:
@@ -2076,6 +2077,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	PLACED_PROPS = []
 	_laid_out = []
 	HOOK_SPOTS = []
+	CloudStep.vents = []
 	for p in map_data["pieces"]:
 		var pos := MapData.vec(p["pos"])
 		match p["type"]:
@@ -2090,6 +2092,8 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))]
 					+ ([[int(p["deal"]), float(p.get("stray", 0.0))]] if p.has("deal") and PowerLinks.link_of(p) <= 0 else []))   # (map_deal.gd)
 			"building":
+				if p["kind"] == "ember_vent":
+					CloudStep.vents.append(pos)
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
 				# hung under its crown: the same on every screen, since they come from the map like any placed prop)
 				if p["kind"] in HollowBuildings.HOOKS:
@@ -4465,7 +4469,7 @@ func _stand_under_view() -> void:
 	from.x = inside.x
 	from.z = inside.y
 	from.y = clampf(from.y, 0.5, CEILING - 0.5)
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 600.0, 1)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 600.0, WORLD_LAYER | CloudStep.feels(player.role))
 	query.exclude = [player.get_rid()]
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
@@ -4854,7 +4858,7 @@ func _update_chat_hint() -> void:
 func sky_over(who: Node3D, feet: Vector3) -> float:
 	if Arrivals.off or _test_play():
 		return 0.0
-	var up: float = Arrivals.height_over(feet, CEILING, _ray, [who] + props + demon_targets() + angel_nodes())
+	var up: float = Arrivals.height_over(feet, CEILING, _ray.bind(WORLD_LAYER | CloudStep.LAYER), [who] + props + demon_targets() + angel_nodes())
 	if up > 0.0:
 		broadcast_fx("descend", [feet, up, Arrivals.fall_time(up, player.gravity * player.tuning["gravity_scale"] * player.tuning["fall_multiplier"] * GameRules.f("gravity"))])
 		falls_in(who)
@@ -5931,8 +5935,9 @@ func _on_player_released() -> void:
 		net.on_local_release()
 
 
-func _ray(from: Vector3, to: Vector3, exclude: Array) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD_LAYER)
+# (`mask`: a cloud step as well, for an angel: cloud_step.gd feels)
+func _ray(from: Vector3, to: Vector3, exclude: Array, mask := WORLD_LAYER) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
 	var rids := []
 	for n in exclude:
 		if is_instance_valid(n) and n is CollisionObject3D:
@@ -5941,8 +5946,8 @@ func _ray(from: Vector3, to: Vector3, exclude: Array) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
-func ground_below(point: Vector3, exclude: Array = []) -> Vector3:
-	var hit := _ray(point + Vector3.UP * 0.5, point + Vector3.DOWN * 40.0, exclude)
+func ground_below(point: Vector3, exclude: Array = [], also := 0) -> Vector3:
+	var hit := _ray(point + Vector3.UP * 0.5, point + Vector3.DOWN * 40.0, exclude, WORLD_LAYER | also)
 	return hit["position"] if not hit.is_empty() else Vector3(point.x, 0.0, point.z)
 
 
