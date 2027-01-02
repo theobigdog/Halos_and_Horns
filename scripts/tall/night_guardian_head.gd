@@ -69,7 +69,7 @@ static var _cache := {}
 
 static func add(sk: Skeleton3D, _role: String, palette := {}) -> void:
 	var one := material(palette)
-	# (no cast shadow off the face itself: the jaw drew a hard dark edge across his neck; SHADER paints a soft one there)
+	# (no cast shadow off the face itself: the jaw drew a hard dark edge across his neck)
 	K.put(sk, "NightGuardian_Skin", _skin_mesh(), one).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	K.put(sk, "NightGuardian_Hair", _hair_mesh(), one)
 	K.put(sk, "NightGuardian_Locks", _locks_mesh(), one)
@@ -749,7 +749,7 @@ vec4 eye(vec2 q, float side, out float wet) {
 }
 
 // a night's stubble, light and even (rowan_head.gd's place for it, softer at its edges): over the lip, the chin and
-// along the jaw up to the sideburns; a warm tint at a distance, fine short hairs up close
+// along the jaw up to the sideburns; a warm tint at a distance, fine short hairs up close. On the head only: the neck stays clear
 vec3 stubble(vec3 c, vec3 p) {
 	vec3 q = p - DC;
 	float ax = abs(q.x);
@@ -940,10 +940,6 @@ void fragment() {
 	bool neck = vcol.a < 0.75;
 	float glow = 0.0;
 	c = skin_base(rp);
-	if (neck) {
-		c = mix(c, c * vec3(0.86, 0.78, 0.74), smoothstep(-0.145, -0.108, q.y) * smoothstep(-0.03, 0.04, q.z) * 0.6);
-		c = stubble(c, rp);
-	}
 	if (!neck && q.y > -0.18 && q.z > 0.02 && abs(q.x) < 0.14) {
 		c = mix(c, face(c, rp, rough, spec), smoothstep(0.02, 0.055, q.z));
 		// (a little of the light his skin passes on, under the nose's tip, so its shadow stays soft)
