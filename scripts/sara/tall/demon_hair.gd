@@ -322,6 +322,22 @@ static func _braid(b, s: float) -> void:
 
 # ---------------- small things ----------------
 
+# A small ear, its face turned out and a little forward, the top leaning back; a soft bowl inside the rim, a lobe.
+static func _ear(b, s: float) -> void:
+	var c: Vector3 = DC + AH._head_r((EAR * Vector3(s, 1, 1)).normalized())   # (on the skin)
+	var out := Vector3(s, 0.0, 0.3).normalized()
+	var up := Vector3(0.0, 1.0, -0.22).normalized()
+	up = (up - out * up.dot(out)).normalized()
+	var fwd := out.cross(up) * s
+	b.blob(c, 8, 12, func(d: Vector3) -> Vector3:
+		var u := d.x * s          # out
+		var v := d.y              # up
+		var w := d.z              # forward
+		var lobe := lerpf(0.72, 1.0, smoothstep(-0.9, 0.1, v))
+		var bowl := 0.0045 * maxf(0.0, 1.0 - (v * v + w * w) / 0.55) if u > 0.0 else 0.0
+		return out * (u * 0.0105 - bowl + 0.003) + up * (v * 0.026) + fwd * (w * 0.0155 * lobe))
+
+
 static func ears() -> ArrayMesh:
 	if not _cache.has("ears"):
 		var b := K.Bag.new()
@@ -329,7 +345,7 @@ static func ears() -> ArrayMesh:
 		b.paint(Color(0.5, 1, 1), 0.0)
 		for s: float in [-1.0, 1.0]:
 			b.group()
-			AH._ear(b, s, EAR)
+			_ear(b, s)
 		VH._grow(b, 0)
 		_cache["ears"] = b.commit()
 	return _cache["ears"]
