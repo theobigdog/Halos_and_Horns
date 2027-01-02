@@ -779,10 +779,11 @@ static func _rolls(type_name: String) -> bool:
 
 
 # The box of a disguise as it is drawn: [shape, where it is]. `at`: its foot and facing, `pose`: player.prop_pose. (A round one's
-# look turns, its box doesn't: knock.gd.)
+# look turns, and rises as it rolls, its box doesn't: knock.gd.)
 static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -> Array:
-	var mid := pose * Vector3(0.0, height(type_name) * 0.5, 0.0)
-	var b := Basis() if TYPES[type_name].get("round", false) else pose.basis.orthonormalized()
+	var round_one: bool = TYPES[type_name].get("round", false)
+	var mid := (Transform3D.IDENTITY if round_one else pose) * Vector3(0.0, height(type_name) * 0.5, 0.0)
+	var b := Basis() if round_one else pose.basis.orthonormalized()
 	if TYPES[type_name]["shape"] == "box" and absf(b.y.y) < 0.1 and _rolls(type_name):
 		b = lying(b)
 	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
