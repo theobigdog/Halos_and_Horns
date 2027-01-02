@@ -3253,7 +3253,9 @@ static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -
 		ready[thing] = t + 0.35
 		shoved.append(thing)
 		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
-	for it: Array in Hooks.met(who, before, who.get_tree().get_first_node_in_group("main_game"), BUMP_MIN, BUMP_SHARE):   # (it hangs right over us)
+	var game := who.get_tree().get_first_node_in_group("main_game")
+	var over: Array = [] if game == null or not "HOOK_SPOTS" in game or game.HOOK_SPOTS.is_empty() else Hooks.met(who, before, game, BUMP_MIN, BUMP_SHARE)
+	for it: Array in over:   # (it hangs right over us)
 		if not it[0] in shoved and t >= ready.get(it[0], 0.0):
 			ready[it[0]] = t + 0.35
 			shoved.append(it[0])
@@ -4330,7 +4332,11 @@ func _hang_over() -> void:
 # is clear of it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves: from_under.gd. (The engine had us
 # hop 0.3 m as it rocked under us, and slide off to one side, and that told who we are.)
 const FromUnder = preload("res://scripts/from_under.gd")
-const Hooks = preload("res://scripts/hooks.gd")
+static var Hooks: GDScript:   # (only asked where something hangs on hooks: a preload brought the building models before the menu)
+	get:
+		if Hooks == null:
+			Hooks = load("res://scripts/hooks.gd")
+		return Hooks
 var _from_under := FromUnder.new()
 
 func _lie_over(delta: float) -> void:
