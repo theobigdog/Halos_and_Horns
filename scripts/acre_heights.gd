@@ -14,12 +14,14 @@ const KINDS := {
 	"acre_rope_bridge": "Rope-bridge, high up",
 	"acre_staging": "Plank deck for a crypt's roof",
 	"acre_coffin_chute": "Coffin chute (slide down)",
+	"acre_catacomb": "Catacomb with two open graves (needs land to dig in)",
 }
 const SIZES := {
 	"acre_bell_tower": Vector3(5.12, 14.7, 5.12),
 	"acre_rope_bridge": Vector3(7.75, 1.94, 1.8),
 	"acre_staging": Vector3(3.05, 5.0, 2.75),
 	"acre_coffin_chute": Vector3(2.5, 6.75, 5.2),
+	"acre_catacomb": Vector3(26.2, 0.8, 6.5),   # (what shows; its floor is 2.6 m down)
 }
 
 static var _built := {}    # kind#look -> [[name, mesh, material], ...]
@@ -75,6 +77,8 @@ static func make(kind: String, _look := 0) -> Node3D:
 			cs.position = s[1]
 			body.add_child(cs)
 		root.add_child(body)
+	if kind == "acre_catacomb":   # (it opens the land over its stairs, and keeps the land's shape out of its rooms)
+		load("res://scripts/ground_mix.gd").watch(root, Shapes.k_open())
 	return root
 
 
@@ -86,6 +90,7 @@ static func solids(kind: String) -> Array:
 		"acre_rope_bridge": return _bridge()
 		"acre_staging": return _staging()
 		"acre_coffin_chute": return _chute()
+		"acre_catacomb": return _catacomb()
 	return []
 
 
@@ -264,4 +269,84 @@ static func _chute() -> Array:
 		var p := way[6].lerp(way[7], e[0])
 		for s: float in [-1.0, 1.0]:
 			out.append(_rail(Vector3(s * (0.68 + 0.09 * (p.y - 0.28)), 0.0, p.x - half - 0.06), Vector3(s * 0.64, p.y - 0.18, p.x - half - 0.06), 0.12, 0.12))
+	return out
+
+
+static func _catacomb() -> Array:
+	const S := Shapes
+	var out := []
+	var r := S.K_ROOM
+	var low := S.K_FLOOR
+	var half := S.K_HALF
+	var n: float = S.K_NICHE["r"]
+	var deep: float = S.K_NICHE["deep"]
+	var head: float = S.K_NICHE["spring"] + n
+	out.append(Solid._box(-9.6, 9.6, low - 0.3, low, -1.95, 1.95))
+	for zs: float in [-1.0, 1.0]:
+		out.append(Solid._box(-r.x - 0.7, r.x + 0.7, low - 0.3, low, minf(zs * 1.95, zs * 3.55), maxf(zs * 1.95, zs * 3.55)))
+	out.append(Solid._box(-r.x - 0.3, r.x + 0.3, S.K_CEIL, -0.05, -r.y - 0.3, r.y + 0.3))
+	var root := Solid._drum(0.46, 0.42, low, S.K_CEIL, S.K_ROOT, 12)
+	out.append(root)
+	for s: float in [-1.0, 1.0]:
+		var box := func(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
+			out.append(Solid._box(minf(s * x0, s * x1), maxf(s * x0, s * x1), y0, y1, minf(z0, z1), maxf(z0, z1)))
+		for zs: float in [-1.0, 1.0]:
+			# the passage's side, its niches, the stair's side with the kerb
+			for e: Array in [[r.x + 0.7, S.K_ALONG[0] - n], [S.K_ALONG[0] + n, S.K_ALONG[1] - n], [S.K_ALONG[1] + n, S.K_IN]]:
+				box.call(e[0], e[1], low, -0.05, zs * half, zs * (half + deep))
+			box.call(r.x + 0.7, S.K_IN, low, -0.05, zs * (half + deep), zs * (half + deep + 0.3))
+			box.call(S.K_IN, S.K_OUT + 0.26, low, 0.17, zs * half, zs * (half + 0.3))
+			box.call(S.K_OUT - 0.07, S.K_OUT + 0.27, 0.17, 0.56, zs * (half - 0.03), zs * (half + 0.31))
+			for x: float in S.K_ALONG:
+				out.append_array(_niche_head(S._facing(Vector3(0, 0, zs * half), Vector3(0, 0, -zs)), -zs * s * x, n, head, deep))
+			# the room's
+			var xf := S._facing(Vector3(0, 0, zs * r.y), Vector3(0, 0, -zs))
+			box.call(0.0, S.K_ROUND - n, low, -0.05, zs * r.y, zs * (r.y + deep))
+			box.call(S.K_ROUND + n, r.x + 0.3, low, -0.05, zs * r.y, zs * (r.y + deep))
+			box.call(0.0, r.x + 0.3, low, -0.05, zs * (r.y + deep), zs * (r.y + deep + 0.3))
+			out.append_array(_niche_head(xf, -zs * s * S.K_ROUND, n, head, deep))
+			# the end wall with its shelves
+			var z0: float = float(S.K_SHELF["z"]) - float(S.K_SHELF["half"])
+			var z1: float = float(S.K_SHELF["z"]) + float(S.K_SHELF["half"])
+			var back: float = r.x + float(S.K_SHELF["deep"])
+			box.call(r.x, r.x + 0.7, low, -0.05, zs * half, zs * z0)
+			box.call(r.x, r.x + 0.7, low, -0.05, zs * z1, zs * (r.y + 0.3))
+			box.call(back, r.x + 0.7, low, -0.05, zs * z0, zs * z1)
+			var y := low
+			for row: Array in S.K_SHELF["rows"] + [[-0.05, 0.0]]:
+				box.call(r.x, back, y, row[0], zs * z0, zs * z1)
+				y = row[1]
+		# the vault, and over the way into it
+		for i in 7:
+			var a := Vector2(cos(PI * i / 7.0) * half, S.K_SPRING + sin(PI * i / 7.0) * S.K_RISE)
+			var c := Vector2(cos(PI * (i + 1) / 7.0) * half, S.K_SPRING + sin(PI * (i + 1) / 7.0) * S.K_RISE)
+			var pts := []
+			for x: float in [r.x, S.K_IN]:
+				for p: Vector2 in [a, c, Vector2(c.x, -0.05), Vector2(a.x, -0.05)]:
+					pts.append(Vector3(s * x, p.y, p.x))
+			out.append(Solid._hull(pts))
+		box.call(S.K_IN - 0.34, S.K_IN + 0.03, -0.05, 0.12, -half - 0.3, half + 0.3)
+		box.call(S.K_IN - 0.28, S.K_IN - 0.02, 0.12, 0.72, -half - 0.1, half + 0.1)
+		# the stair: a ramp over the steps' edges, that dips under the floor at its foot and lies a hair over the land at its head
+		var grade := S.K_STEP.y / S.K_STEP.x
+		var run := S.K_STEP.x * S.K_STEPS
+		var ramp := []
+		for z: float in [-half, half]:
+			for e: Array in [[S.K_OUT, 0.012], [S.K_OUT + 0.15, 0.012], [S.K_OUT + 0.55, -0.03], [S.K_OUT + 0.55, -0.2], [S.K_OUT - run - 0.25, low - 0.25 * grade], [S.K_OUT - run - 0.25, low - 0.28], [S.K_OUT, low - 0.28]]:
+				ramp.append(Vector3(s * float(e[0]), e[1], z))
+		out.append(Solid._hull(ramp))
+	return out
+
+
+# What is solid over a niche's arch, as deep as it is (xf: its wall's own frame, acre_heights_shapes.gd `_facing`).
+static func _niche_head(xf: Transform3D, x: float, r: float, head: float, deep: float) -> Array:
+	var out := []
+	for i in 6:
+		var a := Vector2(x + cos(PI * i / 6.0) * r, head - r + sin(PI * i / 6.0) * r)
+		var c := Vector2(x + cos(PI * (i + 1) / 6.0) * r, head - r + sin(PI * (i + 1) / 6.0) * r)
+		var pts := []
+		for z: float in [-deep, 0.0]:
+			for p: Vector2 in [a, c, Vector2(c.x, -0.05), Vector2(a.x, -0.05)]:
+				pts.append(xf * Vector3(p.x, p.y, z))
+		out.append(Solid._hull(pts))
 	return out

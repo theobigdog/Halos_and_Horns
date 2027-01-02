@@ -5177,11 +5177,11 @@ var rescue_off := false   # (the test bot playing a cheater: the host's own chec
 
 
 # Lost: 2.5 m past a wall, or more than 2 m under the map's ground (the flat floor at 0, or the land). Nothing on any
-# map is down there to stand on but the slab that catches falls under the land (Dec 15, the floating island: nobody
+# map is down there to stand on (but a catacomb's own rooms) but the slab that catches falls under the land (Dec 15, the floating island: nobody
 # may be left standing under the map, out of sight). The host uses it too (net_game.c_state).
 # Nor up on the roof of a hall that is shut all round, or outside its walls (hall_lids.gd; Ted, Jan 1 2027).
 func lost_at(p: Vector3) -> bool:
-	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0 or on_hall_roof(p)
+	return not EDGE.within(p.x, p.z, -2.5) or (p.y < terrain_height(Vector2(p.x, p.z)) - 2.0 and not Terrain.dug_at(p)) or on_hall_roof(p)
 
 
 func on_hall_roof(p: Vector3) -> bool:

@@ -1,7 +1,7 @@
 # Up and down on Restless Acre (Jan 1 2027): every stair, bridge, ladder, chute and passage of acre_heights.gd walked by the real player, both ways,
 # upright and crouched, as an angel, as a demon and as the large props that stand about there. Three hosts hear of every walk over a good, a bunching
 # and a bad line (test_movers_player.gd) and refuse none of it; they do refuse who goes under the land where nothing is dug. Run:
-#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower,bridge,roof,ladder,chute: those parts; ROLE=demon, AS=crate: only as that; SEED=3)
+#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower,bridge,roof,ladder,chute,cata,niches,ground: those parts; ROLE=demon, AS=crate: only as that; SEED=3)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -62,7 +62,7 @@ func _run() -> void:
 		if p.get("kind", "") == "acre_bell_tower":
 			tower = Transform3D(Basis(Vector3.UP, deg_to_rad(MapData.vec(p["rot"]).y)), MapData.vec(p["pos"]))
 	var only := OS.get_environment("ONLY").split(",", false)
-	var parts := {"tower": _tower, "bridge": _bridge, "roof": _roof, "ladder": _ladder, "chute": _chute}
+	var parts := {"tower": _tower, "bridge": _bridge, "roof": _roof, "ladder": _ladder, "chute": _chute, "cata": _cata, "niches": _niches, "ground": _ground}
 	for role: String in (["angel", "demon"] if OS.get_environment("ROLE") == "" else [OS.get_environment("ROLE")]):
 		await _round(role)
 		for part: String in parts:
@@ -224,6 +224,45 @@ func _chute(role: String) -> void:
 			await step()
 			high = maxf(high, player.global_position.y)
 		check(high < 3.2, "   ...and not up it: %.1f m at most" % high)
+
+
+# ---------------------------------------------------------------- under the great oak
+
+const DEEP := -2.6
+const LINE := 2.15      # the passage's middle (z)
+
+
+func _cata(role: String) -> void:
+	var way := [Vector3(-14.6, 0.05, LINE), Vector3(-13.1, 0.05, LINE), Vector3(-9.0, DEEP, LINE), Vector3(-3.6, DEEP, LINE), Vector3(0.0, DEEP, LINE + 0.5), Vector3(3.6, DEEP, LINE), Vector3(9.0, DEEP, LINE), Vector3(13.1, 0.05, LINE), Vector3(14.6, 0.05, LINE)]
+	await both_ways("down through the catacomb and up the other stair", role, way, OWN + LOOSE)
+
+
+func _niches(role: String) -> void:
+	for at: Vector3 in [Vector3(-4.7, DEEP, LINE + 1.2), Vector3(7.2, DEEP, LINE - 1.2), Vector3(1.6, DEEP, LINE + 2.8), Vector3(-1.6, DEEP, LINE - 2.8)]:
+		await both_ways("into the niche at %.1f, %.1f" % [at.x, at.z], role, [Vector3(at.x, DEEP, LINE + (0.9 if at.z > LINE and absf(at.x) < 3.0 else 0.0)), at], ([["", true]] if role == "angel" else [["", true], ["crate", false], ["barrel", false], ["halloween/skull", false]]))
+	await both_ways("round the root", role, [Vector3(-2.4, DEEP, LINE), Vector3(-1.2, DEEP, LINE - 1.6), Vector3(1.2, DEEP, LINE - 1.6), Vector3(2.4, DEEP, LINE)], OWN + LOOSE)
+
+
+# The land over it still holds everybody; the host lets nobody under it but into the rooms that were dug.
+func _ground(role: String) -> void:
+	await both_ways("over the land above it", role, [Vector3(-7.3, 0.05, LINE), Vector3(-3.0, 0.05, LINE + 0.6), Vector3(3.0, 0.05, LINE + 0.6), Vector3(7.3, 0.05, LINE)], OWN + LOOSE)
+	var lowest := INF
+	for i in 44:
+		for j in 11:
+			var x := -8.9 + i * 17.8 / 43.0
+			var z := LINE - 3.6 + j * 0.72
+			lowest = minf(lowest, top_of(x, z).y)
+	check(lowest > -0.1, "the land over it has no gap (lowest %.2f)" % lowest)
+	be("", Vector3(0, 0.1, 12))
+	watch(role)
+	var h = hosts[0]
+	var wrong := []
+	for e: Array in [[Vector3(-6, DEEP, LINE), false], [Vector3(0, DEEP, LINE + 0.6), false], [Vector3(2.4, DEEP, LINE - 2.0), false], [Vector3(4.7, DEEP, LINE + 1.3), false], [Vector3(-11.0, -1.3, LINE), false], [Vector3(-12.6, -0.15, LINE), false], [Vector3(3.3, -2.0, LINE + 1.7), false],
+			[Vector3(-6, DEEP, LINE + 1.4), true], [Vector3(6, -1.5, LINE - 2.5), true], [Vector3(0, DEEP, LINE + 4.5), true], [Vector3(-14.5, -1.5, LINE), true], [Vector3(-12.3, -2.0, LINE), true], [Vector3(0, -3.4, LINE), true], [Vector3(11.0, -1.5, LINE + 1.3), true], [Vector3(20, -1.5, 9), true], [Vector3(-11.76, -0.9, 3.9), true]]:
+		if h._under_ground(e[0]) != e[1] or main.lost_at(e[0]) != (e[1] and (e[0] as Vector3).y < -2.0):
+			wrong.append([e[0], h._under_ground(e[0]), main.lost_at(e[0])])
+	check(wrong.is_empty(), "under the land only in the rooms: %s" % [wrong])
+	_dismiss()
 
 
 # ---------------------------------------------------------------- the hosts (test_movers_player.gd)

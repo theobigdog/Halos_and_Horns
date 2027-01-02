@@ -363,6 +363,28 @@ func _heights() -> void:
 	k.b("acre_staging", 15.6, -20.275, 0, {"y": 2.65, "loose": true})
 	k.m("medieval/ladder_lean", 14.7, -22.02, 180, {"y": 2.65, "size": [1.0, 1.317, 1.0], "loose": true})
 	k.b("acre_coffin_chute", 15.1, -18.95 + HEIGHTS.c_long() * 0.5, 0, {"loose": true})
+	_catacomb()
+
+
+# Under the great oak, from one open grave to the other: those two become its stairs.
+func _catacomb() -> void:
+	for x: float in [-11.758, 11.678]:
+		k.pieces.erase(_the("halloween/floor_dirt_grave", x, 2.15))
+		k.pieces.erase(_the("ground", x, 2.15))
+	k.b("acre_catacomb", 0, 2.15, 0, {"loose": true})
+	# the earth thrown out round either stair
+	for s: float in [-1.0, 1.0]:
+		var rows := PackedStringArray()
+		for j in 18:
+			var row := ""
+			for i in 26:
+				var at := Vector2((i - 12.5) * 0.25, (j - 8.5) * 0.25)
+				row += "0" if absf(at.x) < 1.75 and absf(at.y) < 1.05 or (at.x * s > 1.7 and absf(at.y) < 1.05 and at.x * s < 2.3) else "1"
+			rows.append(row)
+		k.g("grave_earth", s * 11.1, 2.15, 6.5, 4.5, {"y": -0.07, "cells": "/".join(rows), "cell": 0.25, "edge": 0.4, "smooth": 0.5})
+	# candles in the walls down there
+	for e: Array in [[0.0, -0.35, 0, -1.6], [0.0, 4.65, 180, -1.6], [-5.95, 3.05, 180, -1.85], [5.95, 1.25, 0, -1.85]]:
+		k.b("uc_niche", e[0], e[1], e[2], {"y": e[3], "loose": true})
 
 
 # The one piece of this kind that stands there goes somewhere else.
@@ -374,7 +396,7 @@ func _shift(what: String, x: float, z: float, x1: float, z1: float) -> void:
 
 func _the(what: String, x: float, z: float) -> Dictionary:
 	for p: Dictionary in k.pieces:
-		if what in [str(p.get("kind", "")), str(p.get("prop", "")), str(p.get("model", ""))] and Vector2(p["pos"][0] - x, p["pos"][2] - z).length() < 0.06:
+		if what in [str(p.get("kind", "")), str(p.get("prop", "")), str(p.get("model", "")), p["type"]] and Vector2(p["pos"][0] - x, p["pos"][2] - z).length() < 0.06:
 			return p
 	k.said.append("no %s at %.2f, %.2f" % [what, x, z])
 	return {}

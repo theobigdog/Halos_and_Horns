@@ -39,6 +39,9 @@ const SOFT := [0, 1, 2, 5, 18, 19, 20, 22, 23, 24, 25, 27, 32]
 # Models with a hole dug in them: [half width (x), half length (z), the hole's floor (y)], at scale 1
 # (refined_graveyard.gd `_dirt`: a 3 m slab 1.15 m deep, the grave 1.1 x 2.1 m and 1 m deep).
 const HOLES := {"halloween/floor_dirt_grave": [0.55, 1.05, 0.15]}
+# A building with rooms under the land (Jan 1 2027: acre_heights.gd's catacomb) says so itself, by watch():
+#   "holes": [[middle x, middle z, half width, half length, floor], ...]   where the land is open over it
+#   "dug":   [[x from, x to, z from, z to, floor, ceiling], ...]           where one may be under the land (Terrain.dug_at), and the land's shape keeps out
 
 static var _nodes := {}      # instance id -> Node3D on the map
 static var title_view: Viewport   # (title_screen.gd: whatever stands in this view is the title set's)
@@ -217,6 +220,7 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 	globals()
 	var blocks := []    # [offset, kind + 1, tint, soft, Transform3D, local rects]
 	var holes := []
+	var dug := []
 	_lo = Vector2(INF, INF)
 	_hi = Vector2(-INF, -INF)
 	for id in nodes.keys():
@@ -228,14 +232,19 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 		var xf := node.global_transform
 		if (xf.basis.y.normalized()).y < 0.9:
 			continue   # (tipped on its side: no top)
+		if info.has("dug"):
+			for e: Array in info["holes"]:
+				holes.append(_hole_at(xf, e[0], e[1], e[2], e[3], e[4]))
+			for e: Array in info["dug"]:
+				var room := _hole_at(xf, (e[0] + e[1]) * 0.5, (e[2] + e[3]) * 0.5, (e[1] - e[0]) * 0.5, (e[3] - e[2]) * 0.5, e[4])
+				room["top"] = xf.origin.y + float(e[5]) * xf.basis.y.length()
+				dug.append(room)
+			continue
 		if info.has("hole"):
 			var hd: Array = info["hole"]
 			var sc: Vector3 = info["scale"]
-			var bx := xf.basis.x.normalized()
-			var bz := xf.basis.z.normalized()
-			holes.append({"c": Vector2(xf.origin.x, xf.origin.z), "ax": Vector2(bx.x, bx.z).normalized(), "az": Vector2(bz.x, bz.z).normalized(),
-					"hx": float(hd[0]) * sc.x * xf.basis.x.length(), "hz": float(hd[1]) * sc.z * xf.basis.z.length(),
-					"bottom": xf.origin.y + float(hd[2]) * sc.y})
+			holes.append(_hole_at(xf, 0.0, 0.0, float(hd[0]) * sc.x, float(hd[1]) * sc.z, 0.0))
+			holes[-1]["bottom"] = xf.origin.y + float(hd[2]) * sc.y
 			var foot: Vector2 = info["foot"]
 			_add(blocks, xf, _land_under(xf.origin), [Rect2(-foot.x * sc.x * 0.5, -foot.y * sc.z * 0.5, foot.x * sc.x, foot.y * sc.z)],
 					float(info["top"]) * sc.y, 255, Color.WHITE, false)
@@ -257,7 +266,7 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 		_add(blocks, xf, base, parts, size.y, kid + 1 + float(info.get("grow", 0.0)) * 0.4,   # (moss to meadow: a fraction either way, the shader's mix_grow)
 				info.get("color", Color.WHITE), soft, node, int(info.get("straight", 0)), info["plan"].rect if info.has("plan") else Rect2(-size.x * 0.5, -size.z * 0.5, size.x, size.z))
 	if not title:
-		Terrain.set_holes(holes)
+		Terrain.set_holes(holes, dug)
 	if blocks.is_empty():
 		if title:
 			_title[1] = Vector4(0, 0, 1, 0)
@@ -321,6 +330,15 @@ static func _draw(nodes: Dictionary, title: bool) -> void:
 	if title == _title_up:
 		_show()
 	_joins(blocks, img, lo, ts, w, hgt)
+
+
+# A hole as Terrain keeps them: its middle, its own two directions, half sizes, its floor.
+static func _hole_at(xf: Transform3D, x: float, z: float, hx: float, hz: float, low: float) -> Dictionary:
+	var at := xf * Vector3(x, 0, z)
+	var bx := xf.basis.x.normalized()
+	var bz := xf.basis.z.normalized()
+	return {"c": Vector2(at.x, at.z), "ax": Vector2(bx.x, bx.z).normalized(), "az": Vector2(bz.x, bz.z).normalized(),
+			"hx": hx * xf.basis.x.length(), "hz": hz * xf.basis.z.length(), "bottom": xf.origin.y + low * xf.basis.y.length()}
 
 
 # One rectangle of a block (its own x/z) painted onto the map in `col`.

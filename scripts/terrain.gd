@@ -406,15 +406,30 @@ const MAX_HOLES := 16
 static var _holes := []      # {"c", "ax", "az", "hx", "hz", "bottom"}: the hole's middle, its own x and z, half sizes, floor
 
 
+static var _dug := []        # the same and "top": rooms under the land (a catacomb), closed over but for the holes
+
+
 # The map's holes now: the land isn't drawn inside them (over their floor), and you can walk down into them.
-static func set_holes(list: Array) -> void:
-	if str(list) == str(_holes):
+static func set_holes(list: Array, dug := []) -> void:
+	if str(list) == str(_holes) and str(dug) == str(_dug):
 		return
 	_holes = list.slice(0, MAX_HOLES)
+	_dug = dug
 	for m in _mats.values():
 		_hole_params(m)
 	if is_instance_valid(_live):
 		_collide(_live, _live_t, _live_h)
+
+
+# In a room under the land, between its floor (or a little in it, as props lie) and its ceiling? Nobody else has any business down there: main.gd
+# lost_at, net_game.gd _under_ground.
+static func dug_at(p: Vector3) -> bool:
+	for d: Dictionary in _dug:
+		if p.y > float(d["bottom"]) - 0.1 and p.y < float(d["top"]):
+			var at := _to_hole(Vector2(p.x, p.z), d)
+			if absf(at.x) < float(d["hx"]) and absf(at.y) < float(d["hz"]):
+				return true
+	return false
 
 
 static func _hole_params(m: ShaderMaterial) -> void:
@@ -463,9 +478,9 @@ static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void
 			hs[i * n + n - 1 - j] = maxf(h[j * n + i], least) / step
 	var faces := PackedVector3Array()
 	if not _holes.is_empty():
-		# the squares under a hole lose their corners; every square touching one of those is drawn as a mesh
+		# the squares under a hole (and over a room) lose their corners; every square touching one of those is drawn as a mesh
 		var low := {}
-		for hd in _holes:
+		for hd: Dictionary in _holes + _dug:
 			var bb := _hole_box(hd)
 			for j in range(maxi(0, floori((bb.position.y - o) / step)), mini(n - 1, ceili((bb.end.y - o) / step))):
 				for i in range(maxi(0, floori((bb.position.x - o) / step)), mini(n - 1, ceili((bb.end.x - o) / step))):
@@ -493,6 +508,8 @@ static func _collide(root: Node3D, t: Dictionary, h: PackedFloat32Array) -> void
 			for tri in [[p00, p10, p11], [p00, p11, p01]]:
 				var pieces := [tri]
 				for hd in _holes:
+					if not _hole_box(hd).intersects(Rect2(p00.x, p00.z, step, step), true):
+						continue
 					var kept := []
 					for pc in pieces:
 						kept.append_array(_outside_hole(pc, hd))

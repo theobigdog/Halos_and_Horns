@@ -3807,7 +3807,8 @@ func _stone(from: Vector3, to: Vector3) -> Dictionary:
 
 
 # ---------- under the ground (Dec 28) ----------
-# Nothing on any map is down there: their feet no lower than the land, or the bottom of a hole in it (a grave), or the bed of some water.
+# Nothing on any map is down there: their feet no lower than the land, or the bottom of a hole in it (a grave), or the bed of some water; or they
+# are inside a room that was dug there (a catacomb: Terrain.dug_at).
 # A little lower is a prop that lies in the ground somewhat; but not so that all of it is in there (_check_sunk).
 const UNDER := 0.5           # m
 const UNDER_FOR := 0.15      # s before anything is done about it
@@ -3817,7 +3818,7 @@ const SUNK_LOOKS := 3        # ...so many times running, and they are put on top
 
 func _under_ground(pos: Vector3) -> bool:
 	var land: float = main.terrain_height(Vector2(pos.x, pos.z))
-	return pos.y < land - UNDER and pos.y < _floor_from(pos, land + 0.3, land) - UNDER and DeepWater.depth_at(get_tree(), pos) <= 0.0
+	return pos.y < land - UNDER and not main.Terrain.dug_at(pos) and pos.y < _floor_from(pos, land + 0.3, land) - UNDER and DeepWater.depth_at(get_tree(), pos) <= 0.0
 
 
 # How high the ground is there: the first thing down from `top` that never moves (nothing: `else_at`).
@@ -3829,6 +3830,8 @@ func _floor_from(at: Vector3, top: float, else_at: float) -> float:
 # (the land, or a block of ground they are in)
 func _in_the_ground(mid: Vector3) -> bool:
 	var land: float = main.terrain_height(Vector2(mid.x, mid.z))
+	if main.Terrain.dug_at(mid):
+		return false
 	if mid.y < land - SUNK:
 		return mid.y < _floor_from(mid, land + 0.1, land) - SUNK and DeepWater.depth_at(get_tree(), mid) <= 0.0
 	return mid.y < main.ground_height(Vector2(mid.x, mid.z)) - SUNK and _buried(mid)

@@ -675,6 +675,324 @@ static func _board(b, a: Vector3, c: Vector3, across: Vector3, ta: Vector3, tc: 
 		b.u[i] = Vector2(p.x + (a.x * 2.3), (p.y * -0.87 + p.z * 0.5) + a.x * 1.9)
 
 
+# ---------------------------------------------------------------- the catacomb
+
+# Its middle lies under the great oak, y 0 is the land. A room round the oak's taproot, a vaulted passage out of either end of it (x), and a stair up
+# from each into what was an open grave. Both halves are the same, turned half round.
+const K_FLOOR := -2.6         # (never under -3: main.gd's slab that catches who falls)
+const K_CEIL := -0.22         # the room's
+const K_HALF := 0.9           # half the passage
+const K_SPRING := -1.0
+const K_RISE := 0.65
+const K_ROOM := Vector2(3.0, 2.5)
+const K_IN := 9.4             # the open part over the stair: from here...
+const K_OUT := 12.8           # ...to here
+const K_STEP := Vector2(0.28, 0.2)
+const K_STEPS := 13
+const K_NICHE := {"r": 0.55, "spring": -1.7, "deep": 0.75}
+const K_ALONG := [4.7, 7.2]   # the passage's niches (x), on both sides
+const K_ROUND := 1.6          # the room's (x, either side of the middle)
+const K_SHELF := {"z": 1.7, "half": 0.55, "deep": 0.5, "rows": [[-2.05, -1.5], [-1.2, -0.65]]}   # in its end walls
+const K_ROOT := Vector3(0.0, 0.0, -0.65)
+const BARK := Color(0.2, 0.155, 0.12)
+
+
+# Where the land is open, and where one may be under it (ground_mix.gd).
+static func k_open() -> Dictionary:
+	var holes := []
+	var r := K_ROOM
+	var n: float = K_NICHE["r"]
+	var back: float = K_NICHE["deep"]
+	var low := K_FLOOR
+	var dug := [[-r.x, r.x, -r.y, r.y, low, K_CEIL]]
+	for s: float in [-1.0, 1.0]:
+		var at := func(x0: float, x1: float, z: float, y0: float, y1: float) -> Array: return [minf(s * x0, s * x1), maxf(s * x0, s * x1), -z, z, y0, y1]
+		holes.append([s * (K_IN + K_OUT) * 0.5, 0.0, (K_OUT - K_IN) * 0.5, K_HALF, low])
+		dug.append(at.call(r.x - 0.01, K_IN + 0.01, K_HALF, low, K_SPRING + K_RISE))
+		for i in 4:   # (the stair's rock is no room)
+			dug.append(at.call(K_IN + 0.85 * i, K_IN + 0.85 * (i + 1), K_HALF, low + 0.85 * i * K_STEP.y / K_STEP.x - 0.05, 2.0))
+		for x: float in K_ALONG:
+			dug.append(at.call(x - n, x + n, K_HALF + back, low, float(K_NICHE["spring"]) + n))
+		dug.append(at.call(K_ROUND - n, K_ROUND + n, r.y + back, low, float(K_NICHE["spring"]) + n))
+		for z: float in [-1.0, 1.0]:
+			for row: Array in K_SHELF["rows"]:
+				var e: Array = at.call(r.x - 0.01, r.x + float(K_SHELF["deep"]), 0.0, row[0], row[1])
+				e[2] = z * float(K_SHELF["z"]) - float(K_SHELF["half"])
+				e[3] = z * float(K_SHELF["z"]) + float(K_SHELF["half"])
+				dug.append(e)
+	return {"holes": holes, "dug": dug}
+
+
+# A hole's outline with its arch as round or as flat as `rise` makes it.
+static func _vaulted(x: float, r: float, y0: float, spring: float, rise: float, n := 12) -> PackedVector2Array:
+	var out := PackedVector2Array([Vector2(x - r, y0), Vector2(x + r, y0)])
+	for i in n + 1:
+		out.append(Vector2(x + cos(PI * i / n) * r, spring + sin(PI * i / n) * rise))
+	return out
+
+
+# A wall's own frame: x to the right, y up, z out of it.
+static func _facing(at: Vector3, out: Vector3) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), at)
+
+
+# A place for the dead, at floor level: its hole's sides, its back, the stones round its head.
+static func _niche(b, d, xf: Transform3D, x: float) -> PackedVector2Array:
+	var r: float = K_NICHE["r"]
+	var deep: float = K_NICHE["deep"]
+	var hole := arched(x, r, K_FLOOR, K_NICHE["spring"], 10)
+	reveal(b, hole, xf.origin, xf.basis.x, Vector3.UP, -xf.basis.z * deep, Color(stone(-0.02), U.HEWN), [0])
+	wall(b, xf.origin - xf.basis.z * deep, xf.basis.x, Vector3.UP, xf.basis.z, hole, [], stone(-0.06))
+	var q := func(u: float, z: float) -> Vector3: return xf * Vector3(u, K_FLOOR - 0.01, z)
+	U.cell(b, [q.call(x - r, -deep), q.call(x + r, -deep), q.call(x + r, 0.02), q.call(x - r, 0.02)], Vector3.UP, 0.01, 0.012, U.tone(d.f(), -0.04))
+	var o := {"r": r, "spring": K_NICHE["spring"], "rise": r}
+	for i in 7:
+		U.prism(b, U._wedge(o, PI * i / 7.0, PI * (i + 1) / 7.0, 0.15 if i == 3 else d.r(0.11, 0.14)), -0.03, 0.05 if i == 3 else d.r(0.022, 0.035), 0.01, U.tone(d.f(), 0.1), xf)
+	return hole
+
+
+static func _catacomb() -> Array:
+	var b := U.Bag.new()
+	var d := U.Dice.new(4711)
+	var k := {}
+	_k_room(b, d)
+	for turned in 2:
+		_k_arm(b, d, Basis(Vector3.UP, PI * turned))
+	_k_mouths(b, d, k)
+	_k_roots(d, k)
+	return _sheets([["Stone", b.mesh(), "hung"]], k)
+
+
+static func _k_room(b, d) -> void:
+	var r := K_ROOM
+	for i in 9:
+		for j in 8:
+			var x0 := -r.x + r.x * 2.0 / 9.0 * i
+			var z0 := -r.y + r.y * 2.0 / 8.0 * j
+			var x1 := x0 + r.x * 2.0 / 9.0
+			var z1 := z0 + r.y * 2.0 / 8.0
+			U.cell(b, [Vector3(x0, K_FLOOR - 0.012, z0), Vector3(x1, K_FLOOR - 0.012, z0), Vector3(x1, K_FLOOR - 0.012, z1), Vector3(x0, K_FLOOR - 0.012, z1)], Vector3.UP, 0.012, 0.014, U.tone(d.f(), -0.02), Vector2(d.r(-0.004, 0.004), d.r(-0.004, 0.004)))
+	for i in 7:
+		for j in 5:
+			var x0 := -r.x + r.x * 2.0 / 7.0 * i
+			var z0 := -r.y + r.y * 2.0 / 5.0 * j
+			var x1 := x0 + r.x * 2.0 / 7.0
+			var z1 := z0 + r.y * 2.0 / 5.0
+			U.cell(b, [Vector3(x0, K_CEIL + 0.02, z0), Vector3(x1, K_CEIL + 0.02, z0), Vector3(x1, K_CEIL + 0.02, z1), Vector3(x0, K_CEIL + 0.02, z1)], Vector3.DOWN, 0.014, 0.02, U.tone(d.f(), -0.1), Vector2(d.r(-0.01, 0.01), d.r(-0.01, 0.01)))
+	# a stone beam over each pair of its niches, on corbels
+	for x: float in [-2.45, 2.45]:
+		U.box(b, x - 0.16, x + 0.16, K_CEIL - 0.2, K_CEIL + 0.02, -r.y, r.y, 0.02, U.tone(d.f(), 0.06), [3, 4, 5])
+		for z: float in [-1.0, 1.0]:
+			U.prism(b, PackedVector2Array([Vector2(0, -0.52), Vector2(0.09, -0.52), Vector2(0.24, -0.34), Vector2(0.24, -0.2), Vector2(0, -0.2)]), -0.15, 0.15, 0.014, U.tone(d.f(), 0.1), Transform3D(Basis(Vector3(0, 0, -z), Vector3.UP, Vector3(z, 0, 0)), Vector3(x, K_CEIL, z * r.y)))
+	for z: float in [-1.0, 1.0]:
+		var xf := _facing(Vector3(0, 0, z * r.y), Vector3(0, 0, -z))
+		var holes := [_niche(b, d, xf, -K_ROUND), _niche(b, d, xf, K_ROUND)]
+		wall(b, xf.origin, xf.basis.x, Vector3.UP, xf.basis.z, U.rect(-r.x, r.x, K_FLOOR, K_CEIL + 0.03), holes, stone(0.0))
+	# the end walls: the way out, shelves either side of it
+	for s: float in [-1.0, 1.0]:
+		var xf := _facing(Vector3(s * r.x, 0, 0), Vector3(-s, 0, 0))
+		var holes := [_vaulted(0.0, K_HALF, K_FLOOR, K_SPRING, K_RISE, 14)]
+		for z: float in [-1.0, 1.0]:
+			for row: Array in K_SHELF["rows"]:
+				var at: float = z * float(K_SHELF["z"])
+				var half: float = K_SHELF["half"]
+				var deep: float = K_SHELF["deep"]
+				var hole := U.rect(at - half, at + half, row[0], row[1])
+				holes.append(hole)
+				reveal(b, hole, xf.origin, xf.basis.x, Vector3.UP, -xf.basis.z * deep, Color(stone(-0.02), U.HEWN))
+				wall(b, xf.origin - xf.basis.z * deep, xf.basis.x, Vector3.UP, xf.basis.z, hole, [], stone(-0.06))
+				U.prism(b, U.rect(at - half - 0.08, at + half + 0.08, float(row[0]) - 0.1, row[0]), -0.06, 0.055, 0.012, U.tone(d.f(), 0.12), xf)
+		wall(b, xf.origin, xf.basis.x, Vector3.UP, xf.basis.z, U.rect(-r.y, r.y, K_FLOOR, K_CEIL + 0.03), holes, stone(0.0))
+		_k_ring(b, d, xf, 11)
+	# a low step of stones round the root
+	for i in 11:
+		var a0 := TAU * i / 11.0
+		var a1 := TAU * (i + 1) / 11.0
+		var c := []
+		for q in U.CORNERS:
+			var a: float = a1 if q & 1 else a0
+			var far: float = 0.66 if q & 4 else 0.4
+			c.append(K_ROOT + Vector3(cos(a) * far, K_FLOOR + (d.r(0.1, 0.12) if q & 2 else -0.02), sin(a) * far))
+		U.block(b, c, 0.014, U.tone(d.f(), 0.08), [2])
+
+
+# The stones of a vault's end, standing a little proud of the wall.
+static func _k_ring(b, d, xf: Transform3D, n: int) -> void:
+	var o := {"r": K_HALF, "spring": K_SPRING, "rise": K_RISE}
+	for i in n:
+		var key := i == n / 2
+		U.prism(b, U._wedge(o, PI * i / n, PI * (i + 1) / n, 0.2 if key else d.r(0.14, 0.18)), -0.03, 0.075 if key else d.r(0.035, 0.05), 0.012, U.tone(d.f(), 0.16 if key else 0.1), xf)
+	for s: float in [-1.0, 1.0]:
+		var ys := [K_FLOOR, -2.15, -1.75, -1.3, K_SPRING]
+		for j in 4:
+			U.prism(b, U.rect(s * K_HALF, s * (K_HALF + [0.17, 0.11][j % 2]), ys[j], ys[j + 1]), -0.03, 0.045, 0.012, U.tone(d.f(), 0.1), xf)
+
+
+# A passage and its stair, along +x of `r`.
+static func _k_arm(b, d, r: Basis) -> void:
+	var far := K_OUT
+	for zs: float in [-1.0, 1.0]:
+		var xf := _facing(r * Vector3(0, 0, zs * K_HALF), r * Vector3(0, 0, -zs))
+		var q := signf(xf.basis.x.dot(r.x))
+		var outline := PackedVector2Array([Vector2(q * K_ROOM.x, K_FLOOR), Vector2(q * far, K_FLOOR), Vector2(q * far, 0.02), Vector2(q * K_IN, 0.02), Vector2(q * K_IN, K_SPRING), Vector2(q * K_ROOM.x, K_SPRING)])
+		if q < 0.0:
+			outline.reverse()
+		var holes := []
+		for x: float in K_ALONG:
+			holes.append(_niche(b, d, xf, q * x))
+		wall(b, xf.origin, xf.basis.x, Vector3.UP, xf.basis.z, outline, holes, stone(0.0))
+	# the floor
+	var n := 10
+	for i in n:
+		for j in 3:
+			var x0 := lerpf(K_ROOM.x, K_IN + 0.06, float(i) / n)
+			var x1 := lerpf(K_ROOM.x, K_IN + 0.06, (i + 1.0) / n)
+			var z0 := -K_HALF + K_HALF * 2.0 / 3.0 * j
+			var z1 := z0 + K_HALF * 2.0 / 3.0
+			var c := [Vector3(x0, K_FLOOR - 0.012, z0), Vector3(x1, K_FLOOR - 0.012, z0), Vector3(x1, K_FLOOR - 0.012, z1), Vector3(x0, K_FLOOR - 0.012, z1)]
+			U.cell(b, c.map(func(p: Vector3) -> Vector3: return r * p), Vector3.UP, 0.012, 0.014, U.tone(d.f(), -0.02), Vector2(d.r(-0.004, 0.004), d.r(-0.004, 0.004)))
+	# the vault, stone by stone, a rib under it between the niches
+	var o := {"r": K_HALF, "spring": K_SPRING, "rise": K_RISE}
+	const ROUND := 7
+	const LONG := 9
+	for i in ROUND:
+		var a0 := PI * i / ROUND
+		var a1 := PI * (i + 1) / ROUND
+		var p0 := U.on_arch(o, a0, 0.02)
+		var p1 := U.on_arch(o, a1, 0.02)
+		var out := -(p0 + p1 - Vector2(0, K_SPRING) * 2.0 + Vector2(0, 0.2)).normalized()
+		for j in LONG:
+			var shift := 0.35 if i % 2 else 0.0
+			var x0 := lerpf(K_ROOM.x, K_IN, clampf((j + (shift if j > 0 else 0.0)) / LONG, 0.0, 1.0))
+			var x1 := lerpf(K_ROOM.x, K_IN, 1.0 if j == LONG - 1 else (j + 1 + shift) / LONG)
+			U.cell(b, [r * Vector3(x0, p0.y, p0.x), r * Vector3(x1, p0.y, p0.x), r * Vector3(x1, p1.y, p1.x), r * Vector3(x0, p1.y, p1.x)], r * Vector3(0, out.y, out.x), 0.011, 0.018, U.tone(d.f(), -0.04))
+	for x: float in [5.95, 8.45]:
+		var xf := _facing(r * Vector3(x, 0, 0), r * Vector3.LEFT)
+		var inner := {"r": K_HALF - 0.07, "spring": K_SPRING, "rise": K_RISE - 0.06}
+		for i in 7:
+			U.prism(b, U._wedge(inner, PI * i / 7.0, PI * (i + 1) / 7.0, 0.1), -0.13, 0.13, 0.012, U.tone(d.f(), 0.1), xf)
+		for s: float in [-1.0, 1.0]:
+			U.prism(b, U.rect(s * (K_HALF - 0.1), s * (K_HALF + 0.02), K_SPRING - 0.14, K_SPRING), -0.16, 0.16, 0.012, U.tone(d.f(), 0.14), xf)
+			for j in 3:
+				U.prism(b, U.rect(s * (K_HALF - 0.07), s * (K_HALF + 0.02), lerpf(K_FLOOR, K_SPRING - 0.14, j / 3.0), lerpf(K_FLOOR, K_SPRING - 0.14, (j + 1) / 3.0)), -0.13, 0.13, 0.012, U.tone(d.f(), 0.08), xf)
+	# its end toward the stair
+	var face := _facing(r * Vector3(K_IN, 0, 0), r.x)
+	wall(b, face.origin, face.basis.x, Vector3.UP, face.basis.z, U.rect(-K_HALF, K_HALF, K_SPRING - 0.01, 0.02), [_vaulted(0.0, K_HALF, K_SPRING - 0.02, K_SPRING, K_RISE, 14)], stone(0.06))
+	for i in 9:
+		U.prism(b, U._wedge(o, PI * i / 9.0, PI * (i + 1) / 9.0, 0.24 if i == 4 else d.r(0.15, 0.19)), -0.03, 0.06 if i == 4 else 0.035, 0.012, U.tone(d.f(), 0.14), face)
+	# the steps, hollowed by feet
+	for i in K_STEPS - 1:
+		var c := []
+		var x1 := far - K_STEP.x * i
+		for q in U.CORNERS:
+			c.append(r * Vector3(x1 + 0.005 if q & 1 else x1 - K_STEP.x - 0.025, -K_STEP.y * (i + 1) - (0.0 if q & 2 else 0.24), K_HALF + 0.02 if q & 4 else -K_HALF - 0.02))
+		U.block(b, c, 0.016, U.tone(d.f(), 0.04), [1, 2, 4, 5])
+
+
+# What shows above ground: a kerb round each stair, a slab at its head over the vault, two stones at the way in.
+static func _k_mouths(b, d, k: Dictionary) -> void:
+	for turned in 2:
+		var r := Basis(Vector3.UP, PI * turned)
+		var xf := Transform3D(r, Vector3.ZERO)
+		for zs: float in [-1.0, 1.0]:
+			var x := K_IN - 0.05
+			while x < K_OUT - 0.1:
+				var x1 := minf(x + d.r(0.5, 0.72), K_OUT)
+				if K_OUT - x1 < 0.3:
+					x1 = K_OUT
+				var c := []
+				var tip: float = d.r(-0.015, 0.02)
+				for q in U.CORNERS:
+					c.append(xf * Vector3(x1 - 0.006 if q & 1 else x + 0.006, (0.17 + (tip if q & 1 else -tip)) if q & 2 else -0.24, zs * (K_HALF + 0.3) if (q & 4 > 0) == (zs > 0.0) else zs * (K_HALF - 0.012)))
+				U.block(b, c, 0.02, U.tone(d.f(), 0.08), [2])
+				x = x1
+			# the stones at the way in, each with its cap
+			var at := Vector3(K_OUT + 0.1, 0, zs * (K_HALF + 0.14))
+			for e: Array in [[0.17, -0.2, 0.44, 0.1], [0.205, 0.44, 0.52, 0.16], [0.15, 0.52, 0.57, 0.12]]:
+				var c := []
+				for q in U.CORNERS:
+					c.append(xf * (at + Vector3(float(e[0]) * (1.0 if q & 1 else -1.0), e[2] if q & 2 else e[1], float(e[0]) * (1.0 if q & 4 else -1.0))))
+				U.block(b, c, 0.016, U.tone(d.f(), e[3]), [2])
+		# the sill one steps over
+		var sill := []
+		for q in U.CORNERS:
+			sill.append(xf * Vector3(K_OUT + 0.26 if q & 1 else K_OUT - 0.01, 0.0 if q & 2 else -0.26, (K_HALF - 0.02) * (1.0 if q & 4 else -1.0)))
+		U.block(b, sill, 0.014, U.tone(d.f(), 0.06), [2])
+		# the slab at its head
+		var face := _facing(r * Vector3(K_IN - 0.02, 0, 0), r.x)
+		var h := PackedVector2Array([Vector2(-1.2, -0.02), Vector2(1.2, -0.02), Vector2(1.2, 0.42)])
+		for i in 9:
+			h.append(Vector2(cos(PI * (0.17 + 0.66 * i / 8.0)) * 1.0, 0.3 + sin(PI * (0.17 + 0.66 * i / 8.0)) * 0.5))
+		h.append(Vector2(-1.2, 0.42))
+		U.prism(b, h, -0.26, 0.0, 0.025, U.tone(0.4, 0.12), face)
+		U.prism(b, U.rect(-1.26, 1.26, -0.03, 0.12), -0.32, 0.05, 0.02, U.tone(0.6, 0.06), face)
+		# a ring on the one, horns on the other: who was carried in by which
+		if turned == 1:
+			FK.into(FK.s(k, "x_coin"), face * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.45, 0.012)), func(t: SurfaceTool) -> void:
+				var pts := []
+				for i in 25:
+					pts.append(Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * 0.19)
+				FK.sweep(t, pts, pts.map(func(_p: Vector3) -> float: return 0.026), Color(0.6, 0.47, 0.22), 8, 0.4, Vector3.UP, false))
+		else:
+			FK.into(FK.s(k, "x_iron"), face * Transform3D(Basis(), Vector3(0, 0.3, 0.012)), func(t: SurfaceTool) -> void:
+				for s: float in [-1.0, 1.0]:
+					var pts := []
+					for i in 9:
+						var q := i / 8.0
+						pts.append(Vector3(s * (0.03 + 0.25 * sin(q * 1.9)), 0.02 + 0.3 * q * q + 0.05 * q, 0.0))
+					FK.sweep(t, pts, [0.036, 0.042, 0.042, 0.04, 0.036, 0.03, 0.023, 0.014, 0.004], IRON.lightened(0.05), 8, 0.3, Vector3.BACK))
+
+
+# The oak's own: its taproot down through the room, arms of it along the ceiling and down the walls, threads in the passages.
+static func _k_roots(d, k: Dictionary) -> void:
+	FK.into(FK.s(k, "x_bark"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		var tap := []
+		var thick := []
+		for i in 9:
+			var q := i / 8.0
+			tap.append(K_ROOT + Vector3(0.05 * sin(q * 4.0), lerpf(K_CEIL + 0.06, K_FLOOR - 0.06, q), 0.045 * sin(q * 5.0 + 1.0)))
+			thick.append(0.3 + 0.26 * pow(1.0 - q, 3.0) + 0.1 * pow(q, 6.0))
+		FK.sweep(t, tap, thick, BARK, 16, 0.5)
+		# what clings to it
+		for i in 5:
+			var a := TAU * i / 5.0 + 0.4
+			var pts := []
+			for j in 8:
+				var q := j / 7.0
+				var far := 0.3 + 0.28 * pow(1.0 - q, 3.0) + 0.07 * pow(q, 4.0)
+				pts.append(K_ROOT + Vector3(cos(a + q * 1.5) * far, lerpf(K_CEIL, K_FLOOR + 0.02, q), sin(a + q * 1.5) * far))
+			FK.sweep(t, pts, [0.11, 0.095, 0.08, 0.07, 0.065, 0.06, 0.055, 0.05], BARK.lightened(0.04 * (i % 3)), 8, 0.4)
+		# along the ceiling, then down the wall
+		for e: Array in [[Vector2(2.9, 1.3), 1.0], [Vector2(2.92, -1.6), 0.7], [Vector2(-2.92, 1.1), 1.3], [Vector2(-2.9, -1.9), 0.6], [Vector2(0.35, 2.42), 1.1], [Vector2(-0.5, -2.42), 1.5], [Vector2(1.0, -2.42), 0.5], [Vector2(-0.75, 2.42), 0.45]]:
+			var end: Vector2 = e[0]
+			var from := Vector2(K_ROOT.x, K_ROOT.z)
+			var side := (end - from).orthogonal().normalized()
+			var pts := []
+			var r := []
+			var wave: float = d.r(0.0, 6.0)
+			for j in 9:
+				var q := j / 8.0
+				var p := from.lerp(end, q) + side * 0.16 * sin(q * 7.0 + wave) * (1.0 - q)
+				pts.append(Vector3(p.x, K_CEIL - 0.05 - 0.05 * sin(q * 9.0 + wave), p.y))
+				r.append(lerpf(0.13, 0.05, q))
+			for j in 5:
+				var q := (j + 1) / 5.0
+				pts.append(Vector3(end.x + 0.05 * sin(q * 5.0 + wave) * absf(side.x), K_CEIL - 0.1 - float(e[1]) * q, end.y + 0.07 * sin(q * 5.0 + wave) * absf(side.y)))
+				r.append(lerpf(0.045, 0.004, q))
+			FK.sweep(t, pts, r, BARK.lightened(0.05 * d.f()), 8, 0.4)
+		# threads that hang, here and in the passages (well over every head)
+		for i in 30:
+			var x: float = d.r(-2.7, 2.7)
+			var z: float = d.r(-2.3, 2.3)
+			var top := K_CEIL
+			if i >= 14:
+				x = (1.0 if i % 2 else -1.0) * d.r(3.2, 6.8)
+				z = d.r(-0.45, 0.45)
+				top = K_SPRING + K_RISE * sqrt(1.0 - z * z / (K_HALF * K_HALF)) + 0.02
+			var long: float = d.r(0.12, 0.3)
+			FK.sweep(t, [Vector3(x, top + 0.03, z), Vector3(x + d.r(-0.03, 0.03), top - long * 0.5, z + d.r(-0.03, 0.03)), Vector3(x + d.r(-0.06, 0.06), top - long, z + d.r(-0.06, 0.06))], [0.014, 0.009, 0.002], BARK.lightened(0.08), 5, 0.3))
+
+
 # kind, look -> [[mesh's name, mesh, material], ...]
 static func build(kind: String, _look: int) -> Array:
 	match kind:
@@ -682,4 +1000,5 @@ static func build(kind: String, _look: int) -> Array:
 		"acre_rope_bridge": return _bridge()
 		"acre_staging": return _staging()
 		"acre_coffin_chute": return _chute()
+		"acre_catacomb": return _catacomb()
 	return []
