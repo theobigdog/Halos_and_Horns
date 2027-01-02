@@ -165,7 +165,7 @@ static func sdf(q: Vector3, o: Dictionary) -> float:
 	# (nothing of the skull or the cheekbones may stand out past the lower face's outline below the cheekbones: from
 	# the front the face is widest at the cheekbones, never lower down)
 	var wl := face_w(p.y)
-	var clip := wl - 0.001 + 0.3 * smoothstep(-0.042, 0.0, p.y) + 0.6 * maxf(-0.032 - p.z, 0.0) - p.x
+	var clip := wl - 0.001 + 0.3 * smoothstep(-0.042, 0.0, p.y) + 0.6 * maxf(-0.032 - p.z, 0.0) + 0.03 * smoothstep(0.045, -0.005, p.z) - p.x
 	f = _i(f, clip, 0.022)
 	# the lower face: at each height a cross-section rounded in front (the arch of the jaws), its sides turning back
 	# flat to the jaw's back edge; its width follows face_w (straight, slightly hollow lines from under the cheekbones

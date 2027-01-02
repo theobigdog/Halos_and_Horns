@@ -18,6 +18,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const AB = preload("res://scripts/tall/starter/angel_body.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HC := Vector3(0.0, 2.093, 0.016)
 
@@ -31,7 +32,7 @@ const NOSE_Y := MF.NOSE_Y * KS      # the tip
 const MOUTH_Y := MF.MOUTH_Y * KS
 const MOUTH_W := 0.0195
 const CHIN_Y := MF.CHIN_Y * KS
-const EAR := MF.EAR * KS
+const EAR := HE.MAN * KS
 const FACE := {"lips": 0.6, "mouth_w": MOUTH_W / KS}
 
 const P_SKIN := 0.0
@@ -196,25 +197,11 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# A human ear: a rounded C close to the head (its top the broadest, a soft lobe below), the bowl cupped forward and
-# the rim rolled; the root sunk into the side of the head.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := HC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.18).normalized()
-	var up := Vector3(0.0, 1.0, -0.12).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 8, 14, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		# broad round top, narrowing to the lobe; the back edge fuller than the front
-		var width := lerpf(0.68, 1.0, smoothstep(-0.95, 0.05, v)) * (1.0 - 0.12 * smoothstep(0.55, 1.0, v))
-		width *= 1.0 + 0.08 * clampf(-w, 0.0, 1.0)
-		var rr := v * v + w * w
-		var bowl := 0.0042 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0012 * exp(-pow((rr - 0.78) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.0085 - bowl + rim + 0.0012) + up * (v * 0.0255) + fwd * (w * 0.0165 * width))
+	var h := HE.MAN_H * KS
+	var w := HE.MAN_W * KS
+	HE.add(b, HC + HE.seat(EAR, s, h, w, _head_r), s, h, w)
 
 
 # ---------------- the neck (its own mesh, no shadows on it) ----------------
@@ -298,19 +285,21 @@ static func _round_at(round: PackedFloat32Array, a: float) -> float:
 # Each style: its hairline (height from HC by the signed angle round the head, 0 the front, + the left), the shell's
 # depth by direction, a fringe (the front edge's soft scallops) and curls.
 const HAIRLINES := {
-	"soft": [[-4.08, -0.062], [-3.1416, -0.066], [-2.75, -0.056], [-2.6, -0.047], [-2.3, -0.026], [-2.1, 0.003], [-1.95, 0.019], [-1.8, 0.024],
-		[-1.65, 0.022], [-1.45, 0.019], [-1.25, 0.021], [-1.05, 0.03], [-0.75, 0.042], [-0.4, 0.047], [0.0, 0.05], [0.4, 0.047],
-		[0.75, 0.042], [1.05, 0.03], [1.25, 0.021], [1.45, 0.019], [1.65, 0.022], [1.8, 0.024], [1.95, 0.019], [2.1, 0.003],
-		[2.3, -0.026], [2.6, -0.047], [2.75, -0.056], [3.1416, -0.066], [4.08, -0.062]],
-	"neat": [[-4.08, -0.066], [-3.1416, -0.072], [-2.3, -0.052], [-1.85, -0.026], [-1.55, -0.012], [-1.3, 0.0], [-1.0, 0.04],
-		[-0.7, 0.068], [-0.35, 0.075], [0.0, 0.077], [0.35, 0.075], [0.7, 0.068], [1.0, 0.04], [1.3, 0.0], [1.55, -0.012],
-		[1.85, -0.026], [2.3, -0.052], [3.1416, -0.072], [4.08, -0.066]],
+	"soft": [[-4.08, -0.062], [-3.142, -0.066], [-2.75, -0.056], [-2.6, -0.047], [-2.267, -0.026], [-1.824, 0.002], [-1.645, 0.022], [-1.505, 0.038], [-1.365, 0.043],
+		[-1.225, 0.039], [-1.085, 0.026], [-0.955, 0.022], [-0.805, 0.029], [-0.689, 0.042], [-0.4, 0.047], [0.0, 0.05], [0.4, 0.047], [0.689, 0.042],
+		[0.805, 0.029], [0.955, 0.022], [1.085, 0.026], [1.225, 0.039], [1.365, 0.043], [1.505, 0.038], [1.645, 0.022], [1.824, 0.002], [2.267, -0.026],
+		[2.6, -0.047], [2.75, -0.056], [3.142, -0.066], [4.08, -0.062]],
+	"neat": [[-4.08, -0.066], [-3.142, -0.072], [-2.267, -0.052], [-1.851, -0.026], [-1.665, 0.006], [-1.505, 0.036], [-1.365, 0.043], [-1.225, 0.037], [-1.105, 0.01],
+		[-1.005, -0.003], [-0.905, 0.006], [-0.782, 0.04], [-0.659, 0.068], [-0.35, 0.075], [0.0, 0.077], [0.35, 0.075], [0.659, 0.068], [0.782, 0.04],
+		[0.905, 0.006], [1.005, -0.003], [1.105, 0.01], [1.225, 0.037], [1.365, 0.043], [1.505, 0.036], [1.665, 0.006], [1.851, -0.026], [2.267, -0.052],
+		[3.142, -0.072], [4.08, -0.066]],
 	"hood": [[-4.08, -0.07], [-3.1416, -0.078], [-2.3, -0.06], [-1.85, -0.03], [-1.55, -0.016], [-1.3, -0.004], [-1.05, 0.028],
 		[-0.7, 0.076], [-0.3, 0.086], [0.0, 0.088], [0.4, 0.088], [0.75, 0.076], [1.05, 0.028], [1.3, -0.004], [1.55, -0.016],
 		[1.85, -0.03], [2.3, -0.06], [3.1416, -0.078], [4.08, -0.07]],
-	"curly": [[-4.08, -0.06], [-3.1416, -0.066], [-2.3, -0.05], [-1.85, -0.024], [-1.55, -0.01], [-1.3, 0.004], [-1.05, 0.034],
-		[-0.7, 0.058], [-0.35, 0.066], [0.0, 0.069], [0.35, 0.066], [0.7, 0.058], [1.05, 0.034], [1.3, 0.004], [1.55, -0.01],
-		[1.85, -0.024], [2.3, -0.05], [3.1416, -0.066], [4.08, -0.06]],
+	"curly": [[-4.08, -0.06], [-3.142, -0.066], [-2.267, -0.05], [-1.851, -0.024], [-1.665, 0.007], [-1.505, 0.036], [-1.365, 0.043], [-1.225, 0.038], [-1.105, 0.014],
+		[-1.005, 0.003], [-0.905, 0.01], [-0.789, 0.034], [-0.659, 0.058], [-0.35, 0.066], [0.0, 0.069], [0.35, 0.066], [0.659, 0.058], [0.789, 0.034],
+		[0.905, 0.01], [1.005, 0.003], [1.105, 0.014], [1.225, 0.038], [1.365, 0.043], [1.505, 0.036], [1.665, 0.007], [1.851, -0.024], [2.267, -0.05],
+		[3.142, -0.066], [4.08, -0.06]],
 }
 
 
@@ -566,13 +555,13 @@ static func _over(style: String, d: Vector3, out: float) -> Vector3:
 	return HC + p + d * out
 
 
-# A ring round the head on a tilted plane: elevation at the front e0, at the back e1.
-static func _ring_dirs(n: int, e0: float, e1: float) -> Array:
+# A ring round the head on a tilted plane: elevation at the front e0, at the back e1; `sides` lifts it over the ears.
+static func _ring_dirs(n: int, e0: float, e1: float, sides := 0.0) -> Array:
 	var out := []
 	for i in n:
 		var az := TAU * i / n - PI
 		var k := 0.5 - 0.5 * cos(az)        # 0 front .. 1 back
-		var e := lerpf(e0, e1, k)
+		var e := lerpf(e0, e1, k) + sides * sin(az) * sin(az)
 		out.append(Vector3(sin(az) * cos(e), sin(e), cos(az) * cos(e)))
 	return out
 
@@ -837,7 +826,7 @@ static func _ribbon() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(K.HEAD)
 	var n := 64
-	var dirs := _ring_dirs(n, 0.62, -0.05)
+	var dirs := _ring_dirs(n, 0.62, -0.05, 0.25)
 	var col := Color(1, 1, 1)
 	var pts := []
 	var outs := []
@@ -1113,6 +1102,7 @@ void fragment() {
 		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
 		if (abs(rp.x) > 0.085) {
 			c = mix(c, blush_col, exp(-dot(eq.yz / vec2(0.032, 0.022), eq.yz / vec2(0.032, 0.022))) * 0.14);
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		// under a hood: its soft shade painted over the brow and temples (the hood casts none: it read as a black mask)
 		if (hooded > 0.5 && !neck) {

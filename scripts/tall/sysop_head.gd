@@ -20,6 +20,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 const GF = preload("res://scripts/tall/gloat_face.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
@@ -59,9 +60,9 @@ static var _v := "kind"       # the variant being built (set by every public ent
 # The hairline by the angle round the head (0 the front, PI the back): a natural line across the forehead, a little
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.68, 0.088], [0.8, 0.067],
-		[0.92, 0.05], [1.05, 0.038], [1.15, 0.008], [1.25, -0.006], [1.36, -0.008], [1.46, 0.012], [1.56, 0.032],
-		[1.85, 0.03], [2.1, -0.01], [2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.648, 0.088], [0.719, 0.067],
+		[0.763, 0.05], [0.792, 0.038], [0.846, 0.008], [0.91, -0.006], [0.98, -0.008], [1.071, 0.012], [1.181, 0.042],
+		[1.485, 0.04], [1.784, -0.01], [2.387, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -167,7 +168,7 @@ static func lip_bot(x: float) -> float:
 # The chin strap's top edge by the angle round the face (az from the front): low along the jaw, rising steeply into a
 # trim sideburn in front of the ear.
 static func strap_top(az: float) -> float:
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az)
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.695, 0.87, az) + 0.084 * smoothstep(0.81, 0.975, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows. The strap along under the jaw, the
@@ -195,7 +196,7 @@ static func _beard_ends(q: Vector3, sd: float, az: float) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
+	sd = minf(sd, (1.065 + 0.485 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
 	return sd
 
 
@@ -235,7 +236,7 @@ static func _f_chin_y() -> float:
 
 
 static func _f_ear() -> Vector3:
-	return MF.EAR
+	return MF.EAR if _v == "smug" else HE.MAN
 
 
 # ---------------- the face: man_face.gd's (MF; Dec 13, the men's heads reworked onto one shared skull) ----------------
@@ -541,22 +542,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin" + _v]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + _f_ear() * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the material ----------------
@@ -682,7 +670,7 @@ vec3 skin_base(vec3 p) { return skin_col * (0.985 + 0.03 * n3(p * 140.0)); }
 
 // ---- the beard's mask (sysop_head.gd's beard_sd)
 float strap_top(float az) {
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.85, 1.2, az) + 0.084 * smoothstep(1.12, 1.36, az);
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.695, 0.87, az) + 0.084 * smoothstep(0.81, 0.975, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -700,7 +688,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.45 + 0.1 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.065 + 0.485 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 
@@ -991,7 +979,7 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.2);
-			c *= 1.0 - 0.2 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.1 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);

@@ -31,6 +31,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -62,7 +63,7 @@ const MOUTH_Y := -0.0715       # the closed mouth's line at its middle
 const MOUTH_W := 0.0285
 const GRIN := 0.0022           # both corners drawn up by this (pleased with himself, mostly hidden by the moustache)
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 const FALL_CLEAR := 0.07       # the long hair off his bare back and shoulders
 const NECK_CLEAR := 0.022      # ... and off his neck (the jacket's stand collar stands 7 mm off it)
@@ -70,8 +71,8 @@ const NECK_CLEAR := 0.022      # ... and off his neck (the jacket's stand collar
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same Hermite sum): a full line across the forehead, down in front of the ears to sideburns that
 # run into the beard, round up over the ears (they show), low at the nape.
-const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.088], [0.6, 0.086], [0.75, 0.077], [0.9, 0.058], [1.05, 0.03],
-		[1.2, 0.0], [1.35, -0.014], [1.5, -0.01], [1.6, 0.014], [1.72, 0.04], [1.85, 0.04], [2.0, 0.008], [2.3, -0.04],
+const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.088], [0.6, 0.086], [0.689, 0.077], [0.759, 0.058], [0.792, 0.03],
+		[0.878, 0.0], [0.973, -0.014], [1.115, -0.01], [1.225, 0.014], [1.35, 0.05], [1.485, 0.05], [1.665, 0.008], [2.133, -0.04],
 		[2.7, -0.07], [3.1416, -0.076]]
 
 # Model-space rest points.
@@ -190,7 +191,7 @@ static func beard_mask(q: Vector3) -> Vector3:
 	var az := atan2(ax, q.z)
 	# under a cheek line high on the cheeks (a full beard's), rising from beside the nose to the sideburns, which run on
 	# up under the hair (no gap)
-	var cl := minf(-0.046 + 0.08 * smoothstep(0.25, 1.2, az), -0.006) + 0.04 * smoothstep(1.0, 1.32, az)
+	var cl := minf(-0.046 + 0.08 * smoothstep(0.25, 1.07, az), -0.006) + 0.04 * smoothstep(0.81, 1.125, az)
 	var sd_a := cl - y
 	# the moustache over the upper lip (all of it: it droops to the lips' seam), carried down past the mouth's corners
 	var mr := minf(ax / MOUTH_W, 1.3)
@@ -200,7 +201,7 @@ static func beard_mask(q: Vector3) -> Vector3:
 	var sd_b := minf(mtop - y, (1.0 - sqrt(ex * ex + ey * ey)) * 0.035)
 	var soft := maxf(sd_a, sd_b)
 	# the sideburns stop just in front of the ears
-	soft = minf(soft, (1.5 + 0.05 * smoothstep(0.01, -0.03, y) + 0.12 * smoothstep(-0.045, -0.095, y) - az) * 0.1)
+	soft = minf(soft, (1.305 + 0.05 * smoothstep(0.01, -0.03, y) + 0.315 * smoothstep(-0.045, -0.095, y) - az) * 0.1)
 	# the lower lip clear (a clean margin under it); the moustache comes down to the seam over the upper one
 	var dy := maxf(y - mline(q.x) - 0.0004, lip_bot(q.x) - y)
 	var dl := maxf(dy, ax - MOUTH_W + 0.002)
@@ -692,8 +693,8 @@ static func _glasses_mesh() -> ArrayMesh:
 # head/hair it stands]. Back over the temple, rising a little to pass just over the top of the ear, then hooked down
 # behind it (clear of the ear's back edge, and in front of the long hair).
 const TEMPLE := [
-	[Vector3(0.085, 0.016, 0.05), 0.0034], [Vector3(0.1, 0.019, 0.01), 0.003], [Vector3(0.104, 0.0225, -0.015), 0.0028],
-	[Vector3(0.103, 0.0235, -0.03), 0.0028], [Vector3(0.097, 0.012, -0.046), 0.0027], [Vector3(0.09, -0.004, -0.054), 0.0026],
+	[Vector3(0.085, 0.019, 0.05), 0.0034], [Vector3(0.1, 0.0275, 0.034), 0.003], [Vector3(0.104, 0.034, 0.021), 0.0028],
+	[Vector3(0.103, 0.034, 0.005), 0.0028], [Vector3(0.1, 0.026, -0.008), 0.0027], [Vector3(0.095, 0.006, -0.016), 0.0026],
 ]
 
 
@@ -864,25 +865,9 @@ static func _tufts(b) -> void:
 			b.tri(a0, a1, ti, (b.v[a0] + b.v[a1]) * 0.5 - (base + dir * length * 0.75))
 
 
-# An ear: turned out and a little forward, the top leaning back and narrowing to a soft demon's point (kept low: the
-# glasses' arms rest over its top); a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 10, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.8, 1.0, smoothstep(-0.9, 0.1, v))
-		lobe *= 1.0 - 0.3 * smoothstep(0.35, 1.0, v)
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		var tip := pow(maxf(v, 0.0), 3.0)
-		return out * (u * 0.012 - bowl + rim + 0.003 + 0.003 * tip) + up * (v * 0.031) + fwd * (w * 0.018 * lobe - 0.005 * tip))
+	HE.man(b, DC, s, _head_r, {"tip": 0.005, "back": 0.004})
 
 
 # ---------------- the material ----------------
@@ -1018,7 +1003,7 @@ vec3 beard_mask(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = min(-0.046 + 0.08 * smoothstep(0.25, 1.2, az), -0.006) + 0.04 * smoothstep(1.0, 1.32, az);
+	float cl = min(-0.046 + 0.08 * smoothstep(0.25, 1.07, az), -0.006) + 0.04 * smoothstep(0.81, 1.125, az);
 	float sd_a = cl - y;
 	float mr = min(ax / MOUTH_W, 1.3);
 	float mtop = min(NOSE_Y - 0.0092, lip_top(q.x) + 0.0178 * (1.0 - 0.3 * mr * mr));
@@ -1026,7 +1011,7 @@ vec3 beard_mask(vec3 q) {
 	float ey = (y - MOUTH_Y + 0.004) / 0.056;
 	float sd_b = min(mtop - y, (1.0 - sqrt(ex * ex + ey * ey)) * 0.035);
 	float soft = max(sd_a, sd_b);
-	soft = min(soft, (1.5 + 0.05 * smoothstep(0.01, -0.03, y) + 0.12 * smoothstep(-0.045, -0.095, y) - az) * 0.1);
+	soft = min(soft, (1.305 + 0.05 * smoothstep(0.01, -0.03, y) + 0.315 * smoothstep(-0.045, -0.095, y) - az) * 0.1);
 	float dy = max(y - mline(q.x) - 0.0004, lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W + 0.002);
 	float margin = mix(0.0011, 0.0003, smoothstep(MOUTH_Y - 0.003, MOUTH_Y + 0.001, y));
@@ -1303,7 +1288,7 @@ void fragment() {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.26);
 			c = mix(c, freckle_col, freckles(sp, 0.22) * 0.4 * ear);
-			c *= 1.0 - 0.2 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(sp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (neck) {
 			c = mix(c, freckle_col, freckles(sp, 0.1) * 0.3);

@@ -26,6 +26,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -57,14 +58,14 @@ const MOUTH_W := 0.0292
 const GRIN_L := 0.0036        # his left corner drawn up by this
 const GRIN_R := 0.0011        # his right, barely
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 # The hairline by the angle round the head (0 the front, PI the back): a natural line across the forehead, a little
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.68, 0.088], [0.8, 0.067],
-		[0.92, 0.05], [1.05, 0.038], [1.15, 0.008], [1.25, -0.006], [1.36, -0.008], [1.46, 0.012], [1.56, 0.032],
-		[1.85, 0.03], [2.1, -0.01], [2.45, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.648, 0.088], [0.719, 0.067],
+		[0.763, 0.05], [0.792, 0.038], [0.846, 0.008], [0.91, -0.006], [0.98, -0.008], [1.071, 0.012], [1.181, 0.042],
+		[1.485, 0.04], [1.784, -0.01], [2.387, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -404,20 +405,7 @@ static func _skin_mesh() -> ArrayMesh:
 
 # An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the material ----------------
@@ -525,20 +513,21 @@ float lip_top(float x) {
 }
 float lip_bot(float x) { float m = mm(x); return mline(x) - 0.0082 * pw(max(1.0 - m * m, 0.0), 0.62); }
 
-// ---- the stubble: how thick it grows here (0..1), a function of the rest position, so the head and the neck agree
+// ---- the stubble: how thick it grows here (0..1), a function of the rest position. On the head only: the neck stays clear
 float stubble(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	// the cheek line: low beside the mouth, along under the cheekbone, up into the sideburn in front of the ear
-	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.1, 1.32, az);
+	// the cheek line: low beside the mouth, along under the cheekbone, then up the front of the sideburn and into it
+	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.02 * smoothstep(0.707, 0.87, az) + 0.036 * smoothstep(0.8, 0.93, az);
 	float jit = 0.0025 * (n3(vec3(az * 34.0, y * 90.0, 1.0)) - 0.5) + 0.0015 * (n3(q * 1400.0) - 0.5);
 	float s = smoothstep(cl + 0.009, cl - 0.012, y + jit);
 	// over the upper lip, up to just under the nose, out past the mouth's corners into the cheeks
 	float mo = smoothstep(NOSE_Y - 0.011, NOSE_Y - 0.019, y + jit * 0.4) * (1.0 - smoothstep(MOUTH_W + 0.002, MOUTH_W + 0.014, ax + jit));
 	s = max(s, mo);
-	// not on the nose's wings, nor behind the sideburn (the scalp's hair takes over there)
-	s *= smoothstep(1.5, 1.36, az);
+	// not on the nose's wings, nor behind the sideburn: bare skin between it and the ear
+	// (under the jaw it thins out softly toward the back: no upright edge there)
+	s *= mix(smoothstep(1.14, 1.01, az + jit * 8.0), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
 	// the lips clear, a soft edge round them
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W - 0.0006);
@@ -808,14 +797,14 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.2);
-			c *= 1.0 - 0.2 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.1 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);
 		}
-		// the stubble (on the head and the neck alike: one function of the rest position): a cool shadow in the skin
-		// that reads at a distance, fine dark hairs up close
-		float st = stubble(q);
+		// the stubble (on the head only, none on the neck): a cool shadow in the skin that reads at a distance, fine dark
+		// hairs up close
+		float st = neck ? 0.0 : stubble(q);
 		if (st > 0.0) {
 			c = mix(c, mix(c * vec3(0.85, 0.85, 0.9), stubble_col, 0.2), st * 0.68);
 			float k = 4200.0;

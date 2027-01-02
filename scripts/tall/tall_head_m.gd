@@ -25,6 +25,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # the head's centre
 const HEAD_R := Vector3(0.119, 0.17, 0.153)    # its half sizes
@@ -55,14 +56,14 @@ const MOUTH_W := 0.0205
 const SMILE := 0.0038
 const SMIRK := 0.0012       # his left corner (+x) that much higher
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 const PART_X := 0.036                         # his parting, on his left, from HEAD_C
 
 # The hairline: its height (from HEAD_C) by the angle round the head (0 the front, PI the back): a young man's, high at
 # the temples, squared off, a short sideburn in front of each ear, close round behind the ear, low and straight at the
 # nape.
-const HAIRLINE := [[0.0, 0.086], [0.4, 0.084], [0.72, 0.074], [0.95, 0.052], [1.15, 0.03], [1.3, 0.0], [1.4, -0.02],
-		[1.48, -0.018], [1.6, 0.022], [1.85, 0.024], [2.1, -0.008], [2.45, -0.06], [2.8, -0.088], [3.1416, -0.094]]
+const HAIRLINE := [[0.0, 0.086], [0.4, 0.084], [0.671, 0.074], [0.77, 0.052], [0.846, 0.03], [0.941, 0.0], [1.005, -0.02],
+		[1.093, -0.018], [1.225, 0.032], [1.485, 0.034], [1.784, -0.008], [2.387, -0.06], [2.8, -0.088], [3.1416, -0.094]]
 
 # Model-space rest points.
 const ANCHORS := {
@@ -233,23 +234,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe. (A man's: a
-# little bigger than the women's.)
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the hair ("crop") ----------------
@@ -610,7 +597,7 @@ void fragment() {
 		if (abs(rp.x) > 0.09) {
 			float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 			c = mix(c, blush_col, ear * 0.22);
-			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.14 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);

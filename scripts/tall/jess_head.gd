@@ -29,6 +29,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
 const WF = preload("res://scripts/tall/woman_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 # As the other tall heads: the head and its hair are BUILT in a design space (head centre DC) and grown GROW times
 # about PIVOT (above the crown), so the chin comes down toward the neck. The shader shrinks rest positions back.
@@ -77,7 +78,8 @@ const MOUTH_W := 0.0214
 const SMILE := 0.0016                    # (a little smile ...)
 const SMIRK := 0.0068                    # (... and her left corner pulled well up: the smirk)
 const CHIN_Y := WF.CHIN_Y
-const EAR := Vector3(0.0955, -0.008, -0.026)   # an ear's middle from DC (her left): top at her brows, lobe at her nose
+const EAR := HE.WOMAN   # an ear's middle from DC (her left)
+const EAR_LOOK := {"tip": 0.011, "back": 0.006}   # its top drawn up and back to a small point
 # The ponytail's tie: the direction from DC it sits (high on the back of her crown).
 const PONY_D := Vector3(0.0, 0.84, -0.54)
 
@@ -86,10 +88,10 @@ const PONY_D := Vector3(0.0, 0.84, -0.54)
 # face's hollows stay under hair) to a short point in front of each ear, over the top of the ear and straight down behind
 # it (covering where the skull meets the neck) to the nape (her hair is up, so the ears show). A row past each end of
 # +-PI keeps the curve smooth across the back.
-const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.35, -0.072], [-2.12, -0.035], [-2.0, 0.012], [-1.85, 0.03],
-		[-1.6, 0.01], [-1.4, -0.013], [-1.2, -0.004], [-0.95, 0.022], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
-		[0.35, 0.085], [0.65, 0.062], [0.95, 0.022], [1.2, -0.004], [1.4, -0.013], [1.6, 0.01], [1.85, 0.03],
-		[2.0, 0.012], [2.12, -0.035], [2.35, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.224, -0.072], [-1.811, -0.035], [-1.665, 0.012], [-1.485, 0.038],
+		[-1.225, 0.01], [-1.005, -0.013], [-0.878, -0.004], [-0.77, 0.022], [-0.63, 0.062], [-0.35, 0.085], [0.0, 0.092],
+		[0.35, 0.085], [0.63, 0.062], [0.77, 0.022], [0.878, -0.004], [1.005, -0.013], [1.225, 0.01], [1.485, 0.038],
+		[1.665, 0.012], [1.811, -0.035], [2.224, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 
 static var _cache := {}
 
@@ -355,23 +357,7 @@ static func _grow(b, from: int) -> void:
 # An ear (they show: her hair is up): turned out and a little forward, the top leaning back and drawn up to a small
 # demon's point; a rolled rim, a soft bowl inside it, a round lobe.
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, -0.1, 0.3).normalized()   # (the top leaning in to the head: close-set, not flared)
-	var up := Vector3(0.0, 1.0, -0.26).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 10, 14, func(d: Vector3) -> Vector3:
-		var u := d.x * s          # out
-		var v := d.y              # up
-		var w := d.z              # forward
-		var lobe := lerpf(0.74, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0052 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0012 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		# (the point: the top drawn up and back, narrowing)
-		var tip := pow(smoothstep(0.25, 1.0, v), 1.6)
-		var narrow := 1.0 - 0.55 * tip
-		return out * (u * 0.0112 - bowl + rim + 0.003) + up * (v * 0.027 + 0.011 * tip) + fwd * (w * 0.0165 * lobe * narrow - 0.006 * tip))
+	HE.woman(b, DC, s, _head_r, EAR_LOOK)
 
 
 # ---------------- the hair over her head (design space, grown): the shell, the ponytail, the scrunchie; the hoops ----
@@ -577,9 +563,15 @@ static func _pony_frame() -> Array:
 	return [base, n, e1, e2]
 
 
+# Where the glasses' arm runs over her ear and down behind it (from DC).
+static func _arm_ends(s: float) -> Array:
+	return HE.arm(HE.seat(EAR, s, HE.WOMAN_H, HE.WOMAN_W, _head_fast, EAR_LOOK), s, HE.WOMAN_H, HE.WOMAN_W, EAR_LOOK)
+
+
 # A small gold hoop through each earlobe, hanging free of the jaw.
 static func _hoop(b, s: float) -> void:
-	var lobe := DC + Vector3(EAR.x * s + 0.004 * s, EAR.y - 0.03, EAR.z + 0.004)
+	var fr := HE.frame(s)
+	var lobe: Vector3 = DC + HE.seat(EAR, s, HE.WOMAN_H, HE.WOMAN_W, _head_fast, EAR_LOOK) - fr[1] * 0.0305 + fr[0] * 0.0045 + fr[2] * 0.005
 	var c := lobe + Vector3(0.002 * s, -0.0125, 0.0)
 	var ax := Vector3(1, 0, 0.25).normalized()
 	var u := Vector3(0, 1, 0)
@@ -709,11 +701,10 @@ static func _glasses_mesh() -> ArrayMesh:
 		var h0 := _gl3(s, 0.03)
 		var hinge := h0 + Vector3(0.003 * s, 0.0, -0.0045)
 		var temple := [h0 + Vector3(-0.001 * s, 0.0, 0.0), hinge]
-		var dirs := [Vector3(0.94 * s, 0.1, 0.05), Vector3(0.97 * s, 0.09, -0.18), Vector3(0.96 * s, 0.08, -0.3),
-				Vector3(0.9 * s, 0.03, -0.44), Vector3(0.8 * s, -0.09, -0.58)]
-		var lifts := [0.0045, 0.0033, 0.0023, 0.0019, 0.0016]
-		for k in dirs.size():
-			temple.append(_over(dirs[k], lifts[k]))
+		var ends := _arm_ends(s)
+		var hd := hinge - DC
+		for e: Array in [[_slerp(hd, ends[0], 0.4), 0.0045], [_slerp(hd, ends[0], 0.75), 0.0032], [ends[0], 0.0022], [ends[1], 0.0018], [ends[2], 0.0016]]:
+			temple.append(_over(e[0], e[1]))
 		var path := K.spline(temple, 20)
 		var pc := path.size()
 		b.sweep(path, Vector3.UP, 6, func(i: int, j: int) -> Vector2:
@@ -1319,9 +1310,8 @@ void fragment() {
 		}
 		if (vcol.a > 0.85 && vcol.a < 0.95) {
 			// an ear: a deeper red in its bowl and toward its point
-			vec3 eq = q - vec3(sign(q.x) * 0.1125, -0.008, -0.026);
-			c *= 1.0 - 0.1 * smoothstep(0.004, 0.0, abs(q.x) - 0.1185) * smoothstep(0.03, 0.0, length(eq.yz));
-			c = mix(c, blush_col * 0.9, smoothstep(0.0, 0.02, eq.y) * 0.25);
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
+			c = mix(c, blush_col * 0.9, smoothstep(0.004, 0.024, q.y) * 0.25);
 		}
 		if (q.y < -0.1 && vcol.a > 0.75) {
 			c *= 1.0 - 0.14 * smoothstep(-0.215, -0.165, q.y) * smoothstep(-0.115, -0.15, q.y) * smoothstep(-0.02, 0.04, q.z) * (1.0 - nk) * smoothstep(1.936, 1.956, rp.y);

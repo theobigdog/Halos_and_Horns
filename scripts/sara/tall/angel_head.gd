@@ -20,6 +20,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const WF = preload("res://scripts/tall/woman_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 # Everything but the neck is BUILT in a design space (head centre DC) and then grown GROW times about PIVOT (above
 # the crown, so the chin comes down toward the neck and the crown hardly moves: anime proportions, no long neck).
@@ -59,8 +60,8 @@ const PALETTE := {
 const ANCHORS := {
 	"tie_l": PIVOT + (Vector3(0.0736, 2.0421, -0.0573) - PIVOT) * GROW,
 	"tie_r": PIVOT + (Vector3(-0.0736, 2.0421, -0.0573) - PIVOT) * GROW,
-	"ear_l": PIVOT + (Vector3(0.0872, 2.0594, -0.005) - PIVOT) * GROW,
-	"ear_r": PIVOT + (Vector3(-0.0872, 2.0594, -0.005) - PIVOT) * GROW,
+	"ear_l": PIVOT + (Vector3(0.0818, 2.0677, 0.0347) - PIVOT) * GROW,
+	"ear_r": PIVOT + (Vector3(-0.0818, 2.0677, 0.0347) - PIVOT) * GROW,
 	"crown": PIVOT + (Vector3(0.0, 2.2719, 0.0003) - PIVOT) * GROW,
 	"nape": PIVOT + (Vector3(0.0, 2.0249, -0.0672) - PIVOT) * GROW,
 }
@@ -80,15 +81,14 @@ const MOUTH_W := 0.0222
 const SMILE := 0.0042
 const PART_X := -0.028                    # the fringe's parting, on her right
 const TIE_DIR := Vector3(0.62, -0.5, -0.6)   # which way her left tie is from DC (the right one mirrored): low, behind the ear
-const EAR := Vector3(0.103, -0.02, -0.03)   # an ear's middle from DC (her left)
 const CURL_ROOT := Vector3(0.1, 0.04, 0.078)   # where a face-framing curl grows, from DC (her left)
 const AHOGE_ROOT := Vector3(-0.012, 0.172, 0.02)  # the stray curl's root, from DC
 
 # The hairline: how high it is (from DC) by the angle round the head (0 the front, PI the back). High on the
 # forehead (under the fringe), down to a point in front of each ear, up over the ear, low at the nape.
 # (low behind the ears, where the hair is gathered down into the ties)
-const HAIRLINE := [[0.0, 0.09], [0.6, 0.076], [1.0, 0.05], [1.25, 0.018], [1.4, 0.008], [1.58, 0.02],
-		[1.8, 0.004], [2.05, -0.04], [2.35, -0.086], [2.7, -0.1], [3.1416, -0.104]]
+const HAIRLINE := [[0.0, 0.09], [0.6, 0.076], [0.748, 0.045], [0.84, 0.018], [0.97, 0.006], [1.1, 0.012],
+		[1.27, 0.03], [1.47, 0.038], [1.65, 0.016], [1.83, -0.026], [2.28, -0.078], [2.7, -0.1], [3.1416, -0.104]]
 # Which way the bows face (her left; x mirrored): out to her side and forward, so they show from the front.
 const BOW_FACE := Vector3(0.75, 0.2, 0.5)
 
@@ -201,11 +201,6 @@ static func _head_fast(d: Vector3) -> Vector3:
 	if not _cache.has("face_opts"):
 		_cache["face_opts"] = WF.opts(FACE)
 	return WF.surface_fast(d, _cache["face_opts"]) * _scale(d)
-
-
-# An ear's middle (s 1 her left): on the skin, the way EAR points.
-static func ear_centre(s: float) -> Vector3:
-	return DC + _head_r((EAR * Vector3(s, 1, 1)).normalized())
 
 
 # The stray curl's root: 6.4 mm under the hair's surface the way AHOGE_ROOT points (where it always was on the old head).
@@ -337,20 +332,9 @@ static func _grow(b, from: int) -> void:
 		b.v[i] = grow(b.v[i])
 
 
-# A small ear, its face turned out and a little forward, the top leaning back; a soft bowl inside the rim, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := ear_centre(s)   # (on the skin, as it always stood)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 8, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s          # out
-		var v := d.y              # up
-		var w := d.z              # forward
-		var lobe := lerpf(0.72, 1.0, smoothstep(-0.9, 0.1, v))
-		var bowl := 0.0045 * maxf(0.0, 1.0 - (v * v + w * w) / 0.55) if u > 0.0 else 0.0
-		return out * (u * 0.0105 - bowl + 0.003) + up * (v * 0.026) + fwd * (w * 0.0155 * lobe))
+	HE.woman(b, DC, s, _head_r)
 
 
 # ---------------- the hair ----------------
@@ -766,7 +750,7 @@ static func _code() -> String:
 	var tl: Array = tie(1.0)
 	var code := SHADER.replace("$DC", _v3(DC)).replace("$EYE", "vec2(%.5f, %.5f)" % [EYE.x, EYE.y]) \
 			.replace("$TIE_P", _v3(tl[0])).replace("$TIE_D", _v3(TIE_DIR.normalized())).replace("$PART_X", "%.4f" % PART_X) \
-			.replace("$CURL", _v3(DC + CURL_ROOT * FS)).replace("$AHOGE", _v3(ahoge_root())).replace("$EAR", _v3(ear_centre(1.0))).replace("$FS", "%.4f" % FS).replace("$NOSE_Y", "%.4f" % NOSE_Y).replace("$MOUTH_Y", "%.4f" % MOUTH_Y).replace("$CHIN_Y", "%.4f" % CHIN_Y).replace("$WEYE", "%.5f" % EYE_W).replace("$MOUTH_W", "%.4f" % MOUTH_W).replace("$SMILE", "%.4f" % SMILE) \
+			.replace("$CURL", _v3(DC + CURL_ROOT * FS)).replace("$AHOGE", _v3(ahoge_root())).replace("$FS", "%.4f" % FS).replace("$NOSE_Y", "%.4f" % NOSE_Y).replace("$MOUTH_Y", "%.4f" % MOUTH_Y).replace("$CHIN_Y", "%.4f" % CHIN_Y).replace("$WEYE", "%.5f" % EYE_W).replace("$MOUTH_W", "%.4f" % MOUTH_W).replace("$SMILE", "%.4f" % SMILE) \
 			.replace("$PIVOT", _v3(PIVOT)).replace("$GROW", "%.5f" % GROW) \
 			.replace("$BOW_U", _v3(_bow_axes(1.0)[1])).replace("$BOW_V", _v3(_bow_axes(1.0)[2])) \
 			.replace("$FRINGE_N", "%.1f" % FRINGE_LOCKS).replace("$HL_N", str(HAIRLINE.size())) \
@@ -793,7 +777,6 @@ const vec3 TIE_D = $TIE_D;
 const float PART_X = $PART_X;
 const vec3 CURL = $CURL;
 const vec3 AHOGE = $AHOGE;
-const vec3 EAR = $EAR;
 const float FS = $FS;
 const float NOSE_Y = $NOSE_Y;
 const float MOUTH_Y = $MOUTH_Y;
@@ -1140,12 +1123,9 @@ void fragment() {
 			// faded in from the sides: the face paint is measured across the front, so a hard edge showed on the cheek
 			c = mix(c, face(c, rp, rough, spec, emit), smoothstep(0.02, 0.05, q.z));
 		}
-		// the ears warmer, shaded in their bowls
-		vec3 eq = vec3(abs(rp.x), rp.y, rp.z) - EAR;
-		if (head && abs(rp.x) > EAR.x - 0.02) {
-			float ear = exp(-dot(eq.yz / vec2(0.032, 0.021), eq.yz / vec2(0.032, 0.021)));
-			c = mix(c, blush_col, ear * 0.25);
-			c *= 1.0 - 0.18 * exp(-dot(eq.yz / vec2(0.012, 0.007), eq.yz / vec2(0.012, 0.007))) * smoothstep(EAR.x - 0.006, EAR.x, abs(rp.x));
+		// the ears shaded in their folds (COLOR.r: human_ear.gd; 1 on the head)
+		if (head) {
+			c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 		}
 		// a soft shade on the face's underside, under the jaw
 		if (head && q.y < -0.1) {

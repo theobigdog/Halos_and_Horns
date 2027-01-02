@@ -14,6 +14,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -43,7 +44,7 @@ const MOUTH_W := 0.0315
 const GRIN_L := 0.0066        # his left corner drawn up by this
 const GRIN_R := 0.0006        # his right, barely
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 
 # Model-space rest points.
 const ANCHORS := {
@@ -56,10 +57,10 @@ const ANCHORS := {
 # smooth curve (K.curve; the shader's `hairline` is the same sum): a soft rounded line across the forehead, easing down
 # over the temples into short sideburns, up round the ears, and down over the nape. Rows past +-PI keep
 # it smooth across the back.
-const HAIRLINE := [[-3.68, -0.066], [-3.1416, -0.076], [-2.6, -0.066], [-2.2, -0.03], [-1.95, 0.012], [-1.75, 0.029],
-		[-1.55, 0.022], [-1.4, 0.006], [-1.25, 0.01], [-1.08, 0.03], [-0.85, 0.056], [-0.55, 0.073], [-0.25, 0.08],
-		[0.0, 0.082], [0.25, 0.08], [0.55, 0.073], [0.85, 0.056], [1.08, 0.03], [1.25, 0.01], [1.4, 0.006],
-		[1.55, 0.022], [1.75, 0.029], [1.95, 0.012], [2.2, -0.03], [2.6, -0.066], [3.1416, -0.076], [3.68, -0.066]]
+const HAIRLINE := [[-3.68, -0.066], [-3.1416, -0.076], [-2.577, -0.066], [-1.946, -0.03], [-1.605, 0.012], [-1.381, 0.039],
+		[-1.17, 0.032], [-1.005, 0.006], [-0.91, 0.01], [-0.803, 0.03], [-0.748, 0.056], [-0.55, 0.073], [-0.25, 0.08],
+		[0.0, 0.082], [0.25, 0.08], [0.55, 0.073], [0.748, 0.056], [0.803, 0.03], [0.91, 0.01], [1.005, 0.006],
+		[1.17, 0.032], [1.381, 0.039], [1.605, 0.012], [1.946, -0.03], [2.577, -0.066], [3.1416, -0.076], [3.68, -0.066]]
 
 static var _cache := {}
 
@@ -68,7 +69,7 @@ static var _cache := {}
 
 static func add(sk: Skeleton3D, _role: String, palette := {}) -> void:
 	var one := material(palette)
-	# (no cast shadow off the face itself: the jaw drew a hard dark edge across his neck; SHADER paints a soft one there)
+	# (no cast shadow off the face itself: the jaw drew a hard dark edge across his neck)
 	K.put(sk, "NightGuardian_Skin", _skin_mesh(), one).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	K.put(sk, "NightGuardian_Hair", _hair_mesh(), one)
 	K.put(sk, "NightGuardian_Locks", _locks_mesh(), one)
@@ -297,22 +298,9 @@ static func _calm(m: ArrayMesh, rows: int, cols: int) -> ArrayMesh:
 	return out
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the hair ----------------
@@ -396,7 +384,7 @@ static func _hair_mesh() -> ArrayMesh:
 	b.paint(Color(1, 1, 1, 1), P_HAIR)
 	var pts := PackedVector3Array()
 	var lat := 15
-	var per := 6
+	var per := 7
 	var cols := CLUMPS * per
 	var rows := []
 	for i in lat + 1:
@@ -761,17 +749,17 @@ vec4 eye(vec2 q, float side, out float wet) {
 }
 
 // a night's stubble, light and even (rowan_head.gd's place for it, softer at its edges): over the lip, the chin and
-// along the jaw up to the sideburns; a warm tint at a distance, fine short hairs up close
+// along the jaw up to the sideburns; a warm tint at a distance, fine short hairs up close. On the head only: the neck stays clear
 vec3 stubble(vec3 c, vec3 p) {
 	vec3 q = p - DC;
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.026 * smoothstep(0.7, 1.15, az) + 0.026 * smoothstep(1.05, 1.32, az);
+	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.018 * smoothstep(0.659, 0.87, az) + 0.04 * smoothstep(0.83, 0.97, az);   // (up into the sideburn)
 	float s = smoothstep(cl + 0.013, cl - 0.016, y);
 	float mo = smoothstep(NOSE_Y - 0.009, NOSE_Y - 0.019, y) * (1.0 - smoothstep(MOUTH_W - 0.006, MOUTH_W + 0.016, ax));
 	s = max(s, mo);
-	s *= smoothstep(1.55, 1.3, az);
+	s *= mix(smoothstep(1.18, 1.04, az), smoothstep(1.55, 1.3, az), smoothstep(-0.03, -0.08, y));   // (bare skin between the sideburn and the ear)
 	float dl = max(max(y - lip_top(q.x), lip_bot(q.x) - y), ax - MOUTH_W - 0.0006);
 	s *= smoothstep(0.0, 0.0024, dl);
 	s *= smoothstep(-0.15, -0.115, y);
@@ -952,10 +940,6 @@ void fragment() {
 	bool neck = vcol.a < 0.75;
 	float glow = 0.0;
 	c = skin_base(rp);
-	if (neck) {
-		c = mix(c, c * vec3(0.86, 0.78, 0.74), smoothstep(-0.145, -0.108, q.y) * smoothstep(-0.03, 0.04, q.z) * 0.6);
-		c = stubble(c, rp);
-	}
 	if (!neck && q.y > -0.18 && q.z > 0.02 && abs(q.x) < 0.14) {
 		c = mix(c, face(c, rp, rough, spec), smoothstep(0.02, 0.055, q.z));
 		// (a little of the light his skin passes on, under the nose's tip, so its shadow stays soft)
@@ -966,7 +950,7 @@ void fragment() {
 	if (abs(rp.x) > 0.09) {
 		float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 		c = mix(c, blush_col, ear * 0.16);
-		c *= 1.0 - 0.22 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+		c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 	}
 	if (!neck && q.y < -0.1) {
 		c *= 1.0 - 0.08 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);

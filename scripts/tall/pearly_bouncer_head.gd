@@ -26,6 +26,7 @@ extends RefCounted
 const K = preload("res://scripts/tall/tall_kit.gd")
 const M = preload("res://scripts/tall/tall_figure_m.gd")
 const MF = preload("res://scripts/tall/man_face.gd")
+const HE = preload("res://scripts/tall/human_ear.gd")
 
 const HEAD_C := Vector3(0.0, 2.093, 0.016)     # (tall_head_m's: crowns and halos fit the same)
 const HEAD_R := Vector3(0.119, 0.17, 0.153)
@@ -56,7 +57,7 @@ const MOUTH_W := 0.0300
 const GRIN_L := 0.0040        # his left corner drawn up by this
 const GRIN_R := 0.0004        # his right, barely
 const CHIN_Y := MF.CHIN_Y
-const EAR := MF.EAR
+const EAR := HE.MAN
 # The skull's changes from Amari's (a bald head shows its whole shape).
 const BACK_BULGE := 0.03     # the occiput's fullness (Amari 0.07)
 const BACK_SHORT := 0.04     # the back of the head a little shorter
@@ -271,22 +272,9 @@ static func _skin_mesh() -> ArrayMesh:
 	return _cache["skin"]
 
 
-# An ear: turned out and a little forward, the top leaning back; a rolled rim, a soft bowl, a lobe.
+# An ear (human_ear.gd).
 static func _ear(b, s: float) -> void:
-	var c := DC + EAR * Vector3(s, 1, 1)
-	var out := Vector3(s, 0.0, 0.3).normalized()
-	var up := Vector3(0.0, 1.0, -0.22).normalized()
-	up = (up - out * up.dot(out)).normalized()
-	var fwd := out.cross(up) * s
-	b.blob(c, 9, 12, func(d: Vector3) -> Vector3:
-		var u := d.x * s
-		var v := d.y
-		var w := d.z
-		var lobe := lerpf(0.76, 1.0, smoothstep(-0.9, 0.1, v))
-		var rr := v * v + w * w
-		var bowl := 0.0056 * maxf(0.0, 1.0 - rr / 0.5) if u > 0.0 else 0.0
-		var rim := 0.0013 * exp(-pow((rr - 0.75) / 0.12, 2.0)) if u > 0.0 else 0.0
-		return out * (u * 0.012 - bowl + rim + 0.003) + up * (v * 0.03) + fwd * (w * 0.0175 * lobe))
+	HE.man(b, DC, s, _head_r)
 
 
 # ---------------- the shades ----------------
@@ -429,7 +417,7 @@ static func shades_mesh() -> ArrayMesh:
 		var i0 := SHADE_COLS - 1 if s > 0.0 else 0
 		var a0 := _shade_pt(i0, 0.72, SHADE_T * 0.5)
 		var pts := [a0]
-		for e: Array in [[1.32, 0.019, 0.004], [1.5, 0.017, 0.004], [1.66, 0.014, 0.003], [1.8, 0.006, 0.006], [1.9, -0.008, 0.006]]:
+		for e: Array in [[1.12, 0.0245, 0.004], [1.285, 0.029, 0.004], [1.475, 0.0305, 0.003], [1.635, 0.022, 0.003], [1.695, 0.003, 0.003]]:
 			var az: float = float(e[0]) * s
 			var y: float = e[1]
 			var rh := _face_rh(az, y) + float(e[2])
@@ -473,15 +461,17 @@ static func earpiece_mesh() -> ArrayMesh:
 	var b := K.Bag.new()
 	b.use(_wire_w)
 	var s := -1.0
-	var ec := DC + EAR * Vector3(s, 1, 1)
+	var ec := DC + HE.seat(EAR, s, HE.MAN_H, HE.MAN_W, _head_r)
+	var ef := HE.frame(s)
+	var at := func(out: float, up: float, fwd: float) -> Vector3: return ec + ef[0] * out + ef[1] * up + ef[2] * fwd
 	# the bud: a little rounded plug in the ear's bowl
 	b.paint(Color(1, 1, 1, 1), P_WIRE)
 	b.group()
-	var bud := ec + Vector3(-0.004, -0.002, 0.003)
+	var bud: Vector3 = at.call(0.001, -0.0085, 0.0062)
 	b.blob(bud, 5, 8, func(d: Vector3) -> Vector3: return d * Vector3(0.0055, 0.0045, 0.0045))
 	# the tube: from the bud back over the top of the lobe and down behind the ear
-	var tube := [bud + Vector3(-0.002, 0.0, -0.002), ec + Vector3(-0.011, -0.012, -0.012), ec + Vector3(-0.006, -0.03, -0.024),
-			ec + Vector3(0.004, -0.05, -0.03)]
+	var tube := [at.call(0.004, -0.0095, 0.005), at.call(0.0095, -0.022, -0.003), at.call(0.0065, -0.034, -0.0125), at.call(-0.003, -0.044, -0.019),
+			DC + MF.EAR * Vector3(s, 1, 1) + Vector3(0.004, -0.05, -0.03)]
 	b.group()
 	b.round_tube(K.spline(tube, 10), Vector3.UP, 5, func(_t: float) -> float: return 0.0016)
 	# the coil: down the back of his neck (a little to his right of the spine) into the collar
@@ -781,7 +771,7 @@ void fragment() {
 	if (abs(rp.x) > 0.09) {
 		float ear = exp(-dot(eq.yz / vec2(0.036, 0.024), eq.yz / vec2(0.036, 0.024)));
 		c = mix(c, blush_col, ear * 0.16);
-		c *= 1.0 - 0.22 * exp(-dot(eq.yz / vec2(0.014, 0.009), eq.yz / vec2(0.014, 0.009))) * smoothstep(0.11, 0.116, abs(rp.x));
+		c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);
 	}
 	if (!neck && q.y < -0.1) {
 		c *= 1.0 - 0.16 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);
