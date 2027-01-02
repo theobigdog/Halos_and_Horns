@@ -595,10 +595,21 @@ static func rest_basis(type_name: String, b: Basis) -> Basis:
 		for ax: Vector3 in [b.x, b.y, b.z, -b.x, -b.y, -b.z]:
 			if ax.normalized().y > from.y:
 				from = ax.normalized()
+		if not from.is_equal_approx(up) and not from.is_equal_approx(-up) and _rolls(type_name):
+			return level(b)
 	var axis := from.cross(to)
 	if axis.length() < 0.0001:
 		return b
 	return (Basis(axis.normalized(), from.angle_to(to)) * b).orthonormalized()
+
+
+# ...and something round lies on its side however far it has rolled (Jan 1: a barrel somebody walked about as was turned back to the nearest quarter
+# all the while, and below 2 m/s it never got round).
+static func level(b: Basis) -> Basis:
+	var up := b.y.normalized()
+	var to := Vector3(up.x, 0.0, up.z).normalized()
+	var axis := up.cross(to)
+	return b if axis.length() < 0.0001 else (Basis(axis.normalized(), up.angle_to(to)) * b).orthonormalized()
 
 
 # Is a prop turned like `b` lying the way it would rest (within a couple of degrees)?
@@ -630,10 +641,25 @@ static func origin_height(type_name: String, b: Basis) -> float:
 # Its front (Ted, Dec 20: "every prop needs to have a proper, or home-state, if you will, 3-D orientation"): the side it
 # shows you while you hold Shift as it (player._face_home). Looked over one by one, all 361 of them (tools/prop_fronts.gd
 # draws the sheet): a model's front is its +z, writing, faces, drawers, seats and all, but for FRONT_TURN. What looks the
-# same all round has none, so it doesn't spin about for nothing. A new prop: face it along +z, or put it in here.
+# same all round has none, so it doesn't spin about for nothing. A new prop: face it along +z, or put it in here; and what has a
+# face, or goes somewhere by nature, goes into AHEAD as well.
 const FRONT_TURN := {   # degrees from +z
 	"medieval/flag_blue": 90, "medieval/flag_green": 90, "medieval/flag_red": 90, "medieval/flag_yellow": 90,   # (the cloth flies along z)
 	"pokey_cactus": 180,   # (AIMED: its back to you)
+}
+# What has a face, and what drives, sails or is pushed (Ted, Jan 1: a rubber duck swam backwards): it goes nose first, so you see its
+# back as you do your own. Degrees from +z to the nose. All 630 of the palette looked over again (prop_fronts.gd --raw): writing,
+# doors, drawers and seats stay as above, toward you. Only who is one is turned by this: no real one, on any map.
+const AHEAD := {
+	"pool_ducky_yellow": 0, "pool_ducky_devil": 0, "pool_ducky_angel": 0, "pool_float_yellow": 0, "pool_float_pink": 0,
+	"sarge_penguin": 0, "plush_raccoon": 0, "carnival_teddy": 0, "pteranodon_jessique": 0, "pteranodon_father_sky": 0, "cakie": 0,
+	"evil_pot_watchers": 0, "evil_pot_gnasher": 0, "snowman": 0, "snowman_angel": 0, "snowman_demon": 0, "med_scarecrow": 0, "med_dummy": 0,
+	"cutout_angel_medieval": 0, "cutout_angel_modern": 0, "cutout_demon_medieval": 0, "cutout_demon_modern": 0,
+	"jack_o_lantern_grin": 0, "jack_o_lantern_scary": 0, "jack_o_lantern_goofy": 0, "halloween/pumpkin_orange_jackolantern": 0,
+	"halloween/pumpkin_yellow_jackolantern": 0, "halloween/skull": 0, "halloween/skull_candle": 0,
+	"sandbox_dump_truck": 0, "sandbox_excavator": 0, "toy_train": 0, "winter_sled": 0, "house_vacuum": 0, "sport_ball_machine": 0,
+	"rowboat_red": 0, "rowboat_teal": 0, "rowboat_wood": 0, "rowboat_charred": 0,
+	"sport_bicycle": 90, "sport_tricycle": 90, "med_handcart": -90,   # (the cart's shafts are behind it)
 }
 # What shoots straight out of its front (Dec 24): its shooting side points away from you, so it can be aimed. With Shift held
 # it keeps facing where you look, whichever way you go, and a copy of one starts out facing that way (player.gd). One you take
@@ -680,7 +706,14 @@ static func front(type_name: String):
 	var id := base_type(type_name)
 	if id in ALL_ROUND:
 		return null
+	if AHEAD.has(id):
+		return deg_to_rad(float(AHEAD[id]) + 180.0)   # (what you see of it is its back)
 	return deg_to_rad(float(FRONT_TURN.get(id, 0)))
+
+
+# Does it go nose first? Then a copy of one starts out facing where you look, and a decoy of one runs that way too.
+static func goes_ahead(type_name: String) -> bool:
+	return AHEAD.has(base_type(type_name)) or aimed(type_name)
 
 
 static func aimed(type_name: String) -> bool:
@@ -741,11 +774,17 @@ static func half_tall(type_name: String, b: Basis) -> float:
 	return absf(b.y.y) * float(d["height"]) * 0.5 + float(d["radius"]) * sqrt(maxf(0.0, 1.0 - b.y.y * b.y.y))
 
 
+static func _rolls(type_name: String) -> bool:
+	return load("res://scripts/prop_settle.gd").rolls(type_name)   # (it has this script: no preload)
+
+
 # The box of a disguise as it is drawn: [shape, where it is]. `at`: its foot and facing, `pose`: player.prop_pose. (A round one's
 # look turns, its box doesn't: knock.gd.)
 static func solid_shape(type_name: String, at: Transform3D, pose: Transform3D) -> Array:
 	var mid := pose * Vector3(0.0, height(type_name) * 0.5, 0.0)
 	var b := Basis() if TYPES[type_name].get("round", false) else pose.basis.orthonormalized()
+	if TYPES[type_name]["shape"] == "box" and absf(b.y.y) < 0.1 and _rolls(type_name):
+		b = lying(b)
 	return [make_shape(type_name), Transform3D(at.basis.orthonormalized() * b, at * mid)]
 
 

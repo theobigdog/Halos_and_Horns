@@ -542,6 +542,7 @@ func _ready() -> void:
 	Models.grime_material()
 	GroundMix.globals()
 	graphics.CloudBank.globals()
+	preload("res://scripts/cloth_give.gd").globals()
 	ShaderAhead.globals()   # (all the game-wide values shaders look at are there)
 	if DisplayServer.get_name() != "headless":
 		_use_steam_name()
@@ -7770,8 +7771,28 @@ func stays_up(index: int) -> bool:
 	var prop: Node3D = props[index]
 	var type_name: String = prop.get_meta("prop_type", "")
 	return index < PLACED_PROPS.size() and PLACED_PROPS[index].size() > 4 and PLACED_PROPS[index][4] or PropLib.is_fixed(type_name) or PropLib.hangs(type_name) \
-			or not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
-			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))   # (until something knocks it down)
+			or on_a_hook(prop)
+
+
+# Does one of the map's hooks hold it? (Until something knocks it down)
+func on_a_hook(prop: Node3D) -> bool:
+	var type_name: String = prop.get_meta("prop_type", "")
+	return not HOOK_SPOTS.is_empty() and not prop.has_node("Knock") \
+			and HollowBuildings.Hooks.holds(HOOK_SPOTS, prop.global_transform, PropLib.half_width(type_name), PropLib.height(type_name))
+
+
+# What loose things still hang on hooks (hooks.gd met asks at every step: looked up once a round, then only whether they hang there yet).
+var _hung := []
+var _hung_of := 0   # the round's root they are of
+
+func hung_on_hooks() -> Array:
+	if HOOK_SPOTS.is_empty() or round_root == null:
+		return []
+	if _hung_of != round_root.get_instance_id():
+		_hung_of = round_root.get_instance_id()
+		_hung = props.slice(0, PLACED_PROPS.size()).filter(func(p) -> bool: return is_instance_valid(p) and PropLib.TYPES.has(p.get_meta("prop_type", "")) \
+				and not PropLib.is_fixed(p.get_meta("prop_type", "")) and on_a_hook(p))
+	return _hung.filter(func(p) -> bool: return is_instance_valid(p) and p.is_in_group("prop") and on_a_hook(p))
 
 
 func _settle_props(near := Vector3.INF, these := []) -> void:
@@ -7840,7 +7861,7 @@ func _settle_props(near := Vector3.INF, these := []) -> void:
 		broadcast_fx("prop_fall", [i, Settle.pack(Settle.fewer(m["keys"], 16)), m["offset"]])
 		sent[i] = m["to"]
 	_settling = s
-	await s.run(false)
+	await s.run(these.any(func(i: int) -> bool: return i < props.size() and is_instance_valid(props[i]) and HeldUp.is_in(props[i])))
 	if _settling != s:
 		return   # (stopped: another round has begun)
 	_settling = null
@@ -7875,9 +7896,14 @@ func fall_of(who: PhysicsBody3D, going := [], lay: Variant = null) -> Dictionary
 	for e: Array in HeldUp.LookAlikes.all(get_tree()):
 		if is_instance_valid(e[0]) and e[0] != who and not e[0] in going and not held_up._moving(e[0].get_instance_id()):
 			s.add("who %d" % e[0].get_instance_id(), e[1], HeldUp.LookAlikes.stands(e), RID(), false)
-	s.add("me", me[1], HeldUp.LookAlikes.stands(me), who.get_rid(), true)
+	var at := HeldUp.LookAlikes.stands(me)
+	if who.has_meta("leans") and who.has_meta("leans_at"):   # (a body stands a hair above the floor, and from a lean that is enough to fall another way than the real one)
+		var left: Transform3D = who.get_meta("leans_at")
+		if left.origin.distance_to(at.origin) < 0.003 and left.basis.get_rotation_quaternion().angle_to(at.basis.get_rotation_quaternion()) < 0.01:
+			at = left
+	s.add("me", me[1], at, who.get_rid(), true)
 	s.budget_ms = SETTLE_FRAME_MS * settle_share
-	await s.run(false)
+	await s.run(HeldUp.is_in(who))
 	return s.moved.get("me", {})
 
 

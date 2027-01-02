@@ -6536,6 +6536,8 @@ func ran_into(who: Node3D, other: Node, push: Vector3) -> void:
 # How far does what gets that kick go at most, if nothing stops it?
 func _slides_on(form: String, kick: float) -> float:
 	var far: float = kick * kick / (2.0 * main.Knock.ROLL_FRICTION)
+	if PropLib.TYPES.get(form, {}).get("round", false) or main.Knock.Settle.rolls(form):   # (and down a slope, as fast as that gets it: Jan 1)
+		far += maxf(main.Knock.ROLL_MOST - PropLib.speed(form), 0.0) * main.Knock.MAX_TIME
 	return maxf(far, Bounce.farthest(form, kick, main.Knock.ROLL_FRICTION)[0]) if Bounce.bounces(form) else far
 
 

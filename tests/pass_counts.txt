@@ -21,7 +21,7 @@ bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 11 55
-builtin_maps 1054 232
+builtin_maps 1055 231
 by_the_clock 13 8
 cache_guard 43 3
 camera 18 7
@@ -31,6 +31,7 @@ cheaters 269 14
 choice_voucher 86 22
 choir_colors 926 48
 clocks 115 6
+cloth 18 31
 coffin 42 9
 comeback.sh 29 274
 comeback.sh:relay 29 276
@@ -77,6 +78,7 @@ foam_cloud 61 37
 gameplay 177 31
 gate_net.sh 35 66
 gate_net.sh:relay 35 71
+glows 2 583
 grant_codes 320 5
 griefer 44 4
 ground_parts 11 6
@@ -84,17 +86,18 @@ ground_pull 22 44
 ground_shapes 54 16
 guest_map 78 62
 guise 80 13
+hams 30 60
 haven 351 16
 head_look 41 40
 heads 8 170
-home_facing 77 22
+home_facing 100 29
 honest_belts 50 113
 honest_climbs 351 268
 honest_hands 207 306
 honest_moves 100 231
 honest_moves_b 90 219
 honest_things 244 210
-honest_ways 195 230
+honest_ways 195 203
 hoop_cheer 29 10
 hoop_play 63 57
 horn_mill 11 40
@@ -151,26 +154,27 @@ movers_net.sh 33 73
 movers_net.sh:relay 33 79
 movers_player 103 33
 movers_riding 81 34
-movers_round 147 90
+movers_round 148 100
 movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
 music 44 11
 my_pieces 77 4
 net_courts 44 46
-new_props 224 17
+new_props 227 12
 next_round.sh 20 67
 next_round.sh:relay 20 72
 office 12 10
-on_end 36 74
+on_end 36 83
 over_fit 6 33
 own_faces 27 231
 own_fade 17 7
 paintings 22 16
 password_net.sh 17 45
 password_net.sh:relay 17 45
-piece_cache 29 39
+piece_cache 29 44
 piece_copies 63 62
+piled 67 56
 ping_true 9 54
 place_front 513 45
 plain_first 20 18
@@ -181,7 +185,7 @@ practice_start 46 152
 prop_fit 47 24
 prop_riding 43 40
 prop_tables 46 30
-prop_tell 950 97
+prop_tell 957 162
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
 propane 23 4
@@ -199,6 +203,7 @@ resort_pool 15 23
 ribs 11 137
 ride_gait 24 36
 ride_props 29 107
+rolls 93 35
 roofs 62 21
 room_door 94 60
 room_limits 59 37
@@ -247,7 +252,7 @@ tent 18 9
 throw_legs 168 51
 throw_start 41 36
 thuds 329 330
-tipping 334 118
+tipping 335 118
 title_motion 25 31
 touch_seen 40 45
 town 38 5

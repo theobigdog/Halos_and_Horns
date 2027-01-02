@@ -148,6 +148,76 @@ func _aimed() -> void:
 	check(is_zero_approx(player.visual_root.rotation.y), "any other prop you copy still starts out square to you")
 
 
+# What has a face, or drives, goes nose first (Ted, Jan 1: "the Rubber ducky little devil face 180 degrees in the wrong direction").
+# Where each nose is, from +z, as seen on the sheet (tools/prop_fronts.gd --raw); one of each kind is run about, the rest are asked.
+const NOSES := {
+	"pool_ducky_devil": 0, "pteranodon_jessique": 0, "sandbox_dump_truck": 0, "halloween/skull": 0, "sport_bicycle": 90, "sport_tricycle": 90, "med_handcart": -90,
+	"pool_ducky_yellow": 0, "pool_ducky_angel": 0, "pool_float_yellow": 0, "pool_float_pink": 0, "sarge_penguin": 0, "plush_raccoon": 0, "carnival_teddy": 0,
+	"pteranodon_father_sky": 0, "cakie": 0, "evil_pot_watchers": 0, "evil_pot_gnasher": 0, "snowman": 0, "snowman_angel": 0, "snowman_demon": 0,
+	"med_scarecrow": 0, "med_dummy": 0, "cutout_angel_medieval": 0, "cutout_angel_modern": 0, "cutout_demon_medieval": 0, "cutout_demon_modern": 0,
+	"jack_o_lantern_grin": 0, "jack_o_lantern_scary": 0, "jack_o_lantern_goofy": 0, "halloween/pumpkin_orange_jackolantern": 0,
+	"halloween/pumpkin_yellow_jackolantern": 0, "halloween/skull_candle": 0, "sandbox_excavator": 0, "toy_train": 0, "winter_sled": 0,
+	"house_vacuum": 0, "sport_ball_machine": 0, "rowboat_red": 0, "rowboat_teal": 0, "rowboat_wood": 0, "rowboat_charred": 0,
+}
+const RUN_ABOUT := 7
+
+
+# How far (degrees) the nose of a thing turned by `yaw` is off `going`.
+func _nose_off(t: String, yaw: float, going: Vector3) -> float:
+	return rad_to_deg((Basis(Vector3.UP, yaw + deg_to_rad(float(NOSES[t]))) * Vector3.BACK).angle_to((going * Vector3(1, 0, 1)).normalized()))
+
+
+func _noses() -> void:
+	for t: String in NOSES.keys().slice(0, RUN_ABOUT):
+		var worst := 0.0
+		for w: Vector2 in [Vector2(0, -1), Vector2(-1, 0), Vector2(0.7, 0.7)]:
+			await _be(t, 2.0)
+			await _hold(w, true, 70)
+			worst = maxf(worst, _nose_off(t, player.shown_yaw(), player.velocity))
+		check(worst < 5.0, "%s goes nose first, straight on, sideways and back at a slant (%.0f degrees off at worst)" % [t, worst])
+		await _be(t, 2.0)
+		player.pivot.rotation.y = 0.8
+		await _hold(Vector2.ZERO, true, 90)
+		var view: Vector3 = Basis(Vector3.UP, player.rotation.y + player.pivot.rotation.y) * Vector3.FORWARD
+		var off := _nose_off(t, player.shown_yaw(), view)
+		player.test_input = {}
+		player.unpossess()
+		player.pivot.rotation.y = -1.1
+		player.force_possess(t)
+		view = Basis(Vector3.UP, player.rotation.y + player.pivot.rotation.y) * Vector3.FORWARD
+		var copied := _nose_off(t, player.shown_yaw(), view)
+		check(off < 3.0 and copied < 3.0, "...and standing it looks where you look, with Shift and as you copy one (%.0f, %.0f degrees off)" % [off, copied])
+		player.become_possessed(t, ORG + Vector3(0, 0.05, 0), 1.3)
+		await frames(20)
+		var real := PropLib.make_visual(t)
+		check(absf(wrapf(player.shown_yaw() - 1.3, -PI, PI)) < 0.001 and real.transform.is_equal_approx(Transform3D.IDENTITY), "...one you take over stays as it stood, and no real one is turned")
+		real.free()
+	var wrong := []
+	for t: String in NOSES:
+		if PropLib.front(t) == null or absf(wrapf(float(PropLib.front(t)) - deg_to_rad(float(NOSES[t])) - PI, -PI, PI)) > 0.01:
+			wrong.append(t)
+	check(wrong.is_empty(), "everything with a face, and everything that drives, goes nose first (%d; not: %s)" % [NOSES.size(), ", ".join(wrong)])
+	# a decoy of one runs as its owner does; any other as before
+	var off_by := []
+	for t: String in ["pool_ducky_devil", "sport_bicycle", "pokey_cactus", GRAVE, ""]:
+		var m: Node = load("res://scripts/minion.gd").new()
+		m.form = t
+		main.world_root.add_child(m)
+		m.global_position = ORG + Vector3(6, 0.05, 0)
+		m.walk_to(ORG + Vector3(18, 0.05, 9))
+		var off := 999.0
+		for i in 50:
+			await frames(1)
+			if Vector2(m.velocity.x, m.velocity.z).length() > 1.0:
+				var ahead: Vector3 = Basis(Vector3.UP, m.shown_yaw() + deg_to_rad({"sport_bicycle": 90.0, GRAVE: 180.0, "": 180.0}.get(t, 0.0))) * Vector3.BACK
+				off = rad_to_deg(ahead.angle_to((m.velocity * Vector3(1, 0, 1)).normalized()))
+		off_by.append("%s %.0f" % [t, off])
+		if off > 6.0:
+			off_by.append("WRONG")
+		m.queue_free()
+	check(not off_by.has("WRONG"), "a decoy of one runs nose first too, and one of a gravestone with its back first, as ever (%s)" % ", ".join(off_by))
+
+
 # Standing (or lying) right against a wall, in a corner, or in among props, Shift and Ctrl turn it home all the same (Dec 25:
 # "Bakery Mixer does not auto-adjust when I press Shift"): it steps a few cm aside for its corners, or goes the other way round.
 # At every step its box is clear of everything, and nothing jumps.
@@ -263,6 +333,7 @@ func _run() -> void:
 	check(lost.is_empty(), "every prop in the tables is one (%s)" % ", ".join(lost))
 
 	await _aimed()
+	await _noses()
 
 	# ---- never into a wall, and it still squeezes through gaps ----
 	await _be("furniture/couch", 0.0)

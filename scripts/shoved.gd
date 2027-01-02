@@ -84,8 +84,13 @@ static func stand_in(who: Node3D, type_name: String, at: Vector3, yaw: float, le
 	var facing := Basis(Vector3.UP, yaw)
 	var round_one: bool = PropLib.TYPES.get(type_name, {}).get("round", false)
 	var b := facing if round_one else (facing * lean).orthonormalized()   # (a round one stands, and its look turns: knock.gd)
+	var turned := lean.orthonormalized() if round_one else Basis()
+	if not round_one and absf(lean.y.y) < 0.1 and PropLib.TYPES.get(type_name, {}).get("shape", "") == "box" and Knock.Settle.rolls(type_name):
+		var flat := PropLib.lying(lean)   # (a box that looks round lies flat as well: only its look has rolled)
+		b = (facing * flat).orthonormalized()
+		turned = flat.inverse() * lean.orthonormalized()
 	var mid := b * Vector3(0.0, PropLib.height(type_name) * 0.5, 0.0)
-	var stands := lift + PropLib.height(type_name) * 0.5 - mid.y   # (its foot where ours is, looking just as we do now)
+	var stands := PropLib.origin_height(type_name, b) if round_one or not turned.is_equal_approx(Basis()) else lift + PropLib.height(type_name) * 0.5 - mid.y   # (its foot where ours is, looking just as we do now)
 	var body := StaticBody3D.new()
 	body.name = "ShovedAs"
 	body.collision_layer = 0
@@ -95,8 +100,7 @@ static func stand_in(who: Node3D, type_name: String, at: Vector3, yaw: float, le
 	body.set_meta("ground_offset", stands)
 	var look := Node3D.new()
 	look.set_meta("built", Transform3D.IDENTITY)
-	if round_one:
-		look.transform = Transform3D(lean.orthonormalized(), Vector3.ZERO)
+	look.transform = Transform3D(turned, Vector3.ZERO)
 	body.add_child(look)
 	who.add_child(body)
 	body.global_transform = Transform3D(b, at + Vector3(-mid.x, stands, -mid.z))
@@ -122,7 +126,9 @@ static func risen(k: Node, y: float) -> float:
 # one does, till we move by ourselves. (Dec 27: a barrel that lay across another slid on it; a demon who looked like it straightened up and rolled off.)
 static func _lean_on(from: Node, to: Node) -> void:
 	if from.has_meta("leans"):
-		to.set_meta("leans", true)
+		to.set_meta("leans", from.get_meta("leans"))
+		if from is Node3D and from.is_inside_tree():
+			to.set_meta("leans_at", from.global_transform)   # (to the hair: main.fall_of)
 	else:
 		to.remove_meta("leans")
 

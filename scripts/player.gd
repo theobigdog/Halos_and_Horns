@@ -37,6 +37,7 @@ static var Projectile: GDScript:
 			Projectile = load("res://scripts/projectile.gd")
 		return Projectile
 const ThrowStart = preload("res://scripts/throw_start.gd")
+const ClothGive = preload("res://scripts/cloth_give.gd")   # (hanging cloth gives way to us, on our own screen only)
 const Brush = preload("res://scripts/brush.gd")   # (landscaping you push through: Dec 20)
 const PropRiding = preload("res://scripts/prop_riding.gd")
 static var SlowGround: GDScript:   # (lava slows angels, holy water demons)
@@ -819,6 +820,7 @@ func _physics_process(delta: float) -> void:
 			decoy.full_size(false)
 			if _shove != null:
 				decoy.passed_by(self)   # (as the real prop on its way tells it, knock.gd: it walks on through that. On us it stayed up, or fell over us. Dec 30)
+	ClothGive.feel(global_position, PropLib.half_width(possessed_type) if possessed_type != "" else _body_radius(), _form_height, not held, delta)
 	_tick_from = from
 	_tick_to = global_position
 	_trail_to = _step_ahead + Vector3.UP * _step_lift
@@ -1856,7 +1858,7 @@ static func goes_on(type_name: String, b: Basis, moved: Vector3, yaw: float, on_
 	var across := flat
 	if not round and tipped:   # (across its length only)
 		var along := (Basis(Vector3.UP, yaw) * Vector3(b.y.x, 0.0, b.y.z)).normalized()
-		across = flat - along * flat.dot(along) if Tipping.is_tube(type_name) else Vector3.ZERO
+		across = flat - along * flat.dot(along) if Tipping.Settle.rolls(type_name) else Vector3.ZERO
 	var rolled := across.length()
 	if dist < 2.0 and rolled > 0.001 and (round or tipped):
 		var local := Basis(Vector3.UP, -yaw) * (across / rolled)
@@ -1934,6 +1936,7 @@ func lie_as(pose: Transform3D, pressed: int) -> void:
 #   moving           it swings round smoothly to face straight back from the way you are really going
 #   standing still   as Shift goes down it swings round to face your own camera, and then stays put: the mouse, with
 #                    Shift, turns you and your view together as it always has, so you can still point it any way you like
+# What has a face or drives goes nose first instead (Jan 1, PropLib.AHEAD): its front is then counted as its back, here and below.
 # Without Shift nothing here happens. Things that look the same all round are only righted. It is the prop's facing that
 # turns, box and all, so everyone sees it (net_game c_state) as they see any other turn; it never swings into a wall.
 const HOME_TURN := 9.0        # how briskly it swings round (a share of what's left a second...)
@@ -3323,6 +3326,13 @@ static func run_into(who: CharacterBody3D, before: Vector3, ready: Dictionary) -
 		ready[thing] = t + 0.35
 		shoved.append(thing)
 		who.emit_signal(&"bumped", thing, -Vector3(n.x, 0.0, n.z).normalized() * into * BUMP_SHARE)
+	var game := who.get_tree().get_first_node_in_group("main_game")
+	var over: Array = [] if game == null or not "HOOK_SPOTS" in game or game.HOOK_SPOTS.is_empty() else Hooks.met(who, before, game, BUMP_MIN, BUMP_SHARE)
+	for it: Array in over:   # (it hangs right over us)
+		if not it[0] in shoved and t >= ready.get(it[0], 0.0):
+			ready[it[0]] = t + 0.35
+			shoved.append(it[0])
+			who.emit_signal(&"bumped", it[0], it[1])
 	if ready.size() > 40:
 		ready.clear()
 	return shoved
@@ -4133,7 +4143,7 @@ func force_possess(type_name: String) -> void:
 		return
 	possessed_type = type_name
 	_apply_form()
-	if PropLib.aimed(type_name):   # (it shoots out of its front: that points where you look, not at you, if there is room to stand so)
+	if PropLib.goes_ahead(type_name):   # (it has a face, or shoots: that points where you look, not at you, if there is room to stand so)
 		var away := pivot.rotation.y - float(PropLib.front(type_name))
 		if _pose_clear(Basis(Vector3.UP, rotation.y + away), global_position):
 			visual_root.rotation.y = wrapf(away, -PI, PI)
@@ -4466,6 +4476,11 @@ func _hang_over() -> void:
 # is clear of it, and then comes straight down (held_up.gd). So do we, unless we move off by ourselves: from_under.gd. (The engine had us
 # hop 0.3 m as it rocked under us, and slide off to one side, and that told who we are.)
 const FromUnder = preload("res://scripts/from_under.gd")
+static var Hooks: GDScript:   # (only asked where something hangs on hooks: a preload brought the building models before the menu)
+	get:
+		if Hooks == null:
+			Hooks = load("res://scripts/hooks.gd")
+		return Hooks
 var _from_under := FromUnder.new()
 
 func _lie_over(delta: float) -> void:

@@ -200,6 +200,9 @@ static func sounds(kind: String) -> Array:
 	return []
 
 
+const HAMMER_UP := 0.0525   # m: how much higher the anvil's hammer is held to stand on its face than it lies on its cheek
+
+
 static func _hump(t: float, a: float, b: float) -> float:   # (0 outside a..b, a smooth 0 > 1 > 0 inside)
 	return sin(PI * clampf((t - a) / (b - a), 0.0, 1.0))
 
@@ -291,9 +294,12 @@ static func pose(id: String, acts: Dictionary, t: float) -> void:
 				if n.visible:
 					n.transform = (rest.call("Puff%d" % i) as Transform3D) * Transform3D(Basis.from_scale(Vector3.ONE * (0.35 + 1.3 * f) * (1.0 - 0.95 * smoothstep(0.55, 1.0, f))), Vector3(0.05 * f * (i - 1), 0.32 * f, 0.0))
 		"t_clang":
+			# It lies on its cheek; to strike it is picked up and turned, so that it comes down with its face (Sara, Jan 1: "like a gavel would"). Then it is laid back.
 			var hm: Transform3D = rest.call("Hammer")
-			var a := 0.75 * smoothstep(0.0, 0.28, t) * (1.0 - smoothstep(0.33, 0.45, t)) + 0.5 * _hump(t, 0.47, 0.95) + 0.3 * _hump(t, 0.96, 1.3) + 0.05 * _hump(t, 1.31, 1.45)
-			_put(acts, "Hammer", Transform3D(hm.basis.rotated(Vector3.BACK, a), hm.origin))
+			var lift := 0.75 * smoothstep(0.0, 0.28, t) * (1.0 - smoothstep(0.33, 0.45, t)) + 0.5 * _hump(t, 0.47, 0.95) + 0.3 * _hump(t, 0.96, 1.3) + 0.16 * _hump(t, 1.32, 1.9)
+			var turned := smoothstep(0.03, 0.26, t) * (1.0 - smoothstep(1.4, 1.84, t))
+			var haft := hm.basis.y.normalized()
+			_put(acts, "Hammer", Transform3D(Basis(Vector3.BACK, lift) * Basis(haft, turned * PI * 0.5) * hm.basis, hm.origin + Vector3.UP * HAMMER_UP * turned))
 			_fly(acts, t, [0.45, 0.95])
 		"t_grind":
 			_put(acts, "Wheel", (rest.call("Wheel") as Transform3D) * Transform3D(Basis(Vector3.BACK, -TAU * 4.0 * smoothstep(0.0, T, t)), Vector3.ZERO))

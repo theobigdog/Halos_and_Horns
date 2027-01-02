@@ -28,6 +28,11 @@ const IRON := Color(0.32, 0.33, 0.35, 0.45)
 const IRON_W := Color(0.4, 0.41, 0.43, 0.3)
 const GILT := Color(0.9, 0.68, 0.27, 0.0)
 const SOFT := ["x_bullion", "x_stitch", "x_galloon"]   # (nothing stands on these: the cloth under them is what is solid)
+const Give = preload("res://scripts/cloth_give.gd")
+const HUNG := ["x_damask", "x_galloon", "x_bullion", "x_stitch"]   # what a hanging banner is sewn of: not solid at all (Ted, Jan 1: "more like fabric"), bucket "...:hung"
+const ROD_Y := 2.34      # (every hanging banner's rod, and where its cloth starts and ends)
+const CLOTH_TOP := 2.285
+const CLOTH_FOOT := 0.1
 
 static var _arm: GDScript
 static var _coarse := 1.0   # (over 1: fewer triangles in what is sewn on, for the flags, which carry it on both sides)
@@ -50,16 +55,43 @@ static func piece(root: Node3D, id: String) -> void:
 			if mesh.get_surface_count() > 0:
 				out.append([b, mesh])
 		return out)
+	var banner_here := "/banner_" in id
+	if banner_here:
+		root.set_meta("solid", _hard(id))
 	for e: Array in made:
 		var b: String = e[0]
-		var mi := RM._put(root, e[1], mat(b), not b in SOFT)
-		mi.name = "m_" + b
+		var mi := RM._put(root, e[1], mat(b), not banner_here and not b in SOFT)
+		mi.name = "m_" + b.replace(":", "_")
 		if FK.owns(b):
 			FK.dress(mi, b)
 
 
 static func mat(b: String) -> Material:
+	if b.ends_with(":hung"):
+		return Give.give(mat(b.get_slice(":", 0)), CLOTH_TOP, CLOTH_FOOT)
 	return FK.material(b) if FK.owns(b) else _armoury()._mat(b)
+
+
+# What is hard of a hanging banner, as plain shapes: its rod, and the shield one carries. (Triangles, for models.gd _collect.)
+static func _hard(id: String) -> PackedVector3Array:
+	var w := 2.6 if "triple" in id else 0.62 if "thin" in id else 1.12 if "shield" in id else 1.02
+	var out := _prism([Vector2(-w * 0.5, ROD_Y - 0.02), Vector2(-w * 0.5, ROD_Y + 0.02), Vector2(w * 0.5, ROD_Y + 0.02), Vector2(w * 0.5, ROD_Y - 0.02)], 0.01, 0.05)
+	if "shield" in id:
+		out.append_array(_prism([Vector2(0, 0.9), Vector2(-0.24, 1.17), Vector2(-0.36, 1.5), Vector2(-0.36, 1.77), Vector2(0.36, 1.77), Vector2(0.36, 1.5), Vector2(0.24, 1.17)], 0.06, 0.19))
+	return out
+
+
+static func _prism(outline: Array, z0: float, z1: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := outline.size()
+	for i in n:
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % n]
+		out.append_array([Vector3(a.x, a.y, z0), Vector3(b.x, b.y, z0), Vector3(b.x, b.y, z1), Vector3(a.x, a.y, z0), Vector3(b.x, b.y, z1), Vector3(a.x, a.y, z1)])
+		if i > 0 and i < n - 1:
+			for z: float in [z0, z1]:
+				out.append_array([Vector3(outline[0].x, outline[0].y, z), Vector3(a.x, a.y, z), Vector3(b.x, b.y, z)])
+	return out
 
 
 static func _compose(k: Dictionary, name: String) -> void:
@@ -79,6 +111,10 @@ static func _compose(k: Dictionary, name: String) -> void:
 			shield(k, Transform3D(Basis(), Vector3(0, 1.35, 0.12)), 0.72, 0.9)
 		else:
 			banner(k, Transform3D.IDENTITY, 1.0, 2.4, colour, name.get_slice("_", 1).trim_prefix("pattern") if "pattern" in name else "")
+		for b: String in HUNG:   # (all there is of these by now is cloth, cords and fringes: what is hard has other stuffs)
+			if k.has(b):
+				k[b + ":hung"] = k[b]
+				k.erase(b)
 		return
 	var gold := name.ends_with("_gold")
 	var broken := name.ends_with("_broken")

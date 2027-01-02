@@ -419,19 +419,23 @@ void vertex() {
 }
 void fragment() {
 	float r = length(u);
+	vec3 lit;
 	if (part < 0.5) {
 		float a = pow(max(1.0 - r, 0.0), 2.0);
 		float w = fbm(vec3(u * 2.2 + vec2(0.0, -TIME * 0.12), num * 40.0 + TIME * 0.09));
 		a *= 0.45 + 1.0 * smoothstep(0.25, 0.8, w);
 		a *= 0.92 + 0.08 * sin(TIME * 1.0472 + num * 6.0);
 		vec3 c = mix(vec3(0.4, 0.075, 0.66), L(tip_hot) * 0.8, vc.r);
-		ALBEDO = c * a * vc.g * 0.27;
+		lit = c * a * vc.g * 0.27;
 	} else {
 		float core = 1.0 - smoothstep(0.12, 0.42, r);
 		float halo = pow(max(1.0 - r, 0.0), 2.5);
 		vec3 c = mix(vec3(0.62, 0.3, 1.0), tip_hot, vc.r);
 		vec3 e = L(mix(c, vec3(1.0, 0.8, 0.75), 0.35)) * core * 1.1 + L(c) * halo * 0.8;
-		ALBEDO = e * life * vc.g * mix(0.45, 1.0, thin);
+		lit = e * life * vc.g * mix(0.45, 1.0, thin);
 	}
+	// there is as much of it as it shows: with nothing behind it, in the Wardrobe, it stood there black (the light it adds is lit, whatever ALPHA is)
+	ALPHA = pow(clamp(max(lit.r, max(lit.g, lit.b)), 0.000001, 1.0), 0.227);
+	ALBEDO = lit / ALPHA;
 }
 """
