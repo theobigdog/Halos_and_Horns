@@ -82,6 +82,7 @@ func _run() -> void:
 		check(sa == sb and sb == sc, "%s built from kept pieces is the same as built fresh%s" % [l[1], "" if sa == sc else _diff(sa, sc)])
 		check(PieceCache.misses == misses, "%s: every piece came from disk the second time" % l[1])
 		print("      %s: fresh %.0f ms, from kept pieces %.0f ms" % [l[1], fresh_ms, kept_ms])
+	check(PieceCache._never.is_empty(), "every piece of these looks can be kept, wings too %s" % [PieceCache._never])
 	# a changed source is built again (its hash is in the key)
 	var p := "res://scripts/tall/krampus.gd"
 	var real := PieceCache.source_hash(p)
@@ -97,14 +98,16 @@ func _run() -> void:
 	PieceCache._hash[p] = real
 	_shipped("demon", "DemonScamp")
 	_shipped("angel", "AngelHerald")
+	_shipped("angel", "SaraAngel")
+	_shipped("demon", "SaraDemon")
 	_wipe()
 	await _side_by_side()
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(0 if failures == 0 else 1)
 
 
-# The owner-only set: kept in the player's folder, and its hash changes with any of its files; but not in the pack, also on its
-# owner's PC, and no other skin's hash has its files in it.
+# The owner-only set: kept like any other, its hash changes with any of its files, and it comes with the game whoever's PC makes the
+# pack; but no other skin's hash has its files in it.
 func _own_set() -> void:
 	for role in SaraSet.TALL_PATHS:
 		var p: String = SaraSet.TALL_PATHS[role]
@@ -120,10 +123,13 @@ func _own_set() -> void:
 			all = all and PieceCache.live_hash(p) != was
 			Pieces._text[f] = text
 		check(all, "...and a change in any of them makes it anew")
-	SaraSet.force_owned = true
-	var shipped := BodyPack.looks().filter(func(l): return SaraSet.worn(l[1]))
+	var packs := []
+	for mine in [false, true]:
+		SaraSet.force_owned = mine
+		packs.append(BodyPack.looks())
 	SaraSet.force_owned = null
-	check(shipped.is_empty(), "...but it never comes with the game, also if its owner's PC makes the pack")
+	check(packs[0] == packs[1] and packs[0].filter(func(l): return SaraSet.worn(l[1])) == [["angel", SaraSet.tall_outfit("angel")], ["demon", SaraSet.tall_outfit("demon")]],
+			"...and it comes with the game, once for each team, whoever's PC makes the pack")
 	var mixed := []
 	for p in PieceCache.every_path():
 		if p != "crowns" and not PieceCache.is_own_set(p):
@@ -227,6 +233,8 @@ func _shipped(role: String, name: String) -> void:
 	var o := Characters.default_outfit(role)
 	for s in ["head", "upper", "lower"]:
 		o[s] = name
+	if SaraSet.accepts("head", name, role):
+		o = SaraSet.tall_outfit(role)
 	o = Characters.clean_outfit(o, role)
 	_wipe()
 	PieceCache.enabled = false
@@ -268,7 +276,12 @@ func _shipped(role: String, name: String) -> void:
 	PieceCache._hash[p] = "changed"
 	var misses := PieceCache.misses
 	var was := PieceCache.from_shipped
-	check(_look(role, o) == fresh and PieceCache.misses > misses and PieceCache.from_shipped > was, "%s changed: its pieces are built again (%d), the shared crown still comes with the game" % [name, PieceCache.misses - misses])
+	var same := _look(role, o) == fresh
+	var anew := PieceCache.misses - misses
+	if PieceCache.is_own_set(p):   # (its crown is its own too)
+		check(same and anew == 5 and PieceCache.from_shipped == was, "%s changed: all its pieces are built again, crown and wings too (%d)" % [name, anew])
+	else:
+		check(same and anew > 0 and PieceCache.from_shipped > was, "%s changed: its pieces are built again (%d), the shared crown still comes with the game" % [name, anew])
 	PieceCache._hash[p] = real
 	PieceCache.use_shipped = false
 	PieceCache.shipped = PieceCache.SHIPPED

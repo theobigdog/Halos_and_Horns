@@ -1,5 +1,5 @@
 # The stock sets' pieces that come ready built with the game (piece_cache.gd SHIPPED): which looks they cover, and whether
-# any is missing. The horns on the Horn Mill come with them (horn_mill_horns.gd). Used by tools/make_body_pack.gd (which builds
+# any is missing. The owner-only set's come too (own_looks), and so do the horns on the Horn Mill (horn_mill_horns.gd). Used by tools/make_body_pack.gd (which builds
 # them), tests/test_body_pack.gd, and the release workflow, which asks the finished game itself:
 #   HalosAndHorns.x86_64 --headless -- --check-bodies      (prints "every stock set comes ready built", or what is missing)
 extends RefCounted
@@ -10,7 +10,7 @@ const MillHorns = preload("res://scripts/horn_mill_horns.gd")
 const CHECK_DIR := "user://body_pack_check/"
 
 
-# Every stock set, both teams: [team, outfit]. (The owner-only set isn't one, also on its owner's PC: never shipped.)
+# Every stock set, both teams, then the owner-only set and the basics: [team, outfit]. The same list on every PC.
 static func looks() -> Array:
 	Characters.check_tall()
 	var out := []
@@ -22,7 +22,17 @@ static func looks() -> Array:
 			var at: String = Characters.tall_script(o["head"]).resource_path
 			if PieceCache.source_hash(at) != "" and not PieceCache.is_own_set(at):
 				out.append([team, o])
-	return out + basic_looks()
+	return out + own_looks() + basic_looks()
+
+
+# The owner-only set, both teams. No Wardrobe but its owner's lists it (sara_set.gd), but everybody in a round with them has to draw it, and
+# stood before a stand-in for 7 to 18 s while it was built. Asked of the set itself: matching_sets has it on its owner's PC only.
+static func own_looks() -> Array:
+	var out := []
+	for team in ["angel", "demon"]:
+		if Characters.SaraSet.has_tall(team) and PieceCache.source_hash(Characters.SaraSet.TALL_PATHS[team]) != "":
+			out.append([team, Characters.clean_outfit(Characters.SaraSet.tall_outfit(team), team)])
+	return out
 
 
 # The basics (Characters.BASICS and BASIC_HEADS belong to no set): every basic head in the clothes it comes with, and the
@@ -51,7 +61,7 @@ static func basic_looks() -> Array:
 	return out
 
 
-# Stock sets looks() had to leave out because nothing says which sources they are made from (a hash table behind the skins); and the mill's
+# Sets looks() had to leave out because nothing says which sources they are made from (a hash table behind the skins); and the mill's
 # horns, which would be made anew in every game then.
 static func unknown() -> Array:
 	var out := []
@@ -62,6 +72,8 @@ static func unknown() -> Array:
 				var at: String = Characters.tall_script(head).resource_path
 				if PieceCache.source_hash(at) == "" and not PieceCache.is_own_set(at):
 					out.append("%s %s (no hash for its sources)" % [team, head])
+		if Characters.SaraSet.has_tall(team) and PieceCache.source_hash(Characters.SaraSet.TALL_PATHS[team]) == "":
+			out.append("%s, the owner-only set (no hash for its sources)" % team)
 	for kind: String in MillHorns.KINDS:
 		if PieceCache.source_hash(MillHorns.source(kind)) == "":
 			out.append("the Horn Mill's %s (no hash for its sources)" % kind)

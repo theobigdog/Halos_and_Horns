@@ -28,6 +28,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
+const CalmWings = preload("res://scripts/sara/tall/calm_wings.gd")   # (named here so the wings can be kept: piece_cache.gd _scan)
 const NAME := "SaraAngel"
 const LABEL := "Purple Pixie"
 const ROLE := "angel"
@@ -1172,7 +1173,7 @@ static func wings(_skin := "") -> Node3D:
 		bud.mesh = _bud_mesh()
 		bud.material_override = material("", false)
 		wing.add_child(bud)
-	load("res://scripts/sara/tall/calm_wings.gd").keep(n, FLUTTER["limits"])
+	CalmWings.keep(n, FLUTTER["limits"])
 	return n
 
 

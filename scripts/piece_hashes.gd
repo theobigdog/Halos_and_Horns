@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "9038f59162ddb1d3872aff90dbd1e20d784be95e",
+	"crowns": "6f5ed51d517b3d5fd2b864c1ecb2a3d3856e54d6",
 	"res://scripts/tall/knight.gd": "d152e18b56a39a5ef21483002d439ddf2f272f95",
 	"res://scripts/tall/knight_bare.gd": "1553972634335e26ad435b3967b3e68720e2618f",
 	"res://scripts/tall/knight_amari.gd": "9f49c832304405f69192a798210d18b84730c72a",
@@ -115,8 +115,8 @@ const HASHES := {
 	"res://scripts/tall/starter/demon_derpy.gd": "515453856bac7ee454fa717252b9f2f0072dc58e",
 	"res://scripts/tall/starter/demon_cultist.gd": "2e94f228804c2499691c66dcadc7419e72dd8449",
 	"res://scripts/tall/starter/demon_trickster.gd": "283585a516d5f83a6dd75e9561a702c132dfa856",
-	"res://scripts/sara/tall/sara_angel_tall.gd": "de6b9b2d6e094f4a5a22676bd0e52499f1975e0c",
-	"res://scripts/sara/tall/sara_demon_tall.gd": "3ee7c1f81bc491fbff21f0e8956c20c36175b57d",
+	"res://scripts/sara/tall/sara_angel_tall.gd": "651bd657a4d7d2557234f1301998b8858c760668",
+	"res://scripts/sara/tall/sara_demon_tall.gd": "9510f7b0d69cb65c63954ce9f6093e0e646af0f8",
 	"res://scripts/tall/basics/man_angel_1.gd": "3bfc9807d78dc9b33591bd6d1e47814858054933",
 	"res://scripts/tall/basics/woman_angel_1.gd": "b58580fdfef4e05c70f921154e6180200eecf358",
 	"res://scripts/tall/basics/glow_angel.gd": "ab425962bd99788b2a39495097e8a3dbd5729e14",

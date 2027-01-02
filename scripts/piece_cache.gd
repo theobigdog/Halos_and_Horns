@@ -217,8 +217,8 @@ static func live_hash(path: String) -> String:
 	return "\n".join(all).sha1_text()
 
 
-# The owner-only set's scripts: their pieces are kept in the player's own folder like any other (built anew in every run, its
-# wearer stayed a stand-in for 7 to 18 s in everybody's game), but never come with the game (body_pack.gd) and are never baked.
+# The owner-only set's scripts: their pieces come with the game and are kept like any other (body_pack.gd own_looks), but no other
+# skin is hashed with them, and they are never baked.
 static func is_own_set(path: String) -> bool:
 	return path.begins_with(load(WP_PATH).OWN_SET)
 
