@@ -355,6 +355,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/lost_pieces.gd",
 	"res://scripts/acre_pieces.gd",
 	"res://scripts/sky_pieces.gd",
+	"res://scripts/stair_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
 	"res://scripts/set_auras.gd",

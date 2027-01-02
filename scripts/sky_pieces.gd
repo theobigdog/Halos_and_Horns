@@ -8,10 +8,12 @@
 extends RefCounted
 
 const CloudStep = preload("res://scripts/cloud_step.gd")
+const Stairs = preload("res://scripts/stair_pieces.gd")   # (the map Stairway Under Repair's own pieces: kinds "sr_...")
 const Cumulus = preload("res://scripts/cumulus.gd")
 const CloudBank = preload("res://scripts/cloud_bank.gd")
 
-const KINDS := {"cloud_step": "Cloud step (only angels can stand on it)", "ember_vent": "Ember vent (throws demons up)"}
+const KINDS := {"cloud_step": "Cloud step (only angels can stand on it)", "ember_vent": "Ember vent (throws demons up)",
+	"sr_landing": "Stairway landing (marble)", "sr_ramp": "Scaffold ramp", "sr_flight": "Broken marble flight", "sr_scaffold": "Scaffold tower", "sr_sign": "Site sign"}
 const SIZES := {"cloud_step": Vector3(3.0, 0.8, 2.4), "ember_vent": Vector3(2.2, 0.6, 2.0)}   # x, y, z in metres
 const LOOKS := {"cloud_step": ["Morning white", "Rose"], "ember_vent": []}
 # (a line of help in Creative's palette)
@@ -33,27 +35,35 @@ static func has(kind: String) -> bool:
 
 
 static func scalable(kind: String) -> bool:
-	return kind == "cloud_step"
+	return kind == "cloud_step"   # (a landing, a ramp and a flight are walked and jumped as they are)
 
 
 static func size(kind: String) -> Vector3:
-	return SIZES[kind]
+	return SIZES[kind] if SIZES.has(kind) else Stairs.SIZES[kind]
 
 
 static func looks(kind: String) -> Array:
-	return LOOKS.get(kind, [])
+	return LOOKS.get(kind, Stairs.LOOKS.get(kind, []))
 
 
 static func cats(kind: String) -> Array:
+	if Stairs.has(kind):
+		return ["Heavenly garden"]
 	return ["Ground", "Heavenly garden"] if kind == "cloud_step" else ["Ground", "Hell garden"]
 
 
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
-	return ["cloud0", "cloud1", "halo", "basalt", "iron", "coals", "sparks"].map(func(b: String) -> Material: return material(b))
+	return ["cloud0", "cloud1", "halo", "basalt", "iron", "coals", "sparks"].map(func(b: String) -> Material: return material(b)) + Stairs.materials()
+
+
+static func help(kind: String) -> String:
+	return HELP.get(kind, Stairs.HELP.get(kind, ""))
 
 
 static func make(kind: String, look := 0) -> Node3D:
+	if Stairs.has(kind):
+		return Stairs.make(kind, look)
 	look = clampi(look, 0, maxi(looks(kind).size() - 1, 0))
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()

@@ -90,7 +90,7 @@ func _own_map() -> Dictionary:
 	put.call({"type": "model", "model": "restaurant/kitchencounter_straight_A", "size": [1, 1.35, 0.62], "color": "#6b3a30"})
 	put.call({"type": "model", "model": "city/car_police", "size": [1, 1, 1], "plate": "KEPT 1"})
 	put.call({"type": "bouncy_super"})
-	for e in [["cloud_step", 0], ["cloud_step", 1], ["ember_vent", 0]]:   # (Jan 1: sky_pieces.gd)
+	for e in [["cloud_step", 0], ["cloud_step", 1], ["ember_vent", 0], ["sr_landing", 0], ["sr_landing", 1], ["sr_ramp", 0], ["sr_flight", 0], ["sr_flight", 2], ["sr_scaffold", 0], ["sr_sign", 1]]:   # (Jan 1: sky_pieces.gd)
 		put.call({"type": "building", "kind": e[0], "look": e[1]})
 	for k in load("res://scripts/lost_pieces.gd").KINDS:   # (the lost-property warehouse, lost_pieces.gd: made again at their size)
 		put.call({"type": "building", "kind": k, "look": 0})

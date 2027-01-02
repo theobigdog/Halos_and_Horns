@@ -495,6 +495,11 @@ const OF := {
 	"hw_mill": "HaloWorksPieces",
 	"cloud_step": "SkyPieces",
 	"ember_vent": "SkyPieces",
+	"sr_landing": "SkyPieces",
+	"sr_ramp": "SkyPieces",
+	"sr_flight": "SkyPieces",
+	"sr_scaffold": "SkyPieces",
+	"sr_sign": "SkyPieces",
 }
 
 const SCALABLE := {
