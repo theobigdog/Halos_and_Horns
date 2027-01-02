@@ -60,7 +60,7 @@ func as_one(role: String, at: Vector3, form := "") -> CharacterBody3D:
 	p.test_input = {"dir": Vector2.ZERO}
 	put(p, at)
 	if form != "":
-		p.become_possessed(form, at, 0.0, -1)
+		p.become_possessed(form, at, 0.0)
 		put(p, at)
 	return p
 

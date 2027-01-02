@@ -323,7 +323,7 @@ func _words() -> void:
 			[{"hunt": 240}, "Exorcising time 4:00 instead of 3:00"], [{"hide": 45}, "Hiding time 0:45 instead of 0:30"], [{"hide": 0}, "No hiding time, instead of 0:30"],
 			[{"idle": 120}, "Angels who do nothing for 2:00 are kicked"], [{"auto_next": false}, "The next round starts when the host says so"],
 			[{"auto_secs": 60}, "The next round starts after 60 s instead of 30"], [{"next_map": MapVote.PICK}, "The host picks the next map"], [{"next_map": MapVote.SURPRISE}, "The next map is a surprise"],
-			[{"rules": {"angels": 1}}, "1 angel at the start"], [{"rules": {"angels": 3}}, "3 angels at the start"], [{"rules": {"demon_speed": 1.2}}, "Demon speed x1.2 instead of x1"],
+			[{"rules": {"angels": 1}}, "1 angel at the start"], [{"rules": {"angels": 3}}, "3 angels at the start"], [{"rules": {"demon_speed": 1.2}}, "Demon speed 7.8 m/s instead of 6.5 m/s"],
 			[{"rules": {"weather": 5}}, "Weather: Rain"], [{"rules": {"fire_drain": true}}, "%s on instead of off" % GameRules.name_of("fire_drain")], [{"rules": {"still_taunt": 60}}, "%s 60 s instead of 30 s" % GameRules.name_of("still_taunt")],
 			[{"rules": {"powerups": {"heal": false, "sense": false}}}, "Power-ups that don't turn up: Cherub Sense, Unholy Mending"], [{"rules": {"skills_off": {"fire": true, "dash": true}}}, "Skills that are off: Flying Dash, Hellfire"]]:
 		var said := HostSets.in_words(HostSets.told(t[0]))

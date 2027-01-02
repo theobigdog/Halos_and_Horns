@@ -7,6 +7,7 @@ const Skills = preload("res://scripts/skills.gd")
 const PowerUps = preload("res://scripts/powerups.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
+const RuleUnits = preload("res://scripts/rule_units.gd")
 const Characters = preload("res://scripts/characters.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const Sfx = preload("res://scripts/sfx.gd")
@@ -986,12 +987,16 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	await frames(20)
 
-	# What the words say it takes, it takes (Dec 28: a fifth less than before).
-	var rule := func(k: String) -> String: return str(preload("res://scripts/game_rules.gd").RULES[k][8])
+	# What the words say it takes, it takes (Dec 28: a fifth less than before). The rules show the number itself (rule_units.gd, Jan 1 2027), and their
+	# words what it is measured against.
+	var rule := func(k: String) -> String: return str(GameRules.RULES[k][8])
+	var usual := func(k: String) -> String: return RuleUnits.show(k, GameRules.RULES[k][6])
 	var hits := func(damage: int) -> int: return ceili(100.0 / damage)
-	check(hits.call(ThrownAt.blessing_damage()) == 5 and "x1: %d, five hits" % ThrownAt.blessing_damage() in rule.call("blessing_damage") and hits.call(Skills.melee_damage()) == 4 and "four hits" in rule.call("melee_damage"),
-			"a demon in their own body takes five blessings or four swings, and the rules' words say so (%d, %d)" % [ThrownAt.blessing_damage(), Skills.melee_damage()])
-	check("for %d damage" % Skills.KICK_DAMAGE in Skills.SKILLS["kick"]["desc"] and "x1: %d)" % Skills.DASH_DAMAGE in rule.call("dash_damage") and "x1: %d in the middle" % Skills.STOMP_DAMAGE in rule.call("stomp_damage"),
+	check(hits.call(ThrownAt.blessing_damage()) == 5 and usual.call("blessing_damage") == str(ThrownAt.blessing_damage()) and "100 health" in rule.call("blessing_damage")
+			and hits.call(Skills.melee_damage()) == 4 and usual.call("melee_damage") == str(Skills.melee_damage()) and "100 health" in rule.call("melee_damage") and PropLib.max_hp("") == 100,
+			"a demon in their own body takes five blessings or four swings, and the rules say so (%d, %d)" % [ThrownAt.blessing_damage(), Skills.melee_damage()])
+	check("for %d damage" % Skills.KICK_DAMAGE in Skills.SKILLS["kick"]["desc"] and usual.call("kick_damage") == str(Skills.kick_damage()) and usual.call("dash_damage") == str(Skills.DASH_DAMAGE)
+			and usual.call("stomp_damage") == str(Skills.STOMP_DAMAGE) and "in the middle" in rule.call("stomp_damage"),
 			"...and what the kick, the dash and the stomp are said to do, they do")
 
 	# Cloud Stomp damage: most in the middle, more from higher up (to a limit), none past the edge.

@@ -125,9 +125,10 @@ func _rotation() -> void:
 	await frames()
 	var up = menus._page
 	var many: int = pot().size()
+	var here := count("angel").split("/")   # (how many of this land are in, of how many)
 	var c := card("res://maps/cloud_nine.json")
 	c.pressed.emit()
-	check(pot().size() == many - 1 and not "res://maps/cloud_nine.json" in pot() and not c.chosen and count("angel") == "5/6" and menus._page == up, "a click takes one out, in its place")
+	check(pot().size() == many - 1 and not "res://maps/cloud_nine.json" in pot() and not c.chosen and here[0] == here[1] and count("angel") == "%d/%s" % [int(here[0]) - 1, here[1]] and menus._page == up, "a click takes one out, in its place")
 	check(main._settings.get_value("maps", "rotation")["out"] == ["res://maps/cloud_nine.json"] and menus._page.find_child("Saved", true, false).text == "Changed, not saved", "...it is in use, and not among the saved ones")
 	c.pressed.emit()
 	check(pot().size() == many and c.chosen and menus._page.find_child("Saved", true, false).text == "Nothing changed", "...another lets it in again")

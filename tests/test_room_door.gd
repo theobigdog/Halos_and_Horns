@@ -501,7 +501,7 @@ func _told() -> void:
 	await pictures(3)
 	check(ann.houses.size() == n[0] + 1 and bob.houses.size() == n[1] + 1 and ann.houses[-1] == bob.houses[-1], "changed: they are told, once")
 	var auto: String = "The next round starts when the host says so"
-	check(HostSets.in_words(ann.houses[-1]) == PackedStringArray(["Exorcising time 4:00 instead of 3:00", "Gravity x0.6 instead of x1", "Skills that are off: Hellfire", auto, "The next map is a surprise"]), "...in words: %s" % [HostSets.in_words(ann.houses[-1])])
+	check(HostSets.in_words(ann.houses[-1]) == PackedStringArray(["Exorcising time 4:00 instead of 3:00", "Gravity 60% instead of 100%", "Skills that are off: Hellfire", auto, "The next map is a surprise"]), "...in words: %s" % [HostSets.in_words(ann.houses[-1])])
 	check(GameRules.current == now, "...and no rules in play are touched")
 	await create_timer(net.HOUSE_EVERY * 2.0).timeout
 	await pictures(3)
