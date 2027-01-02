@@ -161,8 +161,7 @@ func decider_tick(delta: float) -> void:
 	if not angels.is_empty() and t - _last_angel_help > ANGEL_HELP_AFTER / GameRules.f("pu_rate") and _count("angel") < MAX_ANGEL_PICKUPS \
 			and not angel_kinds.is_empty():
 		var a = angels.pick_random()[1]
-		var ang := randf() * TAU
-		_drop("angel", angel_kinds.pick_random(), a.global_position + Vector3(cos(ang), 0, sin(ang)) * randf_range(3.0, 5.0))
+		_drop("angel", angel_kinds.pick_random(), _beside(a.global_position))
 		_last_angel_help = t
 
 	# Expired, or picked up?
@@ -208,12 +207,56 @@ func _count(team: String) -> int:
 	return _auth.values().filter(func(it): return it["team"] == team).size()
 
 
+# A few metres from somebody, where they can walk to it (Ted, Jan 1 2027: one lay outside the border, where nobody could get it): inside the
+# map, no wall in between, not on a roof nor down a drop. Right where they are, if they stand in a corner too tight for that.
+const KEEP_IN := 1.0       # m inside the map's edge (first guess)
+const REACH_UP := 1.2      # m it may lie higher than they stand, or lower (first guess: a step or a ramp)
+const HAND := 0.9          # m above the feet
+
+func _beside(who: Vector3) -> Vector3:
+	for i in 24:
+		var ang := randf() * TAU
+		var far := randf_range(3.0, 5.0) if i < 16 else randf_range(1.5, 3.0)
+		var at := who + Vector3(cos(ang), 0.0, sin(ang)) * far
+		if not main.EDGE.within(at.x, at.z, KEEP_IN) or not _open(who, at):
+			continue
+		var on: Vector3 = main.ground_below(at + Vector3.UP * 0.6, _people())
+		if absf(on.y - who.y) <= REACH_UP and _inside(on):
+			return on
+	return who
+
+
+func _people() -> Array:
+	return main.team_entries().map(func(e): return e[1])
+
+
+func _open(who: Vector3, at: Vector3) -> bool:
+	return main._ray(who + Vector3.UP * HAND, at + Vector3.UP * HAND, _people()).is_empty()
+
+
+func _inside(on: Vector3) -> bool:
+	return main.hall_lid() == null or main.hall_lid().inside(on)
+
+
+# Dropped where somebody is (an angel, a demon just caught): off the map's edge, if they stood right at it.
+func _off_the_edge(who: Vector3) -> Vector3:
+	for keep: float in [KEEP_IN, KEEP_IN * 0.5, 0.0]:
+		var q: Vector2 = main.EDGE.pull_in(Vector2(who.x, who.z), keep)
+		var at := Vector3(q.x, who.y, q.y)
+		if at.distance_to(who) < 0.01 or _open(who, at):
+			return at
+	return who
+
+
 # It falls from about hand height where it was dropped, down to the ground (the
 # ray skips players, or it would land on the dropping angel's head and float there).
 func _drop(team: String, kind: String, near: Vector3) -> void:
 	_counter += 1
-	var people: Array = main.team_entries().map(func(e): return e[1])
-	var pos: Vector3 = main.ground_below(near + Vector3.UP * 1.5, people) + Vector3.UP * REST_HEIGHT
+	near = _off_the_edge(near)
+	# (from no higher than what is right over them: under a shelf or a low roof it came to lie on top of it)
+	var over: Dictionary = main._ray(near + Vector3.UP * 0.1, near + Vector3.UP * 2.0, _people())
+	var top: float = over["position"].y - 0.05 if not over.is_empty() else near.y + 2.0
+	var pos: Vector3 = main.ground_below(Vector3(near.x, top - 0.5, near.z), _people()) + Vector3.UP * REST_HEIGHT
 	var from := near + Vector3.UP * 1.0
 	if from.y < pos.y:
 		from = pos

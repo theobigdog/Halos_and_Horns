@@ -91,7 +91,7 @@ func click(what: String) -> Array:
 		return [c.get_node("Switch"), not GameRules.RULES[what][6]]
 	var r: Array = pages.reach(what)
 	var up: bool = float(r[3]) < float(r[1])
-	return [c.get_node("More" if up else "Less"), pages.step(float(r[3]), 1 if up else -1, r[0], r[1], r[2], float(r[3]))]
+	return [c.get_node("More" if up else "Less"), pages.kept(what, pages.step(float(r[3]), 1 if up else -1, r[0], r[1], r[2], float(r[3])))]
 
 
 func press(b: BaseButton) -> void:
@@ -137,7 +137,7 @@ func _first_page() -> void:
 	var words: String = menus.words()
 	check(["Exorcising time", "Hiding time", "Angels at the start", "Angel damage", "Angel speed", "Demon speed", "Power-ups", "Skills"].all(func(w): return w in words)
 			and menus._page.find_children("Set_*", "", true, false).size() == 8, "its eight lines")
-	check("3:00" in words and "0:30" in words and "By itself" in words and ALL_ON in words and "Everything is standard." in words and "Nothing changed" in words, "all of it as it comes")
+	check("3:00" in words and "0:30" in words and "50%" in words and "1 v 1, 1 v 2, 2 v 2, 2 v 3, 3 v 3" in words.replace("\u00a0", " ") and "100%" in words and "6 m/s" in words and ALL_ON in words and "Everything is standard." in words and "Nothing changed" in words, "all of it as it comes")
 	check(menus._page.find_children("Usual", "", true, false).all(func(b): return not b.visible), "...so nothing says what the standard would be")
 	check(pages.PAGES.all(func(p): return menus.button(p[1]) != null), "a button for every page: %s" % [pages.PAGES.map(func(p): return p[1])])
 	check(menus.press(ALL_ON) and pages.page == "skills", "Skills leads to the skills")
@@ -160,7 +160,7 @@ func _all_there() -> void:
 		for k in pages.on_page(p[0]):
 			if control(k) == null and not k in ["auto_next", "auto_secs"] and not (p[0] == "main" and k in GameRules.SKILL_IDS):
 				names.append("%s has no control on %s" % [k, p[0]])
-			if p[0] != "main" and GameRules.RULES.has(k) and not (GameRules.RULES[k][2] in words and GameRules.RULES[k][8] in words.replace("\u00a0", " ") and (k in pages.ROOM or GameRules.RULES[k][1] in words)):
+			if p[0] != "main" and GameRules.RULES.has(k) and not (GameRules.RULES[k][2] in words and (GameRules.RULES[k][8] in words.replace("\u00a0", " ") or k == "angel_share") and (k in pages.ROOM or GameRules.RULES[k][1] in words)):
 				names.append("%s isn't under its own name" % k)
 	var all: Array = GameRules.RULES.keys() + GameRules.POWERUP_KINDS + GameRules.SKILL_IDS + ["hide", "hunt", "idle", "next"]
 	check(all.all(func(k): return k in seen), "all %d things a host can set have their control (missing: %s)" % [all.size(), all.filter(func(k): return not k in seen)])
@@ -231,10 +231,10 @@ func _own_rule_only() -> void:
 				continue
 			var r: Array = pages.reach(k)
 			for end in [0, 1]:
-				pages.put(k, r[end])
+				pages.put(k, pages.kept(k, r[end]))
 				if c.get_node("Less").disabled != (end == 0 and k != "next") or c.get_node("More").disabled != (end == 1):
 					ends.append(k)
-			pages.put(k, r[3])
+			pages.put(k, pages.kept(k, r[3]))
 	check(ends.is_empty(), "at its ends a number goes no further (%s)" % [ends])
 	sets.to_standard()
 	# the next round
@@ -313,14 +313,14 @@ func _held() -> void:
 
 
 func _to_standard() -> void:
-	for what in [["gravity", 0.6], ["damage", 2.0], ["angel_speed", 1.2], ["throw_drop", 0.0], ["fear", false], ["heal", false], ["hunt", 60.0], ["auto_next", false], ["angels", 3]]:
+	for what in [["gravity", 0.6], ["damage", 2.0], ["angel_speed", 1.2], ["throw_drop", 0.0], ["fear", false], ["heal", false], ["hunt", 60.0], ["auto_next", false], ["angel_share", 0.4]]:
 		sets.change(what[0], what[1])
 	menus.press("Angels")
 	check(menus.press("This page to standard") and sets.value("throw_drop") == 1.0 and sets.changed() == 6, "this page to standard: its three, and no other")
 	check(menus.press("This page to standard") and sets.changed() == 6 and "already" in menus.said, "...once more: it is standard already")
 	check(menus.press("Undo") and sets.changed() == 9 and sets.value("damage") == 2.0, "...taken back")
 	menus.press("The main ones")
-	check(menus.press("This page to standard") and sets.changed() == 4 and sets.value("fear") and sets.value("angels") == 0 and sets.value("hunt") == 180.0 and not sets.value("auto_next"), "the main ones: what stands there, the skills with it")
+	check(menus.press("This page to standard") and sets.changed() == 4 and sets.value("fear") and sets.value("angel_share") == 0.5 and sets.value("hunt") == 180.0 and not sets.value("auto_next"), "the main ones: what stands there, the skills with it")
 	menus.press("Teams & rounds")
 	check(menus.press("This page to standard") and sets.changed() == 3 and sets.value("auto_next"), "Teams & rounds")
 	menus.press("Power-ups")
@@ -362,19 +362,19 @@ func _saved_sets() -> void:
 	await frames()
 	check(menus.windows.is_empty() and s.chosen == "Party night" and sign_text() == "All saved" and menus.button("Party night").chosen, "saved by its name: in the list, with horns")
 	press(control("demon_speed").get_node("More"))
-	check(sign_text() == "Changed, not saved" and s.holds("Party night")["rules"]["demon_speed"] == 1.05, "changed again: not saved, the saved one stays")
-	check(menus.press("Save") and sign_text() == "All saved" and s.holds("Party night")["rules"]["demon_speed"] == 1.1, "Save: under the name it has")
+	check(sign_text() == "Changed, not saved" and s.holds("Party night")["rules"]["demon_speed"] == GameRules.exactly(6.75 / 6.5), "changed again: not saved, the saved one stays")
+	check(menus.press("Save") and sign_text() == "All saved" and s.holds("Party night")["rules"]["demon_speed"] == GameRules.exactly(7.0 / 6.5), "Save: under the name it has")
 	check(menus.press("Standard") and menus.windows.is_empty() and changes().is_empty() and s.chosen == "Standard", "Standard chosen: no question, all was saved")
-	check(menus.press("Party night") and sets.value("demon_speed") == 1.1, "and Party night again")
-	press(control("angels").get_node("More"))
+	check(menus.press("Party night") and sets.value("demon_speed") == GameRules.exactly(7.0 / 6.5), "and Party night again")
+	press(control("angel_share").get_node("More"))
 	menus.press("Standard")
-	check(menus.windows.size() == 1 and sets.value("angels") == 1, "chosen with something unsaved: a question first")
+	check(menus.windows.size() == 1 and sets.value("angel_share") == 0.55, "chosen with something unsaved: a question first")
 	menus.press("Go back")
-	check(menus.windows.is_empty() and sets.value("angels") == 1 and s.chosen == "Party night", "...Go back: nothing happened")
+	check(menus.windows.is_empty() and sets.value("angel_share") == 0.55 and s.chosen == "Party night", "...Go back: nothing happened")
 	menus.press("Standard")
 	menus.press("Save it first")
-	check(s.chosen == "Standard" and changes().is_empty() and s.holds("Party night")["rules"]["angels"] == 1, "...Save it first")
-	press(control("angels").get_node("More"))
+	check(s.chosen == "Standard" and changes().is_empty() and s.holds("Party night")["rules"]["angel_share"] == 0.55, "...Save it first")
+	press(control("angel_share").get_node("More"))
 	menus.press("Party night")
 	menus.press("Save it first")
 	check(menus.windows.size() == 1 and s.chosen == "Standard", "...from Standard it needs a name first")
@@ -385,7 +385,7 @@ func _saved_sets() -> void:
 	write("Other night")
 	menus.press("Save")
 	await frames()
-	check(menus.windows.is_empty() and s.names() == ["Standard", "Party night", "Other night"] and s.chosen == "Party night" and sets.value("demon_speed") == 1.1, "...then the one that was asked for is chosen")
+	check(menus.windows.is_empty() and s.names() == ["Standard", "Party night", "Other night"] and s.chosen == "Party night" and sets.value("demon_speed") == GameRules.exactly(7.0 / 6.5), "...then the one that was asked for is chosen")
 	press(control("hide").get_node("More"))
 	menus.press("Party night")
 	check(menus.windows.size() == 1, "the one in use clicked with something unsaved: back to how it was saved?")

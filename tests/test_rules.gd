@@ -404,6 +404,7 @@ func plain_reads() -> Dictionary:
 		"holy_slow": [SCALES, func(): return mire("holy_pool", "demon")],
 		"knock": [SCALES, prop_shove],
 		"angels": [UP, func(): return NetGame.angels_for(16, int(GameRules.current["angels"]))],   # (real rounds: test_room_door.gd)
+		"angel_share": [UP, func(): return NetGame.angels_for(16, 0, GameRules.f("angel_share"))],
 		"lean_helps": [SCALES, func(): return leaning()[0]],
 		"lean_boost": [SCALES, func(): return TeamLean.size("speed")],
 		"demon_size": [SCALES, func(): return Bodies.scale_for("demon")],

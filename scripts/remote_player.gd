@@ -905,15 +905,18 @@ func lands_as() -> Array:
 	return Bodies.solid(role) if form == "" else TeleportSpot.disguise(form, rotation.y, _shape.basis, _pose_to.basis.y.angle_to(_shape.basis.y) > 0.1)
 
 
-func play_taunt(taunt_name: String) -> void:
+func play_taunt(taunt_name: String, forced := false) -> void:
 	if not _has_state and not snap:
 		# (an angel who waits out the hiding hears the demons giggle, but isn't told where they are: it comes from nowhere)
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			global_position = cam.global_position + Vector3.UP * 4.0
+	Taunts.whole_again(_voice)
 	Sfx.put(_voice, Taunts.stream(taunt_name))
 	_voice.pitch_scale = randf_range(0.96, 1.04) * Taunts.pitch(taunt_name)
 	_voice.play()
+	if forced:
+		Taunts.cut_short(_voice, Taunts.FORCED_PART)
 
 
 # Host only: a real projectile hit this player.

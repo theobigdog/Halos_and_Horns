@@ -52,7 +52,7 @@ const NAMES := {"res://maps/playground.json": "Playground", "res://maps/lava_swa
 		"res://maps/last_resort.json": "The Last Resort", "res://maps/day_care.json": "Cherub Day Care", "res://maps/everything_must_go.json": "Everything Must Go",
 		"res://maps/well_done.json": "Well Done", "res://maps/do_not_touch.json": "Do Not Touch", "res://maps/no_refunds.json": "No Refunds", "res://maps/take_a_number.json": "Take a Number",
 		"res://maps/halo_works.json": "Halo Works", "res://maps/choir_practice.json": "Choir Practice", "res://maps/lost_and_found.json": "Lost & Found",
-		"res://maps/battleground_polished.json": "Battleground polished"}
+		"res://maps/battleground_polished.json": "Battleground"}
 # (automated runs are headless and keep their maps apart from the player's own: the tests save, autosave and
 # delete maps here)
 static var USER_DIR := "user://maps_headless" if DisplayServer.get_name() == "headless" else "user://maps"

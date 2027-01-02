@@ -65,6 +65,7 @@ const END_SCREEN_TIME := 8.0
 const THROW_COST := 10.0          # (must match player.gd; was 12 here after player.gd went to 10)
 const THROW_STAMINA_MAX := 100.0
 const THROW_REGEN := 18.0
+const QUICK_COST := 1.0 / 3.0      # (player.gd: a throw with Quick Blessings)
 const SCOREBOARD_RATE := 1.0     # roster (Tab) updates per second
 const FLUNG_SPEED := 46.0         # m/s: out of a portal, as fast sideways as they fell into it
 const DASH_WINDOW := 4.0          # s after a dash in which other things (going up, where a skill starts) allow for it
@@ -1315,10 +1316,10 @@ func force_taunt(id: int) -> void:
 	else:
 		s_forced_taunt.rpc_id(id, taunt_name)
 		if remotes.has(rec["eid"]):
-			remotes[rec["eid"]].play_taunt(taunt_name)
+			remotes[rec["eid"]].play_taunt(taunt_name, true)
 	for other in _client_ids():
 		if other != id:
-			s_taunt.rpc_id(other, rec["eid"] if id != 1 else my_eid, taunt_name)
+			s_taunt.rpc_id(other, rec["eid"] if id != 1 else my_eid, taunt_name, true)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1622,10 +1623,11 @@ func _nobody_ready() -> void:
 		peers[id]["ready"] = false
 
 
-# How many start as angels: as many as the host says (Dec 28, game_rules.gd "angels"), but never everybody. 0: about one for every three
-# players. (Somebody on their own has picked a side: solo_role. A test round from Creative goes by itself.)
-static func angels_for(players: int, wanted: int) -> int:
-	return clampi(wanted if wanted > 0 else int(round(players / 3.0)), 1, maxi(players - 1, 1))
+# How many start as angels: as many as the host says (Dec 28, game_rules.gd "angels"), or that share of the players, rounded down (Ted,
+# Jan 1 2027: 2 players 1 and 1, 3: 1 and 2, 4: 2 and 2, 5: 2 and 3; it was about one for every three). At least one on each side.
+# (Somebody on their own has picked a side: solo_role. A test round from Creative goes by the standard share.)
+static func angels_for(players: int, wanted: int, share := 0.5) -> int:
+	return clampi(wanted if wanted > 0 else floori(players * share + 0.001), 1, maxi(players - 1, 1))
 
 
 func start_round(by_itself := false) -> void:
@@ -1655,7 +1657,7 @@ func start_round(by_itself := false) -> void:
 	_clear_remotes()
 	var ids := _who_plays()
 	ids.shuffle()
-	var angel_count := angels_for(ids.size(), 0 if test_round else int(GameRules.current["angels"]))
+	var angel_count := angels_for(ids.size(), 0 if test_round else int(GameRules.current["angels"]), 0.5 if test_round else GameRules.f("angel_share"))
 	solo_round = ids.size() < 2
 	_solo_waiting.clear()
 	for id in ids:
@@ -3290,7 +3292,7 @@ func _in_bounds(pos: Vector3, form := "", more := 0.0) -> bool:
 		past = maxf(past, main.EDGE.FACE - minf(d.x, minf(d.y, d.z)) * 0.5 + 0.02)
 	# (up to the map's own ceiling: it was a fixed 25 m, so on a map with a higher one the host kept snapping
 	# joined players back down as soon as they flew or bounced past 25 m)
-	return main.EDGE.within(pos.x, pos.z, -past) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0
+	return main.EDGE.within(pos.x, pos.z, -past) and pos.y > -3.0 and pos.y < maxf(float(main.CEILING), 24.0) + 1.0 and not main.on_hall_roof(pos)
 
 
 # How far someone may have come since the host last heard from them: an allowance in metres that fills up as time passes, by
@@ -4111,7 +4113,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			# (after a silence nobody can be sure which way they came, or how they got up there: they go back, and nothing is held against them)
 			# (straight up is no strike either: with their head in a thin roof, their own game squeezes them out on top of it)
 			var straight_up: bool = Vector2(pos.x - rec["valid_pos"].x, pos.z - rec["valid_pos"].z).length() < 0.05 and pos.y > rec["valid_pos"].y
-			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")))
+			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")) and not problem.begins_with("on the roof"))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
 	# Not one marked "can't be copied" in Creative (Sara, Dec 13)
@@ -4203,7 +4205,7 @@ func _rides_one(rec: Dictionary, pos: Vector3, on: Array, t: float) -> void:
 # of what they are allowed, for c_state to take off once it is all right.
 func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
 	if not _in_bounds(pos, form, DASH_PAST if rec.has("dash_from") or rec["role"] == "angel" and gap > WALL_GAP else 0.0):
-		return "out of bounds %s" % _short(pos)
+		return ("on the roof %s" if main.on_hall_roof(pos) else "out of bounds %s") % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
 	var rides: bool = rec.get("aboard", false) and rec.get("was_aboard", false)   # (on the back of a prop that goes its own way: where that was they may be)
 	if not rides and _late_from_the_sky(rec, pos, t):
@@ -4768,7 +4770,7 @@ func throw_stamina_ok(rec: Dictionary, t: float) -> bool:
 	if t < rec.get("exhausted_until", 0.0):
 		return false
 	throw_stamina(rec, t)
-	var cost := THROW_COST * GameRules.f("throw_cost")
+	var cost := THROW_COST * GameRules.f("throw_cost") * (QUICK_COST if t < rec.get("quick_throw_until", 0.0) else 1.0)
 	if rec["stamina"] < -cost:
 		return false
 	rec["stamina"] -= cost
@@ -5830,9 +5832,9 @@ func c_taunt(taunt_name: String) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_taunt(eid: int, taunt_name: String) -> void:
+func s_taunt(eid: int, taunt_name: String, forced := false) -> void:
 	if remotes.has(eid) and Taunts.known(taunt_name) and not main.muted.has(remotes[eid].player_name):   # (we only know our own team's names: so be it)
-		remotes[eid].play_taunt(taunt_name)
+		remotes[eid].play_taunt(taunt_name, forced)
 
 
 # ---------------- skills ----------------

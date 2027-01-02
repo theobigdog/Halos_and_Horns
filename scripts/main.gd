@@ -9,6 +9,11 @@ const PropLib = preload("res://scripts/prop_library.gd")
 const Player = preload("res://scripts/player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")   # (where what is thrown starts: never past a wall)
+static var HallLids: GDScript:   # (halls shut all round: nobody belongs on their roof)
+	get:
+		if HallLids == null:
+			HallLids = load("res://scripts/hall_lids.gd")
+		return HallLids
 const TeleportSpot = preload("res://scripts/teleport_spot.gd")   # (where a Teleport lands: with room for the body they have)
 const BotDemon = preload("res://scripts/bot_demon.gd")
 const Sfx = preload("res://scripts/sfx.gd")
@@ -485,7 +490,6 @@ func _ready() -> void:
 	player.held = _map_can_wait()   # (no ground yet: load_map lets go)
 	player.threw.connect(func(kind): _play("throw_" + kind))
 	player.form_changed.connect(func(): _play("possess"))
-	player.form_changed.connect(_animate_hint)
 	player.form_changed.connect(func():
 		if mode == "online" and net:
 			net.on_local_form())
@@ -516,6 +520,7 @@ func _ready() -> void:
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
 	player.pick_minion_form = random_map_prop_type
+	player.past_reach = past_reach
 	player.teleport_dest = teleport_dest
 	player.minion_spot = minion_spot
 	powerups = PowerUps.new()
@@ -5174,8 +5179,25 @@ var rescue_off := false   # (the test bot playing a cheater: the host's own chec
 # Lost: 2.5 m past a wall, or more than 2 m under the map's ground (the flat floor at 0, or the land). Nothing on any
 # map is down there to stand on but the slab that catches falls under the land (Dec 15, the floating island: nobody
 # may be left standing under the map, out of sight). The host uses it too (net_game.c_state).
+# Nor up on the roof of a hall that is shut all round, or outside its walls (hall_lids.gd; Ted, Jan 1 2027).
 func lost_at(p: Vector3) -> bool:
-	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0
+	return not EDGE.within(p.x, p.z, -2.5) or p.y < terrain_height(Vector2(p.x, p.z)) - 2.0 or on_hall_roof(p)
+
+
+func on_hall_roof(p: Vector3) -> bool:
+	return map_path in MapData.BUILT_IN and hall_lid() != null and hall_lid().outside(p)
+
+
+# How high the air goes inside this map, if it is one of our halls shut all round: null for any other. A guest has only the map's name to go
+# by (no file: load_map), which will do for where a Teleport aims; who is out of the map is the host's word there.
+var _lid: RefCounted
+var _lid_of: Dictionary
+
+func hall_lid() -> RefCounted:
+	if not is_same(_lid_of, map_data):
+		_lid_of = map_data
+		_lid = HallLids.of(map_data["name"], map_data["size"], map_data["ceiling"]) if map_path in MapData.BUILT_IN or mode == "online" else null
+	return _lid
 
 
 func rescue_spot(for_role: String) -> Vector3:
@@ -5630,11 +5652,6 @@ func is_authority() -> bool:
 
 # ---------- animated props (E; prop_anims.gd) ----------
 
-func _animate_hint() -> void:
-	if role == "demon" and PropAnims.can_animate(player.possessed_type):
-		_toast("%s: %s" % [Keybinds.key_name("animate"), PropAnims.verb(player.possessed_type)], 2.0)
-
-
 # We pressed E (our own visual already did its thing): online the host passes it on (and lights fuses);
 # in practice an explosive goes off here.
 func _on_animate(n: int) -> void:
@@ -5951,19 +5968,26 @@ func teleport_dest(from: Vector3, point: Vector3, who: Node3D = null, told := fa
 	var at: Vector2 = EDGE.pull_in(Vector2(point.x, point.z), 1.0)
 	if at.distance_to(Vector2(from.x, from.z)) > reach:
 		return Vector3.INF
+	var lid := hall_lid()   # (Ted, Jan 1 2027: one went up through the ceiling of Well Done, onto its roof)
+	if lid != null:
+		at = lid.pull_in(at, Vector2(from.x, from.z))
 	if who == null:
 		who = player
 	var space := get_world_3d().direct_space_state
 	var body: Array = who.lands_as()
 	var skip: Array = [who.get_rid()]
-	if told and at.distance_to(Vector2(point.x, point.z)) < 0.01 and point.y <= CEILING and TeleportSpot.holds(space, body, point, skip):
+	if told and at.distance_to(Vector2(point.x, point.z)) < 0.01 and point.y <= CEILING and (lid == null or lid.inside(point)) and TeleportSpot.holds(space, body, point, skip):
 		return point
 	# (Too far: the point is set high up, so you land on top of whatever is there.)
-	var under: Array = TeleportSpot.floor_at(space, Vector3(at.x, point.y if point.y <= CEILING else CEILING - 1.0, at.y), from, skip)
-	var spot: Vector3 = under[0] if under[0] != null else Vector3(at.x, 0.0, at.y)
+	var high := point.y if point.y <= CEILING else CEILING - 1.0
 	var far := maxf(Skills.teleport_range() + 1.0, at.distance_to(Vector2(from.x, from.z)))
-	var to = TeleportSpot.find(space, body, spot, under[1], skip, EDGE, from, far)
-	return to if to != null else Vector3.INF
+	for less: float in ([0.0] if lid == null else [0.0, 0.5, 1.0, 2.0, 3.0]):   # (right under a hall's ceiling: from a little lower down, if that finds the roof)
+		var under: Array = TeleportSpot.floor_at(space, Vector3(at.x, high if lid == null else minf(high, lid.top(at.x, at.y)) - less, at.y), from, skip)
+		var spot: Vector3 = under[0] if under[0] != null else Vector3(at.x, 0.0, at.y)
+		var to = TeleportSpot.find(space, body, spot, under[1], skip, EDGE, from, far)
+		if to != null and (lid == null or lid.inside(to)):
+			return to
+	return Vector3.INF
 
 
 # `user` is whoever used the skill (our player, or another player's stand-in on the
@@ -6654,6 +6678,19 @@ func _set_bot_down(bot: Node3D, target: Vector3) -> void:
 	tw.tween_property(bot, "global_position", Vector3(at.x - mid.x, target.y + lift, at.y - mid.y), 0.3)
 
 
+# A prop nobody can walk up to: past the map's edge, or sunk in the ground all over (the land's height there, the flat floor at 0, or the
+# block of ground laid on it). It can be copied all the same (Sara, Jan 1 2027): beside whoever does it, never out there.
+func past_reach(prop: Node3D) -> bool:
+	var at := prop.global_position
+	if not EDGE.within(at.x, at.z, -EDGE.FACE):
+		return true
+	var form := str(prop.get_meta("prop_type", ""))
+	var half := PropLib.dims(form) * 0.5
+	var b := prop.global_transform.basis
+	var up := absf(b.x.y) * half.x + absf(b.y.y) * half.y + absf(b.z.y) * half.z   # (half as tall as it is, lying as it lies)
+	return (prop.global_transform * Vector3(0.0, PropLib.height(form) * 0.5, 0.0)).y + up < ground_height(Vector2(at.x, at.z)) - 0.02
+
+
 # Host / practice: may a demon take this form? Not a type that only "can't be copied" props on the map
 # have (Sara, Dec 13). A type with no prop of its own on the map is left alone (as before).
 func copy_allowed(type_name: String) -> bool:
@@ -7269,10 +7306,9 @@ func fx(kind: String, args: Array) -> void:
 			Effects.sparkle_trail(_fx_parent(), args[0], args[1])
 
 
-# What SkillFx tells us of: a stomp that came down from too low, for whoever did it...
-func _too_low(where: Vector3) -> void:
-	if role == "angel" and is_instance_valid(player) and player.global_position.distance_to(where) < 1.5 and state != State.ENDED:
-		_toast("Too low to stomp: come down %d m or more." % roundi(Skills.stomp_min_drop()), 1.5)
+# What SkillFx tells us of: a stomp that came down from too low (the puff and the thud say it; no words: Sara, Jan 1)...
+func _too_low(_where: Vector3) -> void:
+	pass
 
 
 # ...and the Fear skill's shriek, for whoever is near enough.
@@ -8947,7 +8983,7 @@ func _hud_values() -> Dictionary:
 			"tired": player._sprint_exhausted, "low": false, "slots": slots, "costs": []}
 	if angel:
 		v["power"] = player.throw_stamina / player.THROW_STAMINA_MAX
-		v["low"] = player.throw_stamina < player.throw_cost() or player.exhausted > 0.0
+		v["low"] = player.throw_stamina < player.my_throw_cost() or player.exhausted > 0.0
 		slots.append(["melee", SkillIcon.OFF if player.stunned > 0.0 else (SkillIcon.COOLING if player.melee_cd > 0.0 else SkillIcon.READY),
 				player.melee_cd, Skills.MELEE_COOLDOWN, _hud_keys[2], false])
 	else:
