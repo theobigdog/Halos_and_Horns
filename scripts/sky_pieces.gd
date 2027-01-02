@@ -12,8 +12,11 @@ const Cumulus = preload("res://scripts/cumulus.gd")
 const CloudBank = preload("res://scripts/cloud_bank.gd")
 
 const KINDS := {"cloud_step": "Cloud step (only angels can stand on it)", "ember_vent": "Ember vent (throws demons up)"}
-const SIZES := {"cloud_step": Vector3(3.0, 0.8, 2.4), "ember_vent": Vector3(2.2, 0.5, 2.0)}   # x, y, z in metres
+const SIZES := {"cloud_step": Vector3(3.0, 0.8, 2.4), "ember_vent": Vector3(2.2, 0.6, 2.0)}   # x, y, z in metres
 const LOOKS := {"cloud_step": ["Morning white", "Rose"], "ember_vent": []}
+# (a line of help in Creative's palette)
+const HELP := {"cloud_step": "Angels stand on it. Demons, disguises and loose props fall through. Any size.",
+	"ember_vent": "Throws a demon about 13 m up, if they show their horns. Disguises, props and angels stay where they are. Leave the air over it free."}
 const TOP := 0.8             # m: how high the flat of a cloud lies
 const SINK := 0.34           # m: what one could stand on goes down this far (the rest of its belly is only looks)
 const GRATE := 0.12          # m: how high a vent's grate lies
@@ -143,7 +146,7 @@ static func _skin(idx: Array, first: int, rows: int, n: int) -> void:
 		for s in n:
 			var a := first + r * n + s
 			var b := first + r * n + (s + 1) % n
-			idx.append_array([a, b, a + n, b, b + n, a + n])
+			idx.append_array([a, a + n, b, b, a + n, b + n])
 
 
 # A direction laid flat on a square, as cumulus.gd's shader unfolds it again.
@@ -180,11 +183,11 @@ static func _heaped(a: float, t: float, look: int, heaps: Array) -> Array:   # [
 	for h: Array in heaps:
 		var k := 1.0 - (p - (h[0] as Vector3)).length_squared() / (float(h[1]) * float(h[1]))
 		if k > 0.0:
-			var s := sqrt(k) * float(h[1]) * 0.42
+			var s := sqrt(k) * float(h[1]) * 0.66
 			up = maxf(up, s) + 0.02 * exp(-absf(up - s) * 40.0)
 	var away := Vector3(p.x / 1.96, (p.y - TOP + 0.1) * 0.9, p.z / 1.21).normalized()
 	var full := smoothstep(0.0, 0.16, t)   # (the edge itself stays where the halo lies)
-	return [p + away * (up - 0.05) * full, clampf(up / 0.2, 0.0, 1.0)]
+	return [p + away * (up - 0.10) * full, clampf(up / 0.3, 0.0, 1.0)]
 
 
 static func _cloud(look: int) -> ArrayMesh:
@@ -260,8 +263,8 @@ static func _halo(look: int) -> ArrayMesh:
 		for k in round:
 			var b := TAU * k / round
 			var n := out * cos(b) + Vector3.UP * sin(b)
-			var lobe := absf(cos(b - a * 27.0))      # (two strands)
-			m["v"].append(Vector3(at.x, TOP - 0.006, at.y) + n * (0.040 + 0.020 * lobe))
+			var lobe := absf(cos(b - a * 20.0))      # (two strands)
+			m["v"].append(Vector3(at.x, TOP - 0.006, at.y) + n * (0.056 + 0.028 * lobe))
 			m["n"].append(n)
 			m["c"].append(Color(lobe, 0, 0))
 	for i in along:
@@ -270,7 +273,7 @@ static func _halo(look: int) -> ArrayMesh:
 			var b := i * round + (k + 1) % round
 			var c := ((i + 1) % along) * round + k
 			var d := ((i + 1) % along) * round + (k + 1) % round
-			m["i"].append_array([a, b, c, b, d, c])
+			m["i"].append_array([a, c, b, b, c, d])
 	return _mesh(m)
 
 
@@ -330,8 +333,8 @@ static func _iron() -> ArrayMesh:
 		for r in rows:
 			var t := float(r) / (rows - 1)
 			var bend := t * 1.75                       # out, then up and in
-			var at := Vector3(side * (0.86 + 0.20 * sin(bend)), 0.07 + 0.43 * t, 0.0)
-			var thick := 0.075 * pow(1.0 - t, 0.75) + 0.004
+			var at := Vector3(side * (0.86 + 0.20 * sin(bend)), 0.06 + 0.54 * t, 0.0)
+			var thick := 0.10 * pow(1.0 - t, 0.75) + 0.005
 			var ribs := 1.0 + 0.07 * sin(t * 42.0) * (1.0 - t)
 			for s in 10:
 				var b := TAU * s / 10.0
@@ -458,7 +461,7 @@ void vertex() {
 void fragment() {
 	float d = 1.0 - smoothstep(0.1, 1.0, length(q));
 	float a = d * smoothstep(0.0, 0.06, life) * (1.0 - smoothstep(0.55, 1.0, life));
-	ALBEDO = mix(vec3(1.0, 0.50, 0.10), vec3(0.85, 0.10, 0.02), life) * 2.2 * a;
+	ALBEDO = mix(vec3(1.0, 0.30, 0.03), vec3(0.75, 0.05, 0.01), life) * 1.5 * a;
 }
 """
 
