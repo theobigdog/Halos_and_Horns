@@ -403,7 +403,7 @@ func plain_reads() -> Dictionary:
 		"lava_slow": [SCALES, func(): return mire("hell_lava", "angel")],   # (really run through: test_slow_ground.gd)
 		"holy_slow": [SCALES, func(): return mire("holy_pool", "demon")],
 		"knock": [SCALES, prop_shove],
-		"angels": [UP, func(): return NetGame.angels_for(16, int(GameRules.current["angels"]))],   # (real rounds: test_room_door.gd)
+		"angels": [UP, func(): return NetGame.angels_for(12, int(GameRules.current["angels"]))],   # (12 play: their half is 6, so 8 is more. Real rounds: test_room_door.gd)
 		"angel_share": [UP, func(): return NetGame.angels_for(16, 0, GameRules.f("angel_share"))],
 		"lean_helps": [SCALES, func(): return leaning()[0]],
 		"lean_boost": [SCALES, func(): return TeamLean.size("speed")],

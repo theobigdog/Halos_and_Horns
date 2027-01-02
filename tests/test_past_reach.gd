@@ -67,7 +67,7 @@ func _run() -> void:
 	await _try("plain", at["plain"], Vector3(5, 0.1, 0), true)
 	await _try("behind", at["behind"], Vector3(-5, 0.1, 0), false)
 	if p.possessed_type != "":
-		p._leave_possessed()
+		p.set_role("demon")
 		await frames(5)
 	p.teleport_to(Vector3(0, 0.1, 18.5))
 	await frames(3)
@@ -84,7 +84,7 @@ func _run() -> void:
 # Stand there as a demon, look at it: can it be copied? (The original stays either way.)
 func _try(name: String, prop: Node3D, from: Vector3, copy: bool) -> void:
 	if p.possessed_type != "":
-		p._leave_possessed()
+		p.set_role("demon")
 		await frames(5)
 	p.teleport_to(from)
 	p.hatred = 100.0

@@ -12,6 +12,7 @@ const NetGame = preload("res://scripts/net_game.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Characters = preload("res://scripts/characters.gd")
 const MapData = preload("res://scripts/map_data.gd")
+const PowerUpLooks = preload("res://scripts/powerup_looks.gd")
 
 const NAMES := {1: "Hosty", 2: "Uriel", 3: "Mikael", 4: "Abaddon", 5: "Belial", 6: "Crocell"}   # 2 and 3 are angels. The host: one, then a demon
 const FORMS := {4: "", 5: "crate", 6: "tiki_torch"}   # the demons: one in its own body, with a minion and an aura, and two disguised
@@ -23,6 +24,8 @@ const THROUGH := {
 	"scripts/darkhouse_gloom.gd": [1, "so does the dark of the Darkhouse"],
 	"scripts/fire.gd": [2, "so do Hellfire's ball and its soot"],
 	"scripts/liquid_fire.gd": [1, "so does a burning puddle on uneven ground"],
+	"scripts/powerup_looks.gd": [1, "the mark over a power-up lying about, for the team it is for: it stays where it fell and goes with nobody (looked at below)"],
+	"scripts/powerups.gd": [1, "...and its name"],
 	"scripts/plain_first.gd": [2, "draws nothing: looks whether a material does"],
 	"scripts/editor.gd": [4, "Creative: the selection and its tabs, the brush's ring, the other builders' names"],
 	"scripts/editor_axes.gd": [1, "Creative: the axes"], "scripts/editor_locks.gd": [1, "Creative: the locks"],
@@ -80,6 +83,7 @@ func _run() -> void:
 	await frames(5)
 	_code()
 	_eyes()
+	await _pickups()
 	for host_is: String in ["angel", "demon"]:
 		await _round(host_is)
 		await _told()
@@ -151,6 +155,8 @@ func sees_through(m: Material) -> bool:
 		return m.no_depth_test or m.depth_test != BaseMaterial3D.DEPTH_TEST_DEFAULT or m.stencil_mode != BaseMaterial3D.STENCIL_MODE_DISABLED
 	if not m is ShaderMaterial or m.shader == null:
 		return false
+	if m.shader == PowerUpLooks._through:
+		return true   # (it reads the depth too, but to show just where something stands before it)
 	var code := RegEx.create_from_string("//[^\\n]*").sub(m.shader.code, "", true)
 	return RegEx.create_from_string("depth_test_disabled|depth_test_inverted|stencil_mode|\\bPOSITION\\s*\\.\\s*z\\s*[-+*/]?=[^=]|\\bDEPTH\\s*=[^=]").search(code) != null and not "hint_depth_texture" in code
 
@@ -180,6 +186,26 @@ func _eyes() -> void:
 		where[0].set(where[1], had)
 	check(saw == [0, 1, 1, 1, 1], "(...wherever it sits, and only then)", saw)
 	mi.free()
+
+
+# A power-up lying about may be seen through walls by its own team. It hangs on nobody, and stays put whoever goes by.
+func _pickups() -> void:
+	var ups = main.powerups
+	ups.show_item(990, "heal", Vector3(4, 0.45, 4))
+	var n: Node3D = ups.items[990]
+	await frames(3)
+	var at := n.global_position
+	main.player.global_position = at + Vector3(0.3, 0, 0)
+	await frames(5)
+	main.player.global_position = Vector3(-10, 0.1, 10)
+	await frames(5)
+	var now := n.global_position
+	check(through(n).size() == 2 and n.get_parent() == main.fx_parent() and not main.player.is_ancestor_of(n) and Vector2(now.x - at.x, now.z - at.z).length() < 0.001, "a power-up lying about: its mark and its name through walls, and neither goes with anybody", through(n))
+	ups.hide_item(990, false)
+	ups.show_item(991, "sense", Vector3(4, 0.45, 4))
+	ups.forget_other_team("demon")
+	check(not ups.items.has(991), "...and the other team's are forgotten")
+	await frames(3)
 
 
 # The host starts a round as it does for real, and the hunt is on: everybody in their place.

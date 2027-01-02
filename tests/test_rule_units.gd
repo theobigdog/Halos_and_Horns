@@ -73,7 +73,7 @@ func _go() -> void:
 	GameRules.current = GameRules.standard()
 	check(bad.is_empty(), "%d of them asked of the game itself: what one sees is what is played %s" % [real.size(), bad])
 
-	check(GameRules.show_value("pu_life", 1.0) == "40 s" and GameRules.show_value("cd_possess", 1.0) == "1.5 s" and GameRules.show_value("demon_size", 1.1) == "66%" and GameRules.show_value("angel_share", 0.5) == "50%" \
+	check(GameRules.show_value("pu_life", 1.0) == "40 s" and GameRules.show_value("cd_teleport", 1.0) == "12.5 s" and GameRules.show_value("demon_size", 1.1) == "66%" and GameRules.show_value("angel_share", 0.5) == "50%" \
 			and GameRules.show_value("hc_teleport", 3.0) == "100" and GameRules.show_value("throw_speed", 1.0) == "80 m/s", "how it is written")
 	var words := "\n".join(HostSets.in_words(HostSets.whole({"rules": {"pu_life": 0.5, "angel_share": 0.25}})))
 	check("20 s instead of 40 s" in words and "25% instead of 50%" in words, "What's different here: %s" % words.replace("\n", "; "))
