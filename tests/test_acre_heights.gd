@@ -1,0 +1,239 @@
+# Up and down on Restless Acre (Jan 1 2027): every stair, bridge, ladder, chute and passage of acre_heights.gd walked by the real player, both ways,
+# upright and crouched, as an angel, as a demon and as the large props that stand about there. Three hosts hear of every walk over a good, a bunching
+# and a bad line (test_movers_player.gd) and refuse none of it; they do refuse who goes under the land where nothing is dug. Run:
+#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower,bridge,chute,cata,ground,cheats: those parts)
+extends SceneTree
+
+const MapData = preload("res://scripts/map_data.gd")
+const Rides = preload("res://scripts/rides.gd")
+const NetGame = preload("res://scripts/net_game.gd")
+const S = preload("res://scripts/acre_heights_shapes.gd")
+const DT := 1.0 / 60.0
+
+var main: Node
+var player
+var failures := 0
+var clock := 1767300000.0
+var tower: Transform3D
+var who := ""
+
+
+class Host extends NetGame:
+	var clock := 1000.0
+	func now() -> float:
+		return clock
+
+
+class Wire extends MultiplayerAPIExtension:
+	func _rpc(_peer: int, _object: Object, _method: StringName, _args: Array) -> Error:
+		return OK
+	func _get_remote_sender_id() -> int:
+		return 7
+	func _get_unique_id() -> int:
+		return 1
+
+
+func check(cond: bool, what: String) -> void:
+	print(("PASS  " if cond else "FAIL  ") + what)
+	if not cond:
+		failures += 1
+
+
+func _initialize() -> void:
+	seed(20270101)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func step(n := 1) -> void:
+	for i in n:
+		clock += DT
+		Rides.preview_time = clock
+		await physics_frame
+		_tell()
+
+
+func _run() -> void:
+	Rides.preview_time = clock
+	await step(5)
+	main.load_map(MapData.load_file("res://maps/restless_acre.json"))
+	for p: Dictionary in main.map_data["pieces"]:
+		if p.get("kind", "") == "acre_bell_tower":
+			tower = Transform3D(Basis(Vector3.UP, deg_to_rad(MapData.vec(p["rot"]).y)), MapData.vec(p["pos"]))
+	var only := OS.get_environment("ONLY").split(",", false)
+	var parts := {"tower": _tower}
+	for role: String in ["angel", "demon"]:
+		await _round(role)
+		for part: String in parts:
+			if only.is_empty() or part in only:
+				await (parts[part] as Callable).call(role)
+	Rides.preview_time = -1.0
+	print("test_acre_heights: %d failure(s)" % failures)
+	quit(1 if failures > 0 else 0)
+
+
+func _round(role: String) -> void:
+	main.role = role
+	main.start_practice()
+	await step(5)
+	main.role = role
+	main.start_round()
+	await step(6)
+	main.time_left = 100000.0
+	player = main.player
+	player.frozen = false
+	for p in main.props:   # (the loose things are in the way of a walk by chance, not by the map)
+		if is_instance_valid(p):
+			p.global_position += Vector3(0, -400, 0)
+
+
+# As `kind` ("" our own body), our feet at `at`.
+func be(kind: String, at: Vector3) -> void:
+	_dismiss()
+	player.test_input = {}
+	if player.possessed_type != kind:
+		if player.possessed_type != "":
+			player.unpossess()
+		player.velocity = Vector3.ZERO
+		player.global_position = Vector3(0, 30, 24)
+		if kind != "":
+			player.force_possess(kind)
+	player.velocity = Vector3.ZERO
+	player.teleport_to(at)
+	player.global_position = at
+
+
+# Walks from place to place as somebody does who looks where they are going. Gives back "" when they got there, else where they stuck.
+func walk(to: Array, more := {}, near := 0.3, secs := 7.0) -> String:
+	for t: Vector3 in to:
+		var left := int(secs * 60.0)
+		while true:
+			var w: Vector3 = t - player.global_position
+			if Vector2(w.x, w.z).length() < near and absf(w.y) < 0.6:
+				break
+			left -= 1
+			if left < 0:
+				return "stuck at %s on the way to %s" % [player.global_position.snapped(Vector3.ONE * 0.01), t.snapped(Vector3.ONE * 0.01)]
+			player.stunned = 0.0
+			player.feared = 0.0
+			player.burning = 0.0
+			player.frozen = false
+			var l: Vector3 = player.move_basis().inverse() * Vector3(w.x, 0.0, w.z)
+			var d := {"dir": Vector2(l.x, l.z).normalized()}
+			d.merge(more)
+			player.test_input = d
+			await step()
+	player.test_input = {"dir": Vector2.ZERO, "sneak": more.get("sneak", false)}
+	return "ok"
+
+
+# One way there and back again, heard by the hosts. `bodies`: [what we are, crouched?].
+func both_ways(what: String, role: String, way: Array, bodies: Array) -> void:
+	for b: Array in bodies:
+		if b[0] != "" and role == "angel":
+			continue
+		who = "%s%s" % [b[0] if b[0] != "" else role, ", crouched" if b[1] else ""]
+		be(b[0], way[0])
+		await step(30)
+		watch(role)
+		var more := {"sneak": true} if b[1] else {}
+		var back := way.duplicate()
+		back.reverse()
+		var said: String = await walk(way.slice(1), more)
+		check(said == "ok", "%s, %s %s" % [who, what, said])
+		if said == "ok":
+			said = await walk(back.slice(1), more)
+			check(said == "ok", "   ...and back %s" % said)
+		verdict(what)
+
+
+# ---------------------------------------------------------------- the tower
+
+func _tower(role: String) -> void:
+	var way := [tower * Vector3(S.T_DOOR["x"], 0.1, 4.2), tower * Vector3(S.T_DOOR["x"], 0.1, 2.6), tower * S.t_corner(0)]
+	for f in 6:
+		way.append(tower * S.t_corner(f + 1))
+	way.append(tower * Vector3(0, S.T_FLOOR, -1.4))
+	way.append(tower * Vector3(-1.4, S.T_FLOOR, -1.4))
+	way.append(tower * Vector3(-1.4, S.T_FLOOR, 1.4))
+	await both_ways("up the bell tower's stair", role, way, [["", false], ["", true], ["crate", false], ["barrel", false], ["halloween/skull", false], ["halloween/lantern_standing", false]])
+
+
+# ---------------------------------------------------------------- the hosts (test_movers_player.gd)
+
+var hosts: Array = []
+var held := [[], [], []]
+var tick := 0
+var blocked := 0.0
+
+
+func watch(role: String) -> void:
+	_dismiss()
+	tick = 0
+	blocked = 0.0
+	for i in 3:
+		var h := Host.new()
+		h.main = main
+		h.is_host = true
+		h.phase = "hunting"
+		h.any_copy = true
+		h.auto_kick = false
+		h.name = "Host%d" % i
+		root.add_child(h)
+		h.set_process(false)
+		h.set_physics_process(false)
+		h.clock = clock
+		set_multiplayer(Wire.new(), h.get_path())
+		var rec: Dictionary = h._new_record("Honest")
+		rec["role"] = role
+		h._new_body(rec)
+		rec["in_round"] = true
+		h._reset_round_mirrors(rec)
+		rec["form"] = player.possessed_type
+		h.peers = {7: rec}
+		h._place(rec, player.global_position)
+		rec["grace_until"] = 0.0
+		rec["moved_until"] = 0.0
+		var body: Node3D = h._get_or_make_remote(rec["eid"])
+		body.snap = true
+		body.collision_layer = 0
+		hosts.append(h)
+
+
+func _dismiss() -> void:
+	for h in hosts:
+		h._clear_remotes()
+		h.free()
+	hosts = []
+	held = [[], [], []]
+
+
+func _tell() -> void:
+	if hosts.is_empty():
+		return
+	tick += 1
+	if tick % 2 == 1:
+		var word := [player.global_position, player.shown_yaw(), player.possessed_type, player.flying, player.sneaking, player.prop_pose(), player.ride_at]
+		held[0].append([clock] + word)
+		held[1].append([ceilf(clock * 10.0) / 10.0] + word)
+		if randf() < 0.004:
+			blocked = clock + randf_range(0.15, 0.5)
+		if randf() > 0.08:
+			held[2].append([maxf(clock + randf() * 0.03, blocked)] + word)
+	for n in 3:
+		var h = hosts[n]
+		h.clock = clock
+		while not held[n].is_empty() and float(held[n][0][0]) <= clock:
+			var w: Array = held[n].pop_front()
+			h.c_state(w[1], w[2], w[3], w[4], w[5], w[6], -1.0, w[7])
+
+
+func verdict(what: String) -> void:
+	var said := []
+	for h in hosts:
+		said += h.cheat_log.slice(0, 3)
+		if (h.peers[7]["valid_pos"] as Vector3).distance_to(player.global_position) > 1.5:
+			said.append("the host has them %.1f m off" % (h.peers[7]["valid_pos"] as Vector3).distance_to(player.global_position))
+	check(said.is_empty() and hosts.size() == 3, "   the hosts refuse nothing: %s %s" % [what, said if not said.is_empty() else ""])
+	_dismiss()

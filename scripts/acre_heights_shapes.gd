@@ -1,0 +1,400 @@
+# What the height on Restless Acre is drawn with (acre_heights.gd says what it is and what is solid): the bell tower, the rope-bridge, the staging,
+# the coffin chute, the catacomb. Built with the dungeon's kit (undercroft_shapes.gd) in its stone and its oak, so it stands well beside the wall
+# and the Crooked Crypt; the slates are the crypt's. The numbers both files need are here.
+extends RefCounted
+
+const U = preload("res://scripts/undercroft_shapes.gd")
+const FK = preload("res://scripts/fine_kit.gd")
+
+const WALL := 0.75            # a color's alpha: courses of cut stone at every height (refined_masonry.gd)
+const SLATE := Color(0.3, 0.33, 0.37)
+const IRON := Color(0.12, 0.115, 0.11)
+const BRONZE := Color(0.43, 0.31, 0.16)
+const ROPE := Color(0.5, 0.42, 0.3)
+
+
+static func stone(up := 0.0) -> Color:
+	return Color(U.M.STONE.lightened(up) if up >= 0.0 else U.M.STONE.darkened(-up), WALL)
+
+
+# ---------------------------------------------------------------- shapes more than one piece needs
+
+# A flat wall with holes: u to the right along it, y up, `o` its corner, facing `out`. Holes are outlines (u, y), the middles of their boxes the cuts.
+static func wall(b, o: Vector3, u: Vector3, up: Vector3, out: Vector3, outline: PackedVector2Array, holes: Array, col: Color) -> void:
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for p in outline:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var cuts := [lo.x]
+	for h: PackedVector2Array in holes:
+		var a := INF
+		var c := -INF
+		for p in h:
+			a = minf(a, p.x)
+			c = maxf(c, p.x)
+		if not cuts.any(func(x: float) -> bool: return absf(x - (a + c) * 0.5) < 0.001):
+			cuts.append((a + c) * 0.5)
+	cuts.append(hi.x)
+	cuts.sort()
+	for i in cuts.size() - 1:
+		var polys: Array = Geometry2D.intersect_polygons(outline, U.rect(cuts[i], cuts[i + 1], lo.y, hi.y))
+		for h: PackedVector2Array in holes:
+			var next := []
+			for p: PackedVector2Array in polys:
+				next.append_array(Geometry2D.clip_polygons(p, h))
+			polys = next
+		for p: PackedVector2Array in polys:
+			var ix := Geometry2D.triangulate_polygon(p)
+			for t in range(0, ix.size() - 2, 3):
+				var q := [p[ix[t]], p[ix[t + 1]], p[ix[t + 2]]].map(func(v: Vector2) -> Vector3: return o + u * v.x + up * v.y)
+				b.tri(q[0], out, q[1], out, q[2], out, col)
+
+
+# The sides of a hole through a wall, from `o` (on its one face) to `o` + deep. Edges that lie in `bare` (numbers) are left out.
+static func reveal(b, hole: PackedVector2Array, o: Vector3, u: Vector3, up: Vector3, deep: Vector3, col: Color, bare := []) -> void:
+	var mid := Vector2.ZERO
+	for p in hole:
+		mid += p / hole.size()
+	for i in hole.size():
+		if i in bare:
+			continue
+		var a := hole[i]
+		var c := hole[(i + 1) % hole.size()]
+		var n := Vector2(-(c - a).y, (c - a).x)
+		if n.dot(mid - (a + c) * 0.5) < 0.0:
+			n = -n
+		var pa := o + u * a.x + up * a.y
+		var pc := o + u * c.x + up * c.y
+		b.face(pa, pc, pc + deep, pa + deep, col, u * n.x + up * n.y)
+
+
+# An opening with a round head: foot at y0, half width r, the arch from `spring` up. Edge 0 is its foot.
+static func arched(x: float, r: float, y0: float, spring: float, n := 12) -> PackedVector2Array:
+	var out := PackedVector2Array([Vector2(x - r, y0), Vector2(x + r, y0)])
+	for i in n + 1:
+		out.append(Vector2(x + cos(PI * i / n) * r, spring + sin(PI * i / n) * r))
+	return out
+
+
+# A moulding round a square of half size r: prof [[height, r], ...] from its foot up, mitred at the corners.
+static func ring(b, prof: Array, col: Color, gap := [], at := Vector3.ZERO) -> void:
+	for i in prof.size() - 1:
+		var y0: float = prof[i][0]
+		var r0: float = prof[i][1]
+		var y1: float = prof[i + 1][0]
+		var r1: float = prof[i + 1][1]
+		for side in 4:
+			var out: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][side]
+			var u := Vector3.UP.cross(out)
+			var n := out * (y1 - y0) + Vector3.UP * (r0 - r1)
+			if side == 0 and not gap.is_empty():
+				b.face(at + Vector3(-r0, y0, r0), at + Vector3(gap[0], y0, r0), at + Vector3(gap[0], y1, r1), at + Vector3(-r1, y1, r1), col, n)
+				b.face(at + Vector3(gap[1], y0, r0), at + Vector3(r0, y0, r0), at + Vector3(r1, y1, r1), at + Vector3(gap[1], y1, r1), col, n)
+				continue
+			b.face(at + out * r0 - u * r0 + Vector3.UP * y0, at + out * r0 + u * r0 + Vector3.UP * y0, at + out * r1 + u * r1 + Vector3.UP * y1, at + out * r1 - u * r1 + Vector3.UP * y1, col, n)
+
+
+# A timber from a to c, `wide` across it on the level, `thick` the other way.
+static func beam(b, a: Vector3, c: Vector3, wide: float, thick: float, col: Color, bev := 0.008) -> void:
+	var way := (c - a).normalized()
+	var side := Vector3.UP.cross(way)
+	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
+	U.plank(b, (a + c) * 0.5, Vector3(wide, thick, a.distance_to(c)), 2, col, Basis(side, way.cross(side), way), bev)
+
+
+static func oak(d, up := 0.0) -> Color:
+	return Color(0.262, 0.212, 0.168).lightened(up + 0.1 * d.f()).darkened(0.16 * d.f())
+
+
+# ---------------------------------------------------------------- the bell tower
+
+const T_OUT := 2.4            # half its outside...
+const T_IN := 2.0             # ...and its inside
+const T_SHAFT := 0.8          # half the open shaft
+const T_STEP := Vector2(1.6 / 6.0, 1.1 / 6.0)
+const T_FLIGHT := 1.1
+const T_FLOOR := 6.6          # the bell floor (six flights up)
+const T_SILL := 7.55
+const T_SPRING := 8.1
+const T_ARCH := 1.0
+const T_TOP := 9.45
+const T_ROOF := 2.75
+const T_TIP := 13.2
+const T_DOOR := {"x": -1.375, "r": 0.575, "spring": 1.775}
+const T_THICK := 0.32         # the stair's
+const T_WAYS := [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK]      # which way each flight goes...
+const T_OUTS := [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT]      # ...and where its wall is
+const T_SLITS := [[1, 2.6, 3.5], [2, 1.0, 1.9], [2, 4.1, 5.0], [3, 2.1, 3.0], [3, 4.7, 5.6], [0, 4.6, 5.5]]   # side, from, to
+
+
+# A spot on flight f: s along it (0 to 1.6), y, w from the tower's middle out to the wall.
+static func t_at(f: int, s: float, y: float, w: float) -> Vector3:
+	return (T_WAYS[f % 4] as Vector3) * (s - T_SHAFT) + (T_OUTS[f % 4] as Vector3) * w + Vector3.UP * y
+
+
+# The landing at the foot of flight f: its middle, its height.
+static func t_corner(f: int) -> Vector3:
+	return (T_OUTS[f % 4] as Vector3) * 1.4 - (T_WAYS[f % 4] as Vector3) * 1.4 + Vector3.UP * T_FLIGHT * f
+
+
+static func t_hole(side: int) -> PackedVector2Array:
+	return arched(0.0, T_ARCH, T_FLOOR if side == 2 else T_SILL, T_SPRING)
+
+
+static func t_side(side: int) -> Transform3D:
+	var out: Vector3 = T_OUTS[side]
+	return Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), Vector3.ZERO)
+
+
+static func _tower() -> Array:
+	var b := U.Bag.new()          # stone
+	var w := U.Bag.new()          # oak
+	var sl := U.Bag.new()         # slates
+	var d := U.Dice.new(311)
+	var k := {}
+	_tower_walls(b, d)
+	_tower_stair(b, w, d)
+	_tower_bells(b, w, d, k)
+	_tower_roof(b, w, sl, d, k)
+	_tower_door(w, d, k)
+	var out := [["Stone", b.mesh(), "hung"], ["Oak", w.mesh(), "oak"], ["Slates", sl.mesh(), "slate"]]
+	for m: String in k:
+		out.append([m.trim_prefix("x_").capitalize(), FK.CP._end(k[m], true), m])
+	return out
+
+
+static func _tower_walls(b, d) -> void:
+	for side in 4:
+		var xf := t_side(side)
+		var u := xf.basis.x
+		var out := xf.basis.z
+		var holes := [t_hole(side)]
+		if side == 0:
+			holes.append(arched(T_DOOR["x"], T_DOOR["r"], -0.1, T_DOOR["spring"]))
+		for e: Array in T_SLITS:
+			if e[0] == side:
+				holes.append(U.rect(-0.08, 0.08, e[1], e[2]))
+		wall(b, out * T_OUT, u, Vector3.UP, out, U.rect(-T_OUT, T_OUT, 0.0, T_TOP + 0.02), holes, stone(0.1))
+		wall(b, out * T_IN, u, Vector3.UP, -out, U.rect(-T_IN, T_IN, 0.0, T_TOP + 0.02), holes, stone(0.02))
+		for h: PackedVector2Array in holes:
+			reveal(b, h, out * T_IN, u, Vector3.UP, out * (T_OUT - T_IN), Color(stone(0.06), U.HEWN))
+		# the slits' stones: one either side, a lintel, a sill
+		for e: Array in T_SLITS:
+			if e[0] != side:
+				continue
+			var m: float = (e[1] + e[2]) * 0.5
+			for s: float in [-1.0, 1.0]:
+				for q: Array in [[e[1], m, 0.17], [m, e[2], 0.24]]:
+					U.prism(b, U.rect(s * 0.08, s * (0.08 + float(q[2])), q[0], q[1]), T_OUT - 0.02, T_OUT + 0.035, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+			U.prism(b, U.rect(-0.36, 0.36, e[2], e[2] + 0.2), T_OUT - 0.02, T_OUT + 0.045, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+			U.prism(b, U.rect(-0.3, 0.3, e[1] - 0.13, e[1]), T_OUT - 0.02, T_OUT + 0.055, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+		# the belfry's arches: wedges over jambs, a coped parapet under three of them
+		var o := {"r": T_ARCH, "spring": T_SPRING, "rise": T_ARCH}
+		const N := 11
+		for i in N:
+			var key := i == N / 2
+			U.prism(b, U._wedge(o, PI * i / N, PI * (i + 1) / N, 0.34 if key else d.r(0.25, 0.3)), T_IN - 0.02, T_OUT + (0.07 if key else d.r(0.03, 0.045)), 0.016, U.tone(d.f(), 0.2 if key else 0.12), xf)
+		var foot := T_FLOOR if side == 2 else T_SILL
+		for s: float in [-1.0, 1.0]:
+			var n := 4 if side == 2 else 2
+			for i in n:
+				U.prism(b, U.rect(s * T_ARCH, s * (T_ARCH + [0.3, 0.2][i % 2]), lerpf(foot, T_SPRING - 0.1, float(i) / n), lerpf(foot, T_SPRING - 0.1, (i + 1.0) / n)), T_IN - 0.015, T_OUT + 0.035, 0.014, U.tone(d.f(), 0.1), xf)
+			U.prism(b, U.rect(s * (T_ARCH - 0.03), s * (T_ARCH + 0.34), T_SPRING - 0.1, T_SPRING), T_IN - 0.04, T_OUT + 0.06, 0.014, U.tone(d.f(), 0.18), xf)
+		if side != 2:
+			U.prism(b, U.rect(-T_ARCH, T_ARCH, T_SILL - 0.11, T_SILL), T_IN - 0.05, T_OUT + 0.08, 0.018, U.tone(d.f(), 0.18), xf)
+	# the corners' stones, long and short by turns
+	var y := 0.6
+	var i := 0
+	while y < T_TOP - 0.45:
+		var y1 := minf(y + 0.36 + 0.03 * ((i * 7) % 3), T_TOP - 0.3)
+		for c in 4:
+			var sx := 1.0 if c in [1, 2] else -1.0
+			var sz := 1.0 if c < 2 else -1.0
+			var long := (i + c) % 2 == 0
+			U.box(b, sx * (T_OUT + 0.035), sx * (T_OUT - (0.56 if long else 0.33)), y, y1, sz * (T_OUT + 0.035), sz * (T_OUT - (0.33 if long else 0.56)), 0.018, U.tone(d.f(), 0.13), [0 if sx > 0.0 else 1, 4 if sz > 0.0 else 5])
+		y = y1
+		i += 1
+	# the foot, a course under the belfry, the cornice: each slopes too steeply to stand on
+	ring(b, [[0.0, T_OUT + 0.16], [0.34, T_OUT + 0.16], [0.6, T_OUT - 0.01]], Color(stone(0.12), U.HEWN), [-2.22, -0.53])
+	ring(b, [[6.18, T_OUT - 0.01], [6.24, T_OUT + 0.1], [6.3, T_OUT + 0.1], [6.5, T_OUT - 0.01]], Color(stone(0.16), U.HEWN))
+	ring(b, [[9.12, T_OUT - 0.01], [9.2, T_OUT + 0.09], [9.28, T_OUT + 0.09], [9.34, T_OUT + 0.19], [9.47, T_OUT + 0.19]], Color(stone(0.16), U.HEWN))
+	# the doorway's stones
+	var xf := Transform3D(Basis(), Vector3(T_DOOR["x"], 0, 0))
+	var o := {"r": T_DOOR["r"], "spring": T_DOOR["spring"], "rise": T_DOOR["r"]}
+	for j in 9:
+		U.prism(b, U._wedge(o, PI * j / 9.0, PI * (j + 1) / 9.0, 0.33 if j == 4 else d.r(0.24, 0.285)), T_IN - 0.02, T_OUT + (0.1 if j == 4 else 0.065), 0.014, U.tone(d.f(), 0.2 if j == 4 else 0.12), xf)
+	for s: float in [-1.0, 1.0]:
+		var ys := [0.0, 0.52, 0.86, 1.36, T_DOOR["spring"]]
+		for j in 4:
+			U.prism(b, U.rect(s * 0.575, s * (0.575 + [0.3, 0.2, 0.28, 0.2][j]), ys[j], ys[j + 1]), T_IN - 0.015, T_OUT + (0.19 if j == 0 else 0.06), 0.015, U.tone(d.f(), 0.1), xf)
+
+
+static func _tower_stair(b, w, d) -> void:
+	# the floor inside, and the doorstep
+	for i in 5:
+		for j in 5:
+			U.cell(b, [Vector3(-2.02 + 0.808 * i, 0.03, -2.02 + 0.808 * j), Vector3(-2.02 + 0.808 * (i + 1), 0.03, -2.02 + 0.808 * j), Vector3(-2.02 + 0.808 * (i + 1), 0.03, -2.02 + 0.808 * (j + 1)),
+					Vector3(-2.02 + 0.808 * i, 0.03, -2.02 + 0.808 * (j + 1))], Vector3.UP, 0.012, 0.018, U.tone(d.f(), 0.0))
+	U.box(b, T_DOOR["x"] - 0.56, T_DOOR["x"] + 0.56, 0.0, 0.05, 1.99, 2.72, 0.015, U.tone(0.3, 0.1))
+	for f in 6:
+		var y0 := T_FLIGHT * f
+		var way: Vector3 = T_WAYS[f % 4]
+		var wall_w := T_IN + 0.03
+		var under := func(s: float) -> float: return 0.0 if f < 2 else y0 - T_THICK + T_FLIGHT * s / 1.6
+		# the treads: a worn stone each
+		for i in range(1, 6):
+			var s0 := T_STEP.x * i - 0.02
+			var s1 := T_STEP.x * (i + 1) + 0.03
+			var y := y0 + T_STEP.y * i
+			var c := []
+			for q in U.CORNERS:
+				c.append(t_at(f, s1 if q & 1 else s0, y if q & 2 else y - T_STEP.y - 0.02, wall_w if q & 4 else T_SHAFT))
+			U.block(b, c, 0.014, U.tone(d.f(), 0.05), [5])
+		# the body under them
+		var body := PackedVector2Array([Vector2(0, under.call(0.0)), Vector2(0, y0 - 0.03)])
+		for i in range(1, 7):
+			body.append(Vector2(T_STEP.x * i + 0.01, y0 + T_STEP.y * (i - 1) - 0.03))
+			if i < 6:
+				body.append(Vector2(T_STEP.x * i + 0.01, y0 + T_STEP.y * i - 0.03))
+		body.append(Vector2(1.61, under.call(1.6)))
+		wall(b, (T_OUTS[f % 4] as Vector3) * (T_SHAFT + 0.012) - way * T_SHAFT, way, Vector3.UP, -(T_OUTS[f % 4] as Vector3), body, [], stone(0.0))
+		if f >= 2:
+			b.face(t_at(f, 0.0, under.call(0.0), T_SHAFT + 0.012), t_at(f, 1.6, under.call(1.6), T_SHAFT + 0.012), t_at(f, 1.6, under.call(1.6), wall_w), t_at(f, 0.0, under.call(0.0), wall_w), Color(stone(-0.05), U.HEWN), Vector3.DOWN)
+		# the landing at its head
+		var at := t_corner(f + 1)
+		var low := 0.0 if f < 2 else at.y - T_THICK
+		var c0 := Vector3(signf(at.x), 0, signf(at.z))
+		var xs := [minf(c0.x * T_SHAFT, c0.x * wall_w), maxf(c0.x * T_SHAFT, c0.x * wall_w)]
+		var zs := [minf(c0.z * T_SHAFT, c0.z * wall_w), maxf(c0.z * T_SHAFT, c0.z * wall_w)]
+		U.box(b, xs[0], xs[1], at.y - 0.16, at.y, zs[0], zs[1], 0.014, U.tone(d.f(), 0.08))
+		if f < 5 or low < at.y - 0.17:
+			for e: Array in [[Vector3.LEFT, xs[0] + 0.012], [Vector3.RIGHT, xs[1] - 0.012], [Vector3.FORWARD, zs[0] + 0.012], [Vector3.BACK, zs[1] - 0.012]]:
+				var n: Vector3 = e[0]
+				if n.dot(c0) > 0.0:
+					continue   # (in the wall)
+				var u := Vector3.UP.cross(n)
+				var foot := Vector3(e[1], 0, (zs[0] + zs[1]) * 0.5) if n.x != 0.0 else Vector3((xs[0] + xs[1]) * 0.5, 0, e[1])
+				wall(b, foot, u, Vector3.UP, n, U.rect(-0.6, 0.6, low, at.y - 0.15), [], stone(0.0))
+			if f >= 2:
+				b.face(Vector3(xs[0], low, zs[0]), Vector3(xs[1], low, zs[0]), Vector3(xs[1], low, zs[1]), Vector3(xs[0], low, zs[1]), Color(stone(-0.05), U.HEWN), Vector3.DOWN)
+	# a post at each corner of the shaft, two rails along every flight
+	for e: Array in t_posts():
+		beam(w, Vector3(e[0], 0.0, e[1]), Vector3(e[0], e[2], e[1]), 0.12, 0.12, oak(d), 0.012)
+	for e: Array in t_rails():
+		beam(w, e[0], e[1], 0.05, 0.1 if e[2] else 0.07, oak(d, 0.05), 0.01)
+
+
+# [x, z, how high]
+static func t_posts() -> Array:
+	return [[0.72, 0.72, 6.62], [0.72, -0.72, 7.7], [-0.72, -0.72, 6.42], [-0.72, 0.72, 7.7], [-0.72, 1.94, 7.7]]
+
+
+# [from, to, is it the upper one]
+static func t_rails() -> Array:
+	var out := []
+	for f in 6:
+		for up: float in [0.5, 0.95]:
+			var y := T_FLIGHT * f + up
+			out.append([t_at(f, 0.1, y + T_FLIGHT * 0.1 / 1.6, 0.74), t_at(f, 1.5, y + T_FLIGHT * 1.5 / 1.6, 0.74), up > 0.9])
+	for up: float in [0.5, 0.95]:
+		out.append([Vector3(-0.72, T_FLOOR + up, 0.74), Vector3(-0.72, T_FLOOR + up, 1.94), up > 0.9])
+	return out
+
+
+static func _tower_bells(b, w, d, k: Dictionary) -> void:
+	# the boards: along the far wall, then along the west one, over joists
+	for i in 6:
+		var z := -1.98 + 0.2 * (i + 0.5)
+		U.plank(w, Vector3(-0.6, T_FLOOR - 0.035, z), Vector3(2.8, 0.07, 0.192), 0, oak(d), Basis(), 0.006)
+		var x := -1.98 + 0.2 * (i + 0.5)
+		U.plank(w, Vector3(x, T_FLOOR - 0.035, 0.605), Vector3(0.192, 0.07, 2.8), 2, oak(d), Basis(), 0.006)
+	beam(w, Vector3(-2.05, T_FLOOR - 0.15, -0.9), Vector3(0.85, T_FLOOR - 0.15, -0.9), 0.14, 0.16, oak(d, -0.05))
+	beam(w, Vector3(-0.9, T_FLOOR - 0.15, -0.83), Vector3(-0.9, T_FLOOR - 0.15, 2.05), 0.14, 0.16, oak(d, -0.05))
+	# the beam, its straps, the bell
+	beam(w, Vector3(0, 9.3, -2.1), Vector3(0, 9.3, 2.1), 0.22, 0.24, oak(d))
+	FK.into(FK.s(k, "x_coin"), Transform3D(Basis(), Vector3(0, 8.38, 0)), func(t: SurfaceTool) -> void:
+		var dark := BRONZE.darkened(0.45)
+		FK.turn(t, [[0.5, 0.06, dark], [0.545, 0.0, BRONZE], [0.575, 0.03], [0.55, 0.08], [0.545, 0.1, BRONZE.darkened(0.2), true], [0.475, 0.2, BRONZE], [0.415, 0.36], [0.375, 0.52, BRONZE, true], [0.385, 0.535], [0.375, 0.55, BRONZE, true],
+				[0.345, 0.64], [0.27, 0.73], [0.12, 0.78], [0.0, 0.79]], 32, 0.3)
+		FK.turn(t, [[0.0, 0.74, dark], [0.25, 0.7], [0.33, 0.6], [0.385, 0.36], [0.445, 0.2], [0.5, 0.06]], 32, 0.3))
+	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for s: float in [-1.0, 1.0]:
+			FK.sweep(t, [Vector3(s * 0.075, 9.1, 0), Vector3(s * 0.135, 9.2, 0), Vector3(s * 0.135, 9.4, 0), Vector3(s * 0.09, 9.437, 0)], [Vector2(0.03, 0.012), Vector2(0.03, 0.012), Vector2(0.03, 0.012), Vector2(0.03, 0.012)], IRON, 6, 0.1, Vector3.BACK)
+		FK.sweep(t, [Vector3(0, 9.12, 0), Vector3(0.01, 8.8, 0.01), Vector3(0.02, 8.5, 0.0)], [0.02, 0.022, 0.03], IRON, 8, 0.2)
+		FK.into(t, Transform3D(Basis(), Vector3(0.02, 8.47, 0)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.075, 0.085, 0.075), IRON, 8, 10, 0.4)))
+	# its rope down the shaft, a striped grip for the hands
+	var way := []
+	for i in 15:
+		var t := i / 14.0
+		way.append(Vector3(0.02 + 0.05 * sin(t * 5.0), lerpf(8.46, 1.15, t), 0.04 * sin(t * 7.0 + 1.0)))
+	FK.into(FK.s(k, "x_rope"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		FK.sweep(t, way, way.map(func(_p: Vector3) -> float: return 0.016), ROPE, 7, 0.6)
+		var end: Vector3 = way[14]
+		FK.sweep(t, [end + Vector3(0, 0.02, 0), end + Vector3(0, -0.06, 0), end + Vector3(0.0, -0.12, 0)], [0.018, 0.045, 0.012], ROPE.darkened(0.1), 8, 0.7))
+
+
+static func _tower_roof(b, w, sl, d, k: Dictionary) -> void:
+	# boards overhead, out to the eaves
+	for i in 22:
+		var z := -T_ROOF + 0.25 * (i + 0.5)
+		U.plank(w, Vector3(0, T_TOP + 0.02, z), Vector3(T_ROOF * 2.0 - 0.02, 0.03, 0.243), 0, oak(d, -0.06))
+	var y0 := T_TOP + 0.035
+	var y1 := y0 + 0.09
+	var tip := Vector3(0, T_TIP, 0)
+	for side in 4:
+		var out: Vector3 = T_OUTS[side]
+		var u := Vector3.UP.cross(out)
+		var n := (out * (T_TIP - y1) + Vector3.UP * T_ROOF).normalized()
+		var a := out * T_ROOF - u * T_ROOF
+		var c := out * T_ROOF + u * T_ROOF
+		sl.face(a + Vector3.UP * y0, c + Vector3.UP * y0, c + Vector3.UP * y1, a + Vector3.UP * y1, SLATE.darkened(0.25), out)
+		sl.tri(a + Vector3.UP * y1, n, c + Vector3.UP * y1, n, tip, n, SLATE.darkened(0.05 * (side % 2)))
+	sl.face(Vector3(-T_ROOF, y0, -T_ROOF), Vector3(T_ROOF, y0, -T_ROOF), Vector3(T_ROOF, y0, T_ROOF), Vector3(-T_ROOF, y0, T_ROOF), SLATE.darkened(0.3), Vector3.DOWN)
+	# lead along the four hips
+	FK.into(FK.s(k, "x_pewter"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for c in 4:
+			var foot := Vector3(T_ROOF * (1.0 if c in [1, 2] else -1.0), y1, T_ROOF * (1.0 if c < 2 else -1.0))
+			FK.sweep(t, [foot * Vector3(1.004, 1, 1.004), foot.lerp(tip, 0.5), tip], [0.055, 0.05, 0.045], Color(0.3, 0.32, 0.35), 8, 0.1 * c)
+		FK.into(t, Transform3D(Basis(), Vector3(0, T_TIP - 0.25, 0)), func(q: SurfaceTool) -> void:
+			FK.turn(q, [[0.2, -0.02, Color(0.3, 0.32, 0.35)], [0.1, 0.24], [0.075, 0.3], [0.11, 0.36], [0.13, 0.42], [0.1, 0.49], [0.03, 0.54], [0.0, 0.54]], 16, 0.3)))
+	# the vane: a ring for the blessed, two horns for the damned
+	var top := T_TIP + 0.27
+	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		FK.sweep(t, [Vector3(0, top, 0), Vector3(0, top + 1.05, 0)], [0.024, 0.014], IRON, 8, 0.2)
+		for s: float in [-1.0, 1.0]:
+			var pts := []
+			for i in 9:
+				var q := i / 8.0
+				pts.append(Vector3(0, top + 0.42 + 0.3 * q * q + 0.06 * q, s * (0.03 + 0.42 * sin(q * 1.75))))
+			FK.sweep(t, pts, [0.03, 0.036, 0.036, 0.034, 0.03, 0.025, 0.019, 0.012, 0.003], IRON, 8, 0.3, Vector3.UP))
+	FK.into(FK.s(k, "x_coin"), Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, top + 1.13, 0)), func(t: SurfaceTool) -> void:
+		var pts := []
+		for i in 25:
+			pts.append(Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * 0.2)
+		FK.sweep(t, pts, pts.map(func(_p: Vector3) -> float: return 0.022), Color(0.72, 0.56, 0.24), 8, 0.4, Vector3.UP, false))
+
+
+# The door, flung wide: its leaf lies back against the wall.
+static func _tower_door(w, d, k: Dictionary) -> void:
+	var x0 := -0.72
+	for i in 5:
+		var a := x0 + 0.228 * i
+		var m := (a + 0.114 - (x0 + 0.57)) / 0.57
+		var h: float = T_DOOR["spring"] + 0.56 * sqrt(maxf(1.0 - m * m, 0.0)) - 0.06
+		U.plank(w, Vector3(a + 0.114, 0.07 + h * 0.5, 2.5), Vector3(0.222, h, 0.05), 1, oak(d, 0.06), Basis(), 0.007)
+	for y: float in [0.42, 1.5]:
+		U.plank(w, Vector3(x0 + 0.57, y, 2.545), Vector3(1.06, 0.15, 0.04), 0, oak(d), Basis(), 0.008)
+	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
+		for y: float in [0.42, 1.5]:
+			FK.chunk(t, Vector3(x0 + 0.45, y, 2.57), Vector3(0.95, 0.055, 0.014), 0.005, IRON)
+			FK.sweep(t, [Vector3(x0 - 0.03, y - 0.06, 2.55), Vector3(x0 - 0.03, y + 0.06, 2.55)], [0.022, 0.022], IRON, 8, 0.2)
+			for i in 4:
+				FK.into(t, Transform3D(Basis(), Vector3(x0 + 0.08 + 0.27 * i, y, 2.577)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.018, 0.018, 0.01), IRON, 4, 6, 0.1)))
+
+
+# kind, look -> [[mesh's name, mesh, material], ...]
+static func build(kind: String, _look: int) -> Array:
+	match kind:
+		"acre_bell_tower": return _tower()
+	return []

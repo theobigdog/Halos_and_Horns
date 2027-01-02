@@ -342,6 +342,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/everything_must_go_pieces.gd",
 	"res://scripts/neon_signs.gd",
 	"res://scripts/undercroft_pieces.gd",
+	"res://scripts/acre_heights.gd",
 	"res://scripts/realm_pages.gd",
 	"res://scripts/vote_screen.gd",
 	"res://scripts/well_done_pieces.gd",

@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_trees()
 	_lawn()
 	k.shrine(3.4, -3.0, 0.03)   # (by the oak, between the blessed and the damned)
+	_heights()
 	k.finished = true
 	k.save("restless_acre")
 	quit()
@@ -345,3 +346,29 @@ func _trees() -> void:
 	k.b("leaf_fall", -7.4, -17.0, 0, {"loose": true, "look": 1, "size": [0.8, 0.9, 1.2]})
 	for l: Array in [[2.2, 3.4, 4.6], [-2.6, 3.4, -0.6]]:   # (from below into the great oak's crown)
 		k.light(l[0], l[1], l[2], "#ffa24a", 8.0, 2.6)
+
+
+# ---------------------------------------------------------------- up and down (Ted, Jan 1 2027; acre_heights.gd)
+
+# All of it comes after what was there before, and throws no dice: every older piece stays where Ted knows it. What was in the way is moved by name.
+func _heights() -> void:
+	_shift("table_tomb", 7.6, -21.4, 8.9, -22.6)
+	_shift("acre_lamp", 2.4, -21.0, 2.2, -23.0)
+	_shift("halloween/skull", 6.01, -19.02, 7.7, -18.3)
+	_shift("evil_fingers", 7.0, -20.0, 7.9, -19.3)
+	k.b("acre_bell_tower", 4.4, -19.9, -90, {"loose": true})
+
+
+# The one piece of this kind that stands there goes somewhere else.
+func _shift(what: String, x: float, z: float, x1: float, z1: float) -> void:
+	var p := _the(what, x, z)
+	if not p.is_empty():
+		p["pos"] = [x1, p["pos"][1], z1]
+
+
+func _the(what: String, x: float, z: float) -> Dictionary:
+	for p: Dictionary in k.pieces:
+		if what in [str(p.get("kind", "")), str(p.get("prop", "")), str(p.get("model", ""))] and Vector2(p["pos"][0] - x, p["pos"][2] - z).length() < 0.06:
+			return p
+	k.said.append("no %s at %.2f, %.2f" % [what, x, z])
+	return {}

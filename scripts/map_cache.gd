@@ -142,6 +142,7 @@ const STORES := {
 	"town_windows": ["_meshes"],                 # the same
 	"tree_lights": ["_cache"],                   # tree or building, size (the tree itself is the one that asked first, kept or not)
 	"undercroft_pieces": ["_built", "_solids"],  # kind, look; kind
+	"acre_heights": ["_built", "_solids"],       # kind
 	"vehicles": ["_plate_spots"],                # the vehicle, noted as it is built (so both or none)
 	"volley_net": ["_cache"], "net_courts": ["_cache"],   # kind, look, size
 	"waterfall": ["_cache", "_foam"],            # look; look, detail

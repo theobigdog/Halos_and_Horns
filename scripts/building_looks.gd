@@ -196,6 +196,8 @@ static func names(kind: String) -> Array:
 		return HB.WetStreet.looks(kind)
 	if HB.UndercroftPieces.has(kind):   # (Dec 23)
 		return HB.UndercroftPieces.looks(kind)
+	if HB.AcreHeights.has(kind):   # (Jan 1 2027)
+		return HB.AcreHeights.looks(kind)
 	if HB.WellDonePieces.has(kind):   # (Dec 25)
 		return HB.WellDonePieces.looks(kind)
 	if HB.MuseumPieces.has(kind):   # (Dec 25)
