@@ -11,6 +11,16 @@ static func put(main: Node, index: int) -> void:
 	main.player.become_possessed(str(prop.get_meta("prop_type")), at, yaw)
 
 
+# ...and the prop back where it was, for a test that goes past them all: what stands on it would fall, one after the other.
+static func back(main: Node, index: int) -> void:
+	var prop: Node3D = main.props[index]
+	prop.visible = true
+	prop.add_to_group("prop")
+	for c in prop.get_children():
+		if c is CollisionShape3D:
+			c.disabled = false
+
+
 # The same online, for the probes (every game calls it each step; `t`: the round's clock there, `from`: when): the host sends the demon called `who`
 # there and takes the prop away, their own game makes them it where that prop is on their own screen, and the others' games take it away.
 static func online(main: Node, index: int, t: float, from: float, who := "Ben") -> void:

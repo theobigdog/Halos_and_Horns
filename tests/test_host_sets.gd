@@ -249,7 +249,7 @@ func _older() -> void:
 # A standard that moves in a later version (here: angel damage, and the size of demons).
 func _moved() -> void:
 	var then := HostSets.old_standard()
-	check(HostSets.WAS_STANDARD.size() == 120 and then["demon_size"] == 1.1, "the standard of v0.21.1 is written down (%d rules)" % HostSets.WAS_STANDARD.size())
+	check(HostSets.WAS_STANDARD.size() == 119 and then["demon_size"] == 1.1, "the standard of v0.21.1 is written down, but for the skill that is out since (%d rules)" % HostSets.WAS_STANDARD.size())
 	var later := GameRules.standard()
 	later["damage"] = 0.75
 	later["demon_size"] = 1.2

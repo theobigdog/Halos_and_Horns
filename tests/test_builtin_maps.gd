@@ -503,6 +503,7 @@ func _take_over() -> void:
 		# (falling already: what it lay on was taken over before it; what rides goes on riding meanwhile)
 		if main.player.possessed_type == "" or off.y < -0.1 or off.length() > 0.6 or (not rode and off.y > -0.01 and off.length() > 0.02):
 			wrong.append("%s at %s: off by %s" % [prop.get_meta("prop_type"), at.snapped(Vector3.ONE * 0.1), off.snapped(Vector3.ONE * 0.01)])
+		InItsPlace.back(main, prop.get_meta("prop_index"))
 		await ticks(1)
 	check(walled.is_empty(), "......none of them stands in a stone or a wall %s" % [walled if not walled.is_empty() else ""])
 	check(wrong.is_empty(), "......a demon who is one of the %d loose props put there stays where it stood %s" % [n, wrong if not wrong.is_empty() else ""])
