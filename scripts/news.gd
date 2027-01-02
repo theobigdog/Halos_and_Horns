@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.26.1", "date": "January 2", "title": "Mind the gap", "look": "hv", "map": "stairway",
+		"says": "A new map, Stairway Under Repair: angels hop up the clouds, demons ride the ember vents, and the ramps are for everybody. Restless Acre has a bell tower to climb and a catacomb to hide in.",
+		"also": "Also: Skin Swap takes the place of Possess, props roll and tumble more like real ones, and banners are cloth you can run through."},
 	{"version": "0.26.0", "date": "January 1", "title": "Out of the sky", "look": "hv", "map": "holy_haven",
 		"says": "Angels fall out of the sky as the exorcising begins, and demons climb out of the ground. Four new skills: Wing and a Prayer, Righteous Chains, Hound Out of Hell and Skin Swap.",
 		"also": "Also: try on what you don't own yet, and ride a demon's back."},
