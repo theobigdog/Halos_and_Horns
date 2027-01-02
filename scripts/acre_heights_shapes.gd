@@ -282,14 +282,14 @@ static func _tower_stair(b, w, d) -> void:
 				b.face(Vector3(xs[0], low, zs[0]), Vector3(xs[1], low, zs[0]), Vector3(xs[1], low, zs[1]), Vector3(xs[0], low, zs[1]), Color(stone(-0.05), U.HEWN), Vector3.DOWN)
 	# a post at each corner of the shaft, two rails along every flight
 	for e: Array in t_posts():
-		beam(w, Vector3(e[0], 0.0, e[1]), Vector3(e[0], e[2], e[1]), 0.12, 0.12, oak(d), 0.012)
+		beam(w, Vector3(e[0], e[3], e[1]), Vector3(e[0], e[2], e[1]), 0.12, 0.12, oak(d), 0.012)
 	for e: Array in t_rails():
 		beam(w, e[0], e[1], 0.05, 0.1 if e[2] else 0.07, oak(d, 0.05), 0.01)
 
 
-# [x, z, how high]
+# [x, z, how high, from where]. (The last one, by the wall, only from the bell floor up: further down it stood in the stair, and a skull caught on it.)
 static func t_posts() -> Array:
-	return [[0.72, 0.72, 6.62], [0.72, -0.72, 7.7], [-0.72, -0.72, 6.42], [-0.72, 0.72, 7.7], [-0.72, 1.94, 7.7]]
+	return [[0.72, 0.72, 6.62, 0.0], [0.72, -0.72, 7.7, 0.0], [-0.72, -0.72, 6.42, 0.0], [-0.72, 0.72, 7.7, 0.0], [-0.72, 1.94, 7.7, T_FLOOR - 0.06]]
 
 
 # [from, to, is it the upper one]

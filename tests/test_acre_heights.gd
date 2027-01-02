@@ -173,6 +173,12 @@ func _tower(role: String) -> void:
 	way.append(tower * Vector3(-1.4, S.T_FLOOR, -1.4))
 	way.append(tower * Vector3(-1.4, S.T_FLOOR, 1.4))
 	await both_ways("up the bell tower's stair", role, way, [["", false], ["", true], ["crate", false], ["barrel", false], ["halloween/skull", false], ["halloween/lantern_standing", false]])
+	# the same along the wall (a post that stood there held whatever has flat sides)
+	var close := [tower * S.t_corner(0)]
+	for f in 6:
+		var c := S.t_corner(f + 1)
+		close.append(tower * (c * Vector3(1.6 / 1.4, 1, 1.6 / 1.4)))
+	await both_ways("up the stair, close by the wall", role, close, [["", false], ["halloween/skull", false], ["halloween/lantern_standing", false]])
 
 
 # ---------------------------------------------------------------- over to the crypt's roof, and down again

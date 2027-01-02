@@ -164,7 +164,7 @@ static func _tower() -> Array:
 				land.append_array([S.t_at(f, 1.8, y, w), S.t_at(f, 2.8, y, w)])
 		out.append(Solid._hull(land))
 	for e: Array in S.t_posts():
-		var p := Solid._box(e[0] - 0.06, e[0] + 0.06, 0.0, e[2], e[1] - 0.06, e[1] + 0.06)
+		var p := Solid._box(e[0] - 0.06, e[0] + 0.06, e[3], e[2], e[1] - 0.06, e[1] + 0.06)
 		p.append("rail")
 		out.append(p)
 	for e: Array in S.t_rails():
