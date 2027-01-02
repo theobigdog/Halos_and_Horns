@@ -3,7 +3,7 @@
 # the picture Ted's wife sent: a round, cheerful face with a big open smile, light brown hair pulled back under the toque
 # with loose strands round her face, bold rainbow cat-eye glasses and small heart earrings. A game character carrying a
 # few recognisable traits, never a portrait. On the women's shared skull and face (woman_face.gd), with:
-#   - her own solid (_sdf): woman_face.gd's with full cheeks, the lower face's sides a little fuller (pushed out only
+#   - her own solid (_sdf): woman_face.gd's with soft cheeks, the lower face's sides a touch fuller (pushed out only
 #     beside the features, never the eyes, nose or mouth), its closed lips swapped for an open grin: the upper teeth
 #     showing, the corners lifted, the cheeks pushed up beside them;
 #   - ears (her hair is drawn back), a small white enamel heart hanging from each lobe;
@@ -212,8 +212,8 @@ static func lip_bot(x: float) -> float:
 
 # ---- the skull and face: woman_face.gd's, rounder, its closed lips swapped for her grin ----
 
-# (full round cheeks, a small nose; the lips' width hers, no smile term: her own mouth replaces them)
-const FACE := {"mouth_w": MOUTH_W, "smile": 0.0, "eye_w": EYE_W, "cheeks": 1.0, "nose": 0.78, "chin": 0.0}
+# (soft cheeks, halfway between full round ones and the other women's; a small nose; the lips' width hers, no smile term: her own mouth replaces them)
+const FACE := {"mouth_w": MOUTH_W, "smile": 0.0, "eye_w": EYE_W, "cheeks": 0.5, "nose": 0.78, "chin": 0.0}
 static var _fo: Dictionary = WF.opts(FACE)
 static var _tab := PackedFloat32Array()
 
@@ -221,14 +221,14 @@ static var _tab := PackedFloat32Array()
 # How far the lower face's sides are pushed out at height y (design units): from the cheekbones down the jaw, fading
 # out above (the eyes and temples untouched) and under the jaw.
 static func _widen(y: float) -> float:
-	return 0.0085 * smoothstep(0.012, -0.03, y) * smoothstep(-0.142, -0.1, y)
+	return 0.00425 * smoothstep(0.012, -0.03, y) * smoothstep(-0.142, -0.1, y)
 
 
 # (Dec 15, second pass: still slim beside the picture) the lower face scaled out in x as well, from just under the
 # cheekbones down through the jaw (a share of x), on the face's front only, easing off before the jaw's underside (a wider
 # underside showed past the neck from the side).
 static func _scale_x(y: float) -> float:
-	return 0.075 * smoothstep(-0.004, -0.04, y) * (1.0 - smoothstep(-0.085, -0.125, y))
+	return 0.0375 * smoothstep(-0.004, -0.04, y) * (1.0 - smoothstep(-0.085, -0.125, y))
 
 
 # The head as a solid (> 0 inside, q from DC): woman_face.gd's, its sides pushed out by _widen only past 3.4 cm from her

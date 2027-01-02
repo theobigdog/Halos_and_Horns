@@ -513,7 +513,7 @@ float lip_top(float x) {
 }
 float lip_bot(float x) { float m = mm(x); return mline(x) - 0.0082 * pw(max(1.0 - m * m, 0.0), 0.62); }
 
-// ---- the stubble: how thick it grows here (0..1), a function of the rest position, so the head and the neck agree
+// ---- the stubble: how thick it grows here (0..1), a function of the rest position. On the head only: the neck stays clear
 float stubble(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
@@ -526,7 +526,8 @@ float stubble(vec3 q) {
 	float mo = smoothstep(NOSE_Y - 0.011, NOSE_Y - 0.019, y + jit * 0.4) * (1.0 - smoothstep(MOUTH_W + 0.002, MOUTH_W + 0.014, ax + jit));
 	s = max(s, mo);
 	// not on the nose's wings, nor behind the sideburn (the scalp's hair takes over there)
-	s *= smoothstep(1.5, 1.36, az);
+	// (under the jaw it thins out softly toward the back: no upright edge there)
+	s *= mix(smoothstep(1.5, 1.36, az), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
 	// the lips clear, a soft edge round them
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W - 0.0006);
@@ -801,9 +802,9 @@ void fragment() {
 		if (!neck && q.y < -0.1) {
 			c *= 1.0 - 0.1 * smoothstep(-0.225, -0.17, q.y) * smoothstep(-0.12, -0.155, q.y) * smoothstep(-0.02, 0.04, q.z);
 		}
-		// the stubble (on the head and the neck alike: one function of the rest position): a cool shadow in the skin
-		// that reads at a distance, fine dark hairs up close
-		float st = stubble(q);
+		// the stubble (on the head only, none on the neck): a cool shadow in the skin that reads at a distance, fine dark
+		// hairs up close
+		float st = neck ? 0.0 : stubble(q);
 		if (st > 0.0) {
 			c = mix(c, mix(c * vec3(0.85, 0.85, 0.9), stubble_col, 0.2), st * 0.68);
 			float k = 4200.0;
