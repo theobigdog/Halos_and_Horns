@@ -81,7 +81,7 @@ static func lift(k: Pen) -> void:
 	var door := back + 0.09                                                # the doors' face, 21 cm further in
 	var hw := 1.0
 	var tall := 2.2
-	var steel := Color(0.70, 0.725, 0.74, 0.5)                             # (0.5: big polished sheets, office_shaders.gd)
+	var steel := Color(0.70, 0.725, 0.74, 1.0)
 	var dull := steel.darkened(0.30)
 	var stone := Color(0.30, 0.255, 0.225, 1.0)
 	k.box(Vector3(0, s.y * 0.5, (back + door) * 0.5), Vector3(s.x, s.y, door - back))
@@ -146,7 +146,7 @@ static func lift(k: Pen) -> void:
 		k.lathe(Vector3(px, 1.14 + 0.18 * sg, f + 0.012), [[0.007, 0.0], [0.006, 0.003], [0.0, 0.0035]], 8, dull, S.METAL, Basis(Vector3.RIGHT, PI * 0.5))
 	# ...and at the left what it carries
 	k.bar(Vector3(-px, 1.45, f + 0.004), Vector3(0.25, 0.20, 0.010), Room.BRONZE.lightened(0.45), S.METAL, 0.003)
-	k.words("CAPACITY", _on(-px, 1.485, f + 0.0095), 0.030, INK, {"weight": 0.18, "gap": 0.24, "fit": 0.21})
+	k.words("CAPACITY", _on(-px, 1.485, f + 0.0095), 0.032, INK, {"weight": 0.2, "gap": 0.24, "fit": 0.21})
 	k.words("13 SOULS", _on(-px, 1.405, f + 0.0095), 0.038, INK, {"weight": 0.2, "gap": 0.24, "fit": 0.21})
 
 
