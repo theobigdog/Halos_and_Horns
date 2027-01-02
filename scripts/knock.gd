@@ -822,7 +822,8 @@ func _settle(tell := true) -> void:
 		basis = (basis * _rolling).orthonormalized()
 		_rolling = Basis.IDENTITY
 	_apply()
-	if tell and _life > 0.0 and _as == null and Beside.in_one(self):
+	var ends_in := _life > 0.0 and _as == null and Beside.in_one(self)   # (after a fall the host worked out as well: another may have come to lie there meanwhile)
+	if ends_in:
 		prop.set_meta("leans", "in")   # (it came to rest in something loose: out of there it has to go, main._settle_props)
 	if by_hand:
 		return
@@ -843,6 +844,8 @@ func _settle(tell := true) -> void:
 				main._settle_props(prop.global_position)   # (knocked off what it leant on: down it goes)
 			else:
 				main._settle_props(Vector3.INF, [index])
+	elif ends_in and not rides and not disguise and index >= 0 and main and main.is_authority() and main.get("held_up") != null and main.held_up._once_more(prop.get_instance_id()):
+		main._settle_props(Vector3.INF, [index])
 	# Leave the node (and its sound) for a moment, then tidy up, unless it got
 	# shoved again in the meantime.
 	get_tree().create_timer(1.0).timeout.connect(func():
