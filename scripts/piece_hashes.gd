@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "d7a504841d2cd6286d678cba5a05e2d1600189b7",
+	"crowns": "76807345b7d12659db42a09e78d133119dca07df",
 	"res://scripts/tall/knight.gd": "d152e18b56a39a5ef21483002d439ddf2f272f95",
 	"res://scripts/tall/knight_bare.gd": "1553972634335e26ad435b3967b3e68720e2618f",
 	"res://scripts/tall/knight_amari.gd": "9f49c832304405f69192a798210d18b84730c72a",
