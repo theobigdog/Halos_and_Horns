@@ -230,8 +230,8 @@ snow_and_rain 441 54
 soft_props 125 26
 sounds 57 34
 sports 18 16
-stack_net.sh 11 32
-stack_net.sh:relay 11 37
+stack_net.sh 10 32
+stack_net.sh:relay 10 37
 stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
