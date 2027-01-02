@@ -47,9 +47,9 @@ const EAR := HE.MAN
 # The hairline by the angle round the head (0 the front, PI the back): a natural line across the forehead, a little
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
-const HAIRLINE := [[0.0, 0.083], [0.2, 0.086], [0.4, 0.099], [0.55, 0.104], [0.68, 0.093], [0.8, 0.069],
-		[0.875, 0.05], [0.922, 0.038], [0.976, 0.008], [1.04, -0.006], [1.11, -0.008], [1.201, 0.012], [1.311, 0.042],
-		[1.615, 0.04], [1.91, -0.01], [2.391, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.083], [0.2, 0.086], [0.4, 0.099], [0.55, 0.104], [0.648, 0.093], [0.719, 0.069],
+		[0.763, 0.05], [0.792, 0.038], [0.846, 0.008], [0.91, -0.006], [0.98, -0.008], [1.071, 0.012], [1.181, 0.042],
+		[1.485, 0.04], [1.784, -0.01], [2.387, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -144,7 +144,7 @@ static func lip_bot(x: float) -> float:
 # ---------------- the beard (the same mask is in SHADER's beard_sd) ----------------
 # The beard's top edge by the angle round the face (az from the front): over the jaw, rising to the sideburns.
 static func strap_top(az: float) -> float:
-	return -0.071 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(0.97, 1.135, az)
+	return -0.071 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.719, 1.02, az) + 0.03 * smoothstep(0.84, 1.005, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows. Along the jaw, a moustache joined down
@@ -164,7 +164,7 @@ static func beard_sd(q: Vector3) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.205 + 0.345 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
+	sd = minf(sd, (1.075 + 0.475 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
 	return sd
 
 
@@ -358,8 +358,8 @@ const LOCKS := [
 	[3.5, 1.95, -1.3, 0.1, 0.012, 0.021, 0.1, 0.05, 0.013], [2.86, 1.3, -1.15, -0.16, 0.011, 0.018, 0.05, 0.1, 0.013],
 	[3.3, 1.2, -1.1, 0.16, 0.011, 0.0185, 0.1, 0.3, 0.013],
 	# the sides, brushed back over his ears: silver
-	[-1.0, 0.21, 0.08, -0.8, 0.006, 0.011, 0.8, 0.3, 0.006], [1.0, 0.21, 0.08, 0.8, 0.006, 0.011, 0.8, 0.3, 0.006],
-	[-1.12, 0.34, 0.08, -0.9, 0.007, 0.012, 0.5, 0.45, 0.007], [1.12, 0.34, 0.08, 0.9, 0.007, 0.012, 0.5, 0.45, 0.007],
+	[-0.9, 0.35, 0.08, -0.8, 0.006, 0.011, 0.8, 0.3, 0.006], [0.9, 0.35, 0.08, 0.8, 0.006, 0.011, 0.8, 0.3, 0.006],
+	[-1.02, 0.46, 0.08, -0.9, 0.007, 0.012, 0.5, 0.45, 0.007], [1.02, 0.46, 0.08, 0.9, 0.007, 0.012, 0.5, 0.45, 0.007],
 ]
 # Thin ones that fall loose on his forehead: [where round, how far they drop, how far they lean sideways, half width, silver]
 const STRAYS := [[-0.47, 0.044, -0.016, 0.0058, 0.5], [-0.36, 0.034, 0.013, 0.005, 0.95], [-0.24, 0.026, -0.009, 0.0045, 0.3]]
@@ -623,7 +623,7 @@ vec3 skin_base(vec3 p) {
 
 // ---- the beard's mask (the script's beard_sd)
 float strap_top(float az) {
-	return -0.071 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.8, 1.15, az) + 0.03 * smoothstep(0.97, 1.135, az);
+	return -0.071 + 0.012 * smoothstep(0.3, 0.8, az) + 0.01 * smoothstep(0.719, 1.02, az) + 0.03 * smoothstep(0.84, 1.005, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -641,7 +641,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.205 + 0.345 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.075 + 0.475 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 

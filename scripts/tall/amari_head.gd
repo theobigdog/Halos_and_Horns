@@ -58,8 +58,8 @@ const EAR := HE.MAN
 # The painted hairline (the line-up and the fade's lower edge) by the angle round the head (0 the front, PI the back):
 # straight across the forehead, a sharp corner at each temple, short sideburns down to the beard, round over the ears,
 # a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.4, 0.08], [0.62, 0.077], [0.72, 0.072], [0.8, 0.058], [0.886, 0.05], [0.929, 0.045],
-		[0.989, -0.01], [1.071, -0.02], [1.157, -0.02], [1.245, 0.03], [1.376, 0.046], [1.615, 0.04], [1.91, -0.01], [2.391, -0.058],
+const HAIRLINE := [[0.0, 0.081], [0.4, 0.08], [0.612, 0.077], [0.671, 0.072], [0.719, 0.058], [0.77, 0.05], [0.799, 0.045],
+		[0.859, -0.01], [0.941, -0.02], [1.027, -0.02], [1.115, 0.03], [1.246, 0.046], [1.485, 0.04], [1.784, -0.01], [2.387, -0.058],
 		[2.8, -0.084], [3.1416, -0.09]]
 # Where the fade reaches the top's full density (at the front the line-up: no fade).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.08], [0.62, 0.077], [0.72, 0.072], [0.9, 0.052], [1.2, 0.042], [1.7, 0.05],
@@ -174,7 +174,7 @@ static func beard_sd(q: Vector3) -> float:
 	var y := q.y
 	var az := atan2(ax, q.z)
 	# a short boxed beard: under a crisp cheek line rising from beside the chin, along the jaw, into the sideburns
-	var sd_a := (-0.086 + 0.094 * pow(smoothstep(0.4, 1.1, az), 3.2)) - y
+	var sd_a := (-0.086 + 0.094 * pow(smoothstep(0.4, 0.97, az), 3.2)) - y
 	# the moustache over the upper lip, carried down past the mouth's corners into the goatee on the chin
 	var mr := minf(ax / MOUTH_W, 1.3)
 	var mtop := minf(NOSE_Y - 0.0112, lip_top(q.x) + 0.0105 * (1.0 - 0.4 * mr * mr))
@@ -193,7 +193,7 @@ static func beard_sd(q: Vector3) -> float:
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.013)
 	# the sideburns stop in front of the ears
-	sd = minf(sd, (1.175 + 0.05 * smoothstep(0.01, -0.03, y) + 0.385 * smoothstep(-0.035, -0.095, y) - az) * 0.1)
+	sd = minf(sd, (1.045 + 0.05 * smoothstep(0.01, -0.03, y) + 0.515 * smoothstep(-0.035, -0.095, y) - az) * 0.1)
 	return sd
 
 
@@ -448,7 +448,7 @@ float beard_sd(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float sd_a = (-0.086 + 0.094 * pw(smoothstep(0.4, 1.1, az), 3.2)) - y;
+	float sd_a = (-0.086 + 0.094 * pw(smoothstep(0.4, 0.97, az), 3.2)) - y;
 	float mr = min(ax / MOUTH_W, 1.3);
 	float mtop = min(NOSE_Y - 0.0112, lip_top(q.x) + 0.0105 * (1.0 - 0.4 * mr * mr));
 	float ex = ax / (MOUTH_W + 0.0062);
@@ -462,7 +462,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - neck_zc(q.y + DC.y);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.013);
-	sd = min(sd, (1.175 + 0.05 * smoothstep(0.01, -0.03, y) + 0.385 * smoothstep(-0.035, -0.095, y) - az) * 0.1);
+	sd = min(sd, (1.045 + 0.05 * smoothstep(0.01, -0.03, y) + 0.515 * smoothstep(-0.035, -0.095, y) - az) * 0.1);
 	return sd;
 }
 

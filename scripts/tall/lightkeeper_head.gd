@@ -103,8 +103,8 @@ const WIND := Vector3(0.35, 0.12, -0.93)          # the sea wind's way through h
 # The hairline: its height (from DC) by the angle round the head (0 the front, PI the back). A clean swept-back line:
 # high on the forehead (the face's classic thirds), down over the temples to a point in front of each ear, up over the
 # ear, low at the nape.
-const HAIRLINE := [[0.0, 0.098], [0.25, 0.094], [0.5, 0.083], [0.72, 0.06], [0.861, 0.034], [0.922, 0.008], [1.04, -0.01],
-		[1.157, 0.0], [1.355, 0.038], [1.615, 0.038], [1.91, 0.0], [2.324, -0.05], [2.75, -0.07], [3.1416, -0.076]]
+const HAIRLINE := [[0.0, 0.098], [0.25, 0.094], [0.5, 0.083], [0.671, 0.06], [0.755, 0.034], [0.792, 0.008], [0.91, -0.01],
+		[1.027, 0.0], [1.225, 0.038], [1.485, 0.038], [1.784, 0.0], [2.309, -0.05], [2.75, -0.07], [3.1416, -0.076]]
 
 # Where the face's features are (from DC): the nose tip, the line between the lips at the middle, the chin.
 const NOSE_Y := WF.NOSE_Y

@@ -57,10 +57,10 @@ const ANCHORS := {
 # smooth curve (K.curve; the shader's `hairline` is the same sum): a soft rounded line across the forehead, easing down
 # over the temples into short sideburns, up round the ears, and down over the nape. Rows past +-PI keep
 # it smooth across the back.
-const HAIRLINE := [[-3.68, -0.066], [-3.1416, -0.076], [-2.577, -0.066], [-2.044, -0.03], [-1.735, 0.012], [-1.511, 0.039],
-		[-1.3, 0.032], [-1.135, 0.006], [-1.04, 0.01], [-0.933, 0.03], [-0.85, 0.056], [-0.55, 0.073], [-0.25, 0.08],
-		[0.0, 0.082], [0.25, 0.08], [0.55, 0.073], [0.85, 0.056], [0.933, 0.03], [1.04, 0.01], [1.135, 0.006],
-		[1.3, 0.032], [1.511, 0.039], [1.735, 0.012], [2.044, -0.03], [2.577, -0.066], [3.1416, -0.076], [3.68, -0.066]]
+const HAIRLINE := [[-3.68, -0.066], [-3.1416, -0.076], [-2.577, -0.066], [-1.946, -0.03], [-1.605, 0.012], [-1.381, 0.039],
+		[-1.17, 0.032], [-1.005, 0.006], [-0.91, 0.01], [-0.803, 0.03], [-0.748, 0.056], [-0.55, 0.073], [-0.25, 0.08],
+		[0.0, 0.082], [0.25, 0.08], [0.55, 0.073], [0.748, 0.056], [0.803, 0.03], [0.91, 0.01], [1.005, 0.006],
+		[1.17, 0.032], [1.381, 0.039], [1.605, 0.012], [1.946, -0.03], [2.577, -0.066], [3.1416, -0.076], [3.68, -0.066]]
 
 static var _cache := {}
 
@@ -755,11 +755,11 @@ vec3 stubble(vec3 c, vec3 p) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.018 * smoothstep(0.7, 1.0, az) + 0.04 * smoothstep(0.96, 1.1, az);   // (up into the sideburn)
+	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.018 * smoothstep(0.659, 0.87, az) + 0.04 * smoothstep(0.83, 0.97, az);   // (up into the sideburn)
 	float s = smoothstep(cl + 0.013, cl - 0.016, y);
 	float mo = smoothstep(NOSE_Y - 0.009, NOSE_Y - 0.019, y) * (1.0 - smoothstep(MOUTH_W - 0.006, MOUTH_W + 0.016, ax));
 	s = max(s, mo);
-	s *= mix(smoothstep(1.31, 1.17, az), smoothstep(1.55, 1.3, az), smoothstep(-0.03, -0.08, y));   // (bare skin between the sideburn and the ear)
+	s *= mix(smoothstep(1.18, 1.04, az), smoothstep(1.55, 1.3, az), smoothstep(-0.03, -0.08, y));   // (bare skin between the sideburn and the ear)
 	float dl = max(max(y - lip_top(q.x), lip_bot(q.x) - y), ax - MOUTH_W - 0.0006);
 	s *= smoothstep(0.0, 0.0024, dl);
 	s *= smoothstep(-0.15, -0.115, y);

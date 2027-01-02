@@ -71,8 +71,8 @@ const NECK_CLEAR := 0.022      # ... and off his neck (the jacket's stand collar
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same Hermite sum): a full line across the forehead, down in front of the ears to sideburns that
 # run into the beard, round up over the ears (they show), low at the nape.
-const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.088], [0.6, 0.086], [0.75, 0.077], [0.868, 0.058], [0.922, 0.03],
-		[1.008, 0.0], [1.103, -0.014], [1.245, -0.01], [1.355, 0.014], [1.48, 0.05], [1.615, 0.05], [1.795, 0.008], [2.186, -0.04],
+const HAIRLINE := [[0.0, 0.084], [0.25, 0.085], [0.45, 0.088], [0.6, 0.086], [0.689, 0.077], [0.759, 0.058], [0.792, 0.03],
+		[0.878, 0.0], [0.973, -0.014], [1.115, -0.01], [1.225, 0.014], [1.35, 0.05], [1.485, 0.05], [1.665, 0.008], [2.133, -0.04],
 		[2.7, -0.07], [3.1416, -0.076]]
 
 # Model-space rest points.
@@ -191,7 +191,7 @@ static func beard_mask(q: Vector3) -> Vector3:
 	var az := atan2(ax, q.z)
 	# under a cheek line high on the cheeks (a full beard's), rising from beside the nose to the sideburns, which run on
 	# up under the hair (no gap)
-	var cl := minf(-0.046 + 0.08 * smoothstep(0.25, 1.2, az), -0.006) + 0.04 * smoothstep(0.94, 1.255, az)
+	var cl := minf(-0.046 + 0.08 * smoothstep(0.25, 1.07, az), -0.006) + 0.04 * smoothstep(0.81, 1.125, az)
 	var sd_a := cl - y
 	# the moustache over the upper lip (all of it: it droops to the lips' seam), carried down past the mouth's corners
 	var mr := minf(ax / MOUTH_W, 1.3)
@@ -201,7 +201,7 @@ static func beard_mask(q: Vector3) -> Vector3:
 	var sd_b := minf(mtop - y, (1.0 - sqrt(ex * ex + ey * ey)) * 0.035)
 	var soft := maxf(sd_a, sd_b)
 	# the sideburns stop just in front of the ears
-	soft = minf(soft, (1.435 + 0.05 * smoothstep(0.01, -0.03, y) + 0.185 * smoothstep(-0.045, -0.095, y) - az) * 0.1)
+	soft = minf(soft, (1.305 + 0.05 * smoothstep(0.01, -0.03, y) + 0.315 * smoothstep(-0.045, -0.095, y) - az) * 0.1)
 	# the lower lip clear (a clean margin under it); the moustache comes down to the seam over the upper one
 	var dy := maxf(y - mline(q.x) - 0.0004, lip_bot(q.x) - y)
 	var dl := maxf(dy, ax - MOUTH_W + 0.002)
@@ -693,8 +693,8 @@ static func _glasses_mesh() -> ArrayMesh:
 # head/hair it stands]. Back over the temple, rising a little to pass just over the top of the ear, then hooked down
 # behind it (clear of the ear's back edge, and in front of the long hair).
 const TEMPLE := [
-	[Vector3(0.085, 0.019, 0.05), 0.0034], [Vector3(0.1, 0.0275, 0.025), 0.003], [Vector3(0.104, 0.034, 0.007), 0.0028],
-	[Vector3(0.103, 0.034, -0.009), 0.0028], [Vector3(0.1, 0.026, -0.022), 0.0027], [Vector3(0.095, 0.006, -0.03), 0.0026],
+	[Vector3(0.085, 0.019, 0.05), 0.0034], [Vector3(0.1, 0.0275, 0.034), 0.003], [Vector3(0.104, 0.034, 0.021), 0.0028],
+	[Vector3(0.103, 0.034, 0.005), 0.0028], [Vector3(0.1, 0.026, -0.008), 0.0027], [Vector3(0.095, 0.006, -0.016), 0.0026],
 ]
 
 
@@ -1003,7 +1003,7 @@ vec3 beard_mask(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = min(-0.046 + 0.08 * smoothstep(0.25, 1.2, az), -0.006) + 0.04 * smoothstep(0.94, 1.255, az);
+	float cl = min(-0.046 + 0.08 * smoothstep(0.25, 1.07, az), -0.006) + 0.04 * smoothstep(0.81, 1.125, az);
 	float sd_a = cl - y;
 	float mr = min(ax / MOUTH_W, 1.3);
 	float mtop = min(NOSE_Y - 0.0092, lip_top(q.x) + 0.0178 * (1.0 - 0.3 * mr * mr));
@@ -1011,7 +1011,7 @@ vec3 beard_mask(vec3 q) {
 	float ey = (y - MOUTH_Y + 0.004) / 0.056;
 	float sd_b = min(mtop - y, (1.0 - sqrt(ex * ex + ey * ey)) * 0.035);
 	float soft = max(sd_a, sd_b);
-	soft = min(soft, (1.435 + 0.05 * smoothstep(0.01, -0.03, y) + 0.185 * smoothstep(-0.045, -0.095, y) - az) * 0.1);
+	soft = min(soft, (1.305 + 0.05 * smoothstep(0.01, -0.03, y) + 0.315 * smoothstep(-0.045, -0.095, y) - az) * 0.1);
 	float dy = max(y - mline(q.x) - 0.0004, lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W + 0.002);
 	float margin = mix(0.0011, 0.0003, smoothstep(MOUTH_Y - 0.003, MOUTH_Y + 0.001, y));

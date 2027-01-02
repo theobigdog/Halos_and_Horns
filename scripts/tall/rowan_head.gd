@@ -63,9 +63,9 @@ const EAR := HE.MAN
 # The hairline by the angle round the head (0 the front, PI the back): a natural line across the forehead, a little
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.68, 0.088], [0.8, 0.067],
-		[0.875, 0.05], [0.922, 0.038], [0.976, 0.008], [1.04, -0.006], [1.11, -0.008], [1.201, 0.012], [1.311, 0.042],
-		[1.615, 0.04], [1.91, -0.01], [2.391, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.648, 0.088], [0.719, 0.067],
+		[0.763, 0.05], [0.792, 0.038], [0.846, 0.008], [0.91, -0.006], [0.98, -0.008], [1.071, 0.012], [1.181, 0.042],
+		[1.485, 0.04], [1.784, -0.01], [2.387, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -519,7 +519,7 @@ float stubble(vec3 q) {
 	float y = q.y;
 	float az = at2(ax, q.z);
 	// the cheek line: low beside the mouth, along under the cheekbone, then up the front of the sideburn and into it
-	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.02 * smoothstep(0.78, 1.0, az) + 0.036 * smoothstep(0.93, 1.06, az);
+	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.02 * smoothstep(0.707, 0.87, az) + 0.036 * smoothstep(0.8, 0.93, az);
 	float jit = 0.0025 * (n3(vec3(az * 34.0, y * 90.0, 1.0)) - 0.5) + 0.0015 * (n3(q * 1400.0) - 0.5);
 	float s = smoothstep(cl + 0.009, cl - 0.012, y + jit);
 	// over the upper lip, up to just under the nose, out past the mouth's corners into the cheeks
@@ -527,7 +527,7 @@ float stubble(vec3 q) {
 	s = max(s, mo);
 	// not on the nose's wings, nor behind the sideburn: bare skin between it and the ear
 	// (under the jaw it thins out softly toward the back: no upright edge there)
-	s *= mix(smoothstep(1.27, 1.14, az + jit * 8.0), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
+	s *= mix(smoothstep(1.14, 1.01, az + jit * 8.0), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
 	// the lips clear, a soft edge round them
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W - 0.0006);

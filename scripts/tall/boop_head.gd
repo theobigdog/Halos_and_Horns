@@ -60,9 +60,9 @@ const EAR := HE.MAN
 # The hairline by the angle round the head (0 the front, PI the back): a natural line across the forehead, a little
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
-const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.68, 0.088], [0.8, 0.067],
-		[0.875, 0.05], [0.922, 0.038], [0.976, 0.008], [1.04, -0.006], [1.11, -0.008], [1.201, 0.012], [1.311, 0.042],
-		[1.615, 0.04], [1.91, -0.01], [2.391, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.648, 0.088], [0.719, 0.067],
+		[0.763, 0.05], [0.792, 0.038], [0.846, 0.008], [0.91, -0.006], [0.98, -0.008], [1.071, 0.012], [1.181, 0.042],
+		[1.485, 0.04], [1.784, -0.01], [2.387, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -162,7 +162,7 @@ static func lip_bot(x: float) -> float:
 # ---------------- the beard (the same mask is in SHADER's beard_sd) ----------------
 # Where the stubble's cheek line runs by the angle round the face (az from the front).
 static func cheek_line(az: float) -> float:
-	return -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(0.94, 1.085, az)
+	return -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.719, 1.02, az) + 0.026 * smoothstep(0.81, 0.955, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows. A ragged cheek line a little under
@@ -183,7 +183,7 @@ static func beard_sd(q: Vector3) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.205 + 0.345 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
+	sd = minf(sd, (1.075 + 0.475 * smoothstep(-0.03, -0.09, y) - az) * 0.1)
 	return sd
 
 
@@ -404,8 +404,8 @@ const HANGS := [
 	[-0.34, 0.5, 0.016, 0.006, -0.16, 0.012], [-0.14, 0.55, 0.024, 0.007, -0.12, 0.013], [0.06, 0.52, 0.02, 0.008, -0.1, 0.012],
 	[0.25, 0.48, 0.026, 0.006, -0.05, 0.011], [0.44, 0.42, 0.014, 0.008, 0.04, 0.01],
 	# over the ears
-	[0.98, 0.45, 0.03, 0.012, 0.06, 0.012], [1.12, 0.42, 0.034, 0.014, 0.04, 0.012], [-1.01, 0.45, 0.032, 0.013, -0.05, 0.012],
-	[-1.14, 0.4, 0.034, 0.014, -0.03, 0.012], [1.56, 0.45, 0.02, 0.02, 0.05, 0.013], [-1.58, 0.42, 0.022, 0.021, -0.05, 0.013],
+	[0.85, 0.45, 0.03, 0.012, 0.06, 0.012], [0.99, 0.42, 0.034, 0.014, 0.04, 0.012], [-0.88, 0.45, 0.032, 0.013, -0.05, 0.012],
+	[-1.01, 0.4, 0.034, 0.014, -0.03, 0.012], [1.43, 0.45, 0.02, 0.02, 0.05, 0.013], [-1.45, 0.42, 0.022, 0.021, -0.05, 0.013],
 	# the nape: a scraggly fringe over his collar, flicking out
 	[2.1, 0.5, 0.05, 0.02, 0.1, 0.016], [-2.15, 0.5, 0.052, 0.021, -0.1, 0.016], [2.45, 0.5, 0.06, 0.022, 0.12, 0.017],
 	[-2.5, 0.5, 0.058, 0.024, -0.12, 0.017], [2.8, 0.5, 0.064, 0.02, 0.08, 0.017], [-2.82, 0.5, 0.06, 0.022, -0.06, 0.017],
@@ -628,7 +628,7 @@ float stubble(vec3 q) {
 	float y = q.y;
 	float az = at2(ax, q.z);
 	// the cheek line: low beside the mouth, along under the cheekbone, up into the sideburn in front of the ear
-	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(0.94, 1.085, az);
+	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.719, 1.02, az) + 0.026 * smoothstep(0.81, 0.955, az);
 	float jit = 0.0025 * (n3(vec3(az * 34.0, y * 90.0, 1.0)) - 0.5) + 0.0015 * (n3(q * 1400.0) - 0.5);
 	float s = smoothstep(cl + 0.009, cl - 0.012, y + jit);
 	// over the upper lip, up to just under the nose, out past the mouth's corners into the cheeks
@@ -636,7 +636,7 @@ float stubble(vec3 q) {
 	s = max(s, mo);
 	// not on the nose's wings, nor behind the sideburn (the scalp's hair takes over there)
 	// (under the jaw it thins out softly toward the back: no upright edge there)
-	s *= mix(smoothstep(1.5, 1.36, az), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
+	s *= mix(smoothstep(1.37, 1.23, az), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
 	// the lips clear, a soft edge round them
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W - 0.0006);
@@ -654,7 +654,7 @@ float beard_sd(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(0.94, 1.085, az);
+	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.719, 1.02, az) + 0.026 * smoothstep(0.81, 0.955, az);
 	float sd = cl - 0.006 - y;
 	float mtop = min(NOSE_Y - 0.0105, lip_top(q.x) + 0.0105);
 	float ex = ax / (MOUTH_W + 0.0075);
@@ -667,7 +667,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.205 + 0.345 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.075 + 0.475 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 
