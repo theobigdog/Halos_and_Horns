@@ -3430,11 +3430,15 @@ static func step_onto(who: CharacterBody3D, wanted: Vector3, delta: float) -> fl
 		# capsule's round bottom at a slant, not straight on, and used to block you for good)
 		# (the limit itself, no slack under it: a draped ground piece's shoulder slopes 50.3 degrees, which was a wall to
 		# move_and_slide and no step to us. A curb 10 cm high stopped everybody dead: Dec 24)
-		if c.get_normal().y < cos(who.floor_max_angle) + 0.001:
-			blocker = c.get_collider()
-			into = -Vector3(c.get_normal().x, 0.0, c.get_normal().z).normalized()
-		else:
-			under.append(c.get_collider())
+		# (each place it was met at: the slope one stands on and the step at its top may be one meeting, and only its first place was looked at. A skull
+		# stood before the ridge of the crypt's roof for good: Jan 2 2027)
+		for k in c.get_collision_count():
+			var n := c.get_normal(k)
+			if n.y < cos(who.floor_max_angle) + 0.001:
+				blocker = c.get_collider(k)
+				into = -Vector3(n.x, 0.0, n.z).normalized()
+			else:
+				under.append(c.get_collider(k))
 	if blocker == null or not _loose(blocker) and not blocker is StaticBody3D or (blocker as Node).has_meta("no_step"):
 		return 0.0   # players still block us, and a hedge has to be jumped (ground_block.gd HEDGE_STEP)
 	if (blocker as Node).has_meta("no_foothold") and not blocker in under:
