@@ -74,6 +74,7 @@ var _voice: AudioStreamPlayer3D
 var _chained := {}              # props we already bumped this time (no ping-pong)
 var disguise := false           # it isn't a loose prop but a demon who looks like one: nobody is told where it rests
 var by_hand := false            # ...and whoever has it calls step() (shoved.gd), not the engine
+var waits := false              # ...in step with a real one (sets_off_with_it)
 var _as: CollisionObject3D      # ...or it only works out where that one would get to (tried)...
 var _ahead := 0.0               # ...and is so many s ahead of the clock
 var tell := Callable()          # ...or it goes along with somebody seen from outside, and says when it lands instead of making a noise (knock_heard.gd): tell.call(how loud, where dust rises from its middle; not loud: that is the dust)
@@ -387,7 +388,19 @@ func hit(impulse: Vector3) -> void:
 		_wobble_vel += speed / tip_speed * 5.0
 
 
+# Somebody's stand-in that lay still has just been shoved: it sets off in the step in which a real prop's own would, whose node has come, or come to life
+# again, at this very moment. Shoved by something else that goes, in the middle of a step, that is the next one. (Jan 2: they went a step ahead of it then.)
+func sets_off_with_it() -> void:
+	waits = true
+	process_physics_priority = -1000   # (before whoever steps it)
+	set_physics_process(true)
+
+
 func _physics_process(delta: float) -> void:
+	if by_hand:
+		waits = false
+		set_physics_process(false)
+		return
 	if not is_instance_valid(prop) or not (disguise or prop.is_in_group("prop")):
 		queue_free()   # possessed or gone: a demon has it now
 		return

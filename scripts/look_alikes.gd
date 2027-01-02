@@ -41,11 +41,23 @@ static func of(n: Node) -> Array:
 	if form == "" or not n is Node3D or not n.is_inside_tree() or not PropLib.TYPES.has(form) or DoorLeaf.unseen(n):
 		return []
 	var mid: Transform3D
-	if n.has_method("solid_shape"):
+	var goes: Variant = n.goes_at() if n.has_method("goes_at") else null
+	if goes != null:   # (a shove sends them off: they are where the real one would be, to the step)
+		mid = middle_at(goes, form)
+	elif n.has_method("solid_shape"):
 		mid = n.solid_shape()[1]
 	else:
-		mid = middle(n, form)
+		mid = middle_at(as_step_began(n), form)
 	return [n, form, mid, PropLib.dims(form).length() * 0.5]
+
+
+# Where it was as this physics step began, which is where the engine's rays meet it till the step is over. (Jan 2: whatever goes at the same time was
+# measured where it is now, and some had gone on in this step and some not, as they come in the tree. By 2 cm a crate came off a barrel a step sooner
+# or later for that, and lay leaning on it in the end or flat before it: a real one as a disguise, whichever came first.)
+static func as_step_began(n: Node3D) -> Transform3D:
+	if not Engine.is_in_physics_frame() or not n is PhysicsBody3D:
+		return n.global_transform
+	return PhysicsServer3D.body_get_state((n as PhysicsBody3D).get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
 
 
 # Where that prop itself would be: its origin is the middle of its foot.
@@ -64,7 +76,11 @@ static func under(type: String, mid: Transform3D, e: Array) -> bool:
 
 # The middle of a prop, or of anything else that stands as one does.
 static func middle(n: Node3D, type: String) -> Transform3D:
-	var xf := n.global_transform.orthonormalized()
+	return middle_at(n.global_transform, type)
+
+
+static func middle_at(xf: Transform3D, type: String) -> Transform3D:
+	xf = xf.orthonormalized()
 	return Transform3D(xf.basis, xf * Vector3(0.0, PropLib.height(type) * 0.5, 0.0))
 
 

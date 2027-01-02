@@ -809,6 +809,24 @@ func set_off_for() -> float:
 	return _going.since() if _going != null and _going.making else INF
 
 
+# Going with a shove on this screen, as the real prop would be by now (player.gd and minion.gd have the same)? What falls or slides against them asks.
+# (Jan 2: they never said so here. A crate that went over against a barrel waited till a real one had given way, and lay down at once against
+# somebody who looked like one.)
+func goes_with_a_shove() -> bool:
+	var k := goes_by_knock()
+	return k != null and not k.resting
+
+
+func goes_by_knock() -> Node:
+	return _going.knock() if _going != null else null
+
+
+# Where the real prop would stand just now, on the way a shove sends them here (look_alikes.gd; null: nothing does). The host's copy of their body is still where
+# their own game last had them, and everybody else's where the last picture drew them.
+func goes_at() -> Variant:
+	return _going.stands_at() if goes_by_knock() != null else null
+
+
 func heard_from() -> float:
 	return _here() - _told_at
 

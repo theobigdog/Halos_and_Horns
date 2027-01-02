@@ -136,7 +136,10 @@ static func _lean_on(from: Node, to: Node) -> void:
 func hit(impulse: Vector3) -> void:
 	over = false
 	knocked = true
+	var lay: bool = (_k._life == 0.0 or _k.resting) and impulse != Vector3.ZERO and _p.velocity.length() < 0.5   # (who is on the way already doesn't stop for it)
 	_k.hit(impulse)
+	if lay:
+		_k.sets_off_with_it()
 
 
 # In the air? (Then no belt and no cabin takes it along, nor us.)
@@ -177,6 +180,11 @@ static func goes(n: Node) -> bool:
 	return k != null and k.is_physics_processing() or n.has_method("goes_with_a_shove") and n.goes_with_a_shove()
 
 
+# Where the real one stood as this step began (look_alikes.gd).
+func stands_at() -> Transform3D:
+	return LookAlikes.as_step_began(_prop).translated(Vector3.UP * _rise)
+
+
 # How fast it's going now (what we keep if we carry on by ourselves).
 func speed() -> Vector3:
 	return _k.vel
@@ -187,6 +195,9 @@ func step(delta: float, ride: Vector3) -> void:
 	_k.pos += ride
 	if _p.global_position.distance_to(_at + ride) > 0.05:
 		over = true   # (put somewhere else meanwhile: a portal, the host)
+		_p.velocity = Vector3.ZERO
+		return
+	if _k.waits:
 		_p.velocity = Vector3.ZERO
 		return
 	_k.step(delta)

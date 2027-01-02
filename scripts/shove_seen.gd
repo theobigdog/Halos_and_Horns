@@ -103,7 +103,20 @@ func stands() -> bool:
 func hit(push: Vector3) -> void:
 	_since = 0.0
 	_k.goes_by = Rides.host_now()
+	var lay: bool = _k.fresh() or _k.resting
 	_k.hit(push)
+	if lay:
+		_k.sets_off_with_it()
+
+
+# What moves them here, as long as it does: a real prop is asked for its knock.gd just so (remote_player.gd goes_by_knock).
+func knock() -> Node:
+	return _k if making and is_instance_valid(_k) else null
+
+
+# Where their prop stood by that as this step began (look_alikes.gd).
+func stands_at() -> Transform3D:
+	return Knock.LookAlikes.as_step_began(_k.prop).translated(Vector3.UP * _rise)
 
 
 func since() -> float:
@@ -135,7 +148,7 @@ func _says(loud: float, dust: Vector3) -> void:
 
 # With the engine's steps, as a real one goes.
 func step(delta: float) -> void:
-	if over or _back >= 0.0:
+	if over or _back >= 0.0 or _k.waits:
 		return
 	_since += delta
 	if not _k.resting:
@@ -190,8 +203,9 @@ func _goes_back(theirs: Transform3D, snaps: Array) -> bool:
 		return true
 	if _astray > STRAY_FOR:
 		return true
-	# (theirs lies still by now, and is drawn so: that is where they are)
-	return _since > WORD_IN and lies_still(snaps) and _look(snaps[-1]).origin.distance_to(theirs.origin) < STILL
+	# (theirs lies still by now, and is drawn so: that is where they are. Jan 2: but not while it is where we have them and only rocks a little less than
+	# would be told: a real one rocks on to the end, and what fell against it waits for that)
+	return not (_at_the_end(theirs) and not _k.resting) and _since > WORD_IN and lies_still(snaps) and _look(snaps[-1]).origin.distance_to(theirs.origin) < STILL
 
 
 # Lying like that, are they where we have them?

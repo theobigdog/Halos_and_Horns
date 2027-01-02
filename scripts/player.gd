@@ -1460,6 +1460,11 @@ func goes_with_a_shove() -> bool:
 	return _shove != null
 
 
+# Where the prop we look like would be just now on its way (look_alikes.gd). null: we don't go with a shove.
+func goes_at() -> Variant:
+	return _shove.stands_at() if _shove != null else null
+
+
 # How fast a demon walks in their own body ("") or looking like that prop: we, and our decoy (minion.gd. Dec 27: it went by neither the Custom rule nor the help).
 static func demon_walk(type_name: String) -> float:
 	return PropLib.speed(type_name) * GameRules.f("demon_speed") * TeamLean.mult("demon", "speed")   # (team ahead: Fleet Feet)
