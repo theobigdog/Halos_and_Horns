@@ -2078,6 +2078,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 	_laid_out = []
 	HOOK_SPOTS = []
 	CloudStep.vents = []
+	var steps: Array = map_data["pieces"].filter(func(p: Dictionary) -> bool: return p["type"] == "building" and p["kind"] == "cloud_step")
 	for p in map_data["pieces"]:
 		var pos := MapData.vec(p["pos"])
 		match p["type"]:
@@ -2089,7 +2090,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))]
+			"prop": PLACED_PROPS.append([PropLib.with_fixed(PropLib.placed(p), p.get("fixed", false) and not CloudStep.bears(steps, pos)), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))]
 					+ ([[int(p["deal"]), float(p.get("stray", 0.0))]] if p.has("deal") and PowerLinks.link_of(p) <= 0 else []))   # (map_deal.gd)
 			"building":
 				if p["kind"] == "ember_vent":

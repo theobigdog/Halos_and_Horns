@@ -158,13 +158,13 @@ static func _octa(d: Vector3) -> Vector2:
 	return f * 0.5 + Vector2(0.5, 0.5)
 
 
-const ROUND_ABOUT := 72
-const DOWN := 22
+const ROUND_ABOUT := 84
+const DOWN := 24
 
 # Its heaps: round billows pushed out of a bowl. [where on the bowl, how wide]
 static func _billows(look: int) -> Array:
 	var out := []
-	for ring: Array in [[0.16, 9, 0.50], [0.48, 8, 0.52], [0.80, 5, 0.50]]:   # how far down, how many, how wide
+	for ring: Array in [[0.20, 10, 0.46], [0.52, 8, 0.52], [0.84, 4, 0.56]]:   # how far down, how many, how wide
 		for i: int in ring[1]:
 			var a: float = TAU * (i + 0.5 * _h(i, ring[0] + look)) / ring[1] + ring[0] * 2.0 + look
 			out.append([_bowl(a, float(ring[0]) + 0.10 * (_h(i + 9.0, ring[0] + look) - 0.5), look), float(ring[2]) * (0.80 + 0.45 * _h(i + 3.0, ring[0] + look))])
@@ -183,11 +183,11 @@ static func _heaped(a: float, t: float, look: int, heaps: Array) -> Array:   # [
 	for h: Array in heaps:
 		var k := 1.0 - (p - (h[0] as Vector3)).length_squared() / (float(h[1]) * float(h[1]))
 		if k > 0.0:
-			var s := sqrt(k) * float(h[1]) * 0.66
+			var s := sqrt(k) * float(h[1]) * 0.95
 			up = maxf(up, s) + 0.02 * exp(-absf(up - s) * 40.0)
 	var away := Vector3(p.x / 1.96, (p.y - TOP + 0.1) * 0.9, p.z / 1.21).normalized()
 	var full := smoothstep(0.0, 0.16, t)   # (the edge itself stays where the halo lies)
-	return [p + away * (up - 0.10) * full, clampf(up / 0.3, 0.0, 1.0)]
+	return [p + away * (up - 0.17) * full, clampf(up / 0.36, 0.0, 1.0)]
 
 
 static func _cloud(look: int) -> ArrayMesh:
@@ -233,7 +233,7 @@ static func _cloud(look: int) -> ArrayMesh:
 			m["n"].append(n)
 			m["c"].append(Color(clampf(0.66 + 0.34 * n.y, 0.16, 1.0) * lerpf(0.5, 1.0, high), (1.0 - high) * 0.85, 0.3, 0.45))
 			m["uv"].append(_octa((n + Vector3.UP * 0.9).normalized()))
-			m["uv2"].append(Vector2(0.75 * smoothstep(0.1, 0.3, t), smoothstep(0.05, 0.45, t)))
+			m["uv2"].append(Vector2(0.0, smoothstep(0.05, 0.45, t)))   # (x, how far its outline frays: none, one looked into it through the gaps)
 	_skin(m["i"], first, DOWN, ROUND_ABOUT)
 	return _mesh(m)
 
@@ -320,10 +320,10 @@ static func _box(m: Dictionary, c: Vector3, s: Vector3, col: Color) -> void:
 static func _iron() -> ArrayMesh:
 	var m := {"v": [], "n": [], "c": [], "i": []}
 	var iron := Color(0.24, 0.23, 0.25)
-	for i in range(-4, 5):
-		var x := i * 0.165
+	for i in range(-3, 4):
+		var x := i * 0.21
 		var half := sqrt(maxf(0.77 * 0.77 - x * x, 0.0))
-		_box(m, Vector3(x, GRATE - 0.02, 0), Vector3(0.05, 0.04, half * 2.0), iron)
+		_box(m, Vector3(x, GRATE - 0.015, 0), Vector3(0.045, 0.03, half * 2.0), iron)
 	for z: float in [-0.36, 0.36]:
 		_box(m, Vector3(0, GRATE - 0.045, z), Vector3(sqrt(0.77 * 0.77 - z * z) * 2.0, 0.03, 0.06), iron.darkened(0.25))
 	_ring_of(m, [Vector2(0.83, GRATE - 0.01), Vector2(0.82, GRATE + 0.012), Vector2(0.745, GRATE + 0.012), Vector2(0.735, GRATE - 0.05)], 40, 0.0, iron.lightened(0.06))
@@ -351,10 +351,10 @@ static func _iron() -> ArrayMesh:
 
 
 static func _coals() -> ArrayMesh:
-	var m := {"v": [Vector3(0, 0.055, 0)], "n": [Vector3.UP], "i": []}
+	var m := {"v": [Vector3(0, 0.072, 0)], "n": [Vector3.UP], "i": []}
 	for s in 28:
 		var a := TAU * s / 28.0
-		m["v"].append(Vector3(cos(a) * 0.74, 0.03, sin(a) * 0.74))
+		m["v"].append(Vector3(cos(a) * 0.74, 0.05, sin(a) * 0.74))
 		m["n"].append(Vector3.UP)
 		m["i"].append_array([0, 1 + s, 1 + (s + 1) % 28])
 	return _mesh(m)
@@ -490,7 +490,7 @@ static func _material(b: String) -> Material:
 			for k: String in ["sun", "open", "fold"]:
 				m.set_shader_parameter("in_" + k, c[k])
 			m.set_shader_parameter("edge", c["edge"])
-			m.set_shader_parameter("gild", c["gild"])
+			m.set_shader_parameter("gild", 0.1)   # (more of it drew hard white slivers along the folds)
 			m.set_shader_parameter("drift", 1.0)
 			return m
 		"halo", "coals", "sparks":

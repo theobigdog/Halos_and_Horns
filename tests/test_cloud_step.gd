@@ -24,7 +24,9 @@ func _map() -> Dictionary:
 		{"type": "building", "kind": "ember_vent", "pos": [VENT.x, VENT.y, VENT.z]},
 		{"type": "prop", "prop": "crate", "pos": [LADEN.x - 0.9, LADEN.y + 0.8, LADEN.z]},
 		{"type": "prop", "prop": "barrel", "pos": [LADEN.x + 0.9, LADEN.y + 0.8, LADEN.z]},
-		{"type": "prop", "prop": "crate", "pos": [VENT.x, GRATE, VENT.z + 12.0]}]})
+		{"type": "prop", "prop": "crate", "pos": [VENT.x, GRATE, VENT.z + 12.0]},
+		{"type": "prop", "prop": "crate", "fixed": true, "pos": [LADEN.x, LADEN.y + 0.8, LADEN.z + 1.0]},
+		{"type": "prop", "prop": "crate", "fixed": true, "pos": [-10, 3.0, 10]}]})
 
 
 func _run() -> void:
@@ -129,11 +131,15 @@ func _clouds() -> void:
 	await steps(120)
 	check(p.is_on_floor() and p.global_position.y < 0.3, "a demon in an angel's skin falls through it too (%.2f)" % p.global_position.y)
 	# caught on the way through
-	for deep: float in [0.35, 0.75, -1.0]:
+	for deep: float in [0.35, 0.75, -0.7]:
 		p = await as_one("demon", CLOUD + Vector3(0, deep, 0))
 		p.set_role("angel")
 		await steps(60)
 		check(p.is_on_floor() and absf(p.global_position.y - TOP) < 0.08, "who becomes an angel with their feet %.2f m over its foot comes out on top (%.2f)" % [deep, p.global_position.y])
+	p = await as_one("demon", CLOUD + Vector3(0, -1.0, 0))
+	p.set_role("angel")
+	await steps(60)
+	check(p.is_on_floor() and p.global_position.y < 0.3, "...one with no more than their head in it drops out of it below (%.2f)" % p.global_position.y)
 	p = await as_one("demon", CLOUD + Vector3(0, -2.0, 0))
 	p.set_role("angel")
 	await steps(60)
@@ -195,7 +201,8 @@ func _vents() -> void:
 func _props() -> void:
 	await as_one("demon", Vector3(10, 0.1, 10))
 	await steps(240)
-	for i in 2:
+	check(main.PropLib.is_fixed(main.PLACED_PROPS[4][0]) and main.props[4].global_position.y > 2.9, "a crate fixed in the air stays there, as ever")
+	for i: int in [0, 1, 3]:
 		var q: Node3D = main.props[i]
 		check(q.global_position.y < 0.6, "the %s somebody built onto a cloud comes down as the round begins (%.2f)" % [q.get_meta("prop_type"), q.global_position.y])
 	var on: Node3D = main.props[2]
@@ -261,23 +268,15 @@ func _host() -> void:
 			var t := (i + 1) / RATE
 			say(Vector3(0, maxf(CLOUD.y + 2.0 - 0.5 * g * t * t, 0.0), 0), form)
 		check(net.cheat_log.is_empty() and net.peers[2]["valid_pos"].y < 0.1, "...one that falls through it is not (%s)" % [net.cheat_log])
-	# the vent
+	# the vent. (What the host lets anybody get away with on open ground, 6 m for most and a leap for an angel, it does here too: no more than that)
 	for e: Array in [["a demon", "demon", "", true], ["a demon disguised as a crate", "demon", "crate", false], ["an angel", "angel", "", false]]:
-		table(1, {2: e[1]})
-		net.any_copy = true
-		net.peers[2]["form"] = e[2]
-		stand(2, VENT + Vector3(0, GRATE, 0))
-		var g: float = net._gravity()
-		var high := 0.0
-		for i in int(3.0 * RATE):
-			var t := (i + 1) / RATE
-			var y := maxf(GRATE + CloudStep.VENT * t - 0.5 * g * t * t, GRATE)
-			say(VENT + Vector3(0.3 * t, y, 0), e[2])
-			high = maxf(high, net.peers[2]["valid_pos"].y)
+		var high := _says_thrown(e[1], e[2], VENT + Vector3(0, GRATE, 0))
 		if e[3]:
 			check(net.cheat_log.is_empty() and high > 9.0, "host: %s may be thrown up by a vent (%.1f m, %s)" % [e[0], high, net.cheat_log])
 		else:
-			check(high < 4.0 and not net.cheat_log.is_empty(), "host: %s that says so is not believed (%.1f m)" % [e[0], high])
+			check(not net._vents_take(net.peers[2]), "host: a vent does not take %s" % e[0])
+			var else_where := _says_thrown(e[1], e[2], Vector3(20, 0, 20))
+			check(high < else_where + 2.0, "...so it gets no higher over one than over open ground (%.1f m, %.1f m)" % [high, else_where])
 	# a demon that turns into something on the way, over open ground
 	table(1, {2: "demon"})
 	net.any_copy = true
@@ -296,6 +295,21 @@ func _host() -> void:
 		high = maxf(high, net.peers[2]["valid_pos"].y)
 	check(high < 22.0, "...nor does a vent take anybody higher than a pad would (%.1f m)" % high)
 	net.queue_free()
+
+
+# A guest who tells of a vent's throw from `at`: how high the host lets them get.
+func _says_thrown(role: String, form: String, at: Vector3) -> float:
+	table(1, {2: role})
+	net.any_copy = true
+	net.peers[2]["form"] = form
+	stand(2, at)
+	var g: float = net._gravity()
+	var high := 0.0
+	for i in int(3.0 * RATE):
+		var t := (i + 1) / RATE
+		say(at + Vector3(0.3 * t, maxf(CloudStep.VENT * t - 0.5 * g * t * t, 0.0), 0), form)
+		high = maxf(high, net.peers[2]["valid_pos"].y)
+	return high
 
 
 # The minion that was just sent out (the newest one there is).

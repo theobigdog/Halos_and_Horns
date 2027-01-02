@@ -27,6 +27,19 @@ static func on_vent(feet: Vector3) -> bool:
 	return vents.any(func(v: Vector3) -> bool: return Vector2(feet.x - v.x, feet.z - v.z).length() < VENT_ROUND and absf(feet.y - v.y) < VENT_OVER)
 
 
+# Does a prop a map puts here lie on a cloud step? Then it has to come down as the round begins like everything that isn't an angel, "Fixed in place" or
+# not: one that stayed up there would be proof that it is real. (`steps`: the map's cloud_step pieces; their flat lies at sky_pieces.gd TOP.)
+static func bears(steps: Array, at: Vector3) -> bool:
+	for p: Dictionary in steps:
+		var k: Array = p.get("size", [1, 1, 1])
+		var turn: Array = p.get("rot", [0, 0, 0])
+		var of := Transform3D(Basis.from_euler(Vector3(deg_to_rad(turn[0]), deg_to_rad(turn[1]), deg_to_rad(turn[2]))), Vector3(p["pos"][0], p["pos"][1], p["pos"][2]))
+		var q: Vector3 = of.affine_inverse() * at
+		if absf(q.x) < 1.75 * k[0] and absf(q.z) < 1.45 * k[2] and q.y > -0.1 and q.y < 0.8 * k[1] + 0.3:
+			return true
+	return false
+
+
 # Whom a vent throws: demons as themselves. (Their looks don't matter to it, an angel's skin is a demon's own body still.)
 static func takes(role: String, form: String) -> bool:
 	return role == "demon" and form == ""
