@@ -2758,6 +2758,8 @@ func _random_spot(reach := 0.75) -> Vector3:
 			var y := stand_height(p, top)
 			if (y > top + 0.03 or _in_deep_water(p)) and _attempt < 45:
 				continue   # (dry land first; with no luck by then, on the lava's crust: it's walked on. Or on a pool's bed)
+			if PROP_COUNT == 0 and not _in_the_hall(Vector3(p.x, y, p.y)):
+				continue
 			used_spots.append([p, reach])
 			return Vector3(p.x, y, p.y)
 	if PROP_COUNT == 0:   # (so it's one of Practice's demons)
@@ -2765,6 +2767,12 @@ func _random_spot(reach := 0.75) -> Vector3:
 		if by != Vector3.INF:
 			return by
 	return Vector3(0.0, stand_height(Vector2.ZERO), 0.0)   # (no room left: the map's middle, on whatever floor is there)
+
+
+# Inside the walls, if the map is one of our halls shut all round? (Jan 2 2027: on Lost & Found four practice demons of five hid on the strip of floor
+# outside them, where nobody gets to. Only asked for those: a guest may not know the hall, and a round's props have to come out the same everywhere.)
+func _in_the_hall(p: Vector3) -> bool:
+	return not map_path in MapData.BUILT_IN or hall_lid() == null or hall_lid().inside(p)
 
 
 # Beside one of the map's own props, on the same floor, clear of everything: where a practice demon hides on a map with floor laid wall to wall
@@ -2794,6 +2802,8 @@ func _spot_by_a_prop(reach: float) -> Vector3:
 		if floor_hit.is_empty() or floor_hit["normal"].y < 0.95:
 			continue
 		p.y = floor_hit["position"].y
+		if not _in_the_hall(p):
+			continue
 		ask.transform.origin = p + Vector3.UP * 0.56   # (a hand's breadth over the floor: a dirt floor isn't quite flat)
 		if space.intersect_shape(ask, 1).is_empty():
 			used_spots.append([at, reach])
