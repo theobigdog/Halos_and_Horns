@@ -970,7 +970,7 @@ const SKIN_TWINS := {
 	"own:SysopSeraph": "peach",
 	"own:SugarwingSeraph": "peach", "own:TheoAngel": "peach",
 	"own:Harpist": "pale", "own:MoonPriestess": "pale", "own:NightGuardian": "peach", "own:RoadCaptain": "peach", "own:DiscoAngel": "bronze", "own:SnowAngel": "pale",
-	"own:DjinnAngel": "bronze", "own:Valkyrie": "pale", "own:DjinnDemon": "own:FrostDemon", "own:Siren": "ghost",   # (Dec 31)
+	"own:DjinnAngel": "bronze", "own:Valkyrie": "pale", "own:DjinnDemon": "violet", "own:Siren": "ghost",   # (Dec 31)
 	"own:CadetAngel": "peach", "own:CadetDemon": "hellred",   # (Dec 26: gloved and helmeted, no skin of theirs shows)
 	# Dec 15 (Ted: "too many red-skin options for the demons ... trim those down to just a few that actually look
 	# different", and drop a dark one or two that are hard to tell apart): each to the nearest kept card by CIEDE2000

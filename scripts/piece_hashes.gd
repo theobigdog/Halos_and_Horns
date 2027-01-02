@@ -3,7 +3,7 @@
 extends RefCounted
 
 const HASHES := {
-	"crowns": "64a994548bdd721fa6dc7cf21e3b79bc0bee3d46",
+	"crowns": "3561175e94a164119567959405110abfd197f33d",
 	"res://scripts/tall/knight.gd": "f63bde7242e25d444cb6ccf582c576f861fda99c",
 	"res://scripts/tall/knight_bare.gd": "19b4765ff6b1df7ac1de5d241d307c6742fb4bf8",
 	"res://scripts/tall/knight_amari.gd": "82727b183c74bae87f5a62df4759d1b0a37e3d1b",
@@ -78,7 +78,7 @@ const HASHES := {
 	"res://scripts/tall/cadet_angel.gd": "6dd0b8cf5e61670ccb9e72d813cb3bf14165756c",
 	"res://scripts/tall/cadet_demon.gd": "0c7452752c338e518861af94f397599ff4f6e6f3",
 	"res://scripts/tall/djinn_angel.gd": "10009b9ee8528b0d6cae3ea4df3cf9cd1c804926",
-	"res://scripts/tall/djinn_demon.gd": "a968cc5358b353c52b6bb439fa29de2bf20048c0",
+	"res://scripts/tall/djinn_demon.gd": "78527c7b6cba0d752cf4f364ea4230af146ec79d",
 	"res://scripts/tall/valkyrie.gd": "c15f1ab755b80379bebd6712088d26b889c1c25c",
 	"res://scripts/tall/siren.gd": "a68d80814ac3cbdeaffd2b16b39868f890bdc548",
 	"res://scripts/tall/ferret_witch.gd": "719e986cde49c653317adfa36ff2dfd8c52211ba",

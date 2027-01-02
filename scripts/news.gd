@@ -10,6 +10,9 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.26.2", "date": "January 2", "title": "Large and in charge", "look": "hl", "map": "lava_swamp",
+		"says": "The Cursed Djinn is rebuilt from the ground up: a great big demon with a great big belly, skulls on chains, and a mouthful of fangs. He grits his teeth at you, and roars when he has a moment.",
+		"also": "Also: the Siren's rings of sound stay behind her gown."},
 	{"version": "0.26.1", "date": "January 2", "title": "Mind the gap", "look": "hv", "map": "stairway",
 		"says": "A new map, Stairway Under Repair: angels hop up its clouds, and ember vents throw demons sky-high. Restless Acre has a bell tower to climb and a catacomb to hide in.",
 		"also": "Also: Skin Swap replaces Possess, and round props roll downhill."},

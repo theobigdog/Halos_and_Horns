@@ -77,7 +77,7 @@ const INDEX := {
 	"CadetAngel": ["angel", "The Oddest Cadet", "waveform_halo", "Waveform Wrap", "#e8bf9f"],
 	"CadetDemon": ["demon", "The Oddest Cadet", "horns_patch", "Patch-cable", "#b8281e"],
 	"DjinnAngel": ["angel", "Blessed Djinn", "welded_halo", "Welded Halo", "#d3a886"],
-	"DjinnDemon": ["demon", "Cursed Djinn", "horns_torch", "Torch-cut", "#6a98d2"],
+	"DjinnDemon": ["demon", "Cursed Djinn", "horns_torch", "Torch-cut", "#8a55c0"],
 	"Valkyrie": ["angel", "Valkyrie", "hymn_halo", "Battle Hymn", "#fbf1ef"],
 	"Siren": ["demon", "Siren", "horns_siren", "Brass Sirens", "#f6f0f1"],
 	"FerretWitch": ["demon", "Ferret Witch", "horns_witch_hat", "Witch's Hat", "#5a3c28"],
