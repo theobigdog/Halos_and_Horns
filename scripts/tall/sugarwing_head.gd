@@ -69,16 +69,16 @@ const MOUTH_Y := WF.MOUTH_Y
 const MOUTH_W := 0.0262
 const CORNER_Y := MOUTH_Y + 0.007
 const CHIN_Y := WF.CHIN_Y
-const EAR := Vector3(0.0, -0.004, -0.009)   # an ear's middle from DC (x found on her skin, +her left): y and z
+const EAR := Vector3(0.0, HE.WOMAN.y, HE.WOMAN.z)   # an ear's middle from DC (x found on her skin, +her left): y and z
 
 # The hairline: its height (from DC) by the SIGNED angle round the head (0 the front, + her left, - her right, +-PI the
 # back), one smooth curve through every row (K.curve, the same sum in the shader's `hairline`). Highest just by her
 # parting on her left; down the temples to a short point in front of each ear, up over the ear (her hair is drawn back,
 # so the ears show) and down behind it to the nape. A row past each end of +-PI keeps the curve smooth across the back.
-const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.27, -0.072], [-1.99, -0.035], [-1.86, 0.012],
-		[-1.68, 0.038], [-1.42, 0.01], [-1.2, -0.013], [-1.073, -0.004], [-0.914, 0.02], [-0.7, 0.05], [-0.4, 0.072], [-0.2, 0.085],
-		[0.0, 0.094], [0.3, 0.096], [0.55, 0.082], [0.75, 0.058], [0.914, 0.025], [1.073, -0.004], [1.2, -0.013], [1.42, 0.01],
-		[1.68, 0.038], [1.86, 0.012], [1.99, -0.035], [2.27, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.256, -0.072], [-1.934, -0.035], [-1.795, 0.012],
+		[-1.615, 0.038], [-1.355, 0.01], [-1.135, -0.013], [-1.008, -0.004], [-0.886, 0.02], [-0.7, 0.05], [-0.4, 0.072], [-0.2, 0.085],
+		[0.0, 0.094], [0.3, 0.096], [0.55, 0.082], [0.75, 0.058], [0.886, 0.025], [1.008, -0.004], [1.135, -0.013], [1.355, 0.01],
+		[1.615, 0.038], [1.795, 0.012], [1.934, -0.035], [2.256, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 
 static var _cache := {}
 
@@ -605,8 +605,8 @@ static func _bun_mesh() -> ArrayMesh:
 # how far the angle drifts by its end, width at the root, its end's lift off her, waves, seed]. In front of the ear a
 # long wavy lock to the jaw and a shorter wisp by the temple; one behind each ear.
 const LOCKS := [
-	[1.3, 0.046, -0.088, 0.06, 0.0105, 0.005, 2.0, 0.15],
-	[1.06, 0.052, -0.028, 0.09, 0.0082, 0.0035, 1.5, 0.55],
+	[1.235, 0.046, -0.088, 0.06, 0.0105, 0.005, 2.0, 0.15],
+	[1.0, 0.052, -0.028, 0.09, 0.0082, 0.0035, 1.5, 0.55],
 	[2.16, 0.012, -0.094, 0.05, 0.011, 0.006, 1.8, 0.75],
 ]
 

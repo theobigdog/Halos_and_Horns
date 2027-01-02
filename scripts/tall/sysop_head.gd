@@ -61,8 +61,8 @@ static var _v := "kind"       # the variant being built (set by every public ent
 # higher over the outer brows (a gentle M), the temples' corners, short sideburns to about the ear's middle, round over
 # the ears, a low tapered nape.
 const HAIRLINE := [[0.0, 0.081], [0.2, 0.083], [0.4, 0.093], [0.55, 0.096], [0.68, 0.088], [0.8, 0.067],
-		[0.895, 0.05], [0.977, 0.038], [1.041, 0.008], [1.105, -0.006], [1.175, -0.008], [1.266, 0.012], [1.376, 0.042],
-		[1.68, 0.04], [1.968, -0.01], [2.393, -0.058], [2.8, -0.084], [3.1416, -0.09]]
+		[0.875, 0.05], [0.922, 0.038], [0.976, 0.008], [1.04, -0.006], [1.11, -0.008], [1.201, 0.012], [1.311, 0.042],
+		[1.615, 0.04], [1.91, -0.01], [2.391, -0.058], [2.8, -0.084], [3.1416, -0.09]]
 # Where the taper reaches the hair's full density (at the front the long hair: no taper).
 const FADE_TOP := [[0.0, 0.081], [0.4, 0.093], [0.55, 0.096], [0.72, 0.09], [0.9, 0.07], [1.2, 0.062],
 		[1.7, 0.066], [2.2, 0.05], [2.7, 0.02], [3.1416, 0.01]]
@@ -168,7 +168,7 @@ static func lip_bot(x: float) -> float:
 # The chin strap's top edge by the angle round the face (az from the front): low along the jaw, rising steeply into a
 # trim sideburn in front of the ear.
 static func strap_top(az: float) -> float:
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az)
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.76, 1.0, az) + 0.084 * smoothstep(0.94, 1.105, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows. The strap along under the jaw, the
@@ -196,7 +196,7 @@ static func _beard_ends(q: Vector3, sd: float, az: float) -> float:
 	var nz := q.z + DC.z - M.neck_zc(q.y + DC.y)
 	var dn := Vector2(q.x, nz / 1.05).length() - 0.074
 	sd = minf(sd, dn - 0.011)
-	sd = minf(sd, (1.26 + 0.29 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
+	sd = minf(sd, (1.195 + 0.355 * smoothstep(-0.03, -0.09, q.y) - az) * 0.1)
 	return sd
 
 
@@ -670,7 +670,7 @@ vec3 skin_base(vec3 p) { return skin_col * (0.985 + 0.03 * n3(p * 140.0)); }
 
 // ---- the beard's mask (sysop_head.gd's beard_sd)
 float strap_top(float az) {
-	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.8, 1.06, az) + 0.084 * smoothstep(1.0, 1.17, az);
+	return -0.118 + 0.016 * smoothstep(0.35, 0.9, az) + 0.024 * smoothstep(0.76, 1.0, az) + 0.084 * smoothstep(0.94, 1.105, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -688,7 +688,7 @@ float beard_sd(vec3 q) {
 	float nz = q.z + DC.z - (-0.006 + 0.012 * (yy - 1.84) / 0.2);
 	float dn = length(vec2(q.x, nz / 1.05)) - 0.074;
 	sd = min(sd, dn - 0.011);
-	sd = min(sd, (1.26 + 0.29 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
+	sd = min(sd, (1.195 + 0.355 * smoothstep(-0.03, -0.09, y) - az) * 0.1);
 	return sd;
 }
 

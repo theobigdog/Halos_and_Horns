@@ -60,8 +60,8 @@ const EAR := HE.MAN
 # The hairline by the angle round the head (0 the front, PI the back), ONE smooth curve through every row (K.curve; the
 # shader's hl_tab is the same): an older man's, a little back at the temples, down into sideburns that run into the
 # beard, up over the ears, low at the nape.
-const HAIRLINE := [[0.0, 0.074], [0.25, 0.079], [0.45, 0.087], [0.6, 0.088], [0.75, 0.08], [0.882, 0.06], [0.977, 0.03],
-		[1.073, -0.004], [1.168, -0.024], [1.31, -0.02], [1.42, 0.012], [1.545, 0.042], [1.68, 0.032], [1.86, -0.03], [2.209, -0.085],
+const HAIRLINE := [[0.0, 0.074], [0.25, 0.079], [0.45, 0.087], [0.6, 0.088], [0.75, 0.08], [0.868, 0.06], [0.922, 0.03],
+		[1.008, -0.004], [1.103, -0.024], [1.245, -0.02], [1.355, 0.012], [1.48, 0.042], [1.615, 0.032], [1.795, -0.03], [2.186, -0.085],
 		[2.7, -0.108], [3.1416, -0.114]]
 
 # Model-space rest points.
@@ -210,7 +210,7 @@ static func _loft_r(az: float) -> float:
 # ---------------- the beard (the same mask is in SHADER's beard_sd) ----------------
 # A full beard: from the sideburns down the cheeks, round the jaw and well under the chin; the lower lip kept clear.
 static func strap_top(az: float) -> float:
-	return -0.064 + 0.014 * smoothstep(0.35, 0.8, az) + 0.022 * smoothstep(0.8, 1.12, az) + 0.045 * smoothstep(1.12, 1.35, az)
+	return -0.064 + 0.014 * smoothstep(0.35, 0.8, az) + 0.022 * smoothstep(0.8, 1.12, az) + 0.045 * smoothstep(1.055, 1.285, az)
 
 
 # Signed distance (roughly, metres of face) inside the beard: > 0 where it grows.
@@ -226,7 +226,7 @@ static func beard_sd(q: Vector3) -> float:
 	var dy := maxf(y - lip_top(q.x), lip_bot(q.x) - y)
 	var dl := maxf(dy, ax - MOUTH_W)
 	sd = minf(sd, dl - 0.0012)
-	sd = minf(sd, (1.44 + 0.08 * smoothstep(-0.03, -0.09, y) - az) * 0.055)
+	sd = minf(sd, (1.375 + 0.145 * smoothstep(-0.03, -0.09, y) - az) * 0.055)
 	return sd
 
 
@@ -515,9 +515,9 @@ static func _outer(q: Vector3, lift: float) -> Vector3:
 # The arm's path from the hinge back (his left; mirrored): [a point from DC (its direction counts), how far off the
 # head it stands]: over the temple, just over the top of the ear, hooked down behind it, where it ends.
 const TEMPLE := [
-	[Vector3(0.092, 0.019, 0.05), 0.0036], [Vector3(0.104, 0.0275, 0.02), 0.0034], [Vector3(0.108, 0.034, 0.0), 0.003],
-	[Vector3(0.108, 0.034, -0.016), 0.003], [Vector3(0.106, 0.026, -0.029), 0.0022], [Vector3(0.102, 0.008, -0.036), 0.002],
-	[Vector3(0.1, -0.006, -0.037), 0.0018],
+	[Vector3(0.092, 0.019, 0.05), 0.0036], [Vector3(0.104, 0.0275, 0.025), 0.0034], [Vector3(0.108, 0.034, 0.007), 0.003],
+	[Vector3(0.108, 0.034, -0.009), 0.003], [Vector3(0.106, 0.026, -0.022), 0.0022], [Vector3(0.102, 0.008, -0.029), 0.002],
+	[Vector3(0.1, -0.006, -0.03), 0.0018],
 ]
 
 
@@ -881,7 +881,7 @@ vec3 bump(vec3 n, vec3 pos, float h) {
 
 // ---- the beard: its mask (beard_sd in the script) and its hair
 float strap_top(float az) {
-	return -0.064 + 0.014 * smoothstep(0.35, 0.8, az) + 0.022 * smoothstep(0.8, 1.12, az) + 0.045 * smoothstep(1.12, 1.35, az);
+	return -0.064 + 0.014 * smoothstep(0.35, 0.8, az) + 0.022 * smoothstep(0.8, 1.12, az) + 0.045 * smoothstep(1.055, 1.285, az);
 }
 float beard_sd(vec3 q) {
 	float ax = abs(q.x);
@@ -895,7 +895,7 @@ float beard_sd(vec3 q) {
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W);
 	sd = min(sd, dl - 0.0012);
-	sd = min(sd, (1.44 + 0.08 * smoothstep(-0.03, -0.09, y) - az) * 0.055);
+	sd = min(sd, (1.375 + 0.145 * smoothstep(-0.03, -0.09, y) - az) * 0.055);
 	return sd;
 }
 // strands: x across them (radians-ish), al along them; h their height for bump()

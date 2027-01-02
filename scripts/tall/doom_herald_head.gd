@@ -55,8 +55,8 @@ const EAR := HE.MAN
 # The painted hairline (the line-up and the fade's lower edge) by the angle round the head (0 the front, PI the back):
 # a soft natural front (a touch lower in the middle, the temples a little receded), short sideburns down to the beard, round over the ears,
 # a low tapered nape.
-const HAIRLINE := [[0.0, 0.078], [0.2, 0.08], [0.4, 0.087], [0.55, 0.086], [0.68, 0.075], [0.8, 0.058], [0.914, 0.05], [0.99, 0.045],
-		[1.054, 0.0], [1.136, -0.012], [1.222, -0.008], [1.31, 0.03], [1.441, 0.046], [1.68, 0.04], [1.968, -0.01], [2.393, -0.058],
+const HAIRLINE := [[0.0, 0.078], [0.2, 0.08], [0.4, 0.087], [0.55, 0.086], [0.68, 0.075], [0.8, 0.058], [0.886, 0.05], [0.929, 0.045],
+		[0.989, 0.0], [1.071, -0.012], [1.157, -0.008], [1.245, 0.03], [1.376, 0.046], [1.615, 0.04], [1.91, -0.01], [2.391, -0.058],
 		[2.8, -0.084], [3.1416, -0.09]]
 # Where the fade reaches the top's full density (at the front the line-up: no fade).
 const FADE_TOP := [[0.0, 0.078], [0.2, 0.08], [0.4, 0.087], [0.55, 0.086], [0.68, 0.075], [0.9, 0.058], [1.2, 0.05], [1.7, 0.058],

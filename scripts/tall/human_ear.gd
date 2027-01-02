@@ -1,5 +1,5 @@
 # The human ear, one for every head whose ears show. Seen from the side it runs from the eyebrow down to the bottom of the
-# nose, its front edge at the middle of the head (front to back), and it leans back a little; it stands off the head
+# nose, its front edge a little ahead of the middle of the head (front to back), and it leans back a little; it stands off the head
 # along its back edge. Its forms, each a soft ridge over a shallow dish: the rolled rim, which starts inside the bowl, runs up in
 # front, over the top and down the back; the inner fold, a Y whose two legs run up and forward under the rim; the deep bowl; the
 # small flap in front of the bowl and the bump across from it; a soft full lobe.
@@ -19,10 +19,10 @@ extends RefCounted
 const LOOK := {"lean": 0.2, "flare": 0.31, "tuck": 0.25, "tip": 0.0, "back": 0.0}
 const SHADE := "c *= mix(vec3(0.5, 0.3, 0.26), vec3(1.0), vcol.r);"
 
-const WOMAN := Vector3(0.0935, -0.004, -0.009)
+const WOMAN := Vector3(0.0935, -0.004, -0.002)
 const WOMAN_H := 0.0385
 const WOMAN_W := 0.0235
-const MAN := Vector3(0.1125, -0.005, -0.008)
+const MAN := Vector3(0.1125, -0.005, -0.001)
 const MAN_H := 0.0425
 const MAN_W := 0.0265
 

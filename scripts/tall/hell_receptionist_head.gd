@@ -88,10 +88,10 @@ const BUN_R := 0.046
 # face's hollows stay under hair) to a short point in front of each ear, over the top of the ear and straight down behind
 # it (covering where the skull meets the neck) to the nape (her hair is up, so the ears show). A row past each end of
 # +-PI keeps the curve smooth across the back.
-const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.27, -0.072], [-1.99, -0.035], [-1.86, 0.012], [-1.68, 0.038],
-		[-1.42, 0.01], [-1.2, -0.013], [-1.073, -0.004], [-0.914, 0.022], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
-		[0.35, 0.085], [0.65, 0.062], [0.914, 0.022], [1.073, -0.004], [1.2, -0.013], [1.42, 0.01], [1.68, 0.038],
-		[1.86, 0.012], [1.99, -0.035], [2.27, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
+const HAIRLINE := [[-4.08, -0.086], [-3.1416, -0.092], [-2.7, -0.088], [-2.256, -0.072], [-1.934, -0.035], [-1.795, 0.012], [-1.615, 0.038],
+		[-1.355, 0.01], [-1.135, -0.013], [-1.008, -0.004], [-0.886, 0.022], [-0.65, 0.062], [-0.35, 0.085], [0.0, 0.092],
+		[0.35, 0.085], [0.65, 0.062], [0.886, 0.022], [1.008, -0.004], [1.135, -0.013], [1.355, 0.01], [1.615, 0.038],
+		[1.795, 0.012], [1.934, -0.035], [2.256, -0.072], [2.7, -0.088], [3.1416, -0.092], [4.08, -0.086]]
 
 static var _cache := {}
 
@@ -619,7 +619,7 @@ static func _band_dir(ph: float) -> Vector3:
 	return Vector3(sin(ph), cos(ph) * cos(BAND_TILT), -cos(ph) * sin(BAND_TILT))
 
 
-const CUP_C := Vector3(-0.1235, -0.002, -0.012)   # the cup's middle (from DC): outside her right ear
+const CUP_C := Vector3(-0.1235, -0.002, -0.005)   # the cup's middle (from DC): outside her right ear
 const CUP_R := 0.03
 
 

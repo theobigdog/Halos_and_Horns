@@ -62,8 +62,8 @@ const PART_X := 0.036                         # his parting, on his left, from H
 # The hairline: its height (from HEAD_C) by the angle round the head (0 the front, PI the back): a young man's, high at
 # the temples, squared off, a short sideburn in front of each ear, close round behind the ear, low and straight at the
 # nape.
-const HAIRLINE := [[0.0, 0.086], [0.4, 0.084], [0.72, 0.074], [0.914, 0.052], [1.041, 0.03], [1.136, 0.0], [1.2, -0.02],
-		[1.288, -0.018], [1.42, 0.032], [1.68, 0.034], [1.968, -0.008], [2.393, -0.06], [2.8, -0.088], [3.1416, -0.094]]
+const HAIRLINE := [[0.0, 0.086], [0.4, 0.084], [0.72, 0.074], [0.886, 0.052], [0.976, 0.03], [1.071, 0.0], [1.135, -0.02],
+		[1.223, -0.018], [1.355, 0.032], [1.615, 0.034], [1.91, -0.008], [2.391, -0.06], [2.8, -0.088], [3.1416, -0.094]]
 
 # Model-space rest points.
 const ANCHORS := {

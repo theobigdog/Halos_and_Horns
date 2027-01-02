@@ -417,7 +417,7 @@ static func shades_mesh() -> ArrayMesh:
 		var i0 := SHADE_COLS - 1 if s > 0.0 else 0
 		var a0 := _shade_pt(i0, 0.72, SHADE_T * 0.5)
 		var pts := [a0]
-		for e: Array in [[1.3, 0.0245, 0.004], [1.48, 0.029, 0.004], [1.67, 0.0305, 0.003], [1.83, 0.022, 0.003], [1.89, 0.003, 0.003]]:
+		for e: Array in [[1.25, 0.0245, 0.004], [1.415, 0.029, 0.004], [1.605, 0.0305, 0.003], [1.765, 0.022, 0.003], [1.825, 0.003, 0.003]]:
 			var az: float = float(e[0]) * s
 			var y: float = e[1]
 			var rh := _face_rh(az, y) + float(e[2])
