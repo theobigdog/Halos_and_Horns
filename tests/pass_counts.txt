@@ -154,7 +154,7 @@ movers_net.sh 33 73
 movers_net.sh:relay 33 79
 movers_player 103 33
 movers_riding 81 34
-movers_round 148 100
+movers_round 147 100
 movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
@@ -185,7 +185,7 @@ practice_start 46 152
 prop_fit 47 24
 prop_riding 43 40
 prop_tables 46 30
-prop_tell 957 162
+prop_tell 978 162
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
 propane 23 4
@@ -252,7 +252,7 @@ tent 18 9
 throw_legs 168 51
 throw_start 41 36
 thuds 329 330
-tipping 335 118
+tipping 334 118
 title_motion 25 31
 touch_seen 40 45
 town 38 5
@@ -264,8 +264,8 @@ tropics 93 5
 turn_back 7 13
 tutorial 62 40
 twin_props 179 20
-twin_props_net.sh 216 347
-twin_props_net.sh:relay 216 341
+twin_props_net.sh 246 347
+twin_props_net.sh:relay 246 341
 umbrellas 80 27
 underfoot 22 19
 unlocks 133 13
