@@ -423,9 +423,9 @@ func step(delta: float) -> void:
 			# (Dec 20: one ray through its middle let a wide prop through a gap narrower than it is, and never
 			# saw a wall it had started in. Its own box, from the ray's height up, has to fit through as well.)
 			hit = _sweep(move)
-		if hit.is_empty() and _tilt_vel > 0.0 and not _tip_clear([_tip_dir, _tip_reach], move, LIES):
+		if hit.is_empty() and _tilt_vel > 0.0 and not _tip_clear([_tip_dir, _tip_reach], move, LIES) and _on_the_level():
 			# (Jan 1 2027, Ted: a chair half in a wall, and a table. There was room to go over where it began to, and then it slid on while it fell,
-			# till it lay in the wall. It goes no further than it can lie down.)
+			# till it lay in the wall. It goes no further than it can lie down. One in the air, thrown up onto a belt, or on a bank goes on as ever.)
 			vel.x = 0.0
 			vel.z = 0.0
 			flat = Vector3.ZERO
@@ -1016,6 +1016,11 @@ func _sweep(move: Vector3) -> Dictionary:
 	if into.is_empty() and stuck:   # (the ones it lies in already: a little deeper is the end of it, or every shove takes it further)
 		into = _gets_into(move, lift, _overlaps(_box_query(basis, pos, 0.01 + DEEPEST, lift)), DEEPEST)
 	return into
+
+
+func _on_the_level() -> bool:
+	var under := _under()
+	return not under.is_empty() and absf(pos.y - ground_offset - (under["position"] as Vector3).y) < 0.1 and (under["normal"] as Vector3).y > 0.9
 
 
 # One that fell over lies up to TIP_SLACK deep in a wall, and from in there the engine tells any way out: shoved again, such a chair slid on into the
