@@ -21,7 +21,7 @@ bright_days 99 15
 brush 34 27
 building.sh 15 88
 building_owners 11 55
-builtin_maps 1054 232
+builtin_maps 1109 232
 by_the_clock 13 8
 cache_guard 43 3
 camera 18 7
@@ -129,7 +129,7 @@ low_ceiling 43 32
 map_cost 36 51
 map_deal 14 10
 map_edge 240 39
-map_faces 26 210
+map_faces 27 210
 map_later 36 111
 map_moods 284 9
 map_same 61 1200
@@ -144,7 +144,7 @@ menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 79 120
 menus 148 115
-models 2284 263
+models 2312 263
 mouse_hold 14 8
 movers 91 56
 movers_net.sh 33 73
@@ -191,7 +191,7 @@ push_gate 106 22
 quick_presses 60 40
 quit 31 99
 race_start 18 1
-realm_map 325 60
+realm_map 330 60
 relay_drop 21 78
 report 139 20
 resized 47 21
@@ -219,7 +219,7 @@ shove_net.sh 36 62
 shove_net.sh:relay 36 67
 shove_seen 108 90
 shoves 91 21
-shrine_pillars 59 125
+shrine_pillars 60 125
 shrine_solid 32 30
 skill_sounds 103 28
 skills 280 168
@@ -280,3 +280,5 @@ wedged_net.sh 9 65
 wings 8 38
 worn_and_shrunk 24 25
 yard 18 20
+cloud_step 68 34
+stairway 42 73
