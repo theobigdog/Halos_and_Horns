@@ -314,7 +314,7 @@ static func _scaffold(k: Dictionary, solids: Array) -> void:
 	for i in 4:
 		var y := 1.2 + 2.5 * i
 		for z: float in [-0.75, 0.75]:
-			_tube(st, Vector3(-1.55, y, z * 1.07), Vector3(1.55, y, z * 1.07), 0.026, STEEL.darkened(0.08), 6)
+			_tube(st, Vector3(-1.57, y, z * 1.07), Vector3(1.57, y, z * 1.07), 0.026, STEEL.darkened(0.08), 6)   # (2 cm out of the couplers: their ends were in one plane)
 			var a := -1.5 if i % 2 == 0 else 1.5
 			if i < 3:
 				_tube(st, Vector3(a, y + 0.1, z * 1.13), Vector3(-a, y + 2.4, z * 1.13), 0.024, STEEL.darkened(0.2), 6)
