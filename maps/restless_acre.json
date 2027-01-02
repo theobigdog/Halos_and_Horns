@@ -7160,6 +7160,438 @@
     1.25
    ],
    "type": "building"
+  },
+  {
+   "pos": [
+    5.9,
+    0.0,
+    -21.4
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    5.9,
+    0.0,
+    -19.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    84.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.75,
+    0.0,
+    -21.5
+   ],
+   "prop": "med_bucket",
+   "rot": [
+    0.0,
+    130.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.9,
+    0.0,
+    -21.55
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.95,
+    6.6,
+    -21.4
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    6.1,
+    6.6,
+    -21.6
+   ],
+   "prop": "halloween/lantern_standing_gothic",
+   "rot": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.2,
+    6.6,
+    -21.05
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    75.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    16.25,
+    6.6,
+    -19.6
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    12.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    15.5,
+    6.6,
+    -21.3
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    310.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    13.3,
+    0.0,
+    -16.7
+   ],
+   "prop": "halloween/coffin",
+   "rot": [
+    0.0,
+    8.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.36,
+    -2.15,
+    3.85
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    262.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.36,
+    -1.2,
+    0.5
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.34,
+    -1.2,
+    3.7
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    275.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.36,
+    -2.15,
+    0.4
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    95.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.36,
+    -1.2,
+    3.9
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.34,
+    -1.2,
+    0.55
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    3.3,
+    -2.15,
+    0.45
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    97.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -3.3,
+    -2.15,
+    3.8
+   ],
+   "prop": "halloween/bone_C",
+   "rot": [
+    0.0,
+    82.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    0.0,
+    -2.6,
+    3.8
+   ],
+   "prop": "halloween/coffin_decorated",
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.7,
+    -2.6,
+    3.42
+   ],
+   "prop": "crate",
+   "rot": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    1.6,
+    -2.6,
+    5.02
+   ],
+   "prop": "barrel",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    7.2,
+    -2.6,
+    0.9
+   ],
+   "prop": "acre_urn",
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -2.6,
+    -2.6,
+    0.1
+   ],
+   "prop": "acre_urn",
+   "rot": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -7.2,
+    -2.6,
+    3.4
+   ],
+   "prop": "halloween/ribcage",
+   "rot": [
+    0.0,
+    175.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -1.6,
+    -2.6,
+    -0.7
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    4.7,
+    -2.6,
+    0.85
+   ],
+   "prop": "halloween/candle_triple",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    2.5,
+    -2.6,
+    4.2
+   ],
+   "prop": "halloween/skull_candle",
+   "rot": [
+    0.0,
+    215.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.5,
+    -2.6,
+    0.8
+   ],
+   "prop": "halloween/candle_melted",
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -4.95,
+    -2.6,
+    0.9
+   ],
+   "prop": "halloween/skull",
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "type": "prop"
+  },
+  {
+   "pos": [
+    8.9,
+    -2.6,
+    1.55
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
+  },
+  {
+   "pos": [
+    -8.9,
+    -2.6,
+    2.75
+   ],
+   "prop": "halloween/lantern_standing",
+   "rot": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "state": 1,
+   "type": "prop"
   }
  ],
  "random_props": 0,

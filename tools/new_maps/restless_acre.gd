@@ -385,6 +385,43 @@ func _catacomb() -> void:
 	# candles in the walls down there
 	for e: Array in [[0.0, -0.35, 0, -1.6], [0.0, 4.65, 180, -1.6], [-5.95, 3.05, 180, -1.85], [5.95, 1.25, 0, -1.85]]:
 		k.b("uc_niche", e[0], e[1], e[2], {"y": e[3], "loose": true})
+	_up_and_down_things()
+
+
+# What lies about up there and down there, to hide as (the rest of it is locked: k.finished).
+func _up_and_down_things() -> void:
+	const LIT := {"state": 1}
+	# under the tower's stair, and by the bell
+	k.prop("barrel", 5.9, -21.4, 20)
+	k.prop("crate", 5.9, -19.6, 84)
+	k.prop("med_bucket", 4.75, -21.5, 130)
+	k.prop("halloween/lantern_standing", 3.9, -21.55, 40, 0.0, LIT)
+	k.prop("crate", 2.95, -21.4, 4, 6.6)
+	k.prop("halloween/lantern_standing_gothic", 6.1, -21.6, 200, 6.6, LIT)
+	# on the deck; and the coffin that missed the cart
+	k.prop("barrel", 16.2, -21.05, 75, 6.6)
+	k.prop("crate", 16.25, -19.6, 12, 6.6)
+	k.prop("halloween/lantern_standing", 15.5, -21.3, 310, 6.6, LIT)
+	k.prop("halloween/coffin", 13.3, -16.7, 8)
+	# down below: the shelves' skulls, what stands in the niches
+	const DEEP := -2.6
+	for e: Array in [[3.36, 3.85, 0, 262], [3.36, 0.5, 1, 280], [3.34, 3.7, 1, 275], [-3.36, 0.4, 0, 95], [-3.36, 3.9, 1, 80], [-3.34, 0.55, 1, 100]]:
+		k.prop("halloween/skull", e[0], e[1], e[3], [-2.15, -1.2][e[2]])
+	k.prop("halloween/bone_C", 3.3, 0.45, 97, -2.15)
+	k.prop("halloween/bone_C", -3.3, 3.8, 82, -2.15)
+	k.prop("halloween/coffin_decorated", 0.0, 3.8, 90, DEEP)
+	k.prop("crate", -4.7, 3.42, 3, DEEP)
+	k.prop("barrel", 1.6, 5.02, 30, DEEP)
+	k.prop("acre_urn", 7.2, 0.9, 0, DEEP)
+	k.prop("acre_urn", -2.6, 0.1, 30, DEEP)
+	k.prop("halloween/ribcage", -7.2, 3.4, 175, DEEP)
+	k.prop("halloween/skull", -1.6, -0.7, 10, DEEP)
+	k.prop("halloween/candle_triple", 4.7, 0.85, 20, DEEP, LIT)
+	k.prop("halloween/skull_candle", 2.5, 4.2, 215, DEEP, LIT)
+	k.prop("halloween/candle_melted", -4.5, 0.8, 0, DEEP, LIT)
+	k.prop("halloween/skull", -4.95, 0.9, 20, DEEP)
+	k.prop("halloween/lantern_standing", 8.9, 1.55, 300, DEEP, LIT)
+	k.prop("halloween/lantern_standing", -8.9, 2.75, 120, DEEP, LIT)
 
 
 # The one piece of this kind that stands there goes somewhere else.

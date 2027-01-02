@@ -177,6 +177,7 @@ static func _tower_walls(b, d) -> void:
 				holes.append(U.rect(-0.08, 0.08, e[1], e[2]))
 		wall(b, out * T_OUT, u, Vector3.UP, out, U.rect(-T_OUT, T_OUT, 0.0, T_TOP + 0.02), holes, stone(0.1))
 		wall(b, out * T_IN, u, Vector3.UP, -out, U.rect(-T_IN, T_IN, 0.0, T_TOP + 0.02), holes, stone(0.02))
+		b.face(out * T_IN - u * T_IN + Vector3.UP * (T_TOP + 0.02), out * T_IN + u * T_IN + Vector3.UP * (T_TOP + 0.02), out * T_OUT + u * T_OUT + Vector3.UP * (T_TOP + 0.02), out * T_OUT - u * T_OUT + Vector3.UP * (T_TOP + 0.02), stone(0.0), Vector3.UP)
 		for h: PackedVector2Array in holes:
 			reveal(b, h, out * T_IN, u, Vector3.UP, out * (T_OUT - T_IN), Color(stone(0.06), U.HEWN))
 		# the slits' stones: one either side, a lintel, a sill
@@ -212,7 +213,7 @@ static func _tower_walls(b, d) -> void:
 			var sx := 1.0 if c in [1, 2] else -1.0
 			var sz := 1.0 if c < 2 else -1.0
 			var long := (i + c) % 2 == 0
-			U.box(b, sx * (T_OUT + 0.035), sx * (T_OUT - (0.56 if long else 0.33)), y, y1, sz * (T_OUT + 0.035), sz * (T_OUT - (0.33 if long else 0.56)), 0.018, U.tone(d.f(), 0.13), [0 if sx > 0.0 else 1, 4 if sz > 0.0 else 5])
+			U.box(b, sx * (T_OUT + 0.035), sx * (T_OUT - (0.56 if long else 0.33)), y, y1, sz * (T_OUT + 0.035), sz * (T_OUT - (0.33 if long else 0.56)), 0.018, U.tone(d.f(), 0.13))
 		y = y1
 		i += 1
 	# the foot, a course under the belfry, the cornice: each slopes too steeply to stand on
@@ -232,6 +233,7 @@ static func _tower_walls(b, d) -> void:
 
 static func _tower_stair(b, w, d) -> void:
 	# the floor inside, and the doorstep
+	b.face(Vector3(-T_OUT, 0, -T_OUT), Vector3(T_OUT, 0, -T_OUT), Vector3(T_OUT, 0, T_OUT), Vector3(-T_OUT, 0, T_OUT), stone(-0.1), Vector3.DOWN)
 	for i in 5:
 		for j in 5:
 			U.cell(b, [Vector3(-2.02 + 0.808 * i, 0.03, -2.02 + 0.808 * j), Vector3(-2.02 + 0.808 * (i + 1), 0.03, -2.02 + 0.808 * j), Vector3(-2.02 + 0.808 * (i + 1), 0.03, -2.02 + 0.808 * (j + 1)),
@@ -243,8 +245,8 @@ static func _tower_stair(b, w, d) -> void:
 		var wall_w := T_IN + 0.03
 		var under := func(s: float) -> float: return 0.0 if f < 2 else y0 - T_THICK + T_FLIGHT * s / 1.6
 		# the treads: a worn stone each
-		for i in range(1, 6):
-			var s0 := T_STEP.x * i - 0.02
+		for i in range(1 if f == 0 else 0, 6):   # (the first lies level with the landing)
+			var s0 := T_STEP.x * i - (0.02 if i > 0 else 0.0)
 			var s1 := T_STEP.x * (i + 1) + 0.03
 			var y := y0 + T_STEP.y * i
 			var c := []
@@ -257,7 +259,7 @@ static func _tower_stair(b, w, d) -> void:
 			body.append(Vector2(T_STEP.x * i + 0.01, y0 + T_STEP.y * (i - 1) - 0.03))
 			if i < 6:
 				body.append(Vector2(T_STEP.x * i + 0.01, y0 + T_STEP.y * i - 0.03))
-		body.append(Vector2(1.61, under.call(1.6)))
+		body.append(Vector2(1.6, under.call(1.6)))
 		wall(b, (T_OUTS[f % 4] as Vector3) * (T_SHAFT + 0.012) - way * T_SHAFT, way, Vector3.UP, -(T_OUTS[f % 4] as Vector3), body, [], stone(0.0))
 		if f >= 2:
 			b.face(t_at(f, 0.0, under.call(0.0), T_SHAFT + 0.012), t_at(f, 1.6, under.call(1.6), T_SHAFT + 0.012), t_at(f, 1.6, under.call(1.6), wall_w), t_at(f, 0.0, under.call(0.0), wall_w), Color(stone(-0.05), U.HEWN), Vector3.DOWN)
@@ -692,7 +694,7 @@ const K_STEPS := 13
 const K_NICHE := {"r": 0.55, "spring": -1.7, "deep": 0.75}
 const K_ALONG := [4.7, 7.2]   # the passage's niches (x), on both sides
 const K_ROUND := 1.6          # the room's (x, either side of the middle)
-const K_SHELF := {"z": 1.7, "half": 0.55, "deep": 0.5, "rows": [[-2.05, -1.5], [-1.2, -0.65]]}   # in its end walls
+const K_SHELF := {"z": 1.7, "half": 0.55, "deep": 0.7, "rows": [[-2.15, -1.43], [-1.2, -0.48]]}   # in its end walls (a skull fits)
 const K_ROOT := Vector3(0.0, 0.0, -0.65)
 const BARK := Color(0.2, 0.155, 0.12)
 
@@ -747,7 +749,7 @@ static func _niche(b, d, xf: Transform3D, x: float) -> PackedVector2Array:
 	U.cell(b, [q.call(x - r, -deep), q.call(x + r, -deep), q.call(x + r, 0.02), q.call(x - r, 0.02)], Vector3.UP, 0.01, 0.012, U.tone(d.f(), -0.04))
 	var o := {"r": r, "spring": K_NICHE["spring"], "rise": r}
 	for i in 7:
-		U.prism(b, U._wedge(o, PI * i / 7.0, PI * (i + 1) / 7.0, 0.15 if i == 3 else d.r(0.11, 0.14)), -0.03, 0.05 if i == 3 else d.r(0.022, 0.035), 0.01, U.tone(d.f(), 0.1), xf)
+		U.prism(b, U._wedge(o, PI * i / 7.0, PI * (i + 1) / 7.0, 0.15 if i == 3 else d.r(0.11, 0.14)), -0.03, 0.05 if i == 3 else d.r(0.022, 0.035), 0.01, U.tone(d.f(), 0.1), xf.translated_local(Vector3(x, 0, 0)))
 	return hole
 
 
@@ -912,7 +914,7 @@ static func _k_mouths(b, d, k: Dictionary) -> void:
 				var c := []
 				for q in U.CORNERS:
 					c.append(xf * (at + Vector3(float(e[0]) * (1.0 if q & 1 else -1.0), e[2] if q & 2 else e[1], float(e[0]) * (1.0 if q & 4 else -1.0))))
-				U.block(b, c, 0.016, U.tone(d.f(), e[3]), [2])
+				U.block(b, c, 0.016, U.tone(d.f(), e[3]), [2] if float(e[1]) < 0.0 else [])
 		# the sill one steps over
 		var sill := []
 		for q in U.CORNERS:

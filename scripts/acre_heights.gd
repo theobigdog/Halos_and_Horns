@@ -283,7 +283,7 @@ static func _catacomb() -> Array:
 	var head: float = S.K_NICHE["spring"] + n
 	out.append(Solid._box(-9.6, 9.6, low - 0.3, low, -1.95, 1.95))
 	for zs: float in [-1.0, 1.0]:
-		out.append(Solid._box(-r.x - 0.7, r.x + 0.7, low - 0.3, low, minf(zs * 1.95, zs * 3.55), maxf(zs * 1.95, zs * 3.55)))
+		out.append(Solid._box(-r.x - 0.9, r.x + 0.9, low - 0.3, low, minf(zs * 1.95, zs * 3.55), maxf(zs * 1.95, zs * 3.55)))
 	out.append(Solid._box(-r.x - 0.3, r.x + 0.3, S.K_CEIL, -0.05, -r.y - 0.3, r.y + 0.3))
 	var root := Solid._drum(0.46, 0.42, low, S.K_CEIL, S.K_ROOT, 12)
 	out.append(root)
@@ -292,9 +292,9 @@ static func _catacomb() -> Array:
 			out.append(Solid._box(minf(s * x0, s * x1), maxf(s * x0, s * x1), y0, y1, minf(z0, z1), maxf(z0, z1)))
 		for zs: float in [-1.0, 1.0]:
 			# the passage's side, its niches, the stair's side with the kerb
-			for e: Array in [[r.x + 0.7, S.K_ALONG[0] - n], [S.K_ALONG[0] + n, S.K_ALONG[1] - n], [S.K_ALONG[1] + n, S.K_IN]]:
+			for e: Array in [[r.x + 0.9, S.K_ALONG[0] - n], [S.K_ALONG[0] + n, S.K_ALONG[1] - n], [S.K_ALONG[1] + n, S.K_IN]]:
 				box.call(e[0], e[1], low, -0.05, zs * half, zs * (half + deep))
-			box.call(r.x + 0.7, S.K_IN, low, -0.05, zs * (half + deep), zs * (half + deep + 0.3))
+			box.call(r.x + 0.9, S.K_IN, low, -0.05, zs * (half + deep), zs * (half + deep + 0.3))
 			box.call(S.K_IN, S.K_OUT + 0.26, low, 0.17, zs * half, zs * (half + 0.3))
 			box.call(S.K_OUT - 0.07, S.K_OUT + 0.27, 0.17, 0.56, zs * (half - 0.03), zs * (half + 0.31))
 			for x: float in S.K_ALONG:
@@ -309,9 +309,9 @@ static func _catacomb() -> Array:
 			var z0: float = float(S.K_SHELF["z"]) - float(S.K_SHELF["half"])
 			var z1: float = float(S.K_SHELF["z"]) + float(S.K_SHELF["half"])
 			var back: float = r.x + float(S.K_SHELF["deep"])
-			box.call(r.x, r.x + 0.7, low, -0.05, zs * half, zs * z0)
-			box.call(r.x, r.x + 0.7, low, -0.05, zs * z1, zs * (r.y + 0.3))
-			box.call(back, r.x + 0.7, low, -0.05, zs * z0, zs * z1)
+			box.call(r.x, r.x + 0.9, low, -0.05, zs * half, zs * z0)
+			box.call(r.x, r.x + 0.9, low, -0.05, zs * z1, zs * (r.y + 0.3))
+			box.call(back, r.x + 0.9, low, -0.05, zs * z0, zs * z1)
 			var y := low
 			for row: Array in S.K_SHELF["rows"] + [[-0.05, 0.0]]:
 				box.call(r.x, back, y, row[0], zs * z0, zs * z1)
