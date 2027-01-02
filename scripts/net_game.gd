@@ -6489,16 +6489,44 @@ func _sent_off(rec: Dictionary, impulse: Vector3) -> void:
 	var dv := Vector2(impulse.x, impulse.z).limit_length(main.SHOVE_MOST) * GameRules.f("knock") / PropLib.shove_mass(form)
 	if form == "" or dv.length() < 0.05:
 		return
+	var tops := maxf(_tops(form, dv.length()), _still_tops(rec))
+	var until := now() + TOPPLES
 	var going := _still_going(rec)
 	if _ours:   # (it counts by itself, not on top of what they had: else the two could work each other up)
 		if dv.length() > going:
-			rec["sent"] = {"v": dv, "turned": false, "slows": now() + SENT_SLACK, "form": form, "ours": true}
+			rec["sent"] = {"v": dv, "turned": false, "slows": now() + SENT_SLACK, "form": form, "ours": true, "tops": tops, "tops_till": until}
 		return
 	var turned: bool = going > 0.0 and rec["sent"]["turned"]
 	var v := dv.normalized() * (going + dv.length()) if turned or going <= 0.0 else (rec["sent"]["v"] as Vector2).normalized() * going + dv
 	var before: Dictionary = rec.get("sent", {})
 	before.erase("before")
-	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form, "at": now(), "by": impulse, "before": before}   # (turned: which way it goes by now is anybody's guess)
+	rec["sent"] = {"v": v, "turned": turned, "slows": now() + SENT_SLACK, "form": form, "at": now(), "by": impulse, "before": before, "tops": tops, "tops_till": until}   # (turned: which way it goes by now is anybody's guess)
+
+
+# What goes over as it is shoved gives what it falls against a shove as well, with its top (knock.gd _held_by, Jan 1 2027), and it slides into the next
+# one all the same: each of the two counts by itself, once a shove. How fast does its top come against something at most, sent off at `speed`?
+const TOPPLES := 2.0         # s: longer than any of them takes to go over, with the word of it on its way (first guess)
+
+func _tops(form: String, speed: float) -> float:
+	var d: Dictionary = PropLib.TYPES.get(form, {})
+	if d.is_empty() or d.get("round", false):
+		return 0.0
+	var least := clampf(main.Knock.TIP_BASE * PropLib.half_width(form) * 2.0 / PropLib.height(form), 0.9, 6.0)
+	return _falls_at(form, 2.0 + (speed - least) * 0.7) if speed >= minf(least, 0.9) else 0.0   # (knock.gd hit: 0.9 for one that stands on its end)
+
+
+# (m/s along the floor, the most there is on the way down, if it turns so fast to begin with: the sums of knock.gd step)
+func _falls_at(form: String, turns: float) -> float:
+	var most := 0.0
+	for i in 15:
+		var over := i * 0.1
+		most = maxf(most, sqrt(turns * turns + 18.0 * (cos(0.2) - cos(over + 0.2))) * cos(over))
+	return most * PropLib.height(form) * 1.05
+
+
+func _still_tops(rec: Dictionary) -> float:
+	var s: Dictionary = rec.get("sent", {})
+	return float(s.get("tops", 0.0)) if not s.is_empty() and s["form"] == rec["form"] and now() < float(s.get("tops_till", 0.0)) else 0.0
 
 
 func _still_going(rec: Dictionary) -> float:
@@ -6514,7 +6542,7 @@ func _still_going(rec: Dictionary) -> float:
 # The hardest push they can give what they say they have slid into, and what is left of their speed after that.
 func _passes_on(rec: Dictionary, push: Vector3) -> float:
 	var going := _still_going(rec)
-	if going <= 0.0:
+	if going <= 0.0 and _still_tops(rec) <= 0.0:
 		return 0.0
 	var s: Dictionary = rec["sent"]
 	# (shoved again just now: what they slid into before that reached them we may hear of only after it, and it took nothing from the new shove)
@@ -6528,12 +6556,20 @@ func _passes_on(rec: Dictionary, push: Vector3) -> float:
 			return most
 	s.erase("before")
 	var keeps: float = main.Knock.wall_bounce(s["form"])
-	if not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD:
+	var aside: bool = not s["turned"] and Vector2(push.x, push.z).normalized().dot((s["v"] as Vector2).normalized()) < SENT_AHEAD
+	if aside:
 		going *= keeps
+	# (did it slide into that, or fall against it? Whichever could just about give it)
+	var hard := Vector2(push.x, push.z).length()
+	var gives: float = PropLib.mass(s["form"]) * main.Knock.CHAIN_SHARE
+	var top := _still_tops(rec)
+	if top > 0.0 and hard <= top * gives + 0.05 and (aside or top < going or hard > going * gives + 0.05):
+		s["tops"] = minf(_falls_at(s["form"], 0.5), top)   # (it has hardly any speed left after that, and falls on from there)
+		return minf(top * gives, main.SHOVE_MOST)
 	s["v"] = (s["v"] as Vector2).normalized() * going * keeps
 	s["turned"] = true
 	s["slows"] = maxf(float(s["slows"]), now())
-	return minf(going * PropLib.mass(s["form"]) * main.Knock.CHAIN_SHARE, main.SHOVE_MOST)
+	return minf(going * gives, main.SHOVE_MOST)
 
 
 # The host: somebody who goes with a shove has run into `other`, as seen here (shove_seen.gd). That counts as if their game had said so this moment,
