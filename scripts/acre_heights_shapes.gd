@@ -121,6 +121,7 @@ const T_ARCH := 1.0
 const T_TOP := 9.45
 const T_ROOF := 2.75
 const T_TIP := 13.2
+const T_LIP := 0.004           # the stones round an opening stand this far past its sides (a slit's: short of them): flush with its sides they would flicker
 const T_DOOR := {"x": -1.375, "r": 0.575, "spring": 1.775}
 const T_THICK := 0.32         # the stair's
 const T_WAYS := [Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.BACK]      # which way each flight goes...
@@ -187,9 +188,9 @@ static func _tower_walls(b, d) -> void:
 			var m: float = (e[1] + e[2]) * 0.5
 			for s: float in [-1.0, 1.0]:
 				for q: Array in [[e[1], m, 0.17], [m, e[2], 0.24]]:
-					U.prism(b, U.rect(s * 0.08, s * (0.08 + float(q[2])), q[0], q[1]), T_OUT - 0.02, T_OUT + 0.035, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
-			U.prism(b, U.rect(-0.36, 0.36, e[2], e[2] + 0.2), T_OUT - 0.02, T_OUT + 0.045, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
-			U.prism(b, U.rect(-0.3, 0.3, e[1] - 0.13, e[1]), T_OUT - 0.02, T_OUT + 0.055, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+					U.prism(b, U.rect(s * (0.08 + T_LIP), s * (0.08 + float(q[2])), q[0], q[1]), T_OUT - 0.02, T_OUT + 0.035, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+			U.prism(b, U.rect(-0.36, 0.36, e[2] + T_LIP, e[2] + 0.2), T_OUT - 0.02, T_OUT + 0.045, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
+			U.prism(b, U.rect(-0.3, 0.3, e[1] - 0.13, e[1] - T_LIP), T_OUT - 0.02, T_OUT + 0.055, 0.012, U.tone(d.f(), 0.14), xf, [], Vector2.ZERO, false)
 		# the belfry's arches: wedges over jambs, a coped parapet under three of them
 		var o := {"r": T_ARCH, "spring": T_SPRING, "rise": T_ARCH}
 		const N := 11
@@ -200,10 +201,10 @@ static func _tower_walls(b, d) -> void:
 		for s: float in [-1.0, 1.0]:
 			var n := 4 if side == 2 else 2
 			for i in n:
-				U.prism(b, U.rect(s * T_ARCH, s * (T_ARCH + [0.3, 0.2][i % 2]), lerpf(foot, T_SPRING - 0.1, float(i) / n), lerpf(foot, T_SPRING - 0.1, (i + 1.0) / n)), T_IN - 0.015, T_OUT + 0.035, 0.014, U.tone(d.f(), 0.1), xf)
+				U.prism(b, U.rect(s * (T_ARCH - T_LIP), s * (T_ARCH + [0.3, 0.2][i % 2]), lerpf(foot, T_SPRING - 0.1, float(i) / n), lerpf(foot, T_SPRING - 0.1, (i + 1.0) / n)), T_IN - 0.015, T_OUT + 0.035, 0.014, U.tone(d.f(), 0.1), xf)
 			U.prism(b, U.rect(s * (T_ARCH - 0.03), s * (T_ARCH + 0.34), T_SPRING - 0.1, T_SPRING), T_IN - 0.04, T_OUT + 0.06, 0.014, U.tone(d.f(), 0.18), xf)
 		if side != 2:
-			U.prism(b, U.rect(-T_ARCH, T_ARCH, T_SILL - 0.11, T_SILL), T_IN - 0.05, T_OUT + 0.08, 0.018, U.tone(d.f(), 0.18), xf)
+			U.prism(b, U.rect(-T_ARCH, T_ARCH, T_SILL - 0.11, T_SILL + T_LIP), T_IN - 0.05, T_OUT + 0.08, 0.018, U.tone(d.f(), 0.18), xf)
 	# the corners' stones, long and short by turns
 	var y := 0.6
 	var i := 0
@@ -228,7 +229,7 @@ static func _tower_walls(b, d) -> void:
 	for s: float in [-1.0, 1.0]:
 		var ys := [0.0, 0.52, 0.86, 1.36, T_DOOR["spring"]]
 		for j in 4:
-			U.prism(b, U.rect(s * 0.575, s * (0.575 + [0.3, 0.2, 0.28, 0.2][j]), ys[j], ys[j + 1]), T_IN - 0.015, T_OUT + (0.19 if j == 0 else 0.06), 0.015, U.tone(d.f(), 0.1), xf)
+			U.prism(b, U.rect(s * (0.575 - T_LIP), s * (0.575 + [0.3, 0.2, 0.28, 0.2][j]), ys[j], ys[j + 1]), T_IN - 0.015, T_OUT + (0.19 if j == 0 else 0.06), 0.015, U.tone(d.f(), 0.1), xf)
 
 
 static func _tower_stair(b, w, d) -> void:
@@ -643,7 +644,7 @@ static func _chute() -> Array:
 		var z := p.x - half - 0.06
 		for s: float in [-1.0, 1.0]:
 			beam(w, Vector3(s * (0.68 + 0.09 * y), 0.0, z), Vector3(s * 0.64, y + 0.1, z), 0.12, 0.12, oak(d), 0.014)
-		beam(w, Vector3(-0.78, y, z), Vector3(0.78, y, z), 0.12, 0.12, oak(d, -0.03), 0.014)
+		beam(w, Vector3(-0.78, y, z), Vector3(0.78, y, z), 0.108, 0.108, oak(d, -0.03), 0.014)
 		if y > 1.5:
 			beam(w, Vector3(-(0.68 + 0.045 * y), y * 0.45, z + 0.07), Vector3(0.68 + 0.045 * y, y * 0.45, z + 0.07), 0.09, 0.09, oak(d, 0.02), 0.01)
 			beam(w, Vector3(-(0.66 + 0.08 * y), 0.3, z - 0.07), Vector3(0.66 + 0.01 * y, y * 0.93, z - 0.07), 0.08, 0.08, oak(d, 0.03), 0.01)
@@ -923,10 +924,10 @@ static func _k_mouths(b, d, k: Dictionary) -> void:
 				for q in U.CORNERS:
 					c.append(xf * (at + Vector3(float(e[0]) * (1.0 if q & 1 else -1.0), e[2] if q & 2 else e[1], float(e[0]) * (1.0 if q & 4 else -1.0))))
 				U.block(b, c, 0.016, U.tone(d.f(), e[3]), [2] if float(e[1]) < 0.0 else [])
-		# the sill one steps over
+		# the sill one steps over, a hair proud of the ground (level with it, it flickered)
 		var sill := []
 		for q in U.CORNERS:
-			sill.append(xf * Vector3(K_OUT + 0.26 if q & 1 else K_OUT - 0.01, 0.0 if q & 2 else -0.26, (K_HALF - 0.02) * (1.0 if q & 4 else -1.0)))
+			sill.append(xf * Vector3(K_OUT + 0.26 if q & 1 else K_OUT - 0.01, 0.012 if q & 2 else -0.26, (K_HALF - 0.02) * (1.0 if q & 4 else -1.0)))
 		U.block(b, sill, 0.014, U.tone(d.f(), 0.06), [2])
 		# the slab at its head
 		var face := _facing(r * Vector3(K_IN - 0.02, 0, 0), r.x)
