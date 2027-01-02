@@ -22,7 +22,6 @@
 #   ride: turning / still; fountain: flowing / dry; disco ball: spinning / still; dance floor: lit / dark
 #   effect: shown / hidden; alarm bell: rings (a few seconds) / falls silent
 #   an opera house's curtain: shuts / opens (choir_works.gd); its organ: another chord, on or off
-# A linked prop can't be possessed in a game (a possessed one would stop switching and give its demon away).
 #
 # Online the host decides, as for doors: c_power(trigger's place) -> host checks reach and rate -> s_power(link,
 # count, trigger's place) to everyone; joiners get s_powers after s_round_start. The message says nothing about who.
@@ -323,9 +322,6 @@ static func round_start(main: Node) -> void:
 		for tr in L["triggers"]:
 			if is_instance_valid(tr):
 				tr.set_thrown(false)
-		for t: Dictionary in L["targets"]:
-			if t.has("prop") and int(t["prop"]) < main.props.size() and is_instance_valid(main.props[t["prop"]]):
-				main.props[t["prop"]].set_meta("no_possess", true)   # (see the header)
 
 
 # ---------------------------------------------------------------- switching
@@ -486,7 +482,7 @@ static func _press_prop(main: Node, i: int, count: int, before := false) -> void
 		return
 	var prop = main.props[i]
 	if not is_instance_valid(prop) or not prop.is_in_group("prop"):
-		return   # (gone: possessed before it was linked, or dissolving)
+		return   # (gone)
 	var type_name := str(prop.get_meta("prop_type", ""))
 	if PropAnims.kind(type_name) in SKIP_KINDS or not PropAnims.can_animate(type_name):
 		return
@@ -500,7 +496,7 @@ static func _press_prop(main: Node, i: int, count: int, before := false) -> void
 
 
 # The number of a disguise's next press, `n` so far. (What takes TURNS, pool_props.gd, does what the real ones on a lever have just done, or
-# the devil ducky that joins in with them would be the only one to laugh the other way. Dec 29. A linked one itself can't be possessed.)
+# the devil ducky that joins in with them would be the only one to laugh the other way. Dec 29.)
 # (A wooden cutout, cutout_props.gd, chooses for itself as long as nobody works that lever again.)
 static var _joined := {}   # kind -> [the link, how often it had been worked] as our disguise last joined in
 static func next_press(type_name: String, n: int) -> int:

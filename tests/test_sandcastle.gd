@@ -329,7 +329,7 @@ func _in_a_round() -> void:
 	check(is_equal_approx(an._p["open"], 1.0) and _solid(third) == before, "...and builds it again")
 	# worn: E, on the way, E; one neither sinks, rises nor sticks
 	var player: Node3D = main.player
-	player.become_possessed(ID, Vector3(14, 0.05, 4), 0.0, -1)
+	player.become_possessed(ID, Vector3(14, 0.05, 4), 0.0)
 	await frames(30)
 	var at: Vector3 = player.global_position
 	var shape := _solid(player)

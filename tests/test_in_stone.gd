@@ -4,6 +4,7 @@
 #   godot --headless --fixed-fps 60 -s res://tests/test_in_stone.gd            -- --only=0,1,2,house,host    some of it
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const Checks = preload("res://tests/test_host_checks.gd")
@@ -119,7 +120,7 @@ func take(prop: Node3D, from: String, keys: Dictionary, n := 40) -> Dictionary:
 	if from == "going":
 		await frames(8)
 	player.test_input = keys
-	main._authority_possess(player, 0, prop.get_meta("prop_index"))
+	InItsPlace.put(main, prop.get_meta("prop_index"))
 	var out := {"taken": player.possessed_type != "", "low": INF, "far": 0.0}
 	for i in n:
 		await frames(1)
@@ -131,7 +132,6 @@ func take(prop: Node3D, from: String, keys: Dictionary, n := 40) -> Dictionary:
 
 func leave(prop: Node3D) -> void:
 	player.test_input = {"dir": Vector2.ZERO}
-	main._possessions.clear()
 	gone(prop)
 	await frames(1)
 

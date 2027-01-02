@@ -287,7 +287,6 @@ var _pool_tick := 0.0
 var _auth_fires := {}        # decider: fire id -> {owner, pos, lit_at, until} (who earns Hatred from it)
 var _naughty_tick := 0.0
 var _cherub_check := 0.0
-var _possessions := {}       # who possesses which prop: user key -> prop index (decider only)
 var relics: HudRelics           # health, sprint, Hatred / Blessing, the skills and their keys
 var _hud_keys := ["", "", ""]   # the binds of skill 1, skill 2 and melee, looked up twice a second
 var _cd_whole := {}             # skill id -> how long its running cooldown was when it began
@@ -513,7 +512,6 @@ func _ready() -> void:
 	player.no_landing.connect(func(): _toast("No room for you there!", 1.5))
 	player.guised.connect(func(on: bool): _toast("You look like an angel. Nobody gets hurt by what you throw." if on else "You look like yourself again!", 2.5 if on else 1.5))
 	player.no_minion_room.connect(func(): _toast("No room for your Minion there!", 1.5))
-	player.cant_possess.connect(func(): _toast("That one can't be possessed. You can still copy it!", 2.0))
 	player.cant_copy.connect(func(): _toast("That one can't be copied.", 2.0))
 	player.hit_taken.connect(_on_player_hit_taken)
 	player.skill_used.connect(_on_player_skill)
@@ -525,7 +523,6 @@ func _ready() -> void:
 	add_child(powerups)
 	player.melee_used.connect(_on_player_melee)
 	player.leapt.connect(_on_player_leapt)
-	player.released_possessed.connect(_on_player_released)
 	await _boot_step(0.6, 0.63, "menus")
 	_build_chat()
 	next_round = NextRound.new()
@@ -2087,7 +2084,7 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 				ONE_USE_BOUNCIES.append(pos)
 				ONE_USE_LOOKS.append(int(p.get("look", 0)))
 			"bouncy_super": SUPER_BOUNCIES.append(pos)
-			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), bool(p.get("no_possess", false)), false, bool(p.get("no_copy", false))]
+			"prop": PLACED_PROPS.append([PropLib.placed(p), pos, MapData.rot_rad(p), false, false, bool(p.get("no_copy", false))]
 					+ ([[int(p["deal"]), float(p.get("stray", 0.0))]] if p.has("deal") and PowerLinks.link_of(p) <= 0 else []))   # (map_deal.gd)
 			"building":
 				# (Sara, Nov 28: a palm's coconuts "can fall off the tree when impacted". They are real loose props
@@ -2104,9 +2101,9 @@ func load_map(map: Dictionary, path := "", sliced := false) -> void:
 						PLACED_PROPS.append(["fruit_coconut_green", pos + palm_b * nut - Vector3(0, PropLib.height("fruit_coconut_green") * 0.5, 0), Vector3.ZERO, false, true])
 				if p["kind"] == "bakery":
 					# (Ted, Dec 3: a Cakie lives under every bakery's floor, below the map. A demon can only
-					# copy it, by looking down through the floor (player._aim_prop); fixed, never possessed, never settled)
+					# copy it, by looking down through the floor (player._aim_prop); fixed, never settled)
 					var bak := Basis.from_euler(MapData.rot_rad(p))
-					PLACED_PROPS.append([PropLib.with_fixed("cakie", true), pos + bak * Finished.cakie_of("bakery"), MapData.rot_rad(p), true, true])
+					PLACED_PROPS.append([PropLib.with_fixed("cakie", true), pos + bak * Finished.cakie_of("bakery"), MapData.rot_rad(p), false, true])
 	PORTALS = Portal.from_pieces(map_data["pieces"])
 	_portal_block = -1
 	Models.festive = map_data["weather"] == "snow"   # (before building: trees and buildings get lights)
@@ -3269,7 +3266,6 @@ func _reset_round_props(seed_value: int) -> void:
 	_jingles = 0
 	_hatches.clear()
 	_on_rail.clear()
-	_possessions.clear()
 	rng.seed = seed_value
 	bouncies.clear()
 	for i in ONE_USE_BOUNCIES.size():
@@ -3285,8 +3281,6 @@ func _reset_round_props(seed_value: int) -> void:
 	_laid_out = MapDeal.of(PLACED_PROPS, seed_value)
 	for pp in _laid_out:
 		_spawn_prop(pp[0], pp[1], pp[2])
-		if pp.size() > 3 and pp[3]:
-			props[props.size() - 1].set_meta("no_possess", true)   # (Creative: copy it, but can't possess it)
 		if pp.size() > 5 and pp[5]:
 			props[props.size() - 1].set_meta("no_copy", true)   # (Creative: nobody can change into it; copy_allowed)
 	for i in PROP_COUNT:
@@ -3305,7 +3299,7 @@ func _reset_round_props(seed_value: int) -> void:
 	# (every belt and big wheel is at its start when the round begins, on all screens alike: by the host's clock, net_game.gd s_round_start)
 	Rides.round_begins(get_tree(), net.ride_zero if mode == "online" and net != null else Rides.host_now())
 	HoopCheer.watch(self)
-	PowerLinks.round_start(self)   # (powerables: every link starts off; linked props can't be possessed)
+	PowerLinks.round_start(self)   # (powerables: every link starts off)
 
 
 # Where a team starts: a spot of their own for each (start_spots.gd), found once for a map, a start and a body size.
@@ -4821,7 +4815,7 @@ func start_round() -> void:
 	if role == "demon" and not _test_play():
 		_climb_soon()
 	if role == "demon":
-		_toast("Demon sandbox: practice possessing props.\nTry Host / Join for a real exorcism." + _drawn_words(), 5.0)
+		_toast("Demon sandbox: practice hiding as props.\nTry Host / Join for a real exorcism." + _drawn_words(), 5.0)
 
 
 # A demon's round begins: up out of the ground (arrivals.gd). Once we stand on it.
@@ -5397,9 +5391,7 @@ func online_back(b: Dictionary) -> void:
 	player.rotation.y = b["yaw"]
 	var form: String = b["form"]
 	if role == "demon" and PropLib.TYPES.has(form):
-		_set_prop_taken(b["index"])
-		player.become_possessed(form, player.global_position, b["yaw"], b["index"])
-		player.hanging = player.hanging and b["index"] >= 0
+		player.become_possessed(form, player.global_position, b["yaw"])
 		player.lie_as(b["pose"], b["pressed"])
 	else:
 		player._apply_form()
@@ -5419,17 +5411,12 @@ func online_back(b: Dictionary) -> void:
 
 # Host: a player came back on another connection. What is kept here by their network id is still theirs.
 func online_same_player(old: int, id: int) -> void:
-	for d in [_possessions, _pours]:
-		if d.has(old):
-			d[id] = d[old]
-			d.erase(old)
+	if _pours.has(old):
+		_pours[id] = _pours[old]
+		_pours.erase(old)
 	for f in _auth_fires.values():
 		if f["owner"] == old:
 			f["owner"] = id
-
-
-func possessed_index_of(user_key: int) -> int:
-	return _possessions.get(user_key, -1)
 
 
 func online_phase(phase: String, seconds: float) -> void:
@@ -5924,13 +5911,6 @@ func _on_player_leapt() -> void:
 		net.on_local_leap()
 
 
-func _on_player_released() -> void:
-	if mode == "practice":
-		authority_release(0, player.global_position, player.shown_yaw())
-	elif net:
-		net.on_local_release()
-
-
 func _ray(from: Vector3, to: Vector3, exclude: Array) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD_LAYER)
 	var rids := []
@@ -6208,8 +6188,6 @@ func authority_skill(user: Node3D, user_key: int, id: String, origin: Vector3, d
 			if net and user_key > 1:
 				net.grant_dash(user_key)   # they may move fast for a moment
 			print("[decider] flying dash")
-		"possess":
-			_authority_possess(user, user_key, index)
 
 
 # Holy Kick: does something that stands fast stop them on their way (Ted: "if the demon gets kicked into a solid structure")? [where they meet it,
@@ -6675,79 +6653,11 @@ func _set_bot_down(bot: Node3D, target: Vector3) -> void:
 	tw.tween_property(bot, "global_position", Vector3(at.x - mid.x, target.y + lift, at.y - mid.y), 0.3)
 
 
-# Could they have it in their sights from where they are? From their own eyes, or from anywhere their camera may be, behind them and
-# around, in the open; from a step or two aside as well (they may be a moment further on). Any part of it will do.
-const SEEN_FROM := 1.5       # m aside
-
-func _could_aim_at(user: Node3D, prop: Node3D) -> bool:
-	var space := get_world_3d().direct_space_state
-	var form := str(prop.get_meta("prop_type", ""))
-	var size := PropLib.dims(form) * 0.45
-	var tall := PropLib.height(form)
-	var parts := [Vector3(0, tall * 0.5, 0), Vector3(0, tall * 0.95, 0)]
-	for sx: float in [-size.x, size.x]:
-		for sz: float in [-size.z, size.z]:
-			parts.append(Vector3(sx, tall * 0.85, sz))
-			parts.append(Vector3(sx, tall * 0.2, sz))
-	parts = parts.map(func(p: Vector3) -> Vector3: return prop.global_transform * p)
-	var head := ThrowStart.of(user, ThrowStart.tall(user) * 0.9)
-	var over := ThrowStart.of(user, ThrowStart.tall(user) + Player.CAMERA_ABOVE_HEAD)
-	var spots := [head, over]
-	for i in 8:
-		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
-		spots.append(ThrowStart.reach(space, head, head + way * SEEN_FROM))
-		for up: float in [0.0, 0.6, 1.2]:
-			spots.append(ThrowStart.reach(space, over, over + way.rotated(way.cross(Vector3.UP).normalized(), up) * Player.THIRD_PERSON_DISTANCE))
-	return spots.any(func(from: Vector3) -> bool: return parts.any(func(to: Vector3) -> bool: return ThrowStart.open(space, from, to)))
-
-
-func _authority_possess(user: Node3D, user_key: int, index: int) -> void:
-	if index < 0 or index >= props.size():
-		return
-	var prop = props[index]
-	if not is_instance_valid(prop) or not prop.is_in_group("prop"):
-		return   # already possessed by someone, or dissolving
-	if prop.get_meta("no_possess", false) or PropLib.through_floor(str(prop.get_meta("prop_type", ""))):
-		return   # placed as "can't be possessed", or under the floor (copying its look is fine)
-	if user.global_position.distance_to(prop.global_position) > 12.0:
-		return
-	if user_key > 1 and not _could_aim_at(user, prop):
-		print("[decider] no way from there to see a %s: not possessed" % str(prop.get_meta("prop_type", "")))
-		return
-	var from: Vector3 = user.global_position
-	authority_release(user_key, from, user.rotation.y)
-	_possessions[user_key] = index
-	held_up.taken(prop, user)   # (what stands on it stands on them now)
-	broadcast_fx("prop_taken", [index])
-	# (whatever leant on it may have nothing to lean on now)
-	var was_at: Vector3 = prop.global_position
-	get_tree().create_timer(0.3).timeout.connect(func(): _settle_props(was_at))
-	broadcast_fx("sparkle", [from, prop.global_position])
-	var type_name: String = prop.get_meta("prop_type")
-	if user_key <= 1:
-		player.become_possessed(type_name, prop.global_position, prop.rotation.y, index)
-	else:
-		net.tell_possessed(user_key, type_name, prop.global_position, prop.rotation.y, index)
-	print("[decider] a demon possessed a %s" % type_name)
-
-
-# Host: a demon still in the very spot of the Fixed in place prop they took over may hang there (player.gd `hanging`).
-func hangs_at(user_key: int, pos: Vector3) -> bool:
-	var i: int = _possessions.get(user_key, -1)
-	return i >= 0 and i < props.size() and is_instance_valid(props[i]) and PropLib.is_fixed(str(props[i].get_meta("prop_type", ""))) \
-			and props[i].global_position.distance_to(pos) < 0.1
-
-
-# Host / practice: may a demon (user_key) take this form? Not a type that only "can't be copied" props on the map
-# have (Sara, Dec 13), unless it is the prop they possess (possessing it is still allowed). A type with no prop of
-# its own on the map is left alone (as before).
-func copy_allowed(type_name: String, user_key: int) -> bool:
+# Host / practice: may a demon take this form? Not a type that only "can't be copied" props on the map
+# have (Sara, Dec 13). A type with no prop of its own on the map is left alone (as before).
+func copy_allowed(type_name: String) -> bool:
 	if type_name == "":
 		return true
-	if _possessions.has(user_key):
-		var pi: int = _possessions[user_key]
-		if pi >= 0 and pi < props.size() and is_instance_valid(props[pi]) and str(props[pi].get_meta("prop_type", "")) == type_name:
-			return true
 	var blocked := false
 	for q in props:
 		if not is_instance_valid(q) or str(q.get_meta("prop_type", "")) != type_name:
@@ -6756,16 +6666,6 @@ func copy_allowed(type_name: String, user_key: int) -> bool:
 			return true
 		blocked = true
 	return not blocked
-
-
-# Someone left a possessed prop (or was caught in it): the original stays where
-# they left it and slowly dissolves.
-func authority_release(user_key: int, pos: Vector3, yaw: float) -> void:
-	if not _possessions.has(user_key):
-		return
-	var index: int = _possessions[user_key]
-	_possessions.erase(user_key)
-	broadcast_fx("prop_shell", [index, pos, yaw])
 
 
 # Decider only: a blessing hit a cherub. Send it skidding the way the shot was going.
@@ -7366,10 +7266,6 @@ func fx(kind: String, args: Array) -> void:
 				vc.set_caught(bool(args[1]))
 		"sparkle":
 			Effects.sparkle_trail(_fx_parent(), args[0], args[1])
-		"prop_taken":
-			_set_prop_taken(args[0])
-		"prop_shell":
-			_make_shell(args[0], args[1], args[2])
 
 
 # What SkillFx tells us of: a stomp that came down from too low, for whoever did it...
@@ -7431,30 +7327,6 @@ func _set_prop_taken(index: int) -> void:
 	for c in prop.get_children():
 		if c is CollisionShape3D:
 			c.disabled = true
-
-
-# The abandoned original: back where the demon left it, solid (shots just hit it,
-# no damage), can't be transformed into or possessed again, fading away.
-func _make_shell(index: int, pos: Vector3, yaw: float) -> void:
-	if index < 0 or index >= props.size() or not is_instance_valid(props[index]):
-		return
-	var prop: Node3D = props[index]
-	_stop_knock(prop)
-	if _blast_just(pos):
-		return   # (it blew up, or burst: nothing of it is left behind to fade away in the middle of that)
-	Rides.let_go(get_tree(), prop)
-	prop.global_position = pos
-	prop.rotation = Vector3(0.0, yaw, 0.0)   # back upright, even if it had been knocked over
-	Rides.came_to_rest(get_tree(), prop, prop.global_transform, Rides.host_now())   # (left on a belt it fades away on it)
-	prop.visible = true
-	for c in prop.get_children():
-		if c is CollisionShape3D:
-			c.disabled = false
-	# Whoever just left it is standing inside it: let them walk straight out
-	# instead of being stuck until it fades. (Everyone else still bumps into it.)
-	if player and prop is PhysicsBody3D and player.global_position.distance_to(pos) < 3.0:
-		player.let_past(prop)
-	Effects.dissolve(prop, 6.0)
 
 
 # ---------- too big for a hatch (Dec 25: rides.gd) ----------
@@ -9389,13 +9261,7 @@ func _update_hud(delta: float) -> void:
 	if player.hold_fraction > 0.0:
 		hint_label.text = ""
 	elif role == "demon" and player.look_target_type != "" and in_game:
-		# (clicking makes you a copy; only the Possess skill takes over the real thing: Wife's notes, Nov 21)
-		var what := PropLib.label(player.look_target_type)
-		var line := "Click: become a copy of the %s" % what
-		if player.loadout["demon"].has("possess"):
-			var slot: int = player.loadout["demon"].find("possess")
-			line += "\n%s: possess it" % Keybinds.key_name("skill_1" if slot == 0 else "rmb")
-		hint_label.text = line   # (set once: set twice a frame, the label was laid out again every frame)
+		hint_label.text = "Click: become a copy of the %s" % PropLib.label(player.look_target_type)
 	elif player.door_hint != "" and in_game:
 		hint_label.text = "%s: %s" % [Keybinds.key_name("animate"), player.door_hint]
 	elif in_game and PowerLinks.hint != "":

@@ -92,14 +92,14 @@ func _ours() -> void:
 	main.role = "demon"
 	main.start_practice()
 	var p: CharacterBody3D = main.player
-	p.loadout["demon"] = ["fly", "possess"]
+	p.loadout["demon"] = ["fly", "guise"]
 	for form: String in ["", "furniture/lamp_standing"]:
 		var went := []
 		for on in [false, true]:
 			p.global_position = Vector3(0, 0.1, 3.0)
 			p.velocity = Vector3.ZERO
 			if form != "":
-				p.become_possessed(form, p.global_position, 0.0, -1)
+				p.become_possessed(form, p.global_position, 0.0)
 			for i in 5:
 				await physics_frame
 			var f: Node3D = grow(HERE) if on else null
@@ -115,7 +115,7 @@ func _ours() -> void:
 				f.free()
 		check(absf(went[1] / went[0] - (1.0 - Skills.chains_slow())) < 0.05, "%s: %.1f m/s in them, %.1f without" % ["a demon" if form == "" else "a demon as a prop", went[1], went[0]])
 	main.start_practice()
-	p.loadout["demon"] = ["fly", "possess"]
+	p.loadout["demon"] = ["fly", "guise"]
 	p.global_position = HERE + Vector3.UP * 0.1
 	p.hatred = 100.0
 	var f := grow(HERE)

@@ -291,7 +291,6 @@ var _state_button: Button
 var _fixed_check: CheckBox
 var _search_box: LineEdit
 var _only_switchable := false
-var _no_possess_check: CheckBox
 var _no_copy_check: CheckBox
 var _locked_check: CheckBox
 var _lock_row: PanelContainer
@@ -5675,7 +5674,7 @@ func _build_ui(slow := false) -> void:
 	# Its health when a demon is in it (Ted, Dec 2): it follows the size unless you lock in your own.
 	var hp_line := HBoxContainer.new()
 	ps_box.add_child(hp_line)
-	_label(hp_line, "Health when possessed")
+	_label(hp_line, "Health as a disguise")
 	_prop_hp = SpinBox.new()
 	_prop_hp.min_value = PropLib.HP_MIN
 	_prop_hp.max_value = PropLib.HP_MAX
@@ -6194,22 +6193,16 @@ func _build_ui(slow := false) -> void:
 	_small_button(an_line, "Stop all", func(): stop_animating()).tooltip_text = "Every prop you have set going, back as it was"
 	_inspector.add_child(an_row)
 	_rows["animate"] = an_row
-	# Fixed in place / can't be possessed (Ted, Nov 27)
+	# Fixed in place (Ted, Nov 27), can't be copied (Sara, Dec 13)
 	var fx_row := HBoxContainer.new()
 	_fixed_check = CheckBox.new()
 	_fixed_check.text = "Fixed in place"
-	_fixed_check.tooltip_text = "For the round: this prop never moves. It hangs in the air if you put it there, and bumps, blasts, skills and other props can't shift it, so you can use it like a piece of a building. Only a demon possessing it can walk off with it (tick Can't be possessed to stop that). To stop yourself moving it while you build, use Lock in place (K)"
+	_fixed_check.tooltip_text = "For the round: this prop never moves. It hangs in the air if you put it there, and bumps, blasts, skills and other props can't shift it, so you can use it like a piece of a building. To stop yourself moving it while you build, use Lock in place (K)"
 	_fixed_check.toggled.connect(func(on): set_value(selected, "fixed", on))
 	fx_row.add_child(_fixed_check)
-	_no_possess_check = CheckBox.new()
-	_no_possess_check.text = "Can't be possessed"
-	_no_possess_check.tooltip_text = "Demons can't possess this one, but they can still copy its look"
-	_no_possess_check.toggled.connect(func(on): set_value(selected, "no_possess", on))
-	fx_row.add_child(_no_possess_check)
-	# (Sara, Dec 13: "a prop can't be transformable (like you did with "can't be possessed")")
 	_no_copy_check = CheckBox.new()
 	_no_copy_check.text = "Can't be copied"
-	_no_copy_check.tooltip_text = "Demons can't change into this one (copy its look); possessing it still works unless that is ticked too"
+	_no_copy_check.tooltip_text = "Demons can't change into this one (copy its look)"
 	_no_copy_check.toggled.connect(func(on): set_value(selected, "no_copy", on))
 	fx_row.add_child(_no_copy_check)
 	_inspector.add_child(fx_row)
@@ -7536,7 +7529,6 @@ func _sync_inspector() -> void:
 	_rows["prop_flags"].visible = t == "prop"
 	if t == "prop":
 		_fixed_check.set_pressed_no_signal(typeof(p.get("fixed")) == TYPE_BOOL and p["fixed"])
-		_no_possess_check.set_pressed_no_signal(typeof(p.get("no_possess")) == TYPE_BOOL and p["no_possess"])
 		_no_copy_check.set_pressed_no_signal(typeof(p.get("no_copy")) == TYPE_BOOL and p["no_copy"])
 	EditorLocks.show_row(_lock_row, _locked_check, _locked_count(), members.size() + 1)
 	var locked_now := _locked_sel(true)

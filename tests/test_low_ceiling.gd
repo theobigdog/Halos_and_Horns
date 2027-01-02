@@ -79,7 +79,7 @@ func _low_room(p: Node) -> void:
 					p.pivot.rotation = Vector3(-0.3, 0, 0)
 					await frames(3)
 					if t != "":
-						p.become_possessed(t, here, 0.0, -1)
+						p.become_possessed(t, here, 0.0)
 					else:
 						p.global_position = here
 					# (it glides there and eases in: that counts as well; then round and round, up and down, by fits and starts)
@@ -144,7 +144,7 @@ func _under_stairs(p: Node) -> void:
 			p.global_position = at + Vector3(4, 0.05, 0)
 			p.rotation.y = 0.0
 			await frames(3)
-			p.become_possessed(t, at + Vector3(0.1, 0.005, z), 0.0, -1)
+			p.become_possessed(t, at + Vector3(0.1, 0.005, z), 0.0)
 			for i in 90:
 				p.pivot.rotation = Vector3(-0.25, i * 0.07, 0)
 				await frames(1)
@@ -181,7 +181,7 @@ func _run() -> void:
 		for e in Characters.matching_sets(role):
 			if e[1]["head"] == "TheoDemon":
 				p.outfits["demon"] = e[1]
-		p.loadout["demon"] = ["possess", "fly"]
+		p.loadout["demon"] = ["guise", "fly"]
 		p.possessed_type = ""
 		p.first_person[role] = false
 		p._apply_form()
@@ -282,7 +282,7 @@ func _run() -> void:
 	var at: Vector3 = main.DEMON_SPAWN + Vector3(0, 60, 0)
 	var floor_ := box(at + Vector3(0, -0.5, 0), Vector3(20, 1, 20))
 	var table := box(at + Vector3(0, 0.73, 0), Vector3(1.6, 0.06, 0.8))
-	p.become_possessed("skull" if PropLib.TYPES.has("skull") else "apple", at + Vector3.UP * 0.05, 0.0, -1)
+	p.become_possessed("skull" if PropLib.TYPES.has("skull") else "apple", at + Vector3.UP * 0.05, 0.0)
 	p.pivot.rotation.x = -0.3
 	await frames(60)
 	check(p.camera.global_position.y > at.y + 0.76, "a prop under a table sees from above it (%.2f m)" % (p.camera.global_position.y - at.y))

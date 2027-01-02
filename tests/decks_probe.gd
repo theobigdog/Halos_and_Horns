@@ -8,6 +8,7 @@
 # All of it is measured on the decks as they are drawn, by their "Spin": where something is on a deck is where it would be with the deck unturned.
 extends RefCounted
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const Rides = preload("res://scripts/rides.gd")
 const Carousel = preload("res://scripts/carousel.gd")
 const MerryGoRound = preload("res://scripts/merry_go_round.gd")
@@ -109,6 +110,7 @@ func step(p) -> void:
 	var t := _time()
 	if the("carousel") == null or the("merry_go_round") == null or main.props.size() < 3:
 		return
+	InItsPlace.online(main, 1, t, 2.5)
 	if main.net.is_host:
 		if _once("knock", t > KNOCK):   # (away from Ben, and a little inward: past the next figure's legs)
 			var away := Vector3(sin(CRATE), 0.0, cos(CRATE)) * 2.0 - _dir(CRATE) * 0.3
@@ -123,8 +125,6 @@ func step(p) -> void:
 			out.y = 0.0
 			main.knock_prop(2, out.normalized() * 6.0 * PropLib.shove_mass("crate"))
 	elif main.role == "demon":
-		if p.possessed_type == "" and t < 8.0 and _once("possess %d" % int(t * 2.0), t > 2.5):   # (asked again: a PC too busy missed the first)
-			p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[1].global_position, 1)
 		if _once("rides", t > 5.0 and (p.possessed_type != "" or t > 8.5)):
 			print("decks-probe: %s is a %s, %.2f m from the carousel's middle" % [me, p.possessed_type, _on("carousel", p.global_position).length()])
 	elif main.state == main.State.HUNTING and me == "Cal":

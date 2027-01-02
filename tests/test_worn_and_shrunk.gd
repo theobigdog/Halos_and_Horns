@@ -97,7 +97,7 @@ func _run() -> void:
 			main.add_child(ref)
 			var want := drawn(ref)
 			ref.free()
-			p.become_possessed(form, p.global_position + Vector3.UP * 0.2, 0.0, -1)
+			p.become_possessed(form, p.global_position + Vector3.UP * 0.2, 0.0)
 			p.visual_root.rotation.y = -p.rotation.y   # (square to the axes, as the one measured above)
 			await frames(20)
 			var got := drawn(p._prop_visual())
@@ -106,7 +106,7 @@ func _run() -> void:
 			check(b.get_scale().is_equal_approx(Vector3.ONE), "...and no size in the pose sent to others (%s)" % str(b.get_scale()))
 	# (a small ball rolls on its own radius: it stays on the floor)
 	var small := PropLib.scaled("barrel", 0.5)
-	p.become_possessed(small, p.global_position, 0.0, -1)
+	p.become_possessed(small, p.global_position, 0.0)
 	await frames(10)
 	p.test_input = {"dir": Vector2(0, -1)}
 	var lowest := INF
@@ -123,7 +123,7 @@ func _run() -> void:
 
 	# ---- running and flying ----
 	check(GameRules.standard()["fly_sprint"] == 3.0, "the rule: x3 as standard (a first guess)")
-	p.loadout["demon"] = ["possess", "fly"]
+	p.loadout["demon"] = ["guise", "fly"]
 	var burn := func(input: Dictionary, n: int) -> float:
 		p.sprint_stamina = p.SPRINT_MAX
 		p._sprint_exhausted = false

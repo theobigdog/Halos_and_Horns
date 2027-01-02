@@ -262,7 +262,7 @@ func _show(what: String, names: Array) -> void:
 		"tutorials", "lore", "news": _menu(); main.menus.go("info"); main.menus.go(what)
 		"lesson", "lesson_skill", "lesson_vacuum", "lesson_power", "lesson_rest":
 			_menu(); main.menus.go("info"); main.open_tutorial()
-			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "possess", "lesson_vacuum": "vacuum", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
+			main.menu_pages["info"].go_lesson({"lesson": "round_angel", "lesson_skill": "guise", "lesson_vacuum": "vacuum", "lesson_power": "sense", "lesson_rest": "rest_demon"}[what])
 			await _lesson_plays()
 		"lesson_shrine":   # (over a round, from the "?" of the shrine's window)
 			_menu()
@@ -401,11 +401,11 @@ func _show(what: String, names: Array) -> void:
 				await _wait(1.0)
 				main._fill_shrine_looks()
 				main.shrine_panel.visible = true
-		"skills", "outfits":
-			main.set_random_skills("angel", false)
+		"skills", "skills_demon", "outfits":
+			main.set_random_skills("demon" if what == "skills_demon" else "angel", false)
 			_room(true, names)
-			if what == "skills":
-				main.menu_pages["lobby"]._pick_skills("angel")
+			if what.begins_with("skills"):
+				main.menu_pages["lobby"]._pick_skills("demon" if what == "skills_demon" else "angel")
 			else:
 				main.menu_pages["lobby"]._pick_outfit("demon")
 		"leave": _room(true, names); main.menus.back()

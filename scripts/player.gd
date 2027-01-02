@@ -1,11 +1,11 @@
 # The local player. Plays as either an angel (throws blessings) or a demon
-# (possesses props). T toggles first/third person; each side remembers its view.
+# (hides as props). T toggles first/third person; each side remembers its view.
 extends CharacterBody3D
 
 signal scared          # a demon's Fear caught us
 signal hit_confirmed   # one of our throws hit a demon
 signal threw(kind)     # we threw a blessed projectile of this kind
-signal form_changed    # we possessed a prop or returned to demon form
+signal form_changed    # we became a prop or returned to demon form
 signal taunted(taunt_name)
 signal launched(origin, velocity, kind, gravity, seq)   # a throw left our hand (multiplayer forwards it)
 signal hit_taken(damage, by)              # a counted hit on us as a demon (host decides); by = who
@@ -13,13 +13,11 @@ signal skill_used(skill_id, origin, dir, point, index)   # main decides what act
 signal melee_used(origin, dir)
 signal leapt                              # an angel with Leap of Faith jumped
 signal vanish_over                        # our Invisibility has just run out (not: it was taken from us)
-signal released_possessed                 # we left a real (possessed) prop behind
 signal bumped(thing, impulse)             # we ran into a loose prop, or a disguised demon: shove it (host decides)
 signal no_room                            # tried to change into something that doesn't fit here
 signal no_landing                         # aimed a Teleport where there is no room for us as we are
 signal guised(on)                         # Skin Swap: we look like an angel, or no longer
 signal no_minion_room                     # ...or a Minion where there is none for what it looks like
-signal cant_possess                       # that placed prop is marked "can't be possessed" (copying it is fine)
 signal cant_copy                          # that placed prop is marked "can't be copied" (Sara, Dec 13: no changing into it)
 signal animate_pressed(n)                 # E: our disguise does its thing (the n-th press since we became it)
 signal door_pressed(at)                   # E on a door, online: main passes it to the host (at = the door's key)
@@ -119,7 +117,7 @@ static var invert_look := false      # Settings: up is down
 const PROJECTILE_SPEED := 80.0
 const PROJECTILE_GRAVITY := 4.0
 const WEAK_THROW_BELOW := 0.25    # under 25% blessing stamina, throws get slower and droop more
-const POSSESS_REACH := 6.0        # how far past the camera a demon can possess
+const POSSESS_REACH := 6.0        # how far past the camera a demon can aim at a prop, to become a copy of it
 const THIRD_PERSON_DISTANCE := 3.5
 
 const BODY_HEIGHT := Bodies.BODY_HEIGHT
@@ -187,7 +185,6 @@ var role := "demon"           # "angel" or "demon"
 var frozen := false           # true while angels wait out the hiding period
 var held := false             # another map is being made and there is no ground: nothing moves us, no gravity either (main.load_map, main._onto_new_map)
 var possessed_type := ""      # prop type the demon currently looks like ("" = demon form)
-var possessed_index := -1     # >= 0 when that's a real map prop we possessed (not a copy)
 var look_target_type := ""    # prop type the demon is aiming at (for the HUD hint)
 var first_person := {"angel": true, "demon": false}
 var hold_fraction := 0.0      # 0-1 progress of hold-to-return (for the HUD)
@@ -336,7 +333,6 @@ func set_role(new_role: String) -> void:
 	_sprint_exhausted = false
 	hatred = HATRED_MAX           # demons start full, so they can fly to a hiding spot
 	last_taunt = ""
-	possessed_index = -1
 	flying = false
 	skill_lock = 0.0
 	skill_cd.clear()
@@ -935,15 +931,12 @@ func _physics_step(delta: float) -> void:
 	if not _leaves.is_empty():
 		_past_leaves()
 	if hanging:
-		# (let go for a key pressed since we took it over, or because something moved or shoved us)
-		_hang_walk = _hang_walk or input_dir == Vector2.ZERO
-		_hang_fly = _hang_fly or not want_fly
-		if (_hang_walk and input_dir != Vector2.ZERO) or want_jump or _jump_buffer > 0.0 or _yanked() or _shove != null or _rocket_burn > 0.0 \
+		# (let go for a key, or because something moved or shoved us)
+		if input_dir != Vector2.ZERO or want_jump or _jump_buffer > 0.0 or _yanked() or _shove != null or _rocket_burn > 0.0 \
 				or not velocity.is_zero_approx() or global_position.distance_to(_hang_at) > 0.01:
 			hanging = false
 		else:
 			input_dir = Vector2.ZERO
-			want_fly = want_fly and _hang_fly
 	if hound_left > 0.0:
 		_on_fours(delta)
 	if guise_left > 0.0:
@@ -1655,7 +1648,7 @@ func _keep_to_the_way_out(rests: Vector3) -> void:
 
 func _forget_stone() -> void:
 	for b in _stone:
-		if is_instance_valid(b) and not (b in _went_through or b in _shells or _pinned_by.has(b)):
+		if is_instance_valid(b) and not (b in _went_through or _pinned_by.has(b)):
 			_feel(b)
 	_stone.clear()
 
@@ -1665,18 +1658,10 @@ func solid_shape() -> Array:
 	return PropLib.solid_shape(possessed_type, Transform3D(Basis(Vector3.UP, shown_yaw()), global_position), prop_pose())
 
 
-# The shell we just left (main._make_shell): we walk straight out of it, for as long as it is there.
-var _shells := []
-func let_past(b: PhysicsBody3D) -> void:
-	add_collision_exception_with(b)
-	_shells = _shells.filter(func(s) -> bool: return is_instance_valid(s))
-	_shells.append(b)
-
-
 func let_go_past(by_an_edge: bool) -> void:
 	for b in Shoved.past(self, shape_node, _went_through, by_an_edge):
 		_went_through.erase(b)
-		if not _pinned_by.has(b) and not b in _shells:
+		if not _pinned_by.has(b):
 			_feel(b)
 
 
@@ -2603,8 +2588,8 @@ func _try_fit(dir: Vector3) -> bool:
 	return true
 
 
-# Would our box, turned like `b` (world), be clear of everything solid standing at `at`? (Other players and the prop
-# we possess don't count, as in _fits.) `slim`: m all round that may be in something all the same.
+# Would our box, turned like `b` (world), be clear of everything solid standing at `at`? (Other players don't
+# count, as in _fits.) `slim`: m all round that may be in something all the same.
 func _pose_clear(b: Basis, at: Vector3, slim := 0.0, walls_only := false) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape_node.shape if slim <= 0.0 else Unstick._slimmer(shape_node.shape, slim)
@@ -2614,8 +2599,6 @@ func _pose_clear(b: Basis, at: Vector3, slim := 0.0, walls_only := false) -> boo
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 16 if walls_only else 8):
 		var c: Object = hit.get("collider")
 		if c is CharacterBody3D or not c is PhysicsBody3D or (walls_only and not Rides.ConveyorBelt.is_wall(c)):
-			continue
-		if possessed_index >= 0 and c.get_meta("prop_index", -1) == possessed_index:
 			continue
 		return false
 	return true
@@ -3123,14 +3106,6 @@ func use_skill(slot: int) -> bool:
 					return false
 			dir = Vector3.FORWARD.rotated(Vector3.UP, shown_yaw())   # (it faces as we do: the host has it turned just so from the start)
 			hatred -= Skills.hatred_cost(id)
-		"possess":
-			if not is_instance_valid(_hover_prop) or not _hover_prop.has_meta("prop_index"):
-				return false
-			if _hover_prop.get_meta("no_possess", false) or PropLib.through_floor(str(_hover_prop.get_meta("prop_type", ""))):
-				cant_possess.emit()   # (Cakie under the floor can be copied, never possessed: that would put you under the map)
-				return false
-			index = _hover_prop.get_meta("prop_index")
-			point = _hover_prop.global_position
 		"dash":
 			if _stomping or _pull_time > 0.0:
 				return false
@@ -3229,38 +3204,23 @@ func melee() -> bool:
 	return true
 
 
-# A prop marked Fixed in place stays where it is, even in mid-air, so a demon who takes one over does too, or it would
-# give them away (Ted, Dec 21: "Hang until it moves"). Nothing holds it up or pulls it down until they walk, jump or
-# fly, or something throws them; from then on they fall and move like any disguise. Keys already held as they took it
-# over (you may well have flown up to it) count only once they've been let go. The host allows it (main.hangs_at).
+# What we lay on went from under us, and we stay where we are till that is settled, as the real prop does (_lie_over, _hang_over).
 var hanging := false
 var _hang_at := Vector3.ZERO
-var _hang_walk := false   # the walking keys have been let go since
-var _hang_fly := false    # ...and the flying key
-var _stood_at := Vector3.INF   # where the prop we took over last stood (whatever it is: _physics_step), or a shove left us beside a slant
+var _stood_at := Vector3.INF   # where the prop we became stood (become_possessed), or a shove left us beside a slant
 
 
-var _cam_glide: Tween     # the camera on its way into a prop just possessed
+var _cam_glide: Tween     # the camera on its way into a prop (become_possessed)
 
 
-# The host / practice game approved a possession: we ARE that prop now, exactly
-# where it stood. No puff: possessing is meant to be sneaky.
-func become_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> void:
-	possessed_index = index
+# We are that prop, exactly there, as the host knew us when our line was cut (main.gd online_back). No puff: nobody saw us change.
+func become_possessed(type_name: String, pos: Vector3, yaw: float) -> void:
 	possessed_type = type_name
 	var cam_from := pivot.global_position
 	global_position = pos
 	_stood_at = pos
 	velocity = Vector3.ZERO
 	_apply_form()
-	if PropLib.is_fixed(type_name):
-		hanging = true
-		_hang_at = pos
-		_hang_walk = false
-		_hang_fly = false
-		_jump_buffer = 0.0
-		clear_dash()
-		_ride_on = _ride_at(pos + Vector3.UP * 0.2, 0.5)
 	# Keep looking where we were looking; only the prop keeps its own facing.
 	visual_root.rotation.y = wrapf(yaw - rotation.y, -PI, PI)
 	_sync_shape()
@@ -3704,7 +3664,7 @@ func let_by(body: PhysicsBody3D, on: bool) -> void:
 	if on:
 		_unfelt.append(body.get_rid())
 		add_collision_exception_with(body)
-	elif not (body in _went_through or body in _shells or _pinned_by.has(body)):
+	elif not (body in _went_through or _pinned_by.has(body)):
 		remove_collision_exception_with(body)
 
 
@@ -4162,13 +4122,7 @@ static func hold_to_return() -> float:
 	return GameRules.f("hold_back")
 
 
-func _leave_possessed() -> void:
-	if possessed_index >= 0:
-		possessed_index = -1
-		released_possessed.emit()
-
-
-# Become a copy of this prop type (named before possess/transform were split).
+# Become a copy of this prop type (an old name: this has always been the copy).
 func force_possess(type_name: String) -> void:
 	if fuse_lit:
 		return   # (the fuse is lit: you're going up with it)
@@ -4177,7 +4131,6 @@ func force_possess(type_name: String) -> void:
 	if not _make_room(PropLib.make_shape(type_name), PropLib.height(type_name), true, COPY_NUDGE):
 		no_room.emit()
 		return
-	_leave_possessed()
 	possessed_type = type_name
 	_apply_form()
 	if PropLib.aimed(type_name):   # (it shoots out of its front: that points where you look, not at you, if there is room to stand so)
@@ -4194,7 +4147,6 @@ func unpossess() -> void:
 	if not _make_room(Bodies.make_shape(body_role()), Bodies.height_for(body_role())):
 		no_room.emit()
 		return
-	_leave_possessed()
 	possessed_type = ""
 	_apply_form()
 	Effects.transform_poof(get_parent(), global_position, Bodies.height_for(body_role()))
@@ -4282,8 +4234,6 @@ func _fits(shape: Shape3D, height: float, props_block := true, at := Vector3.ZER
 			continue   # other players (and disguised demons) get pushed aside, not in the way
 		if c.is_in_group("prop") and not props_block:
 			continue
-		if possessed_index >= 0 and c.get_meta("prop_index", -1) == possessed_index:
-			continue   # the prop we're possessing (we're standing inside it on purpose)
 		return false
 	return true
 
@@ -4510,8 +4460,6 @@ func passed_by(thing: PhysicsBody3D) -> void:
 func _hang_over() -> void:
 	hanging = true
 	_hang_at = global_position
-	_hang_walk = true
-	_hang_fly = true
 
 
 # What we lie on goes from under us: knocked away, or somebody else disguised who moves off. Whatever lies on a prop stays where it is till that
@@ -4525,7 +4473,7 @@ func _lie_over(delta: float) -> void:
 		_from_under.forget()
 		return
 	if hanging and not _from_under.held() and not _from_under.stays:
-		return   # (we hang here for another reason: a prop that is fixed in place does)
+		return   # (by nothing we know of: till we move)
 	if _from_under.asked:
 		return   # (_tip_off is at it)
 	for n: PhysicsBody3D in _from_under.look(self, possessed_type, solid_shape()[1], delta):
@@ -4656,7 +4604,7 @@ func _unpin() -> void:
 		if n.has_meta("prop_type") or _looks_like(n) != "":
 			if (n.is_in_group("prop") and (n.has_node("Knock") or _reach_of(n).x > global_position.y + _form_height * 0.5) or Shoved.goes(n)) and _meets(n, TOUCHING) or _meets(n, 0.0):
 				continue   # (still going by, or lying on us, or we in it)
-			if not n in _went_through and not n in _shells:
+			if not n in _went_through:
 				_feel(n)
 			_pinned_by.erase(n)
 			continue

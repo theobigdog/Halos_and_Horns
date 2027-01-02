@@ -4,6 +4,7 @@
 # a disguise plays what a real prop plays, what lies still plays nothing, nor does whoever changes places with a prop there.
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const HB = preload("res://scripts/hollow_buildings.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -323,7 +324,7 @@ func _places() -> void:
 	var least := 1.0
 	player.global_position = Vector3(0, 0.1, 10)
 	await frames(5)
-	main._authority_possess(player, 1 if main.net and main.net.is_host else 0, c.get_meta("prop_index"))
+	InItsPlace.put(main, c.get_meta("prop_index"))
 	for i in 90:
 		await physics_frame
 		least = minf(least, keys._down[k])

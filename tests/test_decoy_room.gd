@@ -113,8 +113,6 @@ func _send(form: String, from: Vector3, at: Vector3, turn := 0.0) -> Array:
 	p.test_input = {}
 	var as_we_are := "crate" if form != "" else ""
 	if p.possessed_type != as_we_are:
-		if p.possessed_type != "":
-			p._leave_possessed()
 		p.possessed_type = as_we_are
 		p._apply_form()
 	if is_instance_valid(p.minion):

@@ -9,6 +9,7 @@
 #    with nobody ending up off the map and no errors.
 extends SceneTree
 
+const HostSets = preload("res://scripts/host_sets.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const Brush = preload("res://scripts/brush.gd")
 const GameRules = preload("res://scripts/game_rules.gd")
@@ -613,18 +614,13 @@ func play(role: String, rules: Dictionary) -> Array:
 			await round_as(role, rules)   # (x3 damage: they were all caught)
 		await stand(Vector3(0, 0.1, 8))
 		player.end_linger()
-		player.loadout[role] = [id, spare if id != spare else "possess" if role == "demon" else "dash"]
+		player.loadout[role] = [id, spare if id != spare else "guise" if role == "demon" else "dash"]
 		player.skill_cd.clear()
 		player.exhausted = 0.0
 		player.pivot.rotation.x = -0.25
 		if id == "fly" or id == "leap":
 			player.test_input = {"fly": true, "jump": true, "dir": Vector2(0.6, -0.8), "run": true}
 			await frames(60)
-		elif id == "possess":
-			player.force_possess("barrel")
-			player.test_input = {"dir": Vector2(0.6, -0.8), "jump": true}
-			await frames(30)
-			player.unpossess()
 		else:
 			var used: bool = player.use_skill(0)
 			# (at x3 some cost more than a full bar holds: those can't be used at all)
@@ -635,6 +631,15 @@ func play(role: String, rules: Dictionary) -> Array:
 		var off := out_of_hand()
 		if off != "":
 			wrong.append("%s: %s" % [id, off])
+	if role == "demon":   # (and as a prop)
+		await stand(Vector3(0, 0.1, 8))
+		player.force_possess("barrel")
+		player.test_input = {"dir": Vector2(0.6, -0.8), "jump": true}
+		await frames(30)
+		player.unpossess()
+		var off := out_of_hand()
+		if off != "":
+			wrong.append("as a barrel: %s" % off)
 	await stand(Vector3(0, 0.1, 8))
 	for kind in (PowerUps.ANGEL_KINDS if role == "angel" else PowerUps.DEMON_KINDS):
 		player.apply_powerup(kind)
@@ -682,13 +687,18 @@ func _run() -> void:
 	check(kinds.is_empty(), "each power-up can be switched off by itself %s" % [kinds])
 	# skills off (what comes of it in a room: test_room_door.gd)
 	var ids: Array = Skills.for_team("angel") + Skills.for_team("demon")
-	check(GameRules.SKILL_IDS == ids and ids.size() == 20 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
+	check(GameRules.SKILL_IDS == ids and ids.size() == 19 and ids.all(func(id): return GameRules.skill_on(id, GameRules.standard())), "the rules know all %d skills, and all are on" % ids.size())
 	var skills := []
 	for id: String in ids:
 		var sent: Dictionary = GameRules.clean(JSON.parse_string(JSON.stringify(GameRules.clean({"skills_off": {id: true}}))))
 		if sent["skills_off"] != {id: true} or ids.filter(func(o): return not GameRules.skill_on(o, sent)) != [id] or GameRules.skill_on("stomp", sent) != (id != "leap") or GameRules.is_standard(sent):
 			skills.append(id)
 	check(skills.is_empty(), "each skill can be switched off by itself, saved and sent (Cloud Stomp goes with Holy Leap) %s" % [skills])
+	# (rules and host sets kept from before Jan 1 2027 know Possess: a cooldown of its own, or switched off)
+	var old: Dictionary = GameRules.clean({"cd_possess": 2.0, "cd_fire": 2.0, "skills_off": {"possess": true, "fly": true}})
+	check(not old.has("cd_possess") and old["cd_fire"] == 2.0 and old["skills_off"] == {"fly": true} and GameRules.skill_on("guise", old), "old rules with Possess in them load: what was said of it is gone, the rest stays")
+	var set_of_old: Dictionary = HostSets.whole({"rules": {"cd_possess": 2.0, "gravity": 0.6, "skills_off": {"possess": true}}})
+	check(not set_of_old["rules"].has("cd_possess") and set_of_old["rules"]["gravity"] == 0.6 and set_of_old["rules"]["skills_off"].is_empty() and HostSets.changes(set_of_old).size() == 1, "...and so does a saved host set (%s)" % [HostSets.changes(set_of_old)])
 	check(GameRules.clean({"skills_off": {"nothing": true, 5: 1, "fire": true, "fly": false}})["skills_off"] == {"fire": true} and GameRules.clean({"skills_off": ["fire"]})["skills_off"] == {}, "...and nothing that is no skill")
 	check(Skills.without(["fire", "fly"], {"fire": true}) == ["", "fly"] and Skills.with_own(["fire", "fly"], ["", "fear"], {"fire": true}) == ["fire", "fear"]
 			and Skills.with_own(["fire", "fly"], ["fear", "fly"], {"fire": true}) == ["fear", "fly"], "what is off leaves its place empty, and picking another next to it keeps it for later")
@@ -708,7 +718,7 @@ func _run() -> void:
 	main.start_practice()
 	player = main.player
 	await round_as("demon", GameRules.standard())
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	var plain := plain_reads()
 	var as_demon := demon_reads()
 	var as_angel := angel_reads()

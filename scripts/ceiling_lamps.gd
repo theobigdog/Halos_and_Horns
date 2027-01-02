@@ -79,7 +79,6 @@ static func _lit_oak() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/shader_ahead.gd").of(code)
 	m.set_shader_parameter("rough_base", 0.72)
-	m.set_meta("vc", true)
 	return m
 
 

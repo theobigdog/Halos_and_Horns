@@ -613,8 +613,7 @@ func room(p: CharacterBody3D, way: Vector2, a := 0.0) -> bool:
 		q.transform = Transform3D(yaw * b, at)
 		for hit in p.get_world_3d().direct_space_state.intersect_shape(q, 8):
 			var on: Object = hit["collider"]
-			if on is PhysicsBody3D and not (on is CharacterBody3D and _looks_like(on) == "") \
-					and not (p.possessed_index >= 0 and on.get_meta("prop_index", -1) == p.possessed_index):
+			if on is PhysicsBody3D and not (on is CharacterBody3D and _looks_like(on) == ""):
 				return false
 	return true
 
@@ -623,7 +622,7 @@ func room(p: CharacterBody3D, way: Vector2, a := 0.0) -> bool:
 # time it is asked, for everybody on it who is gone since.)
 static func _let_past(p: CharacterBody3D) -> Array[RID]:
 	var out: Array[RID] = [p.get_rid()]
-	for those: Array in [p._shells, p._went_through, p._pinned_by.keys(), p._hoops]:
+	for those: Array in [p._went_through, p._pinned_by.keys(), p._hoops]:
 		for b in those:
 			if is_instance_valid(b):
 				out.append(b.get_rid())

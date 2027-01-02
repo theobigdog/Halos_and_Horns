@@ -88,7 +88,7 @@ func as_role(role: String) -> void:
 	await frames(5)
 	main.time_left = 99999.0
 	main.player.frozen = false
-	main.player.loadout = {"angel": ["dash", "leap"], "demon": ["fly", "possess"]}
+	main.player.loadout = {"angel": ["dash", "leap"], "demon": ["fly", "guise"]}
 	for q in main.demon_targets():
 		q.queue_free()
 	await frames(3)

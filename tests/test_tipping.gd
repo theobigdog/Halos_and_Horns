@@ -421,31 +421,14 @@ func _spared() -> void:
 	player.test_input = {}
 	if player.possessed_type != "":
 		player.unpossess()
-	player.become_possessed("crate", c.global_position, 0.0, int(c.get_meta("prop_index")))
+	player.become_possessed("crate", c.global_position, 0.0)
 	await frames(5)
 	check(await still(200), "a real crate past the edge, taken over: it stays as the real one stood")
-	player._leave_possessed()
-	var hung := ""
-	for t: String in PropLib.type_names():
-		if PropLib.is_fixed(t):
-			hung = t
-			break
-	if hung != "":
-		player.unpossess()
-		player.become_possessed(hung, ORG + Vector3(0, 2.0, 0), 0.0, -1)
-		await frames(3)
-		var ok: bool = await still(120)
-		var was := pose()
-		for i in 30:
-			player.test_input = {"sneak": true}
-			await frames(1)
-		check(ok and pose() == was and player.hanging, "%s hangs where it hung, with Ctrl as well" % hung)
-		player.test_input = {}
 	# flying (in the open, and not frozen: it used to stand stuck in the crate above, and never took off)
 	await clear()
 	await be("lamp")
 	await frames(5)
-	player.loadout["demon"] = ["possess", "fly"]
+	player.loadout["demon"] = ["guise", "fly"]
 	player.hatred = 100.0
 	var froze: bool = player.frozen
 	player.frozen = false
@@ -509,7 +492,7 @@ func _taken() -> void:
 			await be("crate", Vector3(-3, 3.0 if in_air else 0.0, 0))
 			await frames(3 if in_air else 30)
 			var stood := player.is_on_floor()
-			player.become_possessed(T, ORG, 0.0, -1)
+			player.become_possessed(T, ORG, 0.0)
 			var most := 0.0
 			for i in 90:
 				await frames(1)
@@ -522,7 +505,7 @@ func _taken() -> void:
 		await clear()
 		var under := slab(ORG + Vector3(0, tall * 0.5, 0), Vector3(3, tall, 3))
 		await frames(2)
-		player.become_possessed("crate", ORG + Vector3(0, tall, 0), 0.0, -1)
+		player.become_possessed("crate", ORG + Vector3(0, tall, 0), 0.0)
 		await frames(30)
 		var up := player.global_position.y - ORG.y
 		things.erase(under)

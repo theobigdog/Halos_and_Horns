@@ -30,7 +30,7 @@ func at_start(form := "") -> void:
 	if form == "" and p.possessed_type != "":
 		p.unpossess()
 	elif form != "":
-		p.become_possessed(form, HERE, 0.0, -1)
+		p.become_possessed(form, HERE, 0.0)
 	for i in 20:
 		await physics_frame
 
@@ -94,7 +94,7 @@ func _ours() -> void:
 	# as a prop
 	await at_start("furniture/lamp_standing")
 	check(p.possessed_type != "" and p.use_skill(0) and p.possessed_type == "" and p.hound_left > 0.0, "a prop turns back into itself first")
-	p.become_possessed("furniture/lamp_standing", p.global_position, 0.0, -1)
+	p.become_possessed("furniture/lamp_standing", p.global_position, 0.0)
 	for i in 3:
 		await physics_frame
 	check(p.hound_left == 0.0, "...and becoming a prop ends it")

@@ -1,7 +1,7 @@
 # Testing only (tests/test_decoy_net.sh, --decoy-probe): what the bots of that match do on tests/test_decoy_row.json, by the hunt's own
 # clock, and what each game sees of it. Abe, a demon, hosts; Ben is a demon who joined, Cal an angel who joined. Each demon sends out a
 # decoy that stands beside the real thing: Abe's is a crate, Ben's a barrel.
-#   real:     Abe has taken over a barrel a crate lies on, and slides out from under it
+#   real:     Abe is in the place of a barrel a crate lies on, and slides out from under it
 #   into:     a crate is knocked into the real barrel and into Ben's decoy, the same way at the same moment
 #   host:     the host shoves all four of them
 #   angel:    Cal runs into them (his own game says so, as if he had)
@@ -15,6 +15,7 @@
 #   foot:     each demon, a crate, uses the skill as a player does, aimed at the foot of a wall: out comes a bench, its long side to the wall
 extends RefCounted
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 const DoorLeaf = preload("res://scripts/door_leaf.gd")
 const Tell = preload("res://tests/tell_probe.gd")
@@ -73,6 +74,8 @@ func step(p) -> void:
 	p.test_input = {}
 	var t: float = -main.time_left if main.state != main.State.HUNTING else HUNT - main.time_left
 	_watch(p, t)
+	if not main.net.is_host and t > -3.5 and _once("taken", main.props.size() > 4):
+		main._set_prop_taken(4)   # (Abe has its place)
 	if main.net.is_host:
 		_host(p, t)
 	if main.role == "demon":
@@ -87,7 +90,7 @@ func _demon(p, t: float) -> void:
 	if _once("hide", t > -6.0) and not abe:
 		p.force_possess("barrel")
 	if abe and _once("take", t > -4.0):
-		p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, main.props[4].global_position, 4)
+		InItsPlace.put(main, 4)
 	if _once("decoy", t > 0.6):
 		_face(p)
 		var form := "crate" if abe else "barrel"

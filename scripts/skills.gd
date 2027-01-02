@@ -60,11 +60,9 @@ const SKILLS := {
 	# well! It should last 8 seconds maybe?")
 	"guise": {"team": "demon", "label": "Skin Swap", "cooldown": 20.0, "hatred": 35.0,
 		"desc": "For 8 seconds you look exactly like one of the angels, picked at random: their outfit, their name over your head, their blessing in your hand. Left click throws it, and it hurts nobody. Your own side still sees you. Any other demon trick and it's over. What they throw still hurts."},
-	"possess": {"team": "demon", "label": "Possess", "cooldown": 1.5,
-		"desc": "Become a real prop instead of a copy (press its key while aiming at the prop). The one you leave behind slowly dissolves."},
 }
 
-# What somebody new starts with: the first key, then right click (Ted, Dec 29; until then dash and cherub, possess and fly). Whoever has played has picks of their own.
+# What somebody new starts with: the first key, then right click (Ted, Dec 29; until then dash and cherub, the old Possess and fly). Whoever has played has picks of their own.
 const DEFAULTS := {"angel": ["cherub", "dash"], "demon": ["minion", "fly"]}
 
 # Tuning
@@ -519,16 +517,29 @@ static func clean_loadout(team: String, wanted) -> Array:
 		return DEFAULTS[team].duplicate()
 	for i in mini(2, wanted.size()):
 		var id = wanted[i]
+		if typeof(id) != TYPE_STRING:
+			continue   # (anything can be in a file, or come from a changed game)
+		if id == "possess":
+			id = _for_possess(wanted)
 		if id == "chicken":
 			id = "cherub"   # renamed in 0.4
 		if id == "grapple":
 			id = "dash"     # the hook became the Flying Dash
 		if id == "vanish":
 			id = "minion"   # Invisibility became a power-up in 0.5.2
-		if typeof(id) == TYPE_STRING and SKILLS.has(id) and SKILLS[id]["team"] == team \
+		if SKILLS.has(id) and SKILLS[id]["team"] == team \
 				and not SKILLS[id].has("part_of") and not id in out:
 			out[i] = id
 	return out
+
+
+# Possess is gone, and Skin Swap has its place (Ted, Jan 1 2027): on the same key for whoever had it picked. With Skin Swap on the other key already,
+# it is the first of what everybody starts with that isn't picked as well.
+static func _for_possess(wanted: Array) -> String:
+	for id: String in ["guise"] + DEFAULTS["demon"]:
+		if not id in wanted:
+			return id
+	return ""
 
 
 # Two of `pool` by chance, on whichever key (fewer, if there are fewer): not the same pair as `last` again, where there is another.

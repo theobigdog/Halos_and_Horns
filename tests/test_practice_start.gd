@@ -76,11 +76,11 @@ func _demon() -> void:
 	check(main.music._want == main.round_theme, "...to the hunt's music")
 	var prop: Node3D = null
 	for q in main.props:
-		if q.is_in_group("prop") and not q.get_meta("no_possess", false) and (prop == null or q.global_position.distance_to(p.global_position) < prop.global_position.distance_to(p.global_position)):
+		if q.is_in_group("prop") and not q.get_meta("no_copy", false) and (prop == null or q.global_position.distance_to(p.global_position) < prop.global_position.distance_to(p.global_position)):
 			prop = q
 	p.teleport_to(prop.global_position + Vector3(0, 2.0, 0))
-	main._authority_possess(p, 0, prop.get_meta("prop_index"))
-	check(p.possessed_type == prop.get_meta("prop_type"), "...a prop can be possessed at once (%s)" % p.possessed_type)
+	p.force_possess(prop.get_meta("prop_type"))
+	check(p.possessed_type == prop.get_meta("prop_type"), "...one can become a prop at once (%s)" % p.possessed_type)
 	await seconds(LATE + 0.2)
 	check(not is_instance_valid(main._eyes), "...the dark is gone after %.1f s" % LATE)
 	main.time_left = 0.01

@@ -12,7 +12,7 @@ pu = read('powerups'); names.update(re.findall(r'"(\w+)": "([^"]+)"', pu[pu.inde
 names.update(round_angel='How to Hunt', round_demon='How to Hide', rest_angel='The last card', rest_demon='The last card')
 SETS = [('First round', ['round_%s']), ('Skills', None), ('Power-ups', None), ('', ['rest_%s'])]
 IDS = {'angel': ['dash cherub vacuum leap scripture word kick neutralize', 'sense quick_throw quick_skills quick_run'],
-       'demon': ['fly minion teleport fire fear pour powder possess', 'fast_hatred fire_burst heal vanish']}
+       'demon': ['fly minion teleport fire fear pour powder', 'fast_hatred fire_burst heal vanish']}
 at, words = json.load(open(V.OUT + '/lines.json')), V.words()
 TMP = tempfile.mkdtemp()
 inside = lambda p, kind: f'data:{kind};base64,' + base64.b64encode(open(p, 'rb').read()).decode()

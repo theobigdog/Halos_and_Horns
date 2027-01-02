@@ -103,8 +103,6 @@ func _block(at: Vector3, size: Vector3) -> Dictionary:
 func _go(form: String, from: Vector3, at: Vector3, turn := 0.0) -> Array:
 	p.test_input = {}
 	if p.possessed_type != form:
-		if p.possessed_type != "":
-			p._leave_possessed()
 		p.possessed_type = form
 		p._apply_form()
 	p.velocity = Vector3.ZERO

@@ -162,7 +162,7 @@ func _sizes() -> void:
 		main.set_ui_scale(s[2])
 		await frames(2)
 		var bad := []
-		for at in [["info"], ["tutorials"], ["lesson", "round_angel"], ["lesson", "round_demon"], ["lesson", "leap"], ["lesson", "possess"], ["lesson", "sense"], ["lesson", "rest_demon"], ["lore"], ["news"]]:
+		for at in [["info"], ["tutorials"], ["lesson", "round_angel"], ["lesson", "round_demon"], ["lesson", "leap"], ["lesson", "guise"], ["lesson", "sense"], ["lesson", "rest_demon"], ["lore"], ["news"]]:
 			m.open("main", [], [["info", null], [at[0], at[1] if at.size() > 1 else null]] if at[0] != "info" else [["info", null]])
 			await frames(3)
 			var says: String = m.overflow()

@@ -696,7 +696,10 @@ func _first_skills() -> void:
 		file.set_value("skills", e[0], e[1])
 	main.SafeFile.save_config(file, main.SETTINGS_PATH)
 	main._load_settings()
-	check(main.loadout == {"angel": ["dash", "cherub"], "demon": ["possess", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "somebody who has played before keeps what they had (%s)" % main.loadout)
+	check(main.loadout == {"angel": ["dash", "cherub"], "demon": ["guise", "fly"]} and main.shuffle_skills == {"angel": false, "demon": false}, "somebody who has played before keeps what they had, with Skin Swap for the Possess of old (%s)" % main.loadout)
+	for e: Array in [[["fly", "possess"], ["fly", "guise"]], [["possess", "guise"], ["minion", "guise"]], [["guise", "possess"], ["guise", "minion"]], [["possess", "possess"], ["guise", ""]], [["possess", ""], ["guise", ""]], [["minion", "teleport"], ["minion", "teleport"]], [[7, "possess"], ["", "guise"]]]:
+		var now: Array = main.Skills.clean_loadout("demon", e[0])
+		check(now == e[1], "...%s: %s" % [e[0], now])
 	main.SafeFile.forget(main.SETTINGS_PATH)
 	main._settings.clear()
 	main.loadout = was

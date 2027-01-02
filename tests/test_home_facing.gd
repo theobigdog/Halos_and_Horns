@@ -135,7 +135,7 @@ func _aimed() -> void:
 	await _hold(Vector2(0, -1), false, 30)
 	check(absf(wrapf(player.shown_yaw() - was, -PI, PI)) < 0.001, "...without Shift it keeps its angle while you look round")
 	player.test_input = {}
-	player.become_possessed(C, ORG + Vector3(0, 0.05, 0), 1.3, -1)
+	player.become_possessed(C, ORG + Vector3(0, 0.05, 0), 1.3)
 	await frames(20)
 	check(absf(wrapf(player.shown_yaw() - 1.3, -PI, PI)) < 0.001, "a real cactus you take over stays as it stood")
 	var plain := PropLib.make_visual(C)

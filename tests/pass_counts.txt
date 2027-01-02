@@ -57,7 +57,7 @@ drop 32 25
 dungeon 24 9
 eaves 70 41
 edges 36 63
-effects 239 39
+effects 235 39
 electronics 119 6
 even_pictures 6 24
 faces 1186 813
@@ -143,7 +143,7 @@ menu_building 47 30
 menu_maps 49 40
 menu_rules 103 60
 menu_wardrobe 79 120
-menus 148 115
+menus 155 115
 models 2284 263
 mouse_hold 14 8
 movers 91 56
@@ -151,7 +151,7 @@ movers_net.sh 33 73
 movers_net.sh:relay 33 79
 movers_player 103 33
 movers_riding 81 34
-movers_round 148 90
+movers_round 147 90
 movers_seen 34 86
 multiplayer.sh 40 57 varies
 multiplayer.sh:relay 41 72 varies
@@ -181,11 +181,11 @@ practice_start 46 152
 prop_fit 47 24
 prop_riding 43 40
 prop_tables 46 30
-prop_tell 957 97
+prop_tell 950 97
 prop_tell_net.sh 44 62
 prop_tell_net.sh:relay 44 66
 propane 23 4
-props 134 64
+props 131 64
 pulled 118 380
 push_gate 106 22
 quick_presses 60 40
@@ -203,8 +203,8 @@ roofs 62 21
 room_door 94 60
 room_limits 59 37
 round_decks 52 25
-round_ends 48 45
-rules 159 36
+round_ends 47 45
+rules 160 36
 run_round 5 54
 sandcastle 52 8
 sara 33 25
@@ -222,7 +222,7 @@ shoves 91 21
 shrine_pillars 59 125
 shrine_solid 32 30
 skill_sounds 103 28
-skills 280 168
+skills 272 168
 skills_net.sh 20 58
 skills_net.sh:relay 20 65
 slow_ground 24 25
@@ -230,8 +230,8 @@ snow_and_rain 441 54
 soft_props 125 26
 sounds 57 34
 sports 18 16
-stack_net.sh 11 32
-stack_net.sh:relay 11 37
+stack_net.sh 10 32
+stack_net.sh:relay 10 37
 stairs_smooth 32 11
 start_spots 23 27
 stay_put 25 50
@@ -247,7 +247,7 @@ tent 18 9
 throw_legs 168 51
 throw_start 41 36
 thuds 329 330
-tipping 335 118
+tipping 334 118
 title_motion 25 31
 touch_seen 40 45
 town 38 5

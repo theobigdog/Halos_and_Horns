@@ -301,7 +301,7 @@ func _under_a_deck() -> void:
 # Nothing else holds them up there: they fly up against it, change what they look like (into something taller, too), and let go. Down they come.
 func _up_against_it() -> void:
 	print("\nflown up against the deck")
-	player.loadout["demon"] = ["fly", "possess"]
+	player.loadout["demon"] = ["fly", "guise"]
 	for forms: Array in [["", ""], ["books", "books"], ["books", "furniture/pillow_A"], ["books", "barrel"], ["", "crate"], ["books", "restaurant/fridge_A"]]:
 		await _put(forms[0], Vector3(DECK - 20.0, 0, MINE))
 		player.hatred = 100.0

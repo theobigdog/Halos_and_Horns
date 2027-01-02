@@ -364,7 +364,7 @@ func _heights() -> void:
 		return net.peers[2]["valid_pos"].y
 	var most: float = up.call("angel", ["kick", "cherub"], 5.0)
 	check(most < 5.0 and got("higher than anything"), "up into the air bit by bit, from the ground: no higher than a jump and a pull-up (%.1f m) %s" % [most, net.cheat_log])
-	most = up.call("demon", ["possess", "teleport"], 5.0)
+	most = up.call("demon", ["guise", "teleport"], 5.0)
 	check(most < 3.0 and got("higher than anything"), "...a demon no higher than a jump (%.1f m)" % most)
 	most = up.call("angel", ["leap", "cherub"], 5.0)
 	check(most > 7.0 and most < 9.0, "...with Leap of Faith as high as that takes them (%.1f m)" % most)
@@ -386,7 +386,7 @@ func _heights() -> void:
 	# up with Fly while no word gets through, and let go of it by the first one
 	for flies: bool in [true, false]:
 		table(1, {2: "demon"})
-		net.peers[2]["loadout"]["demon"] = ["possess", "fly" if flies else "teleport"]
+		net.peers[2]["loadout"]["demon"] = ["guise", "fly" if flies else "teleport"]
 		net.peers[2]["hatred"] = 90.0
 		stand(2, Vector3(0, 0, 24))
 		say(Vector3(4, 13, 24), "", 1.8)
@@ -402,14 +402,14 @@ func _heights() -> void:
 		await physics_frame
 		await physics_frame
 		table(1, {2: "demon"})
-		net.peers[2]["loadout"]["demon"] = ["possess", "teleport"]
+		net.peers[2]["loadout"]["demon"] = ["guise", "teleport"]
 		stand(2, Vector3(34.6, 0, 24))
 		say(Vector3(46.5, 7.2, 24), "", 2.2)
 		check(net.cheat_log.is_empty() == there, "2.2 s without a word, then 7 m up, %s: %s %s" % ["at the end of a ramp" if there else "with nothing there", "fine" if there else "no", net.cheat_log])
 		check(strikes() == 0.0, "...and no strike for it either way")
 		# (up it, and off its side)
 		table(1, {2: "demon"})
-		net.peers[2]["loadout"]["demon"] = ["possess", "teleport"]
+		net.peers[2]["loadout"]["demon"] = ["guise", "teleport"]
 		stand(2, Vector3(34.6, 0, 26.6))
 		say(Vector3(43.5, 5.4, 26.8), "", 1.6)
 		check(net.cheat_log.is_empty() == there, "1.6 s without a word, then 5 m up beside it, %s" % ["up the ramp and off its side: fine" if there else "with nothing there: no"])
@@ -670,7 +670,7 @@ func _underground() -> void:
 	net._ticked_at = -1.0
 
 
-# Possessing what they can't have aimed at.
+# Taking a real prop over, as a demon could up to v0.26 (Possess): nobody has that skill, and a game that asks for it all the same gets nothing.
 func _possesses() -> void:
 	var were := [main.mode, main.net, main.round_root]
 	main.round_root = Node3D.new()
@@ -679,14 +679,14 @@ func _possesses() -> void:
 	main.net = net
 	var wall := block(Vector3(0, 3, -10), Vector3(20, 6, 0.3))
 	var rail := block(Vector3(0, 0.45, 5), Vector3(20, 0.9, 0.2))
-	for e: Array in [[Vector3(0, 0, -11.5), Vector3(0, 0, -8), false, "behind a wall"], [Vector3(3, 0, -5), Vector3(0, 0, -8), true, "4 m off"],
-			[Vector3(0, 0, 3.6), Vector3(0, 0, 6.5), true, "behind a rail as high as their waist, right under it"], [Vector3(0, 0, 10), Vector3(0, 0, 24), false, "14 m off"]]:
+	for e: Array in [[Vector3(0, 0, -11.5), Vector3(0, 0, -8), "behind a wall"], [Vector3(3, 0, -5), Vector3(0, 0, -8), "4 m off"],
+			[Vector3(0, 0, 3.6), Vector3(0, 0, 6.5), "behind a rail as high as their waist, right under it"], [Vector3(0, 0, 10), Vector3(0, 0, 24), "14 m off"]]:
 		var had: int = main.props.size()
 		main._spawn_prop("crate", e[0], Vector3.ZERO)
 		for i in 3:
 			await physics_frame
 		table(1, {2: "demon"})
-		net.peers[2]["loadout"]["demon"] = ["possess", "fly"]
+		net.peers[2]["loadout"]["demon"] = ["guise", "fly"]
 		net.peers[2]["hatred"] = 100.0
 		stand(2, e[1])
 		net._get_or_make_remote(net.peers[2]["eid"]).apply_state(e[1], 0.0, "", "demon")
@@ -695,8 +695,9 @@ func _possesses() -> void:
 		await physics_frame
 		wire.sender = 2
 		net.c_skill("possess", Vector3(e[1]) + Vector3.UP * 1.3, Vector3.FORWARD, e[0], had)
-		check((net.peers[2]["form"] == "crate") == e[2], "possessing a crate %s: %s" % [e[3], "yes" if e[2] else "no"])
-		main.authority_release(2, e[1], 0.0)
+		net.peers[2]["loadout"]["demon"] = ["possess", "fly"]   # (not even if they had it)
+		net.c_skill("possess", Vector3(e[1]) + Vector3.UP * 1.3, Vector3.FORWARD, e[0], had)
+		check(net.peers[2]["form"] == "" and net.peers[2]["pos"] == e[1] and main.props[had].visible and main.props[had].is_in_group("prop"), "asking to possess a crate %s: nothing happens" % e[2])
 		for q in main.props.slice(had):
 			if is_instance_valid(q):
 				q.free()

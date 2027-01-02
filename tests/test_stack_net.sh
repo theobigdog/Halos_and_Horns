@@ -40,7 +40,6 @@ fi
 for n in Ben Cal; do
 	fps=144; [ $n = Cal ] && fps=25
 	walk=""; [ $n = Ben ] && walk="--walk-into=13"   # (runs at the fixed crate for five seconds)
-	[ $n = Cal ] && walk="--possess=10"   # (takes over the fixed crate 3 m up, and does nothing more)
 	timeout 120 "$GODOT" --headless -- --join=$JOIN $NET --name=$n --autobot --still --fps=$fps $walk --report-props=12 --quit-after-round > "$OUT/$n.log" 2>&1 &
 	PIDS+=($!)
 	sleep 0.5
@@ -61,11 +60,7 @@ check "the lone barrel and the locked crate fell" "awk '\$2 >= 11 && \$2 <= 12 &
 check "Ben, who joined, ran into the fixed crate" "grep -q 'player [0-9]* shoved p13' '$OUT/host.log'"
 check "...which stayed exactly where it was built, the crate on it too" \
 	"awk '\$2 == 13 && \$3 == -1 && \$4 == 0.6 && \$5 == 6 {n++} \$2 == 14 && \$3 == -1 && \$4 > 1.49 && \$4 < 1.51 && \$5 == 6 {n++} END {exit n != 2}' '$OUT/host.rest'"
-# (Ted, Dec 21: a demon in a fixed prop hangs there as the real one does, until they move. 3 m up for 8 s: longer than
-# the host lets anybody else float)
-check "Cal took over the fixed crate in mid-air and hangs there" "grep -q 'possessed-rest crate! 6.00 3.00 0.00' '$OUT/Cal.log'"
-check "...and the host sees them there, and nobody noted for cheating" \
-	"grep -q 'demon-rest crate! 6.00 3.00 0.00' '$OUT/host.log' && ! grep -q 'floating without flying' '$OUT/host.log'"
+check "nobody noted for cheating" "! grep -q 'floating without flying' '$OUT/host.log'"
 for who in Ben Cal; do
 	far=$(paste -d' ' "$OUT/host.rest" "$OUT/$who.rest" | awk '{for (k = 3; k <= 5; k++) {d = $k - $(k + 9); if (d < 0) d = -d; if (d > m) m = d}} END {print m + 0}')
 	check "$who sees every prop where the host does (furthest off: $far m)" \

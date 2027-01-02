@@ -328,51 +328,6 @@ void fragment() {
 }
 """
 
-# Dissolving props: burnt away top-first in noisy patches, with a glowing edge eating through them.
-const DISSOLVE_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec4 tint : source_color = vec4(1.0);
-uniform bool use_tex = true;
-uniform bool use_vc = false;
-uniform bool scissor = false;
-uniform float rough = 0.8;
-instance uniform float burn = 0.0;
-instance uniform vec4 edge : source_color = vec4(1.0, 0.42, 0.1, 1.0);
-instance uniform vec3 origin = vec3(0.0);
-instance uniform float height = 1.0;
-varying vec3 wp;
-NOISE
-void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	vec4 c = tint;
-	if (use_tex) {
-		c *= texture(tex, UV);
-	}
-	if (use_vc) {
-		c *= COLOR;
-	}
-	if (scissor && c.a < 0.5) {
-		discard;
-	}
-	float h = clamp((wp.y - origin.y) / max(height, 0.01), 0.0, 1.0);
-	float n = fbm2(wp * 3.2);
-	float v = n * 0.6 + (1.0 - h) * 0.4;
-	float thr = burn * 1.12 - 0.08;
-	if (v < thr) {
-		discard;
-	}
-	float g = 1.0 - smoothstep(0.0, 0.07, v - thr);
-	float charred = 1.0 - smoothstep(0.0, 0.2, v - thr);
-	ALBEDO = c.rgb * mix(1.0, 0.12, charred * step(0.001, burn)) * (FRONT_FACING ? 1.0 : 0.25);
-	ROUGHNESS = rough;
-	EMISSION = edge.rgb * g * 4.0 * step(0.001, burn);
-}
-"""
-
 # An angel's swing: a crescent slash sweeping round in front of them, its outer edge white-hot gold.
 const SWING_SHADER := """
 shader_type spatial;
@@ -2075,105 +2030,13 @@ static func _scorch_tex() -> ImageTexture:
 	return _cache["scorch"]
 
 
-# The faint trail between two props when a demon possesses from one to the next.
+# The faint trail from one place to another (a dash).
 # Deliberately subtle: a ripple of tiny, dim violet stars twinkling from one to the other.
 static func sparkle_trail(parent: Node, from: Vector3, to: Vector3) -> void:
 	var n: int = [6, 10, 14][_q()]
 	_spawn(parent, _quads("trail", n, true), _mat("star"), from + Vector3.UP * 0.5, 0.85, {
 		"tint": Color(0.75, 0.5, 1.0), "span": to - from, "size": 0.16, "ripple": 0.45, "jitter": 0.1,
 		"power": 0.55, "lift": 0.15})
-
-
-# Slowly burn a node away (an abandoned possessed prop), then remove it: it disintegrates top-first in
-# noisy patches behind a glowing edge (hellish orange unless told otherwise).
-static func dissolve(node: Node3D, seconds: float, glow := Color(1.0, 0.42, 0.1)) -> void:
-	var geos := []
-	var others := []
-	_fade_prepare(node, geos, others)
-	var box := AABB()
-	var first := true
-	for g in geos:
-		var b: AABB = (g as MeshInstance3D).global_transform * (g as MeshInstance3D).get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	for g in geos:
-		g.set_instance_shader_parameter("origin", box.position)
-		g.set_instance_shader_parameter("height", maxf(box.size.y, 0.2))
-		g.set_instance_shader_parameter("edge", glow)
-	var tw := node.create_tween()
-	tw.tween_method(func(v: float) -> void: _burn(v, geos, others), 0.0, 1.0, seconds)
-	tw.tween_callback(node.queue_free)
-
-
-static func _burn(v: float, geos: Array, others: Array) -> void:
-	for g in geos:
-		if is_instance_valid(g):
-			g.set_instance_shader_parameter("burn", v)
-	for o in others:
-		if is_instance_valid(o):
-			o.visible = v < 0.4
-
-
-static func _fade_prepare(node: Node, geos: Array, others: Array) -> void:
-	for child in node.get_children():
-		if child is MeshInstance3D and child.mesh and child.material_override is BaseMaterial3D:
-			# (Its own material stays, see-through, with its alpha down: the burning copy is its next pass.)
-			var mi: MeshInstance3D = child
-			var base: BaseMaterial3D = mi.material_override.duplicate()
-			base.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			base.albedo_color.a = 0.0
-			base.next_pass = _dissolve_mat(mi.material_override)
-			mi.material_override = base
-			mi.material_overlay = null
-			geos.append(mi)
-		elif child is MeshInstance3D and child.mesh:
-			var mi: MeshInstance3D = child
-			for si in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(si, _dissolve_mat(mi.get_active_material(si)))
-			mi.material_override = null
-			mi.material_overlay = null
-			geos.append(mi)
-		elif child is GeometryInstance3D:
-			others.append(child)
-		_fade_prepare(child, geos, others)
-
-
-static func _dissolve_mat(src: Material) -> ShaderMaterial:
-	var key = src if src else "dissolve_none"
-	if _cache.has(key):
-		return _cache[key]
-	if not _cache.has("dissolve_shader"):
-		var sh: Shader = load("res://scripts/shader_ahead.gd").of(DISSOLVE_SHADER.replace("NOISE", NOISE))
-		_cache["dissolve_shader"] = sh
-	var m := ShaderMaterial.new()
-	m.shader = _cache["dissolve_shader"]
-	var tex: Texture2D = null
-	var tint := Color(0.7, 0.7, 0.7)
-	if src is BaseMaterial3D:
-		var b: BaseMaterial3D = src
-		tex = b.albedo_texture
-		tint = b.albedo_color
-		m.set_shader_parameter("use_vc", b.vertex_color_use_as_albedo)
-		m.set_shader_parameter("scissor", b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
-		m.set_shader_parameter("rough", b.roughness)
-	elif src is ShaderMaterial:
-		var t = (src as ShaderMaterial).get_shader_parameter("tex")
-		if t is Texture2D:
-			tex = t
-			tint = Color.WHITE
-		var c = (src as ShaderMaterial).get_shader_parameter("tint")
-		if c is Color:
-			tint = c
-		if src.has_meta("vc"):   # (its color is the mesh's own, like a crate's wood: board_grain.gd; without this it burned gray)
-			tint = Color.WHITE
-			m.set_shader_parameter("use_vc", true)
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("use_tex", tex != null)
-	if tex:
-		m.set_shader_parameter("tex", tex)
-	if src == null or src.resource_path != "":   # (one made in code may be that prop's alone: kept, it would stay for good)
-		_cache[key] = m
-	return m
 
 
 # An angel's melee swing: a quick golden crescent slashing round in front of them.

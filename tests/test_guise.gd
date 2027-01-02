@@ -63,7 +63,7 @@ func _ours() -> void:
 	check(p.body_role() == "angel" and p.use_skill(1) and p.body_role() == "demon" and p.hound_left > 0.0, "another trick, and it is over")
 	p.hound_left = 0.0
 	p.put_on(main.worn_outfits()["angel"], 8.0)
-	p.become_possessed("furniture/lamp_standing", HERE, 0.0, -1)
+	p.become_possessed("furniture/lamp_standing", HERE, 0.0)
 	await steps(3)
 	check(p.guise_left == 0.0 and p.possessed_type != "", "a prop, and it is over")
 	p.unpossess()

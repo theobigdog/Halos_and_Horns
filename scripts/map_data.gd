@@ -812,7 +812,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if typeof(p.get("fixed")) == TYPE_BOOL and p["fixed"]:
 				c["fixed"] = true        # nothing shoves it (Ted, Nov 27)
 			if typeof(p.get("no_possess")) == TYPE_BOOL and p["no_possess"]:
-				c["no_possess"] = true   # demons can copy its look but not possess it
+				c["no_possess"] = true   # (from when a demon could take the real prop over, up to v0.26: does nothing now, but a map keeps it)
 			if typeof(p.get("no_copy")) == TYPE_BOOL and p["no_copy"]:
 				c["no_copy"] = true   # demons can't change into it (copy its look; Sara, Dec 13)
 			var dg := int(_num(p.get("deal"), 0.0, float(MapDeal.GROUPS), 0.0))

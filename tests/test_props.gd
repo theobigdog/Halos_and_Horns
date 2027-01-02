@@ -213,7 +213,7 @@ func _run() -> void:
 	main._spawn_prop("fruit_coconut_green", Vector3(-24, 0.5, 16), Vector3.ZERO)
 	var sm_nut: Node = main.props[main.props.size() - 1]
 	load("res://scripts/power_links.gd").round_start(main)
-	check(sm_nut.get_meta("no_possess", false) and sm_nut.get_meta("no_copy", false) and not main.copy_allowed("fruit_coconut_green", 99), "a palm's loose coconut can't be possessed or copied")
+	check(sm_nut.get_meta("no_copy", false) and not main.copy_allowed("fruit_coconut_green"), "a palm's loose coconut can't be copied")
 	# ---- A coconut hung in a palm stays up until something hits it, then drops (Sara, Nov 28) ----
 	main._spawn_prop("fruit_coconut_green", Vector3(-24, 4.8, 14), Vector3.ZERO)
 	var nut: StaticBody3D = main.props[main.props.size() - 1]
@@ -314,16 +314,11 @@ func _run() -> void:
 	var kept := MapData.clean({"pieces": [{"type": "prop", "prop": "barrel", "pos": [0, 0, 0], "fixed": true, "no_possess": true},
 			{"type": "prop", "prop": "barrel", "pos": [1, 0, 0], "fixed": "yes"}]})
 	check(kept["pieces"][0].get("fixed") == true and kept["pieces"][0].get("no_possess") == true and not kept["pieces"][1].has("fixed"),
-			"a map keeps the fixed / can't-be-possessed ticks (and nothing else)")
+			"a map keeps the fixed tick, and the can't-be-possessed one of old (and nothing else)")
 	var cp := MapData.clean_piece({"type": "prop", "prop": "barrel", "pos": [0, 0, 0], "no_copy": true, "locked": true})
 	check(cp.get("no_copy") == true and cp.get("locked") == true, "a map keeps can't-be-copied and locked")
 	check(MapData.clean_piece({"type": "model", "model": "city/car_sedan", "pos": [0, 0, 0], "plate": "  HALO\u00e9 1 TOO LONG"}).get("plate") == "HALO 1 TO", "a plate is cleaned to 9 keyboard characters")
 	check(MapData.clean_piece({"type": "model", "model": "city/building_A_withoutBase", "pos": [0, 0, 0], "inside": 3}).get("inside") == 3, "a town building keeps its inside")
-	var keep_type: String = player.possessed_type
-	stuck.set_meta("no_possess", true)
-	main._authority_possess(player, 0, stuck.get_meta("prop_index"))
-	await frames(2)
-	check(stuck.is_in_group("prop") and player.possessed_type == keep_type, "a can't-be-possessed prop can't be possessed")
 	stuck.global_position += Vector3(0, -50, 0)
 	# A stack of books shoved at a slant tips onto a side, not a corner (Ted, Nov 27)
 	var stack := place("books", Vector3(-12, 0, -12))
@@ -438,13 +433,6 @@ func _run() -> void:
 	main._boot_prop(player, Vector3(0, 0, -1), 2.6, main.PROP_KICK)
 	await wait_rest(pumpkin)
 	check(pumpkin.global_position.z < p0.z - 0.5, "Holy Kick with no demon around boots the pumpkin in front instead")
-
-	# ---- A demon leaving a knocked-over prop: it stands back up ----
-	var i: int = lamp.get_meta("prop_index")
-	main._set_prop_taken(i)
-	check(not lamp.visible, "possessing a knocked-over lamp takes it")
-	main._make_shell(i, lamp.global_position, 0.5)
-	check(upright(lamp) and not lamp.has_meta("moved_basis"), "...and the shell left behind is upright again")
 
 	# ---- Someone joining sees knocked props the way they are ----
 	var crate2 := place("crate", Vector3(4, 0, -12))

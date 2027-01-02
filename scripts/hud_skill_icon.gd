@@ -22,7 +22,7 @@ const VIOLET := Color(0.78, 0.5, 1.0)
 enum { READY, COOLING, POOR, LOCKED, OFF, ON }
 const SWEEP_STEPS := 180.0     # how finely the cooling-down shade moves (each step is one redraw)
 const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains", "stomp", "melee"]
-const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise", "possess"]
+const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise"]
 const SHIELD := "M9 3 C13 14 25 18 50 18 C75 18 87 14 91 3 C98 20 95 34 92 48 C88 72 70 89 50 99 C30 89 12 72 8 48 C5 34 2 20 9 3 Z"
 const SHIELD_IN := "M15 20 C24 24 36 25 50 25 C64 25 76 24 85 20 C88 30 87 38 85 47 C81 68 67 82 50 91 C33 82 19 68 15 47 C13 38 12 30 15 20 Z"
 const WING := "M0 0 C2 -15 14 -25 34 -27 C32 -23 30 -20 27 -18 C30 -17 32 -17 34 -17 C31 -11 27 -9 22 -8 C25 -7 26 -7 28 -7 C24 0 18 2 13 2 C8 5 2 5 0 0 Z"
@@ -360,15 +360,6 @@ func _g_powder() -> void:
 	stroke("M39 65 L35 71 M50 68.5 L50 76 M61 65 L65 71", [2.0, 1.0], {"c1": PITCH}, 1)
 	for s in [[Vector2(33, 37), 10.0], [Vector2(55, 34), 7.0], [Vector2(70, 40), 9.0]]:
 		poly(star(s[0], s[1], 4, 0.28), {"c1": Color(1.0, 0.95, 0.6), "c2": EMBER, "mat": GLOW, "bevel": 4.0, "line": 1.6})
-
-
-func _g_possess() -> void:
-	_bone("M33 40 C29 36 26 31 27 24 C34 26 40 32 42 40 Z M67 40 C71 36 74 31 73 24 C66 26 60 32 58 40 Z", {"bevel": 4.0})
-	poly("M27 38 L73 38 L71 80 L29 80 Z", {"c1": Color(0.78, 0.45, 0.2), "c2": Color(0.45, 0.2, 0.1), "bevel": 3.0, "line": 2.0}, 1)
-	stroke("M29.5 52 L70.5 52 M30 66 L70 66", 0.9, {"c1": Color(0.24, 0.08, 0.04)}, 1)
-	stroke("M27.5 41 L72.5 41 M29.5 77.5 L70.5 77.5 M31 41 L32.5 78 M69 41 L67.5 78", 3.0, {"c1": Color(0.9, 0.58, 0.28), "c2": Color(0.58, 0.28, 0.13), "line": 1.0}, 1)
-	poly("M37 50 L48 56 C47 62 38 61 37 50 Z M63 50 L52 56 C53 62 62 61 63 50 Z", {"c1": Color(1.0, 0.95, 0.5), "c2": Color(1.0, 0.7, 0.15), "mat": GLOW, "bevel": 3.5, "line": 1.6, "reach": 6.0, "glow": Color(1.0, 0.5, 0.1, 0.8)}, 4)
-	poly("M39 67 L43 70 L46.5 67 L50 70 L53.5 67 L57 70 L61 67 C58 75 42 75 39 67 Z", {"c1": Color(1.0, 0.8, 0.3), "mat": GLOW, "bevel": 3.0, "line": 1.2}, 4)
 
 
 # ---- states ----

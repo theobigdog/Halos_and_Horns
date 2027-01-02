@@ -5,6 +5,7 @@
 # and Creative's "Collapse all".
 extends SceneTree
 
+const InItsPlace = preload("res://tests/in_its_place.gd")
 const MapData = preload("res://scripts/map_data.gd")
 const MapFx = preload("res://scripts/map_fx.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -500,7 +501,7 @@ func _run() -> void:
 		prop("crate", [20, 0, 20]),                                       # 5 on the ground
 		prop("crate", [23, 0, 25]),                                       # 6 something stands on it...
 		prop("books", [23, 0.9, 25]),                                     # 7 ...this
-		prop("barrel", [26, 0, 25], {"no_possess": true}),                # 8 can't be possessed
+		prop("barrel", [26, 0, 25], {"no_possess": true}),                # 8 from before Jan 1 2027, when this meant something
 		prop("lamp", [29, 0, 25], {"rot": [80, 0, 0]}),                   # 9 a tall thing laid nearly flat
 		prop("books", [11, 2.0, 20]),                                     # 10 in mid-air, hung on a hook
 		{"type": "building", "kind": "hook_wall", "pos": [11, 2.0 + PropLib.height("books") - 0.035, 19.93]},
@@ -621,103 +622,47 @@ func _run() -> void:
 		hn.free()
 	check(hooks_ok and Hooks.KINDS.size() >= 5, "%d kinds of hook, each the size it says, its back flat against the wall" % Hooks.KINDS.size())
 
-	# ---- can't be possessed, all the way through a round ----
+	# ---- a disguised demon in the place of one of them ----
 	var player = main.player
-	player.global_position = Vector3(26, 0.1, 22)
-	await frames(2)
-	main._authority_possess(player, 1, 8)
-	check(not main._possessions.has(1) and p[8].is_in_group("prop") and p[8].get_meta("no_possess", false), "the referee refuses a prop marked \"can't be possessed\"")
+	check(p[8].is_in_group("prop") and main.copy_allowed("barrel"), "a map that still says of a prop that it \"can't be possessed\" loads, and it can be copied like any other")
 	player.global_position = Vector3(23, 0.1, 22)
 	await frames(2)
-	main._authority_possess(player, 1, 6)
-	check(main._possessions.get(1, -1) == 6, "...and allows the one next to it")
+	InItsPlace.put(main, 6)
 	await frames(140)
-	check(p[7].global_position.y > 0.85, "what stood on a prop that got possessed stands on them now, as it did on the real one (%.2f)" % p[7].global_position.y)
+	check(p[7].global_position.y > 0.85, "what stood on a prop stands on a demon in its place, as it did on the real one (%.2f)" % p[7].global_position.y)
 
-	player.global_position = Vector3(23, 0.1, 9)
+	player.teleport_to(Vector3(23, 0.1, 9))
 	await frames(2)
-	main._authority_possess(player, 1, 17)
+	InItsPlace.put(main, 17)
 	main._settle_props(p[16].global_position)
 	await frames(140)
 	check(p[7].global_position.y < 0.2, "...and falls once they have gone (%.2f)" % p[7].global_position.y)
-	check(is_equal_approx(p[18].global_position.y, crate_h), "a fixed prop stays even when what it stood on is possessed (%.2f)" % p[18].global_position.y)
+	check(is_equal_approx(p[18].global_position.y, crate_h), "a fixed prop stays even when what it stood on is gone (%.2f)" % p[18].global_position.y)
 
-	player.global_position = Vector3(-8, 0.1, 9)
+	# a copy of a fixed prop passes for a fixed one: bumping it gives nothing away. It falls like any other all the same, and walks.
+	player.unpossess()
+	player.teleport_to(Vector3(-8, 0.1, 16))
 	await frames(2)
-	main._authority_possess(player, 1, 20)
-	await frames(3)
-	check(player.possessed_type == "crate!", "a demon may take a fixed prop over, and still passes for a fixed one: bumping it gives nothing away (%s)" % player.possessed_type)
+	player.force_possess("crate!")
+	await frames(40)
 	var took: Vector3 = player.global_position
-	# (Ted, Dec 21: "Hang until it moves". The real one stays in mid-air, so a demon who dropped out of it was found out)
-	var hung_at: Vector3 = main.PLACED_PROPS[20][1]
-	await frames(120)
-	check(player.hanging and player.global_position == hung_at, "...hanging in the air just where it was (%s)" % player.global_position)
 	player.rotation.y += 1.0
 	main.bump(player, Vector3(6, 0, 0), null)
 	await frames(30)
-	check(player.global_position == hung_at, "...looking round or being bumped doesn't bring it down")
-	player.test_input = {"dir": Vector2(0, -1), "run": true}
+	check(player.possessed_type == "crate!" and player.global_position.distance_to(took) < 0.01, "a copy of a fixed prop doesn't budge when it is bumped either (%s, %.3f m)" % [player.possessed_type, player.global_position.distance_to(took)])
+	check(p[20].visible and is_equal_approx(p[20].global_position.y, 1.0) and p[21].global_position.y > 1.5, "...the real one is where it was, with what stands on it")
+	player.test_input = {"dir": Vector2(0, 1), "run": true}
 	await frames(60)
 	player.test_input = {}
-	check(player.global_position.distance_to(took) > 1.0, "...walking off with it as usual (%.1f m)" % player.global_position.distance_to(took))
-	await frames(140)
-	check(p[21].global_position.y < 0.05 and absf(p[22].global_position.y - crate_h) < 0.05, "...and what stood on it comes down, still stacked (%.2f, %.2f)" % [p[21].global_position.y, p[22].global_position.y])
-	check(not player.hanging and player.global_position.y < 0.2, "...and once it has moved it falls and stands like any other (%.2f)" % player.global_position.y)
-
-	# keys still held from flying up to it don't count; letting go and pressing again does; what throws a demon still does
+	check(player.global_position.distance_to(took) > 1.0, "...and it walks off as usual (%.1f m)" % player.global_position.distance_to(took))
 	player.unpossess()
 	await frames(2)
-	for way: String in ["held", "fly", "jump", "pull"]:
-		player.global_position = Vector3(-12, 0.1, 15)
-		player.velocity = Vector3.ZERO
-		player.loadout["demon"] = ["possess", "fly"]
-		player.hatred = 100.0
-		player.test_input = {"dir": Vector2(0, -1), "fly": true} if way == "held" else {}
-		await frames(2)
-		player.become_possessed("crate!", Vector3(-12, 4.0, 18), 0.0, 23)
-		await frames(40)
-		var kept: bool = player.hanging and player.global_position == Vector3(-12, 4.0, 18)
-		match way:
-			"held":
-				player.test_input = {}
-				await frames(3)
-				kept = kept and player.hanging
-				player.test_input = {"dir": Vector2(0, -1)}
-			"fly":
-				player.test_input = {"fly": true}
-			"jump":
-				player.queue_jump()
-			"pull":
-				player.pull_to(Vector3(-12, 0.1, 24), 1.0)
-		await frames(20)
-		var off: Vector3 = player.global_position - Vector3(-12, 4.0, 18)
-		var right: bool = off.y > 0.1 if way == "fly" else (off.y < -0.1)
-		check(kept and not player.hanging and right, "...%s: hangs, then lets go (%s)" % [way, off])
-		player.test_input = {}
-		player.possessed_index = -1
+	for t: String in ["crate!", "crate"]:
+		player.become_possessed(t, Vector3(-12, 3.0, 18), 0.0)
+		await frames(90)
+		check(not player.hanging and player.global_position.y < 0.1, "a demon back in the game as a %s, in mid-air: they fall (%.2f)" % [t, player.global_position.y])
 		player.unpossess()
 		await frames(2)
-	# a real one stays when what it stands on goes; so does a disguise
-	var stand := StaticBody3D.new()
-	var stand_box := CollisionShape3D.new()
-	stand_box.shape = BoxShape3D.new()
-	stand.add_child(stand_box)
-	main.world_root.add_child(stand)
-	stand.global_position = Vector3(-12, 0.5, 18)
-	await frames(2)
-	player.become_possessed("crate!", Vector3(-12, 1.0, 18), 0.0, 23)
-	await frames(20)
-	stand.free()
-	await frames(60)
-	check(player.global_position == Vector3(-12, 1.0, 18), "a demon in a fixed prop stays when what it stood on is gone, as the real one does (%s)" % player.global_position)
-	player.possessed_index = -1
-	player.unpossess()
-	player.become_possessed("crate", Vector3(-12, 3.0, 18), 0.0, 23)
-	await frames(90)
-	check(not player.hanging and player.global_position.y < 0.1, "...and in an ordinary prop left in the air they fall (%.2f)" % player.global_position.y)
-	player.possessed_index = -1
-	player.unpossess()
-	await frames(2)
 
 	# ---- the coin piles are scenery; two heaps of treasure ----
 	check(not PropLib.TYPES.has("dungeon/coin_stack_large") and Models.entry("dungeon/coin_stack_small")["kind"] == "structure" and PropLib.TYPES.has("dungeon/coin"),

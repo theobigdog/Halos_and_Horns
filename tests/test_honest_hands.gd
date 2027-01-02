@@ -3,4 +3,4 @@ extends "res://tests/test_honest_things.gd"
 
 
 func _mine() -> Array:
-	return ["copies", "possess", "presses", "settings", "shoves", "low"]
+	return ["copies", "as_one", "presses", "settings", "shoves", "low"]

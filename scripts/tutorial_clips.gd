@@ -27,7 +27,7 @@ const CLIPS := {
 		"lines": ["Something here is lying to you. Find every last demon before the clock runs out.",
 			"Every throw costs a little Blessing. Go easy on the pumpkins, and it comes back by itself.",
 			"Running costs breath. Run dry, and you're walking until some of it comes back.",
-			"Keep hitting a demon until its health is gone. Then it joins us, and hunts its old friends."]},
+			"Keep hitting a demon until its health is gone. Then it joins us, and exorcises its old friends."]},
 	"round_demon": {"label": "How to Hide", "icons": ["goal_demon", "horn", "tail", "catch_demon"],
 		"keys": [["shoot", "become what you aim at"], ["run", "run"]],
 		"lines": ["Become a thing, and sit very, very still. One demon left when the clock runs out, and we win.",
@@ -58,7 +58,6 @@ const CLIPS := {
 	"powder": {"lines": ["Leave a little cloud of sparkles behind.", "The next angel to walk in sees nothing but white."]},
 	"hound": {"lines": ["Down on all fours, and run.", "Most of what they throw goes right over your head."]},
 	"guise": {"lines": ["Borrow an angel's face, halo and all.", "Your blessings look lovely. They don't hurt a fly."]},
-	"possess": {"lines": ["Why copy a barrel, when you can be the barrel?", "Aim at a prop, press the key, and climb in."]},
 	# ---- the angels' power-ups ----
 	"sense": {"lines": ["A cherub settles over your head.", "When a demon is near, it toots."]},
 	"quick_throw": {"lines": ["Blessings, blessings, and more blessings.", "Hold the button, and don't let go."]},

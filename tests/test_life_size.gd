@@ -78,7 +78,7 @@ func _props() -> void:
 		n.set_meta("prop_type", t)
 		made.append(n)
 	PropLib.guard_small(made)
-	check(made.map(func(n): return n.has_meta("no_possess") and n.has_meta("no_copy")) == [true, false, false, true], "one smaller than a quarter can't be possessed or copied; the rest as before")
+	check(made.map(func(n): return n.has_meta("no_copy")) == [true, false, false, true], "one smaller than a quarter can't be copied; the rest as before")
 	for n: Node3D in made:
 		n.free()
 	for id: String in LifeSize.PROPS:

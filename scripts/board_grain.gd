@@ -134,7 +134,6 @@ static func _new(rough: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	m.set_shader_parameter("rough_base", rough)
-	m.set_meta("vc", true)   # (a burning one keeps its color: effects.gd _dissolve_mat)
 	return m
 
 
