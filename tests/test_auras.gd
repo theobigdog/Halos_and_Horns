@@ -130,6 +130,8 @@ func _trails_and_ground() -> void:
 			"a ground mark born where the body was in the air never shows (fade x aura_ground: 0 here)")
 	var fiend: String = SetAuras.material("PrismaticFiend").shader.code
 	check(fiend.contains("patch = (0.36") and fiend.contains("ground = 1.0;"), "the Prismatic Fiend's oil slicks are ground marks laid flat")
+	var siren: String = SetAuras.material("Siren").shader.code
+	check(siren.count("aura_was(age * P).y - hist[0].y;") == 2 and siren.contains("a *= si_open("), "the Siren's rings on the ground pass behind her gown, not over it")
 	var ground_auras := ["PrismaticFiend", "PegasusKnight", "ElementalWater", "Alchemist", "PrismaticSeraph", "InfernalDragon",
 			"TheoDemon", "RainbowKeeper", "VeiledWarden", "LanternGuide", "SquirrelAngel", "BogBrute", "VenomDemon", "MagmaGolem",
 			"MoonPriestess", "RoadCaptain", "DiscoAngel", "SnowAngel", "SaraDemon", "TheoAngel", "CadetAngel", "CadetDemon"]

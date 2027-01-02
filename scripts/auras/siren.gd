@@ -14,7 +14,16 @@ const LABEL := "Encore"
 const PARTS := [11, 4, 8, 12, 12, 6, 14]   # bubbles with notes, rings on the ground, bows of sound, fine bubbles, specks, then only in the
 # wake: rings on the ground, bubbles with notes (67)
 
+# A ring lies flat on the ground round her, but set_auras.gd draws such a patch pulled toward the camera, so that the ground
+# never cuts it: its far side then ran over her gown (Ted, Jan 2: "the ripples that should be behind her are showing up on top
+# of her outfit"). si_open asks what is really seen at the pixel: whatever stands up off the ring's ground hides it there.
 const HELPERS := """
+// 1 where the ring is seen, 0 where something stands in front of it. s: the spot seen there, cam: the eye, her: her feet (all in
+// the world), y: the ring's ground. Close to her almost nothing may stick up; further out the ground itself may climb.
+float si_open(vec3 s, vec3 cam, vec3 her, float y) {
+	float up = s.y - y - 0.03 - 0.6 * max(distance(s.xz, her.xz) - 0.3, 0.0);
+	return cam.y > y ? 1.0 - smoothstep(0.0, 0.03, up) : 1.0;
+}
 float si_seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 float si_head(vec2 p, vec2 at) {
 	vec2 q = p - at;
@@ -52,6 +61,7 @@ const VERTEX := """
 			P = 4.4; t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			pc = vec3(0.0, 0.012, 0.0);
 			patch = 0.95;
+			ex = (MODEL_MATRIX * vec4(pc, 1.0)).y + aura_was(age * P).y - hist[0].y;   // (how high its ground is, for si_open)
 			sz = 1.0;
 			fade = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.4, 1.0, age)) * mix(0.8, 0.45, run);
 		} else if (part == 2) {
@@ -78,6 +88,7 @@ const VERTEX := """
 			P = 2.0; t = tm / P + s1; cy = floor(t); age = fract(t); rnd = hf(cy, s3);
 			pc = vec3(0.0, 0.014, 0.0);
 			patch = 0.62;
+			ex = (MODEL_MATRIX * vec4(pc, 1.0)).y + aura_was(age * P).y - hist[0].y;
 			sz = 1.0;
 			fade = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)) * 0.85 * smoothstep(1.5, 4.0, aura_speed(age * P));
 		} else if (part == 6) {
@@ -127,6 +138,11 @@ const FRAGMENT := """
 			float l1 = exp(-pow((d - at - wob) / w, 2.0));
 			float l2 = exp(-pow((d - at + 0.055) / (w * 0.7), 2.0)) * 0.55;
 			a = (l1 + l2 + 0.14 * exp(-pow((d - at) / 0.07, 2.0))) * 0.82;
+			float dep = texture(depth_tex, SCREEN_UV).r;
+			if (dep > 0.0) {   // (0: nothing but sky there)
+				vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, dep, 1.0);
+				a *= si_open((INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz, MODEL_MATRIX[3].xyz, md.z);
+			}
 			col = mix(lin(vec3(0.08, 0.5, 1.0)), lin(vec3(0.5, 0.28, 1.0)), 0.5 + 0.5 * sin(an * 3.0 + rnd * 6.0)) * 1.3;
 			glow = 0.4;
 		} else if (part == 2) {

@@ -3,7 +3,7 @@ armoury 37 22
 arrivals 37 18
 ash_day 176 114
 asked_names 3 3
-auras 493 30
+auras 494 30
 awning 52 50
 ball_bounce 356 420
 ball_floor 28 85
