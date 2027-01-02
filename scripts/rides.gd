@@ -757,7 +757,7 @@ func _looks_seat(e: Array, but := []) -> Dictionary:
 	return {} if under.is_empty() else {"on": under[0], "under": under[1], "rel": _place(under[1], o).affine_inverse() * here, "from": o, "till": INF}
 
 
-# Is one of them under its middle right now (host: rides it on), or on the way there, having just taken over what it stood on?
+# Is one of them under its middle right now (host: rides it on)?
 func _kept_up(prop: Node, k: Dictionary, o: float) -> bool:
 	var type := type_of(prop)
 	var here := _place(k, o)
@@ -766,18 +766,8 @@ func _kept_up(prop: Node, k: Dictionary, o: float) -> bool:
 	var inv := _frame.global_transform.affine_inverse()
 	for e: Array in LookAlikes.all(get_tree()):
 		if is_instance_valid(e[0]) and e[0] != prop and _top_under(e[1], inv * LookAlikes.stands(e), foot, LOOKS_SLACK * 2.0) > -INF:
-			k.erase("lent")
 			return true
-	return host_now() < float(k.get("lent", -INF))
-
-
-# Host: `user` takes this prop over, which rides: what stands on it stands on them from now on, and they are to be seen there within `till` s.
-static func lent(tree: SceneTree, prop: Node, user: Node, till: float) -> void:
-	for r in with_paths(tree):
-		for o: Array in r._riders.values():
-			if o[1].get("on", 0) == prop.get_instance_id():
-				o[1]["on"] = user.get_instance_id()
-				o[1]["lent"] = host_now() + till
+	return false
 
 
 # Its seat from where it came to rest: [how it stood, when].

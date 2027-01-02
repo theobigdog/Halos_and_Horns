@@ -315,8 +315,6 @@ var shape_node: CollisionShape3D:
 	get: return _shape
 var _pinned_by: Dictionary:
 	get: return _walks_by
-var possessed_index := -1
-var _shells := []
 var _hoops := []
 
 func shown_yaw() -> float:

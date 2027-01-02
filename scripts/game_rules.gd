@@ -17,7 +17,7 @@ const POWERUP_KINDS := ["sense", "quick_throw", "quick_skills", "quick_run", "fa
 # The skills a host can switch off for the room (Dec 28: "skills_off"). skills.gd has them all, but it loads this script, so they
 # are written down here as well; tests/test_rules.gd compares the two.
 const SKILL_IDS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains",
-		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise", "possess"]
+		"fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise"]
 
 # Dec 13 (Ted: "I want that to be very customizable... damage, radius, cooldowns, how long effects remain"): the
 # skills got their own two tabs, every skill a fold-open section (main.gd), and many more numbers each.
@@ -174,7 +174,6 @@ const RULES := {
 	"cd_guise": ["dskills", "Skin Swap", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	"hc_guise": ["dskills", "Skin Swap", "Hatred cost", 0.0, 3.0, 0.25, 1.0, "x", "How much Hatred it costs."],
 	"guise_time": ["dskills", "Skin Swap", "Lasts", 0.25, 3.0, 0.25, 1.0, "x", "How long a demon looks like an angel (x1: 8 s)."],
-	"cd_possess": ["dskills", "Possess", "Cooldown", 0.25, 3.0, 0.25, 1.0, "x", "Time before it can be used again."],
 	# ---------------- Power-ups ----------------
 	"pu_rate": ["powerups", "All power-ups", "How often they turn up", 0.25, 3.0, 0.25, 1.0, "x", "x2: twice as often (demon drops and the angels' help both)."],
 	"pu_life": ["powerups", "All power-ups", "Lying around for", 0.25, 3.0, 0.25, 1.0, "x", "How long a pickup nobody takes stays before it disappears (x1: 40 s)."],

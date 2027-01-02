@@ -811,7 +811,7 @@ func _as_they_were(id: int) -> Dictionary:
 	for kind in ["fast_hatred", "quick_throw", "quick_skills", "sense"]:
 		if rec.get(kind + "_until", 0.0) > t + 0.5:
 			powers[kind] = rec[kind + "_until"] - t - 0.5   # (without the slack give_powerup adds)
-	return {"form": rec["form"], "index": main.possessed_index_of(id), "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
+	return {"form": rec["form"], "yaw": rec["yaw"], "pose": rec.get("pose", Transform3D.IDENTITY),
 			"pressed": _anim_n(rec), "health": rec["hp"], "hatred": clampf(rec["hatred"], 0.0, HATRED_MAX_MIRROR), "waits": waits, "powers": powers,
 			"stamina": clampf(throw_stamina(rec, t), 0.0, THROW_STAMINA_MAX), "sprint": clampf(rec["fly_sprint"], 0.0, SPRINT_MAX_MIRROR),
 			"vanished": maxf(rec.get("vanish_until", 0.0) - t, 0.0), "locked": maxf(rec.get("locked_until", 0.0) - t, 0.0),
@@ -876,7 +876,6 @@ func _on_peer_disconnected(id: int) -> void:
 			rec["gone_at"] = now()
 			_gone[rec["secret"]] = rec
 		_minion_gone(id, true)   # (it used to wander on, ownerless, until its time ran out)
-		main.authority_release(id, rec["pos"], rec["yaw"])
 		_remove_remote(rec["eid"])
 		for other in _client_ids():
 			s_remove.rpc_id(other, rec["eid"])
@@ -4115,9 +4114,9 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 			_note_cheat(id, problem, not again and not (gap > WALL_BLIND and problem.begins_with("going")) and not (straight_up and problem.begins_with("going through")))
 			s_correct.rpc_id(id, rec["valid_pos"])
 		return
-	# Not one marked "can't be copied" in Creative (Sara, Dec 13), unless it's the prop they possess
+	# Not one marked "can't be copied" in Creative (Sara, Dec 13)
 	var asked := form
-	if form != "" and form != rec.get("form", "") and not main.copy_allowed(form, id):
+	if form != "" and form != rec.get("form", "") and not main.copy_allowed(form):
 		if t - float(rec.get("copy_noted", -100.0)) > 5.0:
 			rec["copy_noted"] = t
 			_note_cheat(id, "changed into a prop that can't be copied")
@@ -4477,7 +4476,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
-	var held: bool = flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or rec.get("aboard", false)
+	var held: bool = flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or float(rec.get("ride_at", -1.0)) >= 0.0 or rec.get("aboard", false)
 	var stands := not held and _stands(rec, pos)
 	var hop := _hop_top(rec, pos, stands, t)
 	if held or stands:
@@ -5172,7 +5171,6 @@ func _catch(id: int, how := "") -> void:
 	var where: Vector3 = rec["pos"]
 	main.powerups.demon_caught(where)   # every saved soul drops an angel power-up
 	_minion_gone(id, true)   # a caught demon's minion goes with them
-	main.authority_release(id, where, rec["yaw"])   # a possessed prop stays behind, dissolving
 	_reset_round_mirrors(rec)
 	rec["role"] = "angel"
 	rec["redeemed"] = true
@@ -6219,24 +6217,6 @@ func _leapt(id: int) -> void:
 	main.broadcast_near("leap", [rec["pos"] + Vector3.UP * 0.9], SkillFx.REACH["leap"], id)
 
 
-func on_local_release() -> void:
-	if not main.in_online_round():
-		return
-	if is_host:
-		main.authority_release(1, main.player.global_position, main.player.shown_yaw())
-	else:
-		c_release.rpc_id(1)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func c_release() -> void:
-	if not is_host:
-		return
-	var id := _asks()
-	if peers.has(id) and peers[id]["in_round"]:
-		main.authority_release(id, peers[id]["pos"], peers[id]["yaw"])
-
-
 func grant_dash(id: int) -> void:
 	if not peers.has(id):
 		return
@@ -6688,27 +6668,6 @@ func affect_node(node: Node3D, target: Vector3, hatred_drain: float, lockout: fl
 @rpc("authority", "call_remote", "reliable")
 func s_affected(target: Vector3, hatred_drain: float, lockout: float, label: String) -> void:
 	main.online_affected(target, hatred_drain, lockout, label.substr(0, 20))
-
-
-func tell_possessed(id: int, type_name: String, pos: Vector3, yaw: float, index: int) -> void:
-	var rec: Dictionary = peers[id]
-	rec["rocket_form"] = ""
-	rec["form_at"] = now()
-	rec["form"] = type_name
-	rec["yaw"] = yaw
-	_place(rec, pos)
-	if remotes.has(rec["eid"]):
-		remotes[rec["eid"]].apply_state(pos, yaw, type_name, rec["role"])
-	s_possessed.rpc_id(id, type_name, pos, yaw, index)
-
-
-@rpc("authority", "call_remote", "reliable")
-func s_possessed(type_name: String, pos: Vector3, yaw: float, index: int) -> void:
-	var prop = main.props[index] if index >= 0 and index < main.props.size() else null
-	if is_instance_valid(prop) and not Rides.rides_now(get_tree(), prop, Rides.host_now()).is_empty():
-		pos = prop.global_position   # (a belt has taken it on since the host said so: where it was on our screen till now)
-		yaw = prop.rotation.y
-	main.player.become_possessed(type_name, pos, yaw, index)
 
 
 func send_fx(kind: String, args: Array, except_id: int) -> void:

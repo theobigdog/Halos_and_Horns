@@ -1,4 +1,4 @@
-# Every prop a demon can possess: how it looks and how it collides.
+# Every prop a demon can hide as: how it looks and how it collides.
 # Visuals are built with their bottom sitting at y = 0 (the floor).
 # Placeholder shapes for now; real models can replace make_visual() later.
 extends RefCounted
@@ -211,7 +211,7 @@ const RETIRED := {
 # finger; but not the hatchet and the tambourine (Ted, Dec 21: both stay props), nor the single book (Ted, Dec 21: "should be a Prop"). Nobody can be one: no random, starting, bot's or copied disguise. Creative lists them under Structures (the
 # catalog's "kind" for the models, small_things.gd for the rest), and a map that placed one as a prop loads it as that,
 # in its place and at its size (MapData.clean). They stay in TYPES ("small") for how they look and what a palm drops: its
-# coconuts are still loose (guard_small: they can't be possessed or copied). The fruit and the court things are the SMALL of their own scripts
+# coconuts are still loose (guard_small: they can't be copied). The fruit and the court things are the SMALL of their own scripts
 # (tropical_fruit.gd, net_gear.gd), written out: asking those would read them (tests/test_prop_tables.gd looks).
 const SMALL := ["dungeon/coin", "dungeon/key", "dungeon/plate_small", "dungeon/candle_thin", "dungeon/candle_thin_lit", "halloween/candle_thin",
 		"halloween/bone_A", "restaurant/food_ingredient_tomato_slice",
@@ -240,7 +240,6 @@ static func is_scenery(type_name: String) -> bool:
 static func guard_small(props: Array) -> void:
 	for q in props:
 		if is_instance_valid(q) and (is_scenery(str(q.get_meta("prop_type", ""))) or scale_of(str(q.get_meta("prop_type", ""))) < SCALE_MIN):   # (or a giant at life size)
-			q.set_meta("no_possess", true)
 			q.set_meta("no_copy", true)
 
 
@@ -328,7 +327,7 @@ static func base_type(type_name: String) -> String:
 
 # The prop a placed piece is, before any scale, state, colour or fixing: a painting's size, frame and picture (its map keys
 # "canvas", "frame", "picture": paintings.gd) make it a type of its own, "painting=c-f-p", registered here when the map
-# loads on every screen (as with_color's are), so a demon who copies or possesses it is the same painting everywhere.
+# loads on every screen (as with_color's are), so a demon who copies it is the same painting everywhere.
 static func of_piece(p: Dictionary) -> String:
 	var t := str(p.get("prop", ""))
 	if t != PAINTING:
@@ -348,7 +347,7 @@ static func placed(p: Dictionary) -> String:
 
 # A prop whose brew takes a placed piece's "color" (Creative's Colour row; Ted, Dec 9: the Demon Store's jars, vials
 # and test tubes "with adjustable colors when placing them") is its own type too, "<type>^rrggbb" (after any
-# @scale / #state, before a fixed "!"), registered when the map loads on every screen: a demon who possesses or copies
+# @scale / #state, before a fixed "!"), registered when the map loads on every screen: a demon who copies
 # it is the same colour everywhere, with nothing extra sent. White (or no colour) is the prop's own colours.
 static func colourable(type_name: String) -> bool:
 	return bool(TYPES.get(base_type(type_name), {}).get("tint", false))
@@ -388,7 +387,7 @@ static func own_color(type_name: String) -> Color:
 
 # A prop placed in Creative as "Fixed in place" (Ted, Nov 27): nothing shoves, knocks, blasts or sucks it
 # anywhere. Its own type, "<type>!" (after any @scale / #state), registered when the map loads on every screen,
-# so a demon who copies or possesses it can't be shoved either: bumping into it gives nothing away.
+# so a demon who copies it can't be shoved either: bumping into it gives nothing away.
 static func with_fixed(type_name: String, on: bool) -> String:
 	var plain := type_name.get_slice("!", 0)
 	if not on or not TYPES.has(plain):
@@ -408,7 +407,7 @@ static func is_fixed(type_name: String) -> bool:
 
 
 # An animated prop placed in Creative lit, open, messy... ("state": PropAnims.set_state) is its own type too,
-# "<type>#<n>", registered when the map loads (on every screen), so a demon who possesses or copies it starts
+# "<type>#<n>", registered when the map loads (on every screen), so a demon who copies it starts
 # out the same way, everywhere, with nothing extra sent.
 static func with_state(type_name: String, n: int) -> String:
 	var plain := type_name.get_slice("!", 0).get_slice("#", 0)

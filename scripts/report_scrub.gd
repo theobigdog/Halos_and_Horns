@@ -197,7 +197,7 @@ const ROWS := [
 	"{x} was {w}: its copy {x} is used",
 	"Saved looks: couldn't write the backup {x}",
 	"[aura] {w} {x} shows {w}",
-	"[decider] a demon possessed a {x}",
+	"[decider] a demon possessed a {x}",   # (up to v0.26: a report holds the logs of earlier runs as well)
 	# Whole kinds: numbers, and words of the game's own.
 	"[bodies] {t}", "[cache] {t}", "[closing] {t}", "[fx] {t}", "[decider] {t}", "[starts] {t}", "[sound] {t}",
 	"[unstick] {t}", "[bounds] {t}", "[perf] {t}", "[player] {t}", "[xp] {t}", "boot: {t}", "title stage: {t}", "frames: {t}",

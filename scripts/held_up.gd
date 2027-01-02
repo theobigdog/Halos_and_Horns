@@ -34,7 +34,6 @@ const SLIM := 0.02           # m: what only touches its side doesn't
 const RIDES := 0.08          # m from where the belt has them by now: so much for the pictures between, who rides has moved
 const STILL := 0.25          # s without moving: it lies still
 const WAIT := 3.0            # s at most that a prop waits for what is going out from under it (one that rocks and stays takes 1.6)
-const TAKEN := 1.5           # s at most till whoever took a prop over is seen lying there as it, and still...
 const THERE := 0.5           # ...or has been this near (m) and is further off again: they moved off at once
 const FALLS := 6.0           # s at most that something falls: what it fell onto may have gone meanwhile
 const AGAIN := 4             # a prop is let down no more often than this...
@@ -45,7 +44,6 @@ var _tick := 0
 var _time := 0.0
 var _watch := {}             # instance id -> [when something under it last went, since when it has had nothing under its middle (-1), who]
 var _who := {}               # instance id -> [who, type, where its middle was, when it last moved, that moment of the rides' clock]
-var _taken := []             # [[type, where its middle was, who took it, till when, how near they have been], ...]
 var _gone := []              # [[where the middle of something was that went, when], ...]: the last FALLS s
 var _often := {}             # instance id -> [how often it was let down, since when]
 
@@ -56,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	if _tick % EVERY != 0:
 		return
 	if not _on():
-		for all in [_watch, _who, _taken, _gone, _often]:
+		for all in [_watch, _who, _gone, _often]:
 			all.clear()
 		return
 	_gone = _gone.filter(func(g: Array) -> bool: return _time - float(g[1]) < FALLS)
@@ -86,24 +84,12 @@ func rests(prop: Node3D) -> void:
 		_watch[prop.get_instance_id()] = [_time, -1.0, prop]
 
 
-# `user` takes this prop over: till they are seen as it, it still holds up what is on it.
-func taken(prop: Node3D, user: Node3D) -> void:
-	if not Rides.rides_now(main.get_tree(), prop, 0.0).is_empty():
-		Rides.lent(main.get_tree(), prop, user, TAKEN)
-		return
-	var type := str(prop.get_meta("prop_type", ""))   # (a fixed one as well)
-	if PropLib.TYPES.has(type):
-		_taken.append([type, LookAlikes.middle(prop, type), user, _time + TAKEN, INF])
-
-
 # Who holds things up as a prop does just now: [key, type, where that prop would be]. (Not on the move: nor does a real one.)
 func standing() -> Array:
 	var out := []
 	for e: Array in LookAlikes.all(get_tree()):
 		if is_instance_valid(e[0]) and not _moving(e[0].get_instance_id()):
 			out.append(["who %d" % e[0].get_instance_id(), e[1], LookAlikes.stands(e)])
-	for i in _taken.size():
-		out.append(["taken %d" % i, _taken[i][0], LookAlikes.stands([null, _taken[i][0], _taken[i][1]])])
 	return out
 
 
@@ -160,17 +146,6 @@ func _look_at_them() -> void:
 		if not here.has(id):   # (caught, somebody else now, or invisible)
 			_left(_who[id][1], _who[id][2], null)
 			_who.erase(id)
-	for t: Array in _taken.duplicate():
-		# (Online they come gliding a moment later, and while they are on the move the solver doesn't count them: till they lie still
-		# it is the prop itself that holds up what is on it. Dec 26: the crate on a barrel fell through whoever had taken that over.)
-		var now: Array = LookAlikes.of(t[2]) if is_instance_valid(t[2]) else []
-		var off: float = now[2].origin.distance_to(t[1].origin) if not now.is_empty() and now[1] == t[0] else INF
-		var there: bool = off < MOVED * 2.0 and not _moving(t[2].get_instance_id())
-		var gone: bool = float(t[4]) < THERE and off > float(t[4]) + MOVED * 2.0
-		t[4] = minf(t[4], off)
-		if there or gone or _time > float(t[3]):
-			_taken.erase(t)
-			_left(t[0], t[1], null)
 
 
 # Whatever lay on (or leant on) a prop of this type there, and whatever lies on that, is watched from now on.
@@ -288,9 +263,6 @@ func _under(p: Node3D, type: String, mid: Transform3D) -> int:
 	var hit: Dictionary = k._cast(from, Vector3(from.x, foot - main.SETTLE_GAP, from.z))
 	k.free()
 	if hit.is_empty():
-		for t: Array in _taken:
-			if LookAlikes.under(type, mid, [null, t[0], t[1]]):
-				return HOLDS
 		return HOLDS if _on_a_rim(p, type, mid) else NOTHING
 	var on: Node = hit["collider"]
 	return SHELL if on.has_meta("prop_type") and not on.is_in_group("prop") else HOLDS

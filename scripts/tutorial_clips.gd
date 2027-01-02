@@ -58,7 +58,6 @@ const CLIPS := {
 	"powder": {"lines": ["Leave a little cloud of sparkles behind.", "The next angel to walk in sees nothing but white."]},
 	"hound": {"lines": ["Down on all fours, and run.", "Most of what they throw goes right over your head."]},
 	"guise": {"lines": ["Borrow an angel's face, halo and all.", "Your blessings look lovely. They don't hurt a fly."]},
-	"possess": {"lines": ["Why copy a barrel, when you can be the barrel?", "Aim at a prop, press the key, and climb in."]},
 	# ---- the angels' power-ups ----
 	"sense": {"lines": ["A cherub settles over your head.", "When a demon is near, it toots."]},
 	"quick_throw": {"lines": ["Blessings, blessings, and more blessings.", "Hold the button, and don't let go."]},

@@ -45,7 +45,7 @@ const WAS_STANDARD := {
 	"fire_time": 1.0, "splashes": 3, "splash_size": 1.0, "splash_time": 1.0, "fire_linger": 1.0, "fire_slow": 1.0, "fire_hatred": 1.0,
 	"fire_drain": false, "fire_drain_rate": 1.0, "cd_fear": 1.0, "hc_fear": 1.0, "fear_radius": 1.0, "fear_time": 1.0, "cd_pour": 1.0, "hc_pour": 1.0,
 	"pour_time": 1.0, "pour_size": 1.0, "pour_life": 1.0, "scald_time": 1.0, "scald_slow": 1.0, "cd_powder": 1.0, "hc_powder": 1.0, "powder_size": 1.0,
-	"powder_life": 1.0, "blind_hold": 1.0, "blind_fade": 1.0, "cd_possess": 1.0, "pu_rate": 1.0, "pu_life": 1.0, "pu_time": 1.0, "surge_strength": 1.0,
+	"powder_life": 1.0, "blind_hold": 1.0, "blind_fade": 1.0, "pu_rate": 1.0, "pu_life": 1.0, "pu_time": 1.0, "surge_strength": 1.0,
 	"heal_amount": 1.0, "vanish_time": 1.0, "burst_radius": 1.0,
 }
 

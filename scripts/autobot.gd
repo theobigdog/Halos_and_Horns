@@ -1,6 +1,6 @@
 # Testing only: drives the local player automatically so whole online matches can
 # be played with several copies of the game and no humans. Turned on with --autobot.
-#   Demons wander off and possess a random prop, then taunt now and then.
+#   Demons wander off and hide as a prop, then taunt now and then.
 #   Angels walk toward the nearest demon and throw at it.
 # Prints "BOT: ..." lines that the multiplayer test reads.
 # Options: --skills=cherub,vacuum (that side's loadout). --cheat=teleport,fly tries to jump
@@ -45,8 +45,8 @@ var _misses := 0               # throws since our last confirmed hit
 var _connected := false
 var _loadout_sent := false
 var _fly_time := 0.0
-var _possess_target: Node3D = null
-var _possess_tries := 0.0
+var _copy_target: Node3D = null
+var _copy_tries := 0.0
 var _used := {}                # skills we've already logged using
 
 
@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 			add_child(_watch)
 	if main.net and not _loadout_sent:
 		_loadout_sent = true
-		main.loadout["demon"] = ["possess", "fly"]
+		main.loadout["demon"] = ["guise", "fly"]
 		if options.has("skills"):
 			var wanted := Array(options["skills"].split(","))
 			var team: String = Skills.SKILLS[wanted[0]]["team"] if Skills.SKILLS.has(wanted[0]) else "angel"
@@ -182,8 +182,8 @@ func _physics_process(delta: float) -> void:
 		_reported_names = false
 		_role_time = 0.0
 		_fly_time = 0.0
-		_possess_target = null
-		_possess_tries = 0.0
+		_copy_target = null
+		_copy_tries = 0.0
 		_wander_time = randf_range(1.5, 3.0)
 		var a := randf() * TAU
 		_wander_dir = Vector2(cos(a), sin(a))
@@ -253,14 +253,6 @@ func _physics_process(delta: float) -> void:
 	if options.has("drop-probe") and main.role == "demon":
 		_drop_probe(delta, p)
 		return
-	if options.has("possess") and not _used.has("possess-at") and _role_time > 4.0:
-		# (tests/test_stack_net.sh: take over the map's prop number N, from wherever we are; the host checks how far)
-		_used["possess-at"] = true
-		var it: Node3D = main.props[int(options["possess"])]
-		p.skill_used.emit("possess", p.global_position, Vector3.FORWARD, it.global_position, int(options["possess"]))
-	if options.has("possess") and not _used.has("possess-report") and _role_time > float(options.get("report-props", "12")):
-		_used["possess-report"] = true
-		print("possessed-rest %s %.2f %.2f %.2f" % [p.possessed_type, p.global_position.x, p.global_position.y, p.global_position.z])
 	if options.has("walk-into") and _role_time > 4.0 and _role_time < 9.0:
 		# (tests/test_stack_net.sh: run at the map's prop number N, from here on our own legs, for five seconds)
 		var into: Node3D = main.props[int(options["walk-into"])]
@@ -337,7 +329,7 @@ func _comeback_probe(p) -> void:
 		return
 	_probe_at = t + 0.5
 	print("comeback-me %.1f %s form=%s health=%.2f hatred=%.0f pressed=%d wait=%.0f skills=%s names=%s" % [left, main.role, p.possessed_type, main.my_health,
-			p.hatred, p.anim_presses, p.skill_cd.get("possess", 0.0), "+".join(p.loadout["demon"]), ",".join(main.scoreboard_rows.map(func(r): return str(r[0])))])
+			p.hatred, p.anim_presses, p.skill_cd.get("guise", 0.0), "+".join(p.loadout["demon"]), ",".join(main.scoreboard_rows.map(func(r): return str(r[0])))])
 	var seen := []
 	for eid in main.net.remotes:
 		var r = main.net.remotes[eid]
@@ -352,7 +344,7 @@ func _comeback_probe(p) -> void:
 			_used["hurt"] = true
 			main.net.damage_player(id, 30)
 			rec["hatred"] = 45.0
-			rec["skill_ready"]["possess"] = main.net.now() + 500.0
+			rec["skill_ready"]["guise"] = main.net.now() + 500.0
 		if id != 1:
 			print("comeback-has %.1f %s %s form=%s health=%.2f hatred=%.0f eid=%d clock=%d" % [left, rec["name"], rec["role"], rec["form"], rec["hp"], rec["hatred"], rec["eid"], int(rec.get("at", -1.0))])
 
@@ -609,29 +601,26 @@ func _play_demon(delta: float, p) -> void:
 		p.test_input = {"dir": _wander_dir}
 		return
 	p.test_input = {}
-	# Try to POSSESS the nearest real prop; fall back to transforming into a copy.
-	if _possess_target == null:
+	# Become a copy of the nearest prop, as a player does by clicking it; else of any at all.
+	if _copy_target == null:
 		var best := INF
 		for prop in main.props:
 			if is_instance_valid(prop) and prop.is_in_group("prop"):
 				var d: float = prop.global_position.distance_to(p.global_position)
 				if d < best and d < 15.0:   # (9 m: the host bot sometimes found none and the test flaked)
 					best = d
-					_possess_target = prop
-	if _possess_target and is_instance_valid(_possess_target) and _possess_tries < 8.0:
-		_possess_tries += delta
+					_copy_target = prop
+	if _copy_target and is_instance_valid(_copy_target) and _copy_tries < 8.0:
+		_copy_tries += delta
 		if not p.first_person["demon"]:
 			p.toggle_view()   # line it up through the eyes, not over the shoulder
-		_aim(p, _possess_target.global_position + Vector3.UP * 0.2)
-		# Walk up to it first (possessing only works from close by).
-		var gap: float = _possess_target.global_position.distance_to(p.global_position)
+		_aim(p, _copy_target.global_position + Vector3.UP * 0.2)
+		# Walk up to it first (it has to be in reach).
+		var gap: float = _copy_target.global_position.distance_to(p.global_position)
 		p.test_input = {"dir": Vector2(0, -1)} if gap > 2.5 else {}
-		# (Close enough: a bot's aim is perfect. The host still checks it all.)
-		if gap <= 3.0:
-			p._set_hover(_possess_target)
-		if p._hover_prop == _possess_target and p.use_skill(0):
+		if gap <= 3.0 and p.try_transform() and p.possessed_type != "":
 			_hidden = true
-			log_line("possessing a real " + _possess_target.get_meta("prop_type"))
+			log_line("hiding as a copy of the %s in front of it" % p.possessed_type)
 		return
 	var types := PropLib.CLASSIC.keys()   # (the test bot keeps to the classics: the tests' timings expect them)
 	p.force_possess(types[randi() % types.size()])
@@ -772,7 +761,7 @@ func _play_angel(delta: float, p) -> void:
 	p.rotation.y = atan2(-to.x, -to.z)   # face it (-Z is forward)
 	if leap_slot >= 0 and best < 14.0 and p.is_on_floor() and p.skill_cd.get("leap", 0.0) <= 0.0:
 		p.queue_jump()   # a Holy Leap jump: the stomp comes on the way down (above)
-	# (Test bots: angels hold fire for the first seconds of the hunt, so the demon bots get to possess, send
+	# (Test bots: angels hold fire for the first seconds of the hunt, so the demon bots get to hide, send
 	# minions and so on before they're caught: otherwise the round can end before the test sees any of it.)
 	var holding: bool = main.mode == "online" and main.net != null and main.time_left > main.net.hunt_time - HOLD_FIRE
 	# Cherub and vacuum don't need a clear shot: use them as soon as a demon is fairly close.
