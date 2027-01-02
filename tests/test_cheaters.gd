@@ -1097,6 +1097,11 @@ func _hard_shoves(m: Dictionary) -> void:
 		main.bump(net.remotes[who["eid"]], Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(full, 0, 0), 0.0), says.call(Vector3(30, 0, 0), 0.301), says.call(Vector3(30, 0, 0), 0.301)]
 		check(near.call(got[0], full) and got[1] > full and got[1] < full * 1.36 and got[2] < 10.05, "...or one hit before the second and one after: %.1f, %.1f, then %.1f" % got)
+		# (it goes over as well, and falls against the next one: that is a shove of its own, and there is one of it, Jan 2 2027)
+		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
+		var falls: float = net._still_tops(who) * PropLib.mass(HEAVY) * main.Knock.CHAIN_SHARE
+		got = [says.call(Vector3(full, 0, 0)), says.call(Vector3(falls, 0, 0)), says.call(Vector3(30, 0, 0)), says.call(Vector3(falls, 0, 0))]
+		check(near.call(got[0], full) and falls > 0.0 and near.call(got[1], minf(falls, 30.0)) and maxf(got[2], got[3]) < 10.05, "...it slides into one and falls against the next: %.1f and %.1f, each once, then %.1f and %.1f" % got)
 		main.bump(body.call(HEAVY), Vector3(20, 0, 0), null, 30.0)
 		got = [says.call(Vector3(18, 24, 0))]
 		check(got[0] < full + 0.05 and main.props[0].get_node("Knock").vel.y < 0.05, "...slanting upward: no harder, and nothing of it up (%.1f)" % got[0])
