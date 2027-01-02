@@ -1,7 +1,7 @@
 # Up and down on Restless Acre (Jan 1 2027): every stair, bridge, ladder, chute and passage of acre_heights.gd walked by the real player, both ways,
 # upright and crouched, as an angel, as a demon and as the large props that stand about there. Three hosts hear of every walk over a good, a bunching
 # and a bad line (test_movers_player.gd) and refuse none of it; they do refuse who goes under the land where nothing is dug. Run:
-#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower,bridge,chute,cata,ground,cheats: those parts)
+#   godot --headless --fixed-fps 60 -s res://tests/test_acre_heights.gd        (ONLY=tower: that part; ROLE=demon, AS=crate: only as that; SEED=3)
 extends SceneTree
 
 const MapData = preload("res://scripts/map_data.gd")
@@ -40,7 +40,7 @@ func check(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	seed(20270101)
+	seed(20270101 + int(OS.get_environment("SEED")))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -63,7 +63,7 @@ func _run() -> void:
 			tower = Transform3D(Basis(Vector3.UP, deg_to_rad(MapData.vec(p["rot"]).y)), MapData.vec(p["pos"]))
 	var only := OS.get_environment("ONLY").split(",", false)
 	var parts := {"tower": _tower}
-	for role: String in ["angel", "demon"]:
+	for role: String in (["angel", "demon"] if OS.get_environment("ROLE") == "" else [OS.get_environment("ROLE")]):
 		await _round(role)
 		for part: String in parts:
 			if only.is_empty() or part in only:
@@ -114,7 +114,7 @@ func walk(to: Array, more := {}, near := 0.3, secs := 7.0) -> String:
 				break
 			left -= 1
 			if left < 0:
-				return "stuck at %s on the way to %s" % [player.global_position.snapped(Vector3.ONE * 0.01), t.snapped(Vector3.ONE * 0.01)]
+				return "stuck at %s on the way to %s, against %s" % [player.global_position.snapped(Vector3.ONE * 0.01), t.snapped(Vector3.ONE * 0.01), _against()]
 			player.stunned = 0.0
 			player.feared = 0.0
 			player.burning = 0.0
@@ -128,9 +128,24 @@ func walk(to: Array, more := {}, near := 0.3, secs := 7.0) -> String:
 	return "ok"
 
 
+# What holds us up: [which body and which of its solids, where, its normal]. (In the tower's own axes when it is the tower.)
+func _against() -> String:
+	var out := []
+	for i in player.get_slide_collision_count():
+		var c: KinematicCollision3D = player.get_slide_collision(i)
+		var o: Node = c.get_collider()
+		var at := c.get_position()
+		if o != null and o.get_parent() != null and "Tower" in str(o.get_parent().name):
+			at = tower.affine_inverse() * at
+		out.append("%s/%s %d at %s n %s" % [o.get_parent().name if o else "?", o.name if o else "?", c.get_collider_shape_index(), at.snapped(Vector3.ONE * 0.01), c.get_normal().snapped(Vector3.ONE * 0.01)])
+	return "%s, lying %s" % [out, player.prop_pose().basis.get_euler().snapped(Vector3.ONE * 0.1)]
+
+
 # One way there and back again, heard by the hosts. `bodies`: [what we are, crouched?].
 func both_ways(what: String, role: String, way: Array, bodies: Array) -> void:
 	for b: Array in bodies:
+		if OS.get_environment("AS") != "" and b[0] != OS.get_environment("AS"):
+			continue
 		if b[0] != "" and role == "angel":
 			continue
 		who = "%s%s" % [b[0] if b[0] != "" else role, ", crouched" if b[1] else ""]

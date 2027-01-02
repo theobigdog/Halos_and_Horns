@@ -382,15 +382,15 @@ static func _tower_door(w, d, k: Dictionary) -> void:
 		var a := x0 + 0.228 * i
 		var m := (a + 0.114 - (x0 + 0.57)) / 0.57
 		var h: float = T_DOOR["spring"] + 0.56 * sqrt(maxf(1.0 - m * m, 0.0)) - 0.06
-		U.plank(w, Vector3(a + 0.114, 0.07 + h * 0.5, 2.5), Vector3(0.222, h, 0.05), 1, oak(d, 0.06), Basis(), 0.007)
+		U.plank(w, Vector3(a + 0.114, 0.07 + h * 0.5, 2.61), Vector3(0.222, h, 0.05), 1, oak(d, 0.06), Basis(), 0.007)
 	for y: float in [0.42, 1.5]:
-		U.plank(w, Vector3(x0 + 0.57, y, 2.545), Vector3(1.06, 0.15, 0.04), 0, oak(d), Basis(), 0.008)
+		U.plank(w, Vector3(x0 + 0.57, y, 2.655), Vector3(1.06, 0.15, 0.04), 0, oak(d), Basis(), 0.008)
 	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
 		for y: float in [0.42, 1.5]:
-			FK.chunk(t, Vector3(x0 + 0.45, y, 2.57), Vector3(0.95, 0.055, 0.014), 0.005, IRON)
-			FK.sweep(t, [Vector3(x0 - 0.03, y - 0.06, 2.55), Vector3(x0 - 0.03, y + 0.06, 2.55)], [0.022, 0.022], IRON, 8, 0.2)
+			FK.chunk(t, Vector3(x0 + 0.45, y, 2.68), Vector3(0.95, 0.055, 0.014), 0.005, IRON)
+			FK.sweep(t, [Vector3(x0 - 0.03, y - 0.06, 2.65), Vector3(x0 - 0.03, y + 0.06, 2.65)], [0.022, 0.022], IRON, 8, 0.2)
 			for i in 4:
-				FK.into(t, Transform3D(Basis(), Vector3(x0 + 0.08 + 0.27 * i, y, 2.577)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.018, 0.018, 0.01), IRON, 4, 6, 0.1)))
+				FK.into(t, Transform3D(Basis(), Vector3(x0 + 0.08 + 0.27 * i, y, 2.687)), func(q: SurfaceTool) -> void: FK.egg(q, Vector3(0.018, 0.018, 0.01), IRON, 4, 6, 0.1)))
 
 
 # kind, look -> [[mesh's name, mesh, material], ...]

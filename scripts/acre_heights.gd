@@ -130,7 +130,7 @@ static func _tower() -> Array:
 	# the floor, the doorstep, the door's leaf
 	out.append(Solid._box(-2.0, 2.0, -0.2, 0.05, -2.0, 2.0))
 	out.append(Solid._box(S.T_DOOR["x"] - 0.56, S.T_DOOR["x"] + 0.56, -0.2, 0.05, 1.99, 2.72))
-	out.append(Solid._box(-0.72, 0.42, 0.05, 2.25, 2.4, 2.56))
+	out.append(Solid._box(-0.72, 0.42, 0.05, 2.25, 2.4, 2.67))
 	# the stair: a ramp over the front edges of the steps
 	for f in 6:
 		var y0 := S.T_FLIGHT * f
@@ -139,10 +139,16 @@ static func _tower() -> Array:
 		var u1 := 0.0 if f < 2 else y1 - S.T_THICK
 		var pts := []
 		for w: float in [S.T_SHAFT, S.T_IN]:
-			pts.append_array([S.t_at(f, 0.0, u0, w), S.t_at(f, 0.0, y0, w), S.t_at(f, 1.6, y1, w), S.t_at(f, 1.6, u1, w)])
+			# (it runs on under the landing at its foot, and level a little way into the one at its head, whose own solid only begins there: its
+			# upright side just under the ramp's top edge held every crate and barrel that came up)
+			pts.append_array([S.t_at(f, 0.0, u0, w), S.t_at(f, -0.15, y0 - 0.15 * S.T_FLIGHT / 1.6, w), S.t_at(f, 1.6, y1, w), S.t_at(f, 1.95, y1, w), S.t_at(f, 1.6, u1, w)])
 		out.append(Solid._hull(pts))
 		var at := S.t_corner(f + 1)
-		out.append(Solid._box(at.x - 0.6, at.x + 0.6, 0.0 if f < 2 else at.y - S.T_THICK, at.y, at.z - 0.6, at.z + 0.6))
+		var land := []
+		for w: float in [S.T_SHAFT, S.T_IN]:
+			for y: float in [0.0 if f < 2 else at.y - S.T_THICK, at.y]:
+				land.append_array([S.t_at(f, 1.8, y, w), S.t_at(f, 2.8, y, w)])
+		out.append(Solid._hull(land))
 	for e: Array in S.t_posts():
 		var p := Solid._box(e[0] - 0.06, e[0] + 0.06, 0.0, e[2], e[1] - 0.06, e[1] + 0.06)
 		p.append("rail")
