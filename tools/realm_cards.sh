@@ -34,6 +34,7 @@ shoot halo_works  halo_works         '0.6,1.9,0.5>0,4.6,-13.2@78' '-11.6,1.8,16.
 shoot lost_found  lost_and_found     '12,1.7,11.4>0,4.2,-1@70'    '-15.7,1.9,-22.2>-22.3,0.3,-12.5@78'
 shoot restless    restless_acre      '-6.5,1.7,12.5>-14,2.4,20@72' '23,1.7,26>12,1,17@72'
 shoot battle      battleground_polished '-27,6.5,-11>-9,2.5,3@62' '11,3.6,-17>22,4.2,-25.5@70'
+shoot stairway    stairway_under_repair '0,1.7,29>0,10,0@80'     '9,41.7,9>16,42.5,19@72'
 shoot last_resort last_resort        '30,30,44>0,-3,0@52'         '-1,3.2,26.5>-1,4,0@66'
 shoot well_done   well_done          '-8.2,1.8,-12.6>1,2.2,-7.2@72' '9.4,2.6,14.4>-6,1.2,3@78'
 shoot no_refunds  no_refunds         '0,1.7,26.5>0,4.5,0@74'      '-9,1.7,2>1,8,-20@75'

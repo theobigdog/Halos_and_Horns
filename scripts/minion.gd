@@ -28,6 +28,7 @@ var on_pop: Callable           # practice: shows and sounds its end (online the 
 const Rides = preload("res://scripts/rides.gd")
 const Shoved = preload("res://scripts/shoved.gd")
 const HoopPlay = preload("res://scripts/hoop_play.gd")
+const CloudStep = preload("res://scripts/cloud_step.gd")
 const Bounce = preload("res://scripts/bounce.gd")
 const Player = preload("res://scripts/player.gd")   # (its numbers for a belt)
 const Brush = preload("res://scripts/brush.gd")
@@ -154,6 +155,8 @@ func _step(delta: float) -> void:
 		_step_lift = minf(_step_lift + delta * 3.0, 0.0)   # (what shows of it catches up smoothly)
 		_show()
 	_ride_along()
+	if not CloudStep.vents.is_empty() and is_on_floor() and CloudStep.takes("demon", form) and CloudStep.on_vent(global_position):
+		bounce(CloudStep.VENT)   # (as the demon it looks like)
 	if _shove == null and _lie_over(delta):
 		var here := global_position
 		velocity = Vector3.DOWN * 0.5   # (only to feel what is under us, as player.gd does hanging: else the engine takes us along with who we lay on)

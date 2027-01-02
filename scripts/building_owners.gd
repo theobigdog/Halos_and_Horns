@@ -499,6 +499,13 @@ const OF := {
 	"ceiling_enamel": "HolyLights",
 	"ceiling_globes": "HolyLights",
 	"hw_mill": "HaloWorksPieces",
+	"cloud_step": "SkyPieces",
+	"ember_vent": "SkyPieces",
+	"sr_landing": "SkyPieces",
+	"sr_ramp": "SkyPieces",
+	"sr_flight": "SkyPieces",
+	"sr_scaffold": "SkyPieces",
+	"sr_sign": "SkyPieces",
 }
 
 const SCALABLE := {
@@ -889,6 +896,7 @@ const SCALABLE := {
 	"ceiling_enamel": true,
 	"ceiling_globes": true,
 	"hw_mill": true,
+	"cloud_step": true,
 }
 
 # (how many looks and styles there are, for whoever reads a map: map_data.gd)

@@ -36,6 +36,7 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
+const CloudStep = preload("res://scripts/cloud_step.gd")
 const BonkBonus = preload("res://scripts/bonk_bonus.gd")
 const PropRiding = preload("res://scripts/prop_riding.gd")   # (an angel on a prop's back)
 const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water: _through_it)
@@ -554,7 +555,7 @@ func _set_down(id: int, rec: Dictionary) -> void:
 	var form: String = rec.get("form", "")
 	if form != "" and PropLib.is_fixed(form):
 		return
-	var ground: Vector3 = main.ground_below(rec["pos"], [remotes.get(rec["eid"])])
+	var ground: Vector3 = main.ground_below(rec["pos"], [remotes.get(rec["eid"])], CloudStep.feels(rec["role"]))
 	if rec["pos"].y - ground.y < 0.3 or _side_held(rec):
 		return
 	rec["flying"] = false
@@ -3407,9 +3408,17 @@ func _dash_room(rec: Dictionary, t: float, gap: float) -> float:
 	return maxf(rec["dash"], 0.0)
 
 
+# What the looks below feel besides the world: whoever is judged just now, an angel, is stopped and held up by cloud steps too. (Said first by whoever asks.)
+var _feels := 0
+
+func _as(rec: Dictionary) -> void:
+	_feels = CloudStep.feels(str(rec.get("role", "")))
+
+
 # Did they stand on something when we last heard?
 const FEET := 0.15           # m
 func _feet_down(rec: Dictionary) -> bool:
+	_as(rec)
 	return _has_ground_below(rec["valid_pos"], remotes.get(rec["eid"]), FEET)
 
 
@@ -3453,6 +3462,9 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, c
 	var fast := maxf(launch, max_speed) * 1.2
 	if not (main.BOUNCIES.is_empty() and main.ONE_USE_BOUNCIES.is_empty() and main.SUPER_BOUNCIES.is_empty()):
 		fast = maxf(fast, PAD_RISE)
+	var vented := _vents_take(rec)
+	if vented:
+		fast = maxf(fast, PAD_RISE)
 	var lifted := Rides.rise_speed(get_tree(), pos)   # (in a cabin of the big wheel, on top of a jump: just as much as it goes up)
 	# (somebody not heard from for a while may be as high up as one jump takes them; as Fly does, for a demon who has it. Not
 	# "that long at full speed": keeping quiet for three seconds would have bought 50 m)
@@ -3466,7 +3478,7 @@ func _rose_too_fast(rec: Dictionary, pos: Vector3, t: float, max_speed: float, c
 		cost["rise"] = up
 		return false
 	var gap: float = rec["gap"] if t < float(rec.get("gap_until", 0.0)) else 0.0
-	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap, gap) and not _by_portal(rec, pos, max_speed, gap, t) \
+	return not _carried(rec, pos, t) and pos.y > _pad_top(rec["valid_pos"], pos, max_speed * gap, gap, vented) and not _by_portal(rec, pos, max_speed, gap, t) \
 			and not (gap > WALL_GAP and _climbed(rec, pos, float(rec.get("high_ok", INF)) + HAND_OVER) > -INF)
 
 
@@ -3529,9 +3541,9 @@ func _too_high(rec: Dictionary, pos: Vector3, max_speed: float, gap: float, t: f
 		if pos.y <= most + more:
 			cost["gap_up"] = most - pos.y   # (less than nothing: it is added)
 			return false
-	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * quiet if quiet > WALL_GAP else 0.0, quiet):
+	if pos.y <= _pad_top(rec["valid_pos"], pos, max_speed * quiet if quiet > WALL_GAP else 0.0, quiet, _vents_take(rec)):
 		rec["bounce_until"] = t + 6.0
-		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * quiet, quiet), 2.0)
+		_throws_up(rec, _pad_top(rec["valid_pos"], pos, max_speed * quiet, quiet, _vents_take(rec)), 2.0)
 		return false
 	return not _by_portal(rec, pos, max_speed, gap, t) and not _on_something(rec, pos, t)
 
@@ -3552,7 +3564,7 @@ func _climbed(rec: Dictionary, pos: Vector3, most: float) -> float:
 		var at := a.lerp(pos, (i + 1.0) / looks)
 		var here := most
 		for off: Vector3 in [Vector3.ZERO, beside, -beside]:
-			var hit: Dictionary = main._ray(Vector3(at.x, here, at.z) + off, Vector3(at.x, a.y - 3.0, at.z) + off, [remotes.get(rec["eid"])])
+			var hit: Dictionary = main._ray(Vector3(at.x, here, at.z) + off, Vector3(at.x, a.y - 3.0, at.z) + off, [remotes.get(rec["eid"])], 1 | _feels)
 			if not hit.is_empty():
 				top = maxf(top, (hit["position"] as Vector3).y + jump)
 				most = maxf(most, top + HAND_OVER)
@@ -3562,15 +3574,24 @@ func _climbed(rec: Dictionary, pos: Vector3, most: float) -> float:
 # As high as a bouncy pad takes whoever went from a to b (and up to `about` m aside; in `gap` s they may have come down on it from higher up).
 # -INF: there is none by the way.
 const PAD_FALL := 20.0       # m/s they may have been falling with already
-func _pad_top(a: Vector3, b: Vector3, about := 0.0, gap := 0.0) -> float:
+func _pad_top(a: Vector3, b: Vector3, about := 0.0, gap := 0.0, vents := false) -> float:
 	var down := 2.5 + about + ((PAD_FALL + _gravity() * gap) * gap if gap > WALL_GAP else 0.0)
 	var top := -INF
-	for l: Array in [[main.BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.ONE_USE_BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.SUPER_BOUNCIES, Bouncy.SUPER_BOUNCE_VELOCITY]]:
+	for l: Array in [[main.BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.ONE_USE_BOUNCIES, Bouncy.BOUNCE_VELOCITY], [main.SUPER_BOUNCIES, Bouncy.SUPER_BOUNCE_VELOCITY], [CloudStep.vents if vents else [], CloudStep.VENT]]:
 		for p: Vector3 in l[0]:
 			var near := Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z))
 			if near.distance_to(Vector3(p.x, 0, p.z)) < 2.5 + about and minf(a.y, b.y) - p.y < down:
 				top = maxf(top, p.y + float(l[1]) * float(l[1]) / (2.0 * _gravity()) + RAISED_SPARE)
 	return top
+
+
+# Do the map's ember vents throw them, as they were when we last heard? (cloud_step.gd: a demon in their own body, nobody else)
+func _vents_take(rec: Dictionary) -> bool:
+	return not CloudStep.vents.is_empty() and CloudStep.takes(rec["role"], str(rec.get("form", "")))
+
+
+func _near_vent(rec: Dictionary, pos: Vector3) -> bool:
+	return _vents_take(rec) and CloudStep.vents.any(func(v: Vector3) -> bool: return Vector2(pos.x - v.x, pos.z - v.z).length() < 2.5 and absf(pos.y - v.y) < 2.5)   # (as main.near_pad)
 
 
 # Did a portal take them there? Then for a while they may be as high up, or as fast, as it throws them out.
@@ -3618,7 +3639,7 @@ func _on_ride(pos: Vector3) -> bool:
 # Something the host knows of may be moving them just now: a shove, a pull, a portal, a dash, a ride's figures, a ladder, water, a pad.
 func _carried(rec: Dictionary, pos: Vector3, t: float) -> bool:
 	return _host_stalled() or t < rec["grace_until"] or t < rec["moved_until"] or t < rec["dash_until"] or t < float(rec.get("bounce_until", 0.0)) \
-			or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0)) or main.near_pad(rec["valid_pos"]) \
+			or t < float(rec.get("pushed_until", 0.0)) or t < float(rec.get("flung_until", 0.0)) or main.near_pad(rec["valid_pos"]) or _near_vent(rec, rec["valid_pos"]) \
 			or Rides.deck_speed(get_tree(), pos) > 0.0 or Ladders.near(get_tree(), pos) or Ladders.near(get_tree(), rec["valid_pos"]) \
 			or DeepWater.depth_at(get_tree(), pos) > 0.0 or DeepWater.depth_at(get_tree(), rec["valid_pos"]) > 0.0
 
@@ -3776,7 +3797,7 @@ func _over_an_edge(rec: Dictionary, from: Vector3, pos: Vector3, mid: float, pas
 	if _open_way(a, corner) and _open_way(corner, b):
 		return true
 	return up < 0.0 and _open_way(Vector3(a.x, b.y, a.z), b) \
-			and not main._ray(pos + Vector3.UP * 0.05, Vector3(pos.x, from.y - SQUEEZED, pos.z), [remotes.get(rec["eid"])]).is_empty()
+			and not main._ray(pos + Vector3.UP * 0.05, Vector3(pos.x, from.y - SQUEEZED, pos.z), [remotes.get(rec["eid"])], 1 | _feels).is_empty()
 
 
 # (the host's own shoves and pulls go by another way on their screen, sometimes a little through things. And whoever it has just put somewhere
@@ -3787,7 +3808,7 @@ func _carried_through(rec: Dictionary, pos: Vector3, t: float) -> bool:
 
 
 func _buried(at: Vector3) -> bool:
-	return ThrowStart.buried(main.get_world_3d().direct_space_state, at)
+	return ThrowStart.buried(main.get_world_3d().direct_space_state, at, 1 | _feels)
 
 
 func _open_way(from: Vector3, to: Vector3) -> bool:
@@ -3799,7 +3820,7 @@ func _stone(from: Vector3, to: Vector3) -> Dictionary:
 	var skip: Array[RID] = []
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
 	for i in 8:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, skip))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 | _feels, skip))
 		if hit.is_empty() or _never_moves(hit["collider"]):
 			return hit
 		skip.append(hit["rid"])
@@ -3840,6 +3861,7 @@ func _in_the_ground(mid: Vector3) -> bool:
 # Up onto the ground where they are. Whoever falls through it time after time goes back to the start.
 func _lift_out(id: int, at: Vector3) -> void:
 	var rec: Dictionary = peers[id]
+	_as(rec)
 	var under: Array = rec.get("under", [0, 0.0])
 	under = [int(under[0]) + 1 if now() - float(under[1]) < 20.0 else 1, now()]
 	rec["under"] = under
@@ -3858,6 +3880,7 @@ func _check_sunk(delta: float) -> void:
 	for id in _client_ids():
 		var rec: Dictionary = peers[id]
 		var body = remotes.get(rec["eid"])
+		_as(rec)
 		if not rec["in_round"] or _silent(id) or not is_instance_valid(body) or not is_instance_valid(body._shape) or not _in_the_ground(rec["pos"] + body._shape.global_position - body.global_position):
 			rec.erase("sunk")
 			continue
@@ -4026,6 +4049,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if not peers.has(id) or not peers[id]["in_round"]:
 		return
 	var rec: Dictionary = peers[id]
+	_as(rec)
 	rec["look"] = _clean_look(look)
 	rec["behind"] = behind   # (they see from behind themselves, in third person: _has_in_view)
 	if not pos.is_finite() or not is_finite(yaw):
@@ -4474,9 +4498,9 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 			_note_cheat(id, "running and flying without the stamina for it")
 			_drop_to_ground(id, rec, pos)
 			return
-	if main.near_pad(pos):
+	if main.near_pad(pos) or _near_vent(rec, pos):
 		rec["bounce_until"] = t + 6.0   # a bounce: up to ~5 s in the air is fine
-		_throws_up(rec, _pad_top(pos, pos), 2.0)
+		_throws_up(rec, _pad_top(pos, pos, 0.0, 0.0, _vents_take(rec)), 2.0)
 	# (in water one wades in, holding Jump keeps them up: by the map's own water where the host has them, between its bed and
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
@@ -4503,7 +4527,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	if rec["air_time"] > float_limit(rec):
 		_landed(rec)
 		# (standing a little IN what is under them, a low step or a rug's block, the rays above start inside it and find nothing)
-		if _on_something(rec, pos) or not main._ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 0.05, [remotes.get(rec["eid"])]).is_empty():
+		if _on_something(rec, pos) or not main._ray(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 0.05, [remotes.get(rec["eid"])], 1 | _feels).is_empty():
 			_jump_from(rec, pos.y)
 			return
 		var same: bool = pos.distance_to(rec.get("float_at", Vector3.INF)) < 0.5   # (whatever holds them up on their own screen: that is one time)
@@ -4658,13 +4682,13 @@ func float_limit(rec: Dictionary) -> float:
 func _has_ground_below(pos: Vector3, body, down := 2.5) -> bool:
 	for offset in [Vector3.ZERO, Vector3(0.45, 0, 0), Vector3(-0.45, 0, 0), Vector3(0, 0, 0.45), Vector3(0, 0, -0.45)]:
 		var from: Vector3 = pos + offset + Vector3.UP * 0.2
-		if not main._ray(from, from + Vector3.DOWN * (down + 0.2), [body]).is_empty():
+		if not main._ray(from, from + Vector3.DOWN * (down + 0.2), [body], 1 | _feels).is_empty():
 			return true
 	return false
 
 
 func _drop_to_ground(id: int, rec: Dictionary, pos: Vector3) -> void:
-	var ground: Vector3 = main.ground_below(pos + Vector3.DOWN * 0.5)
+	var ground: Vector3 = main.ground_below(pos + Vector3.DOWN * 0.5, [], CloudStep.feels(rec["role"]))
 	_place(rec, ground + Vector3.UP * 0.1)
 	s_correct.rpc_id(id, rec["pos"])
 

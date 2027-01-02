@@ -41,5 +41,6 @@ play res://maps/halo_works.json "Halo Works" halo_works
 play res://maps/choir_practice.json "Choir Practice" choir
 play res://maps/lost_and_found.json "Lost & Found" lostfound
 play res://maps/battleground_polished.json "Battleground" battle
+play res://maps/stairway_under_repair.json "Stairway Under Repair" stairway
 if [ $fails -eq 0 ]; then echo "ALL PASSED"; else echo "FAILED (logs in $OUT)"; fi
 exit $fails

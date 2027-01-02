@@ -9,6 +9,7 @@ extends AnimatableBody3D
 const Characters = preload("res://scripts/characters.gd")
 const Effects = preload("res://scripts/effects.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
+const CloudStep = preload("res://scripts/cloud_step.gd")
 const Bodies = preload("res://scripts/bodies.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const Taunts = preload("res://scripts/taunts.gd")
@@ -375,6 +376,7 @@ func apply_state(pos: Vector3, yaw: float, new_form: String, new_role: String, a
 		var first := role == ""
 		form = new_form
 		role = new_role
+		collision_mask = (collision_mask & ~CloudStep.LAYER) | CloudStep.feels(role)   # (the host tries what they stand on with this body: net_game.gd _held_up)
 		_rebuild()
 		# (a demon among demons, as the round begins: up out of the ground. Angels aren't told of them till just before the hunt)
 		if first and role == "demon" and form == "" and game != null and game.main.get("role") == "demon" and game.main.state == game.main.State.HIDING:

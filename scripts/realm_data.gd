@@ -33,6 +33,8 @@ const CARDS := {
 			"A walled graveyard with a chapel, a hedge maze and a pumpkin patch. The residents are light sleepers.", "The chapel", "The pumpkin patch"],
 	"battle": ["the rocky arm, which both sides want", "64 m across", "Dusk", "Clear", "old",
 			"Half of it is a village with a castle and a tavern, the other half is hell already. Hold the bridge of bones, or hide under it.", "The bone bridge", "The wrong side of town"],
+	"stairway": ["a stray cloud below the left wing. Mind the gap", "60 m across, 40 m high", "Day", "Clear", "any",
+			"The stairway to Heaven, closed for repairs. Angels hop up the clouds, demons ride the vents, and the ramps are for everybody.", "The foot of the stairs", "The top landing"],
 	"last_resort": ["the tail that runs into the sea", "76 m across", "Noon", "Sunny", "new",
 			"A holiday island where both sides take a day off. The hot tub is lava.", "From above", "The dock"],
 	"no_refunds": ["the wing, where the ground is good and flat", "65 m across", "Dusk", "Embers", "new",

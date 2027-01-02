@@ -1106,7 +1106,7 @@ func _run() -> void:
 	var nowhere: Array = HollowBuildings.KINDS.keys().filter(func(k): return not ("building:" + k) in in_palette)
 	check(nowhere.is_empty(), "every building and built-in piece is in a section of the palette %s" % [nowhere])
 	var unlisted := []
-	for own: GDScript in [HollowBuildings.MuseumPieces, HollowBuildings.FunfairPieces, HollowBuildings.OfficePieces, HollowBuildings.HaloWorksPieces, HollowBuildings.ChoirPieces, HollowBuildings.LostPieces]:
+	for own: GDScript in [HollowBuildings.MuseumPieces, HollowBuildings.FunfairPieces, HollowBuildings.OfficePieces, HollowBuildings.HaloWorksPieces, HollowBuildings.ChoirPieces, HollowBuildings.LostPieces, HollowBuildings.SkyPieces]:
 		unlisted += own.KINDS.keys().filter(func(k): return own.cats(k).any(func(c): return not c in PC.ORDER))
 	check(unlisted.is_empty(), "...and the museum's, the funfair's, the office's, the factory's, the opera house's and the warehouse's pieces only name categories there are %s" % [unlisted])
 	check(PC.cats("halloween/candle").has("Lighting") and PC.cats("halloween/candle").has("Graveyard")
