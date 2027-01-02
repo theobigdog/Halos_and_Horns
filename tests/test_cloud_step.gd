@@ -1,6 +1,6 @@
 # Cloud steps hold angels and nobody else, ember vents throw demons as themselves and nobody else (cloud_step.gd, sky_pieces.gd): with the real player in
 # practice, and as the host sees what honest and cheating guests say of it.
-#   godot --headless --fixed-fps 60 -s res://tests/test_cloud_step.gd [-- --only=pieces,clouds,vents,props,host]
+#   godot --headless --fixed-fps 60 -s res://tests/test_cloud_step.gd [-- --only=pieces,clouds,vents,props,host,creative]
 extends "res://tests/test_cheaters.gd"
 
 const CloudStep = preload("res://scripts/cloud_step.gd")
@@ -13,7 +13,7 @@ const LOW := Vector3(0, 1.1, -20)        # at 1.9: over anybody's jump, in reach
 const VENT := Vector3(20, 0, 0)
 const LADEN := Vector3(-20, 3.0, 0)      # somebody put props on this one
 const GRATE := 0.12
-const PARTS := ["pieces", "clouds", "vents", "props", "host"]
+const PARTS := ["pieces", "clouds", "vents", "props", "host", "creative"]
 
 
 func _map() -> Dictionary:
@@ -295,6 +295,24 @@ func _host() -> void:
 		high = maxf(high, net.peers[2]["valid_pos"].y)
 	check(high < 22.0, "...nor does a vent take anybody higher than a pad would (%.1f m)" % high)
 	net.queue_free()
+
+
+# Both in Creative: a click picks them, and what one puts down goes through a cloud as it would in a game.
+func _creative() -> void:
+	main.open_editor()
+	await steps(5)
+	var ed = main.editor
+	for e: Array in [["cloud_step", Vector3(-12, 3, 12), 0.0], ["ember_vent", Vector3(12, 0, 12), GRATE]]:
+		var i: int = ed.place("building:" + e[0], e[1])
+		await process_frame
+		await steps(2)
+		check(i >= 0 and ed.piece(i).get("kind", "") == e[0], "Creative places %s" % HB.KINDS[e[0]])
+		var eye: Vector3 = e[1] + Vector3(0.1, 9, 0)
+		ed.camera.global_position = eye
+		ed.camera.look_at(eye + Vector3(0, -9, -0.001))
+		var mid: Vector2 = ed.camera.unproject_position(e[1] + Vector3(0.1, 0.5, 0))
+		check(ed._piece_under(mid) == i, "...a click on it picks it (%d, %d)" % [ed._piece_under(mid), i])
+		check(absf(ed._place_point(mid).y - e[2]) < 0.05, "...and a thing placed there lies at %.2f m (%.2f)" % [e[2], ed._place_point(mid).y])
 
 
 # A guest who tells of a vent's throw from `at`: how high the host lets them get.
