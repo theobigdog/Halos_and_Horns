@@ -518,16 +518,16 @@ float stubble(vec3 q) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	// the cheek line: low beside the mouth, along under the cheekbone, up into the sideburn in front of the ear
-	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.026 * smoothstep(0.8, 1.15, az) + 0.026 * smoothstep(1.1, 1.32, az);
+	// the cheek line: low beside the mouth, along under the cheekbone, then up the front of the sideburn and into it
+	float cl = -0.064 + 0.018 * smoothstep(0.4, 0.85, az) + 0.02 * smoothstep(0.78, 1.0, az) + 0.036 * smoothstep(0.93, 1.06, az);
 	float jit = 0.0025 * (n3(vec3(az * 34.0, y * 90.0, 1.0)) - 0.5) + 0.0015 * (n3(q * 1400.0) - 0.5);
 	float s = smoothstep(cl + 0.009, cl - 0.012, y + jit);
 	// over the upper lip, up to just under the nose, out past the mouth's corners into the cheeks
 	float mo = smoothstep(NOSE_Y - 0.011, NOSE_Y - 0.019, y + jit * 0.4) * (1.0 - smoothstep(MOUTH_W + 0.002, MOUTH_W + 0.014, ax + jit));
 	s = max(s, mo);
-	// not on the nose's wings, nor behind the sideburn (the scalp's hair takes over there)
+	// not on the nose's wings, nor behind the sideburn: bare skin between it and the ear
 	// (under the jaw it thins out softly toward the back: no upright edge there)
-	s *= mix(smoothstep(1.5, 1.36, az), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
+	s *= mix(smoothstep(1.27, 1.14, az + jit * 8.0), smoothstep(1.6, 0.95, az), smoothstep(-0.03, -0.08, y));
 	// the lips clear, a soft edge round them
 	float dy = max(y - lip_top(q.x), lip_bot(q.x) - y);
 	float dl = max(dy, ax - MOUTH_W - 0.0006);

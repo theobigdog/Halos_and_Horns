@@ -755,11 +755,11 @@ vec3 stubble(vec3 c, vec3 p) {
 	float ax = abs(q.x);
 	float y = q.y;
 	float az = at2(ax, q.z);
-	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.026 * smoothstep(0.7, 1.15, az) + 0.026 * smoothstep(1.05, 1.32, az);
+	float cl = -0.06 + 0.012 * smoothstep(0.35, 0.8, az) + 0.018 * smoothstep(0.7, 1.0, az) + 0.04 * smoothstep(0.96, 1.1, az);   // (up into the sideburn)
 	float s = smoothstep(cl + 0.013, cl - 0.016, y);
 	float mo = smoothstep(NOSE_Y - 0.009, NOSE_Y - 0.019, y) * (1.0 - smoothstep(MOUTH_W - 0.006, MOUTH_W + 0.016, ax));
 	s = max(s, mo);
-	s *= smoothstep(1.55, 1.3, az);
+	s *= mix(smoothstep(1.31, 1.17, az), smoothstep(1.55, 1.3, az), smoothstep(-0.03, -0.08, y));   // (bare skin between the sideburn and the ear)
 	float dl = max(max(y - lip_top(q.x), lip_bot(q.x) - y), ax - MOUTH_W - 0.0006);
 	s *= smoothstep(0.0, 0.0024, dl);
 	s *= smoothstep(-0.15, -0.115, y);
