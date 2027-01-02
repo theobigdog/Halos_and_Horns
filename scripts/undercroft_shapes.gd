@@ -958,10 +958,11 @@ static func _wear(x: float, i: int) -> float:
 # One step's outline from the tread below up over its rounded nose and back: [z, y], `off` metres outside it.
 static func _step_line(i: int, off := 0.0) -> Array:
 	var zf := FOOT_Z - i * GOING
+	var going := GOING if i < STEPS - 1 else zf + 2.75   # (the top one goes back to the floor it leads to: it stopped 15 cm short, and one saw down past it)
 	var y := STAIR_H / STEPS * (i + 1)
 	var below := maxf(y - STAIR_H / STEPS - 0.03, 0.0)
 	return [[zf + off, below if off == 0.0 else y - STAIR_H / STEPS + 0.004], [zf + off, y - 0.064 - off], [zf + NOSE - 0.006 + off, y - 0.06 - off], [zf + NOSE + off, y - 0.046], [zf + NOSE + off, y - 0.014],
-			[zf + NOSE - 0.014, y + off], [maxf(zf - GOING - 0.008, -2.75) if off == 0.0 else maxf(zf - GOING + off, -2.72), y + off]]
+			[zf + NOSE - 0.014, y + off], [maxf(zf - going - 0.008, -2.75) if off == 0.0 else maxf(zf - going + off, -2.72), y + off]]
 
 
 # The way along a balustrade, from its newel up to the top: [places, ways out]. s: which side.
@@ -1100,7 +1101,7 @@ static func _stair(look: int) -> Array:
 				var p0 := Vector2(line[q][0], line[q][1])
 				var p1 := Vector2(line[q + 1][0], line[q + 1][1])
 				# (two whole diamonds of its border up each riser, three along each tread: none is cut by a fold)
-				var long := p0.distance_to(p1) * 0.24 / front if q < 5 else 0.36
+				var long := p0.distance_to(p1) * 0.24 / front if q < 5 else (0.36 if i < STEPS - 1 else 0.48)
 				var up3 := Vector3(0, p1.x - p0.x, p0.y - p1.y).normalized() * -1.0
 				if q == 0 or q == 3:
 					up3 = Vector3.BACK

@@ -175,6 +175,7 @@ const GROUND_GROUPS := [
 	["Books", ["edge_books"]],   # (Dec 21: book_row.gd)
 	["Graveyard", ["grave_mound", "grave_earth"]],
 	["Hell", ["hell_cinders", "hell_lava", "hell_brimstone", "hell_bed", "lava_flags", "lava_pool"]],
+	["Heaven", ["holy_pool"]],   # (holy_water.gd)
 ]
 
 # An effect's kind, in groups. Same rule: every MapFx kind in one, anything new under "More".

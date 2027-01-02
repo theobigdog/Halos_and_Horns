@@ -384,10 +384,12 @@ func _run() -> void:
 	check(body2.get_node_or_null("SetAura") == null, "and not the same outfit with another flame")
 	body2.free()
 	# ---- Dec 17: the two new blessings make full sets; the Rainbow Keeper's ribbon only with hers ----
-	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"], ["TheoAngel", "circuit_block"], ["CadetAngel", "synth_wave"]]:
+	for e in [["RainbowKeeper", "rainbow_bubble"], ["SugarwingSeraph", "rolling_pin"], ["TheoAngel", "circuit_block"], ["CadetAngel", "synth_wave"], ["DjinnAngel", "arc_spark"], ["Valkyrie", "singing_bolt"]]:
 		check(Characters.own_trail(e[0], "angel") == e[1] and SetAuras.aura_of(set_of(e[0], "angel"), "angel") == e[0],
 				"%s's own blessing %s makes her matching set a full set with an aura" % e)
 	check(Characters.own_trail("CadetDemon", "demon") == "overdrive_flame", "...and Overdrive the Oddest Cadet's, the demon")
+	for e in [["DjinnDemon", "curse_smoke"], ["Siren", "siren_song"]]:
+		check(Characters.own_trail(e[0], "demon") == e[1] and SetAuras.aura_of(set_of(e[0], "demon"), "demon") == e[0], "%s's own flame %s makes the matching set a full set with an aura" % e)
 	var rk := Characters.build("angel", set_of("RainbowKeeper", "angel"), 1.7)
 	check(rk.find_children("RainbowTrail", "", true, false).size() == 1, "the Rainbow Keeper's full set lays her rainbow ribbon")
 	rk.free()

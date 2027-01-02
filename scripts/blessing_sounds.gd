@@ -94,6 +94,10 @@ static func _make_throw(kind: String) -> AudioStream:
 			return _circuit_throw()
 		"synth_wave":
 			return _synth_throw()
+		"arc_spark":
+			return _arc_throw()
+		"singing_bolt":
+			return _sing_throw()
 	return _light_throw()
 
 
@@ -155,6 +159,10 @@ static func _make_impact(kind: String) -> AudioStream:
 			return _circuit_impact()
 		"synth_wave":
 			return _synth_impact()
+		"arc_spark":
+			return _arc_impact()
+		"singing_bolt":
+			return _sing_impact()
 	return _light_impact()
 
 
@@ -1326,4 +1334,59 @@ static func _synth_impact() -> AudioStreamWAV:
 		var at := 0.115 * k
 		_key(b, at, 0.62, notes[k], 0.36 + 0.03 * k, 8.4 - 2.0 * k, 1300.0 + 300.0 * k, 520.0, 6.0, 0.3, 0.75, 0.014)
 	_key(b, 0.46, 0.4, notes[2], 0.1, 7.0, 1000.0, 480.0, 6.0, 0.2, 0.9, 0.02)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Blessed Djinn (Dec 31) ----------
+
+# An arc catching: a breath of air, then uneven crackle, a low hum under it.
+static func _arc_throw() -> AudioStreamWAV:
+	var b := _buf(0.42)
+	var rng := _rng(9811)
+	_noise(b, rng, 0.0, 0.34, 420.0, 900.0, 0.8, 0.22, 0.04, 1.8)
+	_partial(b, 0.02, 118.0, 0.16, 9.0, 0.03)
+	var at := 0.03
+	while at < 0.34:
+		_noise(b, rng, at, rng.randf_range(0.008, 0.022), rng.randf_range(1300.0, 2600.0), rng.randf_range(900.0, 1700.0), 1.1, rng.randf_range(0.12, 0.38), 0.001, 2.4)
+		at += rng.randf_range(0.012, 0.038)
+	return _to_wav(b, THROW_LOUD)
+
+
+# Hot metal set down: a dull clank of two bars that don't quite agree, and a sizzle dying away.
+static func _arc_impact() -> AudioStreamWAV:
+	var b := _buf(0.72)
+	var rng := _rng(9812)
+	for p in [[212.0, 0.34, 15.0], [571.0, 0.22, 12.0], [1173.0, 0.14, 15.0], [1891.0, 0.07, 21.0]]:
+		_partial(b, 0.0, p[0], p[1], p[2], 0.002)
+		_partial(b, 0.011, p[0] * 1.037, p[1] * 0.5, p[2] * 1.2, 0.002)
+	_noise(b, rng, 0.0, 0.05, 900.0, 500.0, 0.8, 0.4, 0.002, 2.2)
+	var at := 0.05
+	while at < 0.6:
+		_noise(b, rng, at, rng.randf_range(0.006, 0.02), rng.randf_range(1500.0, 2800.0), rng.randf_range(1100.0, 1900.0), 1.0, rng.randf_range(0.05, 0.2) * (1.0 - at / 0.66), 0.001, 2.2)
+		at += rng.randf_range(0.01, 0.03) * (1.0 + at * 2.0)
+	return _to_wav(b, IMPACT_LOUD)
+
+
+# ---------- Valkyrie (Dec 31) ----------
+
+# The string let go: a low wooden thump and a twang that settles, the bolt's fork humming as it leaves.
+static func _sing_throw() -> AudioStreamWAV:
+	var b := _buf(0.44)
+	var rng := _rng(9821)
+	_noise(b, rng, 0.0, 0.05, 420.0, 240.0, 1.0, 0.5, 0.002, 2.0)
+	for p in [[147.0, 0.42, 11.0], [295.5, 0.26, 13.0], [444.0, 0.15, 17.0], [743.0, 0.07, 24.0]]:
+		_partial(b, 0.004, p[0], p[1], p[2], 0.003)
+	_noise(b, rng, 0.02, 0.3, 600.0, 1100.0, 0.8, 0.14, 0.05, 1.8)
+	_partial(b, 0.04, 587.3, 0.08, 6.0, 0.05)
+	return _to_wav(b, THROW_LOUD)
+
+
+# A short chord sung where it lands, the fork ringing through it.
+static func _sing_impact() -> AudioStreamWAV:
+	var b := _buf(0.9)
+	var rng := _rng(9822)
+	_noise(b, rng, 0.0, 0.05, 700.0, 380.0, 0.9, 0.3, 0.002, 2.0)
+	_choir(b, rng, 0.02, 0.8, [293.7, 440.0, 587.3], 0.8, 0.07, 2.2, 4.2, 0.1)
+	_partial(b, 0.0, 587.3, 0.16, 4.5, 0.004)
+	_partial(b, 0.0, 1480.0, 0.05, 12.0, 0.003)
 	return _to_wav(b, IMPACT_LOUD)

@@ -14,6 +14,7 @@ const RemotePlayer = preload("res://scripts/remote_player.gd")
 const Unstick = preload("res://scripts/unstick.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 const ThrowStart = preload("res://scripts/throw_start.gd")
+const InSight = preload("res://scripts/in_sight.gd")
 const Blessings = preload("res://scripts/blessings.gd")
 const Taunts = preload("res://scripts/taunts.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
@@ -35,6 +36,9 @@ const SwingGate = preload("res://scripts/swing_gate.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")   # (powerables, Ted Dec 10)
 const Ladders = preload("res://scripts/ladders.gd")
 const Bouncy = preload("res://scripts/bouncy.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")
+const PropRiding = preload("res://scripts/prop_riding.gd")   # (an angel on a prop's back)
+const SlowGround = preload("res://scripts/slow_ground.gd")   # (lava and holy water: _through_it)
 const DeepWater = preload("res://scripts/water_deep.gd")   # (water one wades in: _check_flight, Dec 24)
 const Shoved = preload("res://scripts/shoved.gd")
 const Bounce = preload("res://scripts/bounce.gd")   # (what a ball does: _hop_top)
@@ -1302,7 +1306,7 @@ func _check_still_demons() -> void:
 
 func force_taunt(id: int) -> void:
 	var rec: Dictionary = peers[id]
-	var taunt_name: String = Taunts.pick_random(rec["role"], rec.get("forced_taunt", ""))
+	var taunt_name: String = Taunts.pick_random("angel" if rec.has("guise") else rec["role"], rec.get("forced_taunt", ""))
 	rec["forced_taunt"] = taunt_name
 	rec["last_taunt"] = now()
 	rec["still_warned"] = false
@@ -1720,6 +1724,10 @@ func _reset_round_mirrors(rec: Dictionary) -> void:
 	rec["locked_until"] = 0.0
 	for k in ["fast_hatred_until", "quick_throw_until", "quick_skills_until", "sense_until", "vanish_until", "exhausted_until", "scalded_until"]:
 		rec[k] = 0.0
+	if rec.has("guise"):
+		rec.erase("guise")
+		if remotes.has(rec["eid"]):
+			remotes[rec["eid"]].set_guise({}, false, false)
 	rec["sense_near"] = false
 	rec["anim_n"] = 0
 
@@ -1769,6 +1777,9 @@ func _roster_for(viewer_id: int) -> Array:
 		var rec: Dictionary = peers[id]
 		if id == viewer_id or not rec["in_round"]:
 			continue
+		if viewer_role == "angel" and rec.has("guise"):
+			roster.append([rec["eid"], rec["guise"]["as"] if rec["guise"]["seen"].get(viewer_id, false) else "", "angel"])   # (_who_sees)
+			continue
 		var shown_name: String = rec["name"] if rec["role"] == viewer_role and viewer_role == "angel" else ""
 		roster.append([rec["eid"], shown_name, rec["role"]])
 	# Minions are listed just like any demon (no name), so nothing gives them away.
@@ -1781,6 +1792,7 @@ func _roster_for(viewer_id: int) -> Array:
 
 func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 	var rec: Dictionary = peers[id]
+	rec["bonk_wait"] = phase_time if phase == "hiding" else 0.0
 	send_map(id)   # (the map goes first: same channel, so it always arrives before the round)
 	if id != 1:
 		s_rules.rpc_id(id, GameRules.current)   # (and the rules: the same channel, so before the round too)
@@ -1791,7 +1803,7 @@ func _send_round_start(id: int, back := {}) -> void:   # (back: _as_they_were)
 		_apply_roster(_roster_for(1))
 	else:
 		# (everyone's looks come with it: each body is built once, in the right look, from the start: Dec 9)
-		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks(), back, ride_zero)
+		s_round_start.rpc_id(id, round_seed, rec["role"], rec["pos"], phase, phase_time, rec["eid"], _roster_for(id), _looks(rec["role"]), back, ride_zero)
 		# (which doors stand open: after a moment, once the joiner's map is built)
 		get_tree().create_timer(1.0).timeout.connect(func():
 			if peers.has(id):
@@ -2243,12 +2255,13 @@ func _wear_next(id: int) -> bool:
 	return true
 
 
-func _looks() -> Dictionary:
+# (`viewer`: the team of whoever it is for. "": as it is.)
+func _looks(viewer := "") -> Dictionary:
 	var out := {}
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		if rec["in_round"] and rec["role"] != "":
-			out[rec["eid"]] = rec.get("outfits", _clean_outfits({}))[rec["role"]]
+			out[rec["eid"]] = rec["guise"]["outfit"] if viewer == "angel" and rec.has("guise") else rec.get("outfits", _clean_outfits({}))[rec["role"]]
 	for owner in minions:
 		if peers.has(owner):
 			out[minions[owner]["eid"]] = peers[owner].get("outfits", _clean_outfits({}))["demon"]
@@ -2286,8 +2299,9 @@ func _send_looks() -> void:
 	_refresh_set_bonuses()
 	var looks := _looks()
 	_apply_looks(looks)
+	var swapped := peers.values().any(func(rec: Dictionary) -> bool: return rec.has("guise"))
 	for id in _client_ids():
-		s_looks.rpc_id(id, looks)
+		s_looks.rpc_id(id, _looks("angel") if swapped and peers[id]["role"] == "angel" and peers[id]["in_round"] else looks)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2355,7 +2369,7 @@ func _apply_looks(l: Dictionary) -> void:
 			# here as an angel's while the team wasn't known yet, which turned a demon's look into the default)
 			var r: RemotePlayer = remotes[int(eid)]
 			r.set_outfit(l[eid])
-			var team: String = r.role if r.role != "" else r.team
+			var team: String = r.team if r.team != "" else r.role
 			if team in ["angel", "demon"]:
 				Bodies.prebuild(team, l[eid])
 
@@ -2491,6 +2505,7 @@ func _ensure_host_remote(id: int) -> void:
 	var r := _get_or_make_remote(rec["eid"])
 	r.snap = true     # the host needs exact positions for hit checks
 	r.net = self
+	r.game = self
 	r.set_name_for_teammate(rec["name"] if rec["role"] == peers[1]["role"] and rec["role"] == "angel" else "")
 	r.apply_state(rec["pos"], rec["yaw"], rec["form"], rec["role"])
 
@@ -2521,17 +2536,75 @@ func _broadcast_count() -> void:
 		s_count.rpc_id(id, n)
 
 
+var _hunt_from := 0.0        # when the hunt began
+
 func _set_phase(new_phase: String, seconds: float) -> void:
+	var was := phase
 	phase = new_phase
 	phase_time = seconds
 	if new_phase == "hunting":
+		_hunt_from = now()
 		for id in peers:
+			peers[id]["may_bonk"] = was == "hiding" and peers[id]["role"] == "angel"
 			if peers[id]["role"] == "angel":
 				peers[id]["late_swap"] = now() + LATE_SWAP
 	main.online_phase(new_phase, seconds)
 	for id in _client_ids():
 		if peers[id]["in_round"]:   # (whoever is still loading sits in the lobby: start_round. The word of a hunt let them walk about behind it)
 			s_phase.rpc_id(id, new_phase, seconds)
+	if new_phase == "hunting" and was == "hiding" and not test_round:
+		_angels_fall()   # (after the word of it: till then an angel's screen is dark)
+
+
+# The hunt begins: the angels come down from the sky (arrivals.gd), each onto the spot where the host had them wait.
+const SKY_LATE := 10.0       # s: how late the first word from up there may be (a game that stood still just then goes on telling where it stood: first guess)
+const SKY_ROOM := 3.0        # m to the side of that spot, by then
+const FALL_WAIT := 1.2       # s that words from before it may still come in (their fall itself takes about as long: first guess)
+
+func _angels_fall() -> void:
+	for id in peers:
+		var rec: Dictionary = peers[id]
+		if not rec["in_round"] or rec["role"] != "angel" or _away_loading(rec):
+			continue
+		var feet: Vector3 = rec["pos"]
+		var up: float = main.sky_over(main.player if id == 1 else remotes.get(rec["eid"]), feet)
+		if up <= 0.0:
+			continue
+		teleport_player(id, feet + Vector3.UP * up)
+		# (they come down right where they were: by then a word from there is no old one. _place would wait for one from up there)
+		rec["moved_wait"] = now() + FALL_WAIT
+		rec["moved_until"] = rec["moved_wait"]   # (both end together, as in _place: a word after that is judged from where they were put)
+		rec["sky"] = [feet, feet.y + up, now() + SKY_LATE]
+
+
+# Is this the first word from up there, from a game that heard late that it was sent up? Once, and only over the spot it was sent up from.
+func _late_from_the_sky(rec: Dictionary, pos: Vector3, t: float) -> bool:
+	if not rec.has("sky"):
+		return false
+	var feet: Vector3 = rec["sky"][0]
+	if t > float(rec["sky"][2]):
+		rec.erase("sky")
+		return false
+	if pos.y < feet.y + 1.0 or pos.y > float(rec["sky"][1]) + 0.5 or Vector2(pos.x - feet.x, pos.z - feet.z).length() > SKY_ROOM:
+		return false
+	if not _open_from(feet, pos):
+		return false
+	rec.erase("sky")
+	if pos.y < rec["valid_pos"].y + 0.5:
+		return false   # (in time: it comes down from where we put it)
+	_jump_from(rec, pos.y)
+	main.falls_in(remotes.get(rec["eid"]))
+	rec["grace_until"] = maxf(rec["grace_until"], t + 1.0)
+	return true
+
+
+# Straight up from where they waited, then across: is that way open, for their feet and for their middle?
+func _open_from(feet: Vector3, pos: Vector3) -> bool:
+	for up: float in [0.1, 0.9]:
+		var turn := Vector3(feet.x, pos.y + up, feet.z)
+		if not _open_way(feet + Vector3.UP * up, turn) or not _open_way(turn, pos + Vector3.UP * up):
+			return false
+	return not _buried(pos + Vector3.UP * 0.9)
 
 
 func _end_round(message: String) -> void:
@@ -2572,7 +2645,7 @@ func _check_round_over(went := "", side := "") -> void:
 	elif out == "demon" and side == out and went == "left":
 		_end_round("The last demon left. Angels win!")
 	elif out == "demon":
-		_end_round("Every demon was redeemed! Angels win!")
+		_end_round("Every demon was exorcised! Angels win!")
 	elif out == "angel":
 		_end_round("All the angels left. Demons win!")
 
@@ -2768,6 +2841,7 @@ func _host_tick(delta: float) -> void:
 	if phase == "building":
 		_build_tick(delta)
 	_tick_dark()
+	_tick_guises()
 	_tick_silent()
 	_tick_door()
 	_tick_gate()
@@ -2781,21 +2855,24 @@ func _host_tick(delta: float) -> void:
 	if me["in_round"]:
 		me["pos"] = main.player.global_position
 		me["ride_at"] = main.player.ride_at
-		me["sneak"] = main.player.sneaking
+		me["sneak"] = main.player.sneaking or main.player.hound_left > 0.0
 		me["at"] = _own_time(me)
 		me["valid_pos"] = me["pos"]
 		me["yaw"] = main.player.shown_yaw()
+		me["look"] = _clean_look(main.player.shown_look())
+		me["on"] = PropRiding.clean(main.player.prop_ride.said())
 		if me.get("form", "") != main.player.possessed_type:
 			me["rocket_form"] = ""
 			me["form_at"] = now()
 		me["form"] = main.player.possessed_type
 		me["pose"] = main.player.prop_pose()
-		_record_history(1, me["pos"])
+		_record_history(1, me["pos"], me["yaw"])
 	_check_still_demons()
 	_check_trapped(delta)
 	_check_sunk(delta)
 	if minions.has(1) and is_instance_valid(main.player.minion):
 		minions[1]["pos"] = main.player.minion.global_position
+		_note_way(minions[1], minions[1]["pos"], main.player.minion.rotation.y)
 		minions[1]["yaw"] = main.player.minion.rotation.y
 		minions[1]["ride_at"] = main.player.minion.ride_at
 		minions[1]["pose"] = main.player.minion.prop_pose()
@@ -2816,11 +2893,13 @@ func _relay_states() -> void:
 			continue
 		s_states.rpc_id(viewer, _states_for(viewer))
 	# The host's own screen.
+	var me_angel: bool = peers[1]["role"] == "angel"
 	for id in peers:
 		var rec: Dictionary = peers[id]
 		if id != 1 and rec["in_round"] and remotes.has(rec["eid"]):
-			remotes[rec["eid"]].set_aura(_shown_aura(id))
-			remotes[rec["eid"]].set_flying(_is_flying(id))
+			var as_angel: bool = me_angel and rec.has("guise") and _looks_angel(rec, now())   # (as in _states_for: nothing of a demon's on a borrowed skin)
+			remotes[rec["eid"]].set_aura("" if as_angel else _shown_aura(id))
+			remotes[rec["eid"]].set_flying(_is_flying(id) and not as_angel)
 			remotes[rec["eid"]].set_crouch(_is_sneaking(id))
 			remotes[rec["eid"]].set_pose(rec.get("pose", Transform3D.IDENTITY))
 	for owner in minions:
@@ -2848,8 +2927,12 @@ func _states_for(viewer: int) -> Array:
 			continue   # invisible, or still hiding: angels get nothing about this demon
 		# (standing straight, as nearly everything does: null, 48 bytes less; _clean_pose makes an upright pose of it)
 		var pose: Transform3D = rec.get("pose", Transform3D.IDENTITY)
+		if rec.has("guise") and peers[viewer]["role"] == "angel" and _looks_angel(rec, now()):   # (a borrowed skin: an angel's row)
+			states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], "", "angel", "", false, _is_sneaking(id),
+					_look_of(rec, blind), float(rec.get("at", -1.0))], rec, moment))
+			continue
 		states.append(_ridden_row([rec["eid"], rec["pos"], rec["yaw"], rec["form"], rec["role"], _shown_aura(id), _is_flying(id), _is_sneaking(id),
-				null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
+				_look_of(rec, blind) if rec["role"] == "angel" else null if pose == Transform3D.IDENTITY else pose, float(rec.get("at", -1.0))], rec, moment))
 	for owner in minions:
 		if owner != viewer and not blind:
 			var m: Dictionary = minions[owner]
@@ -2858,6 +2941,22 @@ func _states_for(viewer: int) -> Array:
 					null if pose == Transform3D.IDENTITY else pose, float(m.get("at", -1.0))], m, moment))
 	states.sort()
 	return states
+
+
+# Where an angel looks (head_look.gd), in the place where a prop says how it lies: an angel is never a prop.
+# (Riding a prop: [that, its number, where on it]. Its own row says as much of it, and is there, or this isn't: prop_riding.gd.)
+func _look_of(rec: Dictionary, blind := false) -> Variant:
+	var look: Vector2 = rec.get("look", Vector2.ZERO)
+	var on: Array = rec.get("on", [])
+	if not on.is_empty() and not blind:
+		return [look, on[0], on[1]]
+	return null if look == Vector2.ZERO else look
+
+
+static func _clean_look(v) -> Vector2:
+	if not v is Vector2 or not (v as Vector2).is_finite():
+		return Vector2.ZERO
+	return Vector2(clampf(v.x, -PI / 2.0, PI / 2.0), clampf(v.y, -PI, PI)).snappedf(0.01)
 
 
 func _hidden_from(viewer: int, id: int, blind: bool) -> bool:
@@ -2872,6 +2971,142 @@ func _ridden_row(row: Array, rec: Dictionary, moment: float) -> Array:
 		row[2] = wrapf(rec["yaw"] + taken["turn"], -PI, PI)
 		row.append(moment)
 	return row
+
+
+# ---------------- a borrowed skin (Skin Swap, a demon's skill) ----------------
+# "Change into the exact skin of a random Angel in the lobby. You can shoot blessings, but you can't do any damage" (Ted, Dec 31). To the angels' games it is
+# an angel in every word we send: its row, its look, its name over its head, which way it looks. None of them is told otherwise, so what hits it is reported as
+# what hits an angel is, and we, who know, see to it. The demons' games are told the truth: they see one of their own.
+# rec["guise"]: {"as": the name over its head, "outfit": what that angel wears, "from": when it shows, "until": when it is over,
+# "seen": {angel: is the name on their screen}, "clear": {angel: since when they have had it in view}, "look_at": when that is looked at next}
+#
+# An angel's name shows through walls to the other angels. This one doesn't (Ted, Jan 1: "Can we make it such that you just don't see the Skin Swapped
+# demon's information through walls?"): an angel's game has the name only while that angel can see the body (in_sight.gd), else an empty one. We work that out
+# for each of them; their games are never told why, and it comes in the same list of names as ever.
+const GUISE_TELL := 0.3      # s: the word of how it looks goes out so much sooner than it is to be seen, so that it is there by then (first guess)
+const GUISE_LATE := 0.6      # s: a throw may be here so much later
+const GUISE_LOOKS := 0.1     # s from one look at who sees it to the next (first guess)
+const GUISE_BACK := 0.2      # s in view before the name is back. It goes at the first look that finds a wall in between (first guess)
+
+func guise_on(id: int) -> void:
+	if not peers.has(id) or not peers[id]["in_round"] or peers[id]["role"] != "demon":
+		return
+	var rec: Dictionary = peers[id]
+	var angels := peers.keys().filter(func(o: int) -> bool: return peers[o]["in_round"] and peers[o]["role"] == "angel")
+	var t := now()
+	var like := {"as": "", "outfit": _clean_outfits(rec.get("outfits", {}))["angel"]}   # (no angel in the round: our own angel)
+	if not angels.is_empty():
+		var who: Dictionary = peers[angels[_guise_rng.randi() % angels.size()]]
+		like = {"as": who["name"], "outfit": who.get("outfits", _clean_outfits({}))["angel"]}
+	like["from"] = t + GUISE_TELL
+	like["until"] = t + Skills.guise_time()
+	like["seen"] = {}
+	like["clear"] = {}
+	rec["guise"] = like
+	_who_sees(id, rec, t)
+	rec["stamina"] = THROW_STAMINA_MAX
+	rec["stamina_time"] = t
+	_tell_guise()
+	if id == 1:
+		main.player.put_on(like["outfit"], Skills.guise_time())
+	else:
+		t_guise.rpc_id(id, like["outfit"], Skills.guise_time())
+
+
+var _guise_rng := RandomNumberGenerator.new()   # (its own: the global one lays out seeded maps)
+
+
+func _looks_angel(rec: Dictionary, t: float) -> bool:
+	return rec.has("guise") and rec["form"] == "" and rec["role"] == "demon" and t >= float(rec["guise"]["from"])
+
+
+# May it throw (what hurts nobody)?
+func _throws_as_angel(rec: Dictionary, t: float) -> bool:
+	return rec["role"] == "demon" and (rec.has("guise") or t < float(rec.get("guise_over", -1.0)) + GUISE_LATE)
+
+
+# The angels' games: names first (that says whose side it is on), then looks.
+func _tell_guise() -> void:
+	for id in _client_ids():
+		if peers[id]["in_round"] and peers[id]["role"] == "angel":
+			s_roster.rpc_id(id, _roster_for(id))
+	_send_looks()
+
+
+func _tick_guises() -> void:
+	var t := now()
+	for id in peers:
+		var rec: Dictionary = peers[id]
+		if not rec.has("guise"):
+			continue
+		if t > float(rec["guise"]["until"]) or rec["form"] != "" or rec["role"] != "demon" or not rec["in_round"] or not phase in ["hiding", "hunting"]:
+			_guise_off(id)
+			continue
+		if t >= float(rec["guise"]["look_at"]):
+			for viewer: int in _who_sees(id, rec, t):
+				if viewer != 1:
+					s_roster.rpc_id(viewer, _roster_for(viewer))
+		if id != 1 and remotes.has(rec["eid"]) and _looks_angel(rec, t):
+			remotes[rec["eid"]].set_guise(rec["guise"], peers[1]["role"] == "angel", rec["guise"]["seen"].get(1, false))
+
+
+# Which angels see the body in the borrowed skin. Returns those for whom the name comes or goes.
+func _who_sees(id: int, rec: Dictionary, t: float) -> Array:
+	var guise: Dictionary = rec["guise"]
+	guise["look_at"] = t + GUISE_LOOKS
+	var seen: Dictionary = guise["seen"]
+	var clear: Dictionary = guise["clear"]
+	var changed := []
+	for viewer: int in peers:
+		if viewer == id or not peers[viewer]["in_round"] or peers[viewer]["role"] != "angel":
+			seen.erase(viewer)
+			clear.erase(viewer)
+			continue
+		var was: bool = seen.get(viewer, false)
+		var sees: bool = not _hidden_from(viewer, id, _kept_dark(viewer)) and _has_in_view(viewer, id)
+		if not sees:
+			clear.erase(viewer)
+		elif not clear.has(viewer):
+			clear[viewer] = t if seen.has(viewer) else t - GUISE_BACK   # (the first look of all: at once)
+		seen[viewer] = sees and (was or t - float(clear[viewer]) >= GUISE_BACK - 0.001)
+		if seen[viewer] != was:
+			changed.append(viewer)
+	return changed
+
+
+func _has_in_view(viewer: int, id: int) -> bool:
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var rec: Dictionary = peers[viewer]
+	var from: Vector3 = main.player.camera.global_position
+	if viewer != 1:
+		from = InSight.view(space, rec["pos"], rec["yaw"], rec.get("look", Vector2.ZERO), _is_sneaking(viewer), rec.get("behind", false))
+	return InSight.sees(space, from, peers[id]["pos"], _is_sneaking(id))
+
+
+func _guise_off(id: int) -> void:
+	var rec: Dictionary = peers[id]
+	if not rec.has("guise"):
+		return
+	rec.erase("guise")
+	rec["guise_over"] = now()
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].set_guise({}, false, false)
+	_tell_guise()
+	if id == 1:
+		main.player.take_off_guise()
+	else:
+		t_guise.rpc_id(id, {}, 0.0)
+	if rec["form"] == "" and rec["role"] == "demon" and rec["in_round"] and not _is_vanished(id):
+		main.broadcast_fx("guise", [rec["pos"]], id)   # (everybody sees it go)
+
+
+# (To whoever wears it, nobody else. Named to sort after s_kicked.)
+@rpc("authority", "call_remote", "reliable")
+func t_guise(outfit: Dictionary, seconds: float) -> void:
+	if seconds > 0.0:
+		main.player.put_on(Characters.clean_outfit(outfit, "angel"), seconds)
+	else:
+		main.player.take_off_guise()
 
 
 # (they hear of them a moment before they can see: building a look, or an oven that swings open just then, would show who isn't
@@ -2914,7 +3149,7 @@ static func _clean_pose(v, form: String) -> Transform3D:
 func _is_sneaking(id: int) -> bool:
 	if peers[id]["form"] != "":
 		return false   # (a disguised demon: nothing extra goes out about it)
-	return peers[id].get("sneak", false) if id != 1 else main.player.sneaking
+	return peers[id].get("sneak", false) if id != 1 else main.player.sneaking or main.player.hound_left > 0.0
 
 
 # Flying makes a racket of wing beats that everyone nearby hears, even from a demon in disguise.
@@ -3014,6 +3249,10 @@ func s_states(states: Array) -> void:
 		r.set_flying(st.size() > 6 and st[6])
 		r.set_crouch(st.size() > 7 and st[7])
 		r.set_pose(_clean_pose(st[8], str(st[3])) if st.size() > 8 else Transform3D.IDENTITY)
+		var says = st[8] if st.size() > 8 and st[4] == "angel" else null   # (_look_of)
+		var on := PropRiding.clean((says as Array).slice(1)) if says is Array else []
+		r.set_look(_clean_look(says[0] if says is Array and says.size() > 0 else says))
+		r.rides(on)
 
 
 # Bodies that are gone for this round. (Positions come by another way: one sent before somebody left can get here after
@@ -3036,7 +3275,7 @@ func _send_state() -> void:
 	if not main.in_online_round():
 		return
 	var p = main.player
-	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking, p.prop_pose(), tick_time(), p.ride_at)
+	c_state.rpc_id(1, p.global_position, p.shown_yaw(), p.possessed_type, p.flying, p.sneaking or p.hound_left > 0.0, p.prop_pose(), tick_time(), p.ride_at, p.shown_look(), p.prop_ride.said(), not p.first_person[p.role])
 	if is_instance_valid(p.minion):
 		c_minion_state.rpc_id(1, p.minion.global_position, p.minion.rotation.y, tick_time(), p.minion.ride_at, p.minion.prop_pose())
 
@@ -3067,8 +3306,8 @@ const BUNCH_FOR := 0.5     # ...which has this long to come in
 const PUSH_MOST := 60.0    # m: the furthest a push by somebody else (_let_push) may send them
 
 # What the checks below keep about somebody from one report to the next. (Gone when a round starts, and when somebody comes back.)
-const OF_THE_MOMENT := ["told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
-		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed", "hop"]
+const OF_THE_MOMENT := ["guise_over", "hover_until", "hound_until", "told_at", "gap", "gap_until", "was_fast", "was_fast_until", "dash", "dash_from", "dash_seen", "dash_going", "dash_owed", "float_at", "flew", "flight_at",
+		"raised", "raised_until", "gap_up", "rise_gap", "wall_from", "blind_at", "looked_at", "sunk", "under", "under_at", "maybe_landed", "hop", "aboard", "was_aboard", "carried", "carried_at", "on", "sky"]
 
 # How fast somebody runs, as themselves or as that prop, by the rules and the help their team has. (Never less than by the standard rules.)
 func run_speed(role: String, form: String) -> float:
@@ -3084,7 +3323,24 @@ func _most_speed(rec: Dictionary, form: String, t: float) -> float:
 	var fast := maxf(run_speed(rec["role"], form), run_speed(rec["role"], rec.get("form", "")))
 	if t < float(rec.get("was_fast_until", 0.0)):
 		fast = maxf(fast, rec["was_fast"])
+	if t < float(rec.get("hound_until", 0.0)) and form == "" and rec["role"] == "demon":
+		fast *= maxf(Skills.hound_speed(), 1.0)
 	return fast * RUN_SLACK
+
+
+# Lava slows angels and holy water demons (slow_ground.gd): through it nobody is let go faster than it lets them. Once they have been in it from one report
+# to the next for MIRED_AFTER, that is; and not while something else is moving them.
+const MIRED_AFTER := 0.5     # s (they are slowed from the first step: this is for the line)
+
+func _through_it(rec: Dictionary, pos: Vector3, gap: float, t: float) -> float:
+	var world := get_tree().root.world_3d if is_inside_tree() else null
+	var share := SlowGround.takes(world.direct_space_state, rec["role"], pos) if world != null and gap <= WALL_GAP else 0.0
+	if share <= 0.0:
+		rec.erase("mired_at")
+		return 1.0
+	if not rec.has("mired_at"):
+		rec["mired_at"] = t
+	return 1.0 - share if t > float(rec["mired_at"]) + MIRED_AFTER else 1.0
 
 
 # How long nothing had come from somebody before what they say now (s). What comes in a bunch at the end of a silence is still part
@@ -3759,13 +4015,15 @@ func _let_push(rec: Dictionary, metres: float, seconds: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0) -> void:
+func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := false, pose := Transform3D.IDENTITY, at := -1.0, ride_at := -1.0, look := Vector2.ZERO, on = null, behind := false) -> void:
 	if not is_host:
 		return
 	var id := _asks()
 	if not peers.has(id) or not peers[id]["in_round"]:
 		return
 	var rec: Dictionary = peers[id]
+	rec["look"] = _clean_look(look)
+	rec["behind"] = behind   # (they see from behind themselves, in third person: _has_in_view)
 	if not pos.is_finite() or not is_finite(yaw):
 		return   # (junk numbers: nothing to check, nothing to pass on)
 	var t := now()
@@ -3789,6 +4047,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 		if pos.distance_to(rec["moved_to"]) < pos.distance_to(rec["valid_pos"]):   # (else they have long gone on from there)
 			rec["valid_pos"] = rec["moved_to"]
 			rec["wall_from"] = rec["moved_to"]
+	_rides_one(rec, pos, PropRiding.clean(on), t)
 	var passed := clampf(t - rec["last_time"], 0.0, 1.0)
 	var cost := {}
 	var problem := _whats_wrong(rec, pos, yaw, form, sneaking, pose, gap, t, cost)
@@ -3883,7 +4142,7 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	rec["pos"] = pos
 	if t < rec.get("leap_at", -100.0) + 6.0:
 		rec["leap_peak"] = maxf(rec.get("leap_peak", pos.y), minf(pos.y, float(rec.get("high_ok", INF))))
-	_record_history(id, pos)
+	_record_history(id, pos, yaw)
 	rec["valid_pos"] = pos
 	if (rec.get("wall_from", Vector3.INF) as Vector3).distance_to(pos) >= WALL_STEP:
 		rec["wall_from"] = pos
@@ -3904,6 +4163,8 @@ func c_state(pos: Vector3, yaw: float, form: String, flying: bool, sneaking := f
 	if remotes.has(rec["eid"]):
 		remotes[rec["eid"]].apply_state(pos, yaw, form, rec["role"], rec["at"], rec["ride_at"])
 		remotes[rec["eid"]].set_pose(rec["pose"])
+		remotes[rec["eid"]].set_look(rec["look"] if rec["role"] == "angel" or rec.has("guise") else Vector2.ZERO)
+		remotes[rec["eid"]].rides(rec.get("on", []))
 	_check_flight(id, rec, pos, flying, passed, t)
 
 
@@ -3916,14 +4177,40 @@ func _waits(id: int) -> bool:
 	return phase == "hiding" and id != 1 and peers.has(id) and peers[id]["role"] == "angel" and phase_time > WAIT_LAST
 
 
+# Do they ride a prop, as they say? (prop_riding.gd. Somebody's disguise or decoy, that is: one of theirs was just there, under them.)
+func _rides_one(rec: Dictionary, pos: Vector3, on: Array, t: float) -> void:
+	rec["was_aboard"] = rec.get("aboard", false)
+	rec["aboard"] = false
+	rec["on"] = []
+	if on.is_empty() or rec["role"] != "angel":
+		return
+	var who := _peer_for_eid(on[0])
+	var owner := _minion_owner(on[0]) if who == 0 else 0
+	var under: Dictionary = peers[who] if who != 0 else minions.get(owner, {})
+	if under.is_empty() or who != 0 and under["role"] != "demon" or who != 0 and _is_vanished(who):
+		return
+	rec["aboard"] = PropRiding.aboard(under.get("hist", []), str(under.get("form", "")), pos, t)
+	if rec["aboard"]:
+		rec["on"] = on
+		# (what it carries them by: as far as it went since we last counted that, and no more than it did while they may be behind it)
+		var trail: Array = under["hist"]
+		var form := str(under["form"])
+		var most := PropRiding.went(trail, form, t - PropRiding.TRAIL)
+		rec["carried"] = minf(float(rec.get("carried", 0.0)) + PropRiding.went(trail, form, maxf(float(rec.get("carried_at", -INF)), t - PropRiding.TRAIL)), most)
+		rec["carried_at"] = t
+
+
 # What is wrong with somebody being where they say now ("": nothing). `gap`: how long nothing came before (_silence). `cost`: what it uses up
 # of what they are allowed, for c_state to take off once it is all right.
 func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneaking: bool, pose: Transform3D, gap: float, t: float, cost: Dictionary) -> String:
 	if not _in_bounds(pos, form, DASH_PAST if rec.has("dash_from") or rec["role"] == "angel" and gap > WALL_GAP else 0.0):
 		return "out of bounds %s" % _short(pos)
 	var from: Vector3 = rec["valid_pos"]
+	var rides: bool = rec.get("aboard", false) and rec.get("was_aboard", false)   # (on the back of a prop that goes its own way: where that was they may be)
+	if not rides and _late_from_the_sky(rec, pos, t):
+		return ""
 	var flat := Vector2(pos.x - from.x, pos.z - from.z).length()
-	var max_speed := _most_speed(rec, form, t)
+	var max_speed := _most_speed(rec, form, t) * _through_it(rec, pos, gap, t)
 	if t < float(rec.get("flung_until", 0.0)):
 		max_speed = maxf(max_speed, FLUNG_SPEED)
 	# (riding a carousel, a belt or the big wheel: it carries them on top of their own speed; rides.gd, Dec 15)
@@ -3931,10 +4218,14 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 	var room := room_left(rec, t, max_speed)
 	var dash := _dash_room(rec, t, gap)
 	var pushed: float = rec["pushed"] if t < float(rec.get("pushed_until", 0.0)) else 0.0
+	var carried: float = rec["carried"] if rides else 0.0
 	if flat > max_speed / SEND_RATE + ROOM_SPARE and main.portal_jump_ok(from, pos) or flat > max_speed * maxf(gap, 1.0 / SEND_RATE) + ROOM_SPARE and _through_portal(from, pos, max_speed, gap):
 		rec["bounce_until"] = t + 4.0   # (through a portal: it may have dropped them out high up)
 		rec["flung_until"] = t + 4.0
-	elif flat <= room + dash + pushed or _host_stalled():
+	elif flat <= room + dash + pushed + carried or _host_stalled():
+		if carried > 0.0:
+			cost["carried"] = minf(flat, carried)
+			flat -= cost["carried"]
 		# (the dash first: what isn't used of that is soon gone)
 		if dash > 0.0:
 			cost["dash"] = minf(flat, dash)
@@ -3943,6 +4234,13 @@ func _whats_wrong(rec: Dictionary, pos: Vector3, yaw: float, form: String, sneak
 			cost["pushed"] = clampf(flat - dash - room, 0.0, pushed)
 	else:
 		return "moving too fast (%.1f m in %.2f s, from %s to %s)" % [flat, maxf(gap, 1.0 / SEND_RATE), _short(from), _short(pos)]
+	if rides:
+		rec["rise_at"] = t   # (nothing is saved up meanwhile)
+		if _under_ground(pos):
+			return "under the ground %s" % _short(pos)
+		if _through_wall(rec, pos, form, gap, t, pose, from.distance_to(pos)):
+			return "going through a wall (from %s to %s)" % [_short(from), _short(pos)]
+		return ""
 	if _rose_too_fast(rec, pos, t, max_speed, cost):
 		return "going up too fast (%.1f m, from %s)" % [pos.y - from.y, _short(from)]
 	if _too_high(rec, pos, max_speed, gap, t, cost):
@@ -4153,6 +4451,8 @@ func fly_sprint_ok(rec: Dictionary, pos: Vector3, flying: bool, t: float) -> boo
 # came in bunches counted a thirtieth of a second each at least, more than had passed: an honest demon at the end of
 # their Hatred was yanked out of the air. Never by the sender's own clock: one that stands still would fly for ever.)
 func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: float, t: float) -> void:
+	if flying and t > float(rec.get("mired_at", INF)) + MIRED_AFTER and SlowGround.chained(rec["role"], pos):
+		flying = false   # (Righteous Chains: nobody flies off out of them)
 	if rec["role"] == "demon":
 		var regen := HATRED_REGEN * GameRules.f("hatred_regen") * (PowerUps.surge_mult() if now() < rec.get("fast_hatred_until", 0.0) else 1.0)
 		regen *= TeamLean.allow("demon", "hatred")   # (team ahead: Simmering Hatred)
@@ -4177,7 +4477,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 	# its surface. Nothing they say of it counts, and over the water they are in the air like anybody)
 	# (_held_up every time, not only before an alarm: somebody who stood on the edge of something, their middle past it, and then
 	# jumped, was still counted as in the air from before they landed there. Dec 25, Day Care)
-	var held: bool = flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0
+	var held: bool = flying or _host_stalled() or t < float(rec.get("flung_until", 0.0)) or main.hangs_at(id, pos) or float(rec.get("ride_at", -1.0)) >= 0.0 or rec.get("aboard", false)
 	var stands := not held and _stands(rec, pos)
 	var hop := _hop_top(rec, pos, stands, t)
 	if held or stands:
@@ -4188,7 +4488,7 @@ func _check_flight(id: int, rec: Dictionary, pos: Vector3, flying: bool, dt: flo
 		return
 	if t < float(rec.get("raised_until", 0.0)):
 		rec["high_ok"] = maxf(rec["high_ok"], rec["raised"])   # (off the ground: thrown up by now)
-	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0):
+	if t < rec["grace_until"] or t < rec.get("bounce_until", 0.0) or t < rec.get("hover_until", 0.0):
 		_landed(rec)
 		return
 	rec["air_time"] = maxf(float(rec["air_time"]) + hung_for(rec, pos.y, dt), 0.0)
@@ -4328,9 +4628,11 @@ func highest_launch(rec: Dictionary, standard := false) -> float:
 	var angel: bool = rec["role"] == "angel"
 	var skills: Array = rec["loadout"].get(rec["role"], [])
 	var rule := 1.0 if standard else sqrt(GameRules.f("angel_jump" if angel else "demon_jump"))
-	if angel and "leap" in skills:
-		return Skills.LEAPER_JUMP * rule * (1.0 if standard else sqrt(GameRules.f("leap_jump")))
 	var up: float = main.player.tuning["jump_velocity"] * rule
+	if angel and "leap" in skills:
+		up = Skills.LEAPER_JUMP * rule * (1.0 if standard else sqrt(GameRules.f("leap_jump")))
+	if angel and "hover" in skills:   # (may well get here before the word that they used it)
+		up = maxf(up, Skills.hover_launch(_gravity(standard)))
 	if not angel and "fly" in skills:
 		up = maxf(up, main.player.FLY_MAX_RISE * (1.0 if standard else GameRules.f("fly_rise")))
 	return up
@@ -4394,7 +4696,7 @@ func on_local_launched(origin: Vector3, velocity: Vector3, kind: String, gravity
 		return
 	if is_host:
 		for id in _client_ids():
-			s_projectile.rpc_id(id, origin, velocity, kind, gravity)
+			s_projectile.rpc_id(id, origin, velocity, kind, gravity, my_eid)
 	else:
 		c_throw.rpc_id(1, origin, velocity, kind, gravity, seq)
 
@@ -4407,7 +4709,8 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not peers.has(id):
 		return
 	var rec: Dictionary = peers[id]
-	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting":
+	var fake := _throws_as_angel(rec, now())   # (a demon in an angel's skin)
+	if not rec["in_round"] or rec["role"] != "angel" and not fake or phase != "hunting":
 		return
 	if not origin.is_finite() or not velocity.is_finite() or not is_finite(gravity):
 		return
@@ -4432,16 +4735,19 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	if not throw_stamina_ok(rec, t) and not (_host_stalled() and t >= rec.get("exhausted_until", 0.0)):
 		_note_cheat(id, "throwing while exhausted" if t < rec.get("exhausted_until", 0.0) else "throwing faster than stamina allows")
 		return
-	rec["throws"] += 1
-	# Remember the throw: it can hurt a demon once, either by the host's own copy
-	# hitting, or by the thrower's claim that it hit on their screen (checked below).
-	var throws: Dictionary = rec.get("throw_log", {})
-	for old_seq in throws.keys():
-		if t - throws[old_seq]["t"] > 4.0:
-			throws.erase(old_seq)
-	throws[seq] = {"origin": origin, "vel": velocity, "g": gravity, "t": t, "used": false}
-	rec["throw_log"] = throws
+	if not fake:
+		rec["throws"] += 1
+		# Remember the throw: it can hurt a demon once, either by the host's own copy
+		# hitting, or by the thrower's claim that it hit on their screen (checked below).
+		var throws: Dictionary = rec.get("throw_log", {})
+		for old_seq in throws.keys():
+			if t - throws[old_seq]["t"] > 4.0:
+				throws.erase(old_seq)
+		throws[seq] = {"origin": origin, "vel": velocity, "g": gravity, "t": t, "used": false}
+		rec["throw_log"] = throws
 	var p := Projectile.new()
+	if fake:
+		p.damage = 0
 	p.color = Blessings.color(kind)
 	p.kind = kind
 	p.shooter = remotes.get(rec["eid"])
@@ -4450,9 +4756,11 @@ func c_throw(origin: Vector3, velocity: Vector3, kind: String, gravity: float, s
 	main.add_child(p)
 	p.global_position = origin
 	p.velocity = velocity
+	if remotes.has(rec["eid"]):
+		remotes[rec["eid"]].throws()
 	for other in _client_ids():
 		if other != id:
-			s_projectile.rpc_id(other, origin, velocity, kind, gravity)
+			s_projectile.rpc_id(other, origin, velocity, kind, gravity, rec["eid"])
 
 
 # The host's copy of an angel's blessing stamina: may a throw go now? If so it's paid for. Refused outright while
@@ -4504,7 +4812,7 @@ func _use_throw(id: int, seq: int) -> bool:
 
 
 @rpc("authority", "call_remote", "reliable")
-func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: float) -> void:
+func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: float, by := 0) -> void:
 	var p := Projectile.new()
 	p.color = Blessings.color(kind)
 	p.kind = kind
@@ -4513,6 +4821,8 @@ func s_projectile(origin: Vector3, velocity: Vector3, kind: String, gravity: flo
 	main.add_child(p)
 	p.global_position = origin
 	p.velocity = velocity
+	if remotes.has(by):
+		remotes[by].throws()
 
 
 # ---- "My throw hit them on my screen" ----
@@ -4537,8 +4847,12 @@ func c_hit_claim(seq: int, eid: int, point: Vector3) -> void:
 	var rec: Dictionary = peers[id]
 	if _too_often(rec, "claims", CLAIMS_A_SECOND):
 		return
+	if rec["role"] != "angel":
+		return
 	var entry = rec.get("throw_log", {}).get(seq)
 	var target := _peer_for_eid(eid)
+	if target != 0 and peers[target]["role"] == "angel":
+		return   # (one angel hit another, or so they say: as every game does, see projectile.gd. Nothing comes of it)
 	var why := ""
 	var t_fly := -1.0
 	if entry == null:
@@ -4651,13 +4965,17 @@ func _was_near(id: int, point: Vector3, when: float) -> bool:
 
 
 # Host: remember where everyone was over the last couple of seconds.
-func _record_history(id: int, pos: Vector3) -> void:
+func _record_history(id: int, pos: Vector3, yaw: float) -> void:
+	_note_way(peers[id], pos, yaw)
+
+
+func _note_way(rec: Dictionary, pos: Vector3, yaw := 0.0) -> void:   # (a decoy's too: prop_riding.gd)
 	var t := now()
-	var hist: Array = peers[id].get("hist", [])
-	hist.append([t, pos])
+	var hist: Array = rec.get("hist", [])
+	hist.append([t, pos, yaw])
 	while not hist.is_empty() and t - hist[0][0] > 2.5:
 		hist.pop_front()
-	peers[id]["hist"] = hist
+	rec["hist"] = hist
 
 
 func _peer_for_eid(eid: int) -> int:
@@ -4722,6 +5040,7 @@ func minion_spawned(owner: int, point: Vector3, form_index: int, faces := Vector
 	if owner != 1:
 		var r := _get_or_make_remote(m["eid"])
 		r.net = self
+		r.game = self
 		r.snap = true
 		r.apply_state(m["pos"], m["yaw"], m["form"], "demon")
 	_send_rosters()
@@ -4750,6 +5069,7 @@ func c_minion_state(pos: Vector3, yaw: float, at := -1.0, ride_at := -1.0, pose 
 	m["pose"] = _clean_pose(pose, m["form"])
 	m["last_time"] = t
 	m["pos"] = pos
+	_note_way(m, pos, yaw)
 	m["yaw"] = yaw
 	m["at"] = body_time(m, at, t)
 	if remotes.has(m["eid"]):
@@ -4874,8 +5194,8 @@ func _catch(id: int, how := "") -> void:
 	else:
 		s_you_were_caught.rpc_id(id, rec["pos"], by_name)
 	_show_team_powerups(id)   # (their old team's power-ups vanish on their side)
-	# Everyone hears about it: "Ava redeemed Ben!"
-	var news := ("%s redeemed %s!" % [by_name, rec["name"]]) if by_name != "" else ("%s was redeemed!" % rec["name"])
+	# Everyone hears about it: "Ava exorcised Ben!"
+	var news := ("%s exorcised %s!" % [by_name, rec["name"]]) if by_name != "" else ("%s was exorcised!" % rec["name"])
 	if how != "":
 		news = how
 	print("[host] " + news)
@@ -5002,6 +5322,51 @@ func give_powerup(id: int, kind: String) -> void:
 func s_powerup(kind: String) -> void:
 	if PowerUps.LABELS.has(kind):
 		main.player.apply_powerup(kind)
+
+
+# ---- a good game of Whack-an-Imp (bonk_bonus.gd) ----
+const BONKS_BY := 8.0        # s into the hunt the word of it may come (a slow line; its map may still have been loading)
+const BONKS_MOST := 6.0      # a second: more than there are to hit
+
+# Ours is over.
+func bonked(bonks: int, wait: float) -> void:
+	if is_host:
+		_bonk_bonus(1, bonks, wait)
+	else:
+		t_bonks.rpc_id(1, bonks, wait)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func t_bonks(bonks, wait) -> void:
+	var id := _asks_few("bonks", 0.2, 2.0)
+	if is_host and peers.has(id) and typeof(bonks) == TYPE_INT and typeof(wait) == TYPE_FLOAT and is_finite(wait):
+		_bonk_bonus(id, bonks, wait)
+
+
+# Once a round, for an angel who waited for this hunt, as it begins.
+# (`wait`: how long theirs was. Shorter than the host's for one whose map was still loading.)
+func _bonk_bonus(id: int, bonks: int, wait: float) -> void:
+	var rec: Dictionary = peers[id]
+	if phase != "hunting" or test_round or not rec["in_round"] or rec["role"] != "angel" or not rec.get("may_bonk", false) or now() > _hunt_from + BONKS_BY:
+		return
+	rec["may_bonk"] = false
+	wait = clampf(wait, 1.0, maxf(float(rec.get("bonk_wait", 0.0)), 1.0))
+	if bonks > wait * BONKS_MOST:
+		return
+	var secs := BonkBonus.seconds()
+	for kind: String in BonkBonus.earned(bonks, wait):
+		if kind == "quick_throw":
+			rec["quick_throw_until"] = maxf(float(rec.get("quick_throw_until", 0.0)), now() + secs + 0.5)
+		if id == 1:
+			main.player.apply_powerup(kind, secs)
+		else:
+			t_bonus.rpc_id(id, kind, secs)
+
+
+@rpc("authority", "call_remote", "reliable")
+func t_bonus(kind: String, secs: float) -> void:
+	if PowerUps.LABELS.has(kind) and is_finite(secs):
+		main.player.apply_powerup(kind, clampf(secs, 0.0, BonkBonus.LONGEST))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -5455,7 +5820,7 @@ func c_taunt(taunt_name: String) -> void:
 	var rec: Dictionary = peers[id]
 	var t := now()
 	_mark_active(id)
-	if t - rec["last_taunt"] < 0.5 or not _valid_taunt(rec["role"], taunt_name):
+	if t - rec["last_taunt"] < 0.5 or not (_valid_taunt(rec["role"], taunt_name) or _throws_as_angel(rec, t) and _valid_taunt("angel", taunt_name)):
 		return
 	rec["last_taunt"] = t
 	_taunt_bonus(id)
@@ -5705,7 +6070,30 @@ func _skill_allowed(id: int, skill: String, origin: Vector3) -> bool:
 	_starts_cooldown(rec, skill, t)
 	if skill == "neutralize":
 		exhaust(rec, t)   # (the Hatred Neutralizer's cost: no throws for a moment)
+	if skill != "guise" and rec.has("guise"):
+		_guise_off(id)   # (whoever does a demon's trick shows what they are)
+	if skill == "hover":
+		_hovers(rec, t)
+	if skill == "hound":
+		rec["hound_until"] = t + Skills.hound_time() + HOUND_LAG
 	return true
+
+
+const HOUND_LAG := 1.0       # s: they may have begun on all fours, or be seen to get up, so much later (first guess)
+
+# Wing and a Prayer: so high up, from where the host has them, and that long in the air isn't floating. (Up there their own height counts as anybody's:
+# no higher than that, and they come down at the end of it.)
+const HOVER_LAG := 1.0       # s: they may have begun, or be seen to end, so much later (first guess)
+
+func _hovers(rec: Dictionary, t: float) -> void:
+	var up := Skills.hover_launch(_gravity())
+	var long := up / _gravity() + Skills.hover_time()
+	_throws_up(rec, rec["pos"].y + up * up / (2.0 * _gravity()) + RAISED_SPARE, long)
+	rec["hover_until"] = t + long + HOVER_LAG
+
+
+func eid_of(key: int) -> int:
+	return my_eid if key in [0, 1] else int(peers[key]["eid"]) if peers.has(key) else 0
 
 
 # A word may come sooner after the last one than it was said: that one was held up. So being early is fine, and it is taken off the next
@@ -5773,14 +6161,17 @@ func on_local_melee(origin: Vector3, dir: Vector3, take := 0) -> void:
 		c_melee.rpc_id(1, origin, dir, take)
 
 
+const MELEE_EARLY := 0.15   # s: a swing may be here so much sooner than its turn (the one before it was held up on the way)
+
+
 func _melee_allowed(id: int, origin: Vector3) -> bool:
 	var rec: Dictionary = peers[id]
 	var t := now()
-	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting" or t + 0.15 < rec["melee_ready"]:
+	if not rec["in_round"] or rec["role"] != "angel" or phase != "hunting" or t + MELEE_EARLY < rec["melee_ready"]:
 		return false
 	if id != 1 and not _origin_ok(rec, origin):
 		return false
-	rec["melee_ready"] = t + Skills.MELEE_COOLDOWN
+	rec["melee_ready"] = maxf(t, rec["melee_ready"]) + Skills.MELEE_COOLDOWN   # (a swing let in early doesn't bring the one after it forward too)
 	return true
 
 
@@ -6350,7 +6741,7 @@ func send_fx_to(id: int, kind: String, args: Array) -> void:
 
 
 # These say where a demon is, or was: not for an angel whose screen is still dark.
-const OF_DEMONS := ["teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
+const OF_DEMONS := ["guise", "hound", "teleport", "teleport_out", "teleport_in", "sparkle", "minion_pop"]
 
 func kept_from(id: int, kind: String) -> bool:
 	return kind in OF_DEMONS and peers.has(id) and _kept_dark(id)
@@ -6477,6 +6868,7 @@ func _get_or_make_remote(eid: int) -> RemotePlayer:
 		return remotes[eid]
 	var r := RemotePlayer.new()
 	r.eid = eid
+	r.game = self
 	r.name = "Remote_%d" % eid
 	if looks.has(eid):
 		r.outfit = looks[eid]

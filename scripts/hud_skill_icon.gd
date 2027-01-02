@@ -21,8 +21,8 @@ const PITCH := Color(0.1, 0.02, 0.04)
 const VIOLET := Color(0.78, 0.5, 1.0)
 enum { READY, COOLING, POOR, LOCKED, OFF, ON }
 const SWEEP_STEPS := 180.0     # how finely the cooling-down shade moves (each step is one redraw)
-const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "stomp", "melee"]
-const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "possess"]
+const ANGELS := ["dash", "cherub", "vacuum", "leap", "scripture", "word", "kick", "neutralize", "hover", "chains", "stomp", "melee"]
+const DEMONS := ["fly", "minion", "teleport", "fire", "fear", "pour", "powder", "hound", "guise", "possess"]
 const SHIELD := "M9 3 C13 14 25 18 50 18 C75 18 87 14 91 3 C98 20 95 34 92 48 C88 72 70 89 50 99 C30 89 12 72 8 48 C5 34 2 20 9 3 Z"
 const SHIELD_IN := "M15 20 C24 24 36 25 50 25 C64 25 76 24 85 20 C88 30 87 38 85 47 C81 68 67 82 50 91 C33 82 19 68 15 47 C13 38 12 30 15 20 Z"
 const WING := "M0 0 C2 -15 14 -25 34 -27 C32 -23 30 -20 27 -18 C30 -17 32 -17 34 -17 C31 -11 27 -9 22 -8 C25 -7 26 -7 28 -7 C24 0 18 2 13 2 C8 5 2 5 0 0 Z"
@@ -207,6 +207,39 @@ func _g_neutralize() -> void:
 	stroke("M35 53 Q32 60 35 68", [0.8, 2.4, 0.8], {"c1": Color(1, 1, 1, 0.9), "mat": GLOW}, 6)
 
 
+# (two small wings beating hard over a pair of bare feet that have left the ground)
+func _g_hover() -> void:
+	_at(Vector2(57, 47), 0.9, -0.5)
+	_ivory(WING, {"bevel": 3.0})
+	_at(Vector2(43, 47), 0.9, 0.5, true)
+	_ivory(WING, {"bevel": 3.0})
+	xf = Transform2D.IDENTITY
+	stroke("M14 43 Q11 54 17 63 M24 50 Q21 58 25 65 M86 43 Q89 54 83 63 M76 50 Q79 58 75 65", [0.8, 2.6, 0.8], {"c1": GOLD, "mat": GLOW, "line": 1.2}, 6)
+	stroke([ring(Vector2(50, 20), 11.0, 3.6, 24), ], 2.2, {"c1": GOLD, "c2": GOLD, "mat": GLOW, "line": 1.4})
+	_ivory("M40 34 C41 29 59 29 60 34 L64 62 C60 66 40 66 36 62 Z", {"bevel": 6.0})
+	stroke("M44 64 L40 78 L33 81", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
+	stroke("M56 64 L61 74 L56 84", [5.0, 4.6, 3.6], {"c1": Color(1.0, 0.87, 0.74), "c2": Color(0.93, 0.66, 0.52), "line": 1.5}, 3)
+
+
+# (three chains standing up out of a glowing crack in the ground, the middle one with its cuff open)
+func _g_chains() -> void:
+	stroke("M14 79 Q32 74 50 79 Q68 84 86 78", [1.0, 6.0, 1.0], {"c1": GOLD, "mat": GLOW, "line": 1.6}, 6)
+	for way: Array in [[Vector2(28, 76), Vector2(20, 52), Vector2(34, 34), 5], [Vector2(72, 76), Vector2(80, 52), Vector2(66, 34), 5], [Vector2(50, 77), Vector2(46, 54), Vector2(50, 40), 4]]:
+		for i in int(way[3]):
+			var k := (i + 0.5) / int(way[3])
+			var at: Vector2 = (way[0] as Vector2).bezier_interpolate(way[1], way[1], way[2], k)
+			var on: Vector2 = (way[0] as Vector2).bezier_interpolate(way[1], way[1], way[2], k + 0.05) - at
+			var turn := on.angle() + PI * 0.5
+			var link := PackedVector2Array()
+			for j in 17:
+				link.append(at + Vector2(cos(TAU * j / 16.0) * (4.6 if i % 2 == 0 else 2.2), sin(TAU * j / 16.0) * 6.2).rotated(turn))
+			stroke([link], 2.6, {"c1": GOLD, "c2": GOLD2, "mat": METAL, "line": 1.5})
+	var cuff := PackedVector2Array()
+	for j in 15:
+		cuff.append(Vector2(50, 26) + Vector2.from_angle(PI * 0.5 + 0.5 + (TAU - 1.9) * j / 14.0) * 12.5)
+	stroke([cuff], 5.0, {"c1": IVORY, "c2": GOLD2, "mat": METAL, "line": 1.8})
+
+
 # (a fist from the front, in a burst: not the dash's, which flies sideways with a wing)
 func _g_melee() -> void:
 	poly(star(Vector2(50, 50), 37.0, 9, 0.62, 0.1), {"c1": Color(1.0, 0.95, 0.65), "c2": GOLD2, "mat": GLOW, "bevel": 12.0, "line": 1.8})
@@ -283,6 +316,31 @@ func _g_fear() -> void:
 	poly("M34 47 C37 38 46 41 46 50 C43 56 35 55 34 47 Z M66 47 C63 38 54 41 54 50 C57 56 65 55 66 47 Z", {"c1": Color(0.3, 0.03, 0.12), "c2": PITCH, "mat": GLOW, "bevel": 30.0}, 5)
 	poly("M50 59 C57 58 60 64 58 71 C61 77 56 82 50 81 C44 82 39 77 42 71 C40 64 43 58 50 59 Z", {"c1": Color(0.3, 0.03, 0.12), "c2": PITCH, "mat": GLOW, "bevel": 30.0}, 6)
 	stroke("M33 38 L43 34 M67 38 L57 34", [1.0, 2.2], {"c1": Color(0.4, 0.2, 0.18)}, 1)
+
+
+# (an angel's smiling mask, its halo on a stick, held up before a horned head)
+func _g_guise() -> void:
+	_ember("M36 40 C27 34 24 24 28 12 C32 23 40 27 48 31 Z M70 36 C79 31 83 22 80 10 C75 20 68 24 60 28 Z", {"bevel": 4.0, "line": 1.6})
+	poly("M36 34 C48 26 64 27 72 37 C79 47 76 66 66 76 C58 83 46 82 40 74 C31 62 29 44 36 34 Z", {"c1": Color(0.86, 0.24, 0.16), "c2": Color(0.42, 0.06, 0.08), "bevel": 9.0, "line": 1.8})
+	poly(ring(Vector2(70, 46), 3.4, 2.4, 10), {"c1": HOT, "c2": EMBER2, "mat": GLOW, "line": 1.0}, 3)
+	poly(ring(Vector2(40, 27), 20, 5.6, 26, 0.0), {"c1": Color(1.0, 0.95, 0.66), "c2": Color(0.93, 0.68, 0.2), "bevel": 3.0, "line": 1.6, "mat": GLOW})
+	_bone("M22 42 C28 35 44 35 54 42 C58 54 54 71 45 80 C40 84 35 84 30 80 C22 71 18 55 22 42 Z", {"bevel": 8.0, "c1": Color(1.0, 0.97, 0.9), "c2": Color(0.9, 0.78, 0.62)})
+	poly("M26 54 C29 50 34 51 36 55 C33 58 28 58 26 54 Z M42 55 C44 51 49 50 51 54 C49 58 45 58 42 55 Z", {"c1": PITCH, "c2": PITCH, "bevel": 1.0, "line": 0.0})
+	stroke("M30 68 Q38 75 46 68", [1.2, 2.2, 1.2], {"c1": Color(0.62, 0.2, 0.16)}, 7)
+
+
+# (a hound at full stretch, a mane of fire down its back, one horn)
+func _g_hound() -> void:
+	_ember("M30 46 C26 36 18 34 13 38 C17 30 27 29 32 34 C31 26 38 22 43 20 C41 26 45 30 49 31 C52 26 58 25 63 26 C59 30 60 35 63 38 L58 50 L34 54 Z", {"mat": GLOW, "c1": Color(1.0, 0.66, 0.18), "bevel": 5.0})
+	var hide := {"c1": Color(0.66, 0.16, 0.11), "c2": Color(0.3, 0.04, 0.06), "line": 1.6}
+	stroke("M33 58 L21 66 L13 76", [5.4, 3.6, 2.6], hide, 4)
+	stroke("M37 59 L31 71 L20 80", [5.4, 3.8, 2.6], hide, 4)
+	stroke("M27 54 C18 52 12 46 12 38", [3.6, 2.6, 1.6], {"c1": Color(0.62, 0.14, 0.1), "c2": Color(0.3, 0.04, 0.06), "line": 1.4}, 7)
+	_bone("M25 53 C28 45 42 46 54 42 C61 40 65 33 71 31 L68 21 L77 29 L80 20 L83 31 L95 38 C97 41 95 45 91 45 L81 47 C78 54 70 61 61 61 C50 61 42 55 34 62 C28 65 23 60 25 53 Z", {"bevel": 6.0, "c1": Color(0.8, 0.22, 0.14), "c2": Color(0.36, 0.05, 0.07)})
+	stroke("M66 57 L77 64 L88 62", [5.0, 3.6, 2.6], hide, 4)
+	stroke("M61 59 L69 71 L80 74", [5.0, 3.6, 2.6], hide, 4)
+	poly(ring(Vector2(79, 37), 2.4, 2.0, 10), {"c1": HOT, "c2": EMBER2, "mat": GLOW, "line": 1.0}, 3)
+	stroke("M83 44 L93 42", 1.4, {"c1": PITCH}, 1)
 
 
 func _g_pour() -> void:

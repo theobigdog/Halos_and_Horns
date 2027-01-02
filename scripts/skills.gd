@@ -23,11 +23,17 @@ const SKILLS := {
 	"word": {"team": "angel", "label": "Holy Word", "cooldown": 8.0,
 		"desc": "Shout a holy word down your crosshair, up to 45 m away. Any demon it hits while flying (more than 2 m up) is struck out of the sky: it drops like a stone, can't fly again until it lands, and is stunned stiff for half a second."},
 	"kick": {"team": "angel", "label": "Holy Kick", "cooldown": 4.0,
-		"desc": "Boot a demon, disguised or not, away from you for 16 damage, so it can't rush you up close. With no demon in reach, the nearest loose prop goes flying instead."},
+		"desc": "Boot a demon, disguised or not, away from you for 20 damage, so it can't rush you up close. Kick it into something solid and it takes 12 more. With no demon in reach, the nearest loose prop goes flying instead."},
 	# (Ted's wife, Dec 14: "a hatred neutralizer skill for angels that completely wipes out the demon's hatred... When an
 	# angel uses this new skill, he incurs a two second exhausted debuff". Numbers are first guesses.)
 	"neutralize": {"team": "angel", "label": "Hatred Neutralizer", "cooldown": 12.0,
 		"desc": "Fire a short pulse of quenching holy light down your crosshair (about 10 m). Every demon it washes over loses ALL its Hatred: no flying, no Hatred skills until it fills back up (at the usual rate, or fast if it has a Hatred Surge). It costs you: for 2 seconds afterwards you're exhausted, with no blessing stamina and no throwing."},
+	# (Ted, Dec 31: "desperately flapping its fairly useless wings to hover for a couple seconds and get a good look around", "need a better name")
+	"hover": {"team": "angel", "label": "Wing and a Prayer", "cooldown": 9.0,
+		"desc": "Jump higher than you should and flap for dear life: your wings hold you up there for 2.5 seconds, long enough for a good look around, and you can throw from up there. Press it in mid-air for one more push up. Crouch to give up early. Everybody near can hear you flap."},
+	# (Ted, Dec 31: "might replace the vacuum orb"; both are in until he has tried them)
+	"chains": {"team": "angel", "label": "Righteous Chains", "cooldown": 9.0,
+		"desc": "Golden chains shoot up out of the ground where you aim, up to 18 m away, and stay for 4 seconds. Every demon within 3.5 m of the middle, disguised or not, drags along at a third of its speed and can't fly off. They never tell you whether they have hold of one: watch for something crawling away."},
 	# Not pickable: the second half of Holy Leap.
 	"stomp": {"team": "angel", "label": "Cloud Stomp", "cooldown": 0.0, "part_of": "leap"},
 	# ---- demons ----
@@ -47,6 +53,13 @@ const SKILLS := {
 		"desc": "Pour liquid fire out from under you for 4 seconds: it pools where you stand and leaves a burning trail wherever you run. An angel who sets foot in it loses ALL their Blessing at once, and it comes back slowly until 2 seconds after they're out. It burns for 6 seconds, and angels can jump over it."},
 	"powder": {"team": "demon", "label": "Blinding Powder", "cooldown": 10.0, "hatred": 35.0,
 		"desc": "Leave a cloud of glittering dust hanging in the air where you are, for 8 seconds. It goes off in the face of any angel who walks into it: a fiery flash, and their whole screen goes white, then slowly comes back. Each cloud gets each angel once."},
+	# (Ted, Dec 31: "converts to a hellhound and crawls on all fours", "need a better name", "a decent cd since this could create an imbalance")
+	"hound": {"team": "demon", "label": "Hound Out of Hell", "cooldown": 14.0, "hatred": 30.0,
+		"desc": "Drop on all fours and bolt: for 4 seconds you run a fifth faster, and you're so low that most of what they throw goes over your back. Disguised, you turn back into yourself first. No flying on four legs. Become a prop and it's over."},
+	# (Ted, Dec 31: "Change into the exact skin of a random Angel in the lobby. You can shoot blessings, but you can't do any damage, but you certainly hide
+	# well! It should last 8 seconds maybe?")
+	"guise": {"team": "demon", "label": "Skin Swap", "cooldown": 20.0, "hatred": 35.0,
+		"desc": "For 8 seconds you look exactly like one of the angels, picked at random: their outfit, their name over your head, their blessing in your hand. Left click throws it, and it hurts nobody. Your own side still sees you. Any other demon trick and it's over. What they throw still hurts."},
 	"possess": {"team": "demon", "label": "Possess", "cooldown": 1.5,
 		"desc": "Become a real prop instead of a copy (press its key while aiming at the prop). The one you leave behind slowly dissolves."},
 }
@@ -84,12 +97,13 @@ const SMITE_LOCKOUT := 1.5         # ...and their skills (and flying) are locked
 const SMITE_PUSH := 2.5            # m it shoves them outward
 const SCRIPTURE_SPEED := 24.0
 const SCRIPTURE_GRAVITY := 14.0
-const KICK_RANGE := 2.8
+const KICK_RANGE := 3.3           # (Ted: "the range is not great, so please slightly increase": it was 2.8)
 const FEAR_RADIUS := 10.0
 const FEAR_TIME := 2.0
 const FEAR_SHAKE := 1.6           # how hard a panicking angel's aim shakes (radians/second)
 const KICK_PUSH := 7.0            # how far a kicked demon flies
-const KICK_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)
+const KICK_DAMAGE := int(25 * ANGEL_DAMAGE + 0.5)   # (Ted: "it doesn't do enough damage": it was 20, so 16)
+const KICK_SLAM := int(15 * ANGEL_DAMAGE + 0.5)     # ...and this much more when it ends against something solid (Ted). First guesses
 # Flying Dash (Ted, Nov 28: "a little weak": further, and it hurts a demon you run into). First guesses.
 const DASH_DAMAGE := int(20 * ANGEL_DAMAGE + 0.5)   # a punch on the way through
 const DASH_HIT_REACH := 1.5       # how near your chest must pass to a demon's middle
@@ -109,6 +123,22 @@ const STOMP_BASE_HEIGHT := 5.0    # an ordinary leap comes down from about this 
 const STOMP_FULL_HEIGHT := 15.0   # from this high up (or more): double damage
 const STOMP_PUSH := 2.0           # m it shoves the demons it hurts (moved from main.gd for the Custom rules)
 const STOMP_STUN := 1.0           # s they can't use skills ("STUNNED!")
+# Skin Swap (Dec 31; Ted's guess)
+const GUISE_TIME := 8.0           # s
+# Hound Out of Hell (Dec 31; first guesses)
+const HOUND_TIME := 4.0           # s on all fours
+const HOUND_SPEED := 1.2          # times as fast as on two legs
+# Righteous Chains (Dec 31; first guesses)
+const CHAINS_REACH := 18.0        # m: how far away they can come up
+const CHAINS_RADIUS := 3.5        # m around the middle
+const CHAINS_TIME := 4.0          # s they stay
+const CHAINS_SLOW := 0.65         # the share of its speed a demon in them loses
+# Wing and a Prayer (Dec 31; first guesses)
+const HOVER_RISE := 3.5           # m it takes you up, from the ground or from wherever you are
+const HOVER_TIME := 2.5           # s it holds you there, once up
+const HOVER_SINK := 0.25          # m/s you come down meanwhile, for all your flapping
+const HOVER_BOB := 0.6            # m/s up and down with every beat
+const HOVER_STEER := 0.5          # of walking speed: all you can do up there is drift
 const LEAPER_JUMP := 12.0         # every jump with Holy Leap picked (normal: 5.6; Ted, Nov 18: "MUCH higher")
 const LEAPER_AIR_ACCEL := 40.0    # ...and steering in the air (normal: 12)
 # Hatred for naughtiness (handed out by the host)
@@ -170,7 +200,7 @@ const NEUTRALIZE_EXHAUST := 2.0    # seconds the angel is exhausted afterwards: 
 const NEUTRALIZE_HOST_SLACK := 0.2 # the host's own copy of the exhaustion ends this much early (its clock starts late)
 const MELEE_RANGE := 2.6
 const MELEE_DAMAGE := int(34 * ANGEL_DAMAGE + 0.5)   # four hits on a full-health demon
-const MELEE_COOLDOWN := 0.6
+const MELEE_COOLDOWN := 0.45   # (Ted: "cut the melee cooldown to about 75% of where it is": it was 0.6 from the start)
 
 
 # Cloud Stomp: how much it hurts a demon this far (sideways) from where it landed,
@@ -243,6 +273,51 @@ static func dash_hit_reach() -> float:
 
 static func melee_damage() -> int:
 	return roundi(MELEE_DAMAGE * GameRules.f("melee_damage") * SetBonuses.mult("melee_damage"))
+
+
+static func kick_range() -> float:
+	return KICK_RANGE * GameRules.f("kick_range")
+
+
+static func kick_damage(slammed := false) -> int:
+	return roundi(KICK_DAMAGE * GameRules.f("kick_damage") + (KICK_SLAM * GameRules.f("kick_slam") if slammed else 0.0))
+
+
+static func guise_time() -> float:
+	return GUISE_TIME * GameRules.f("guise_time")
+
+
+static func hound_time() -> float:
+	return HOUND_TIME * GameRules.f("hound_time")
+
+
+static func hound_speed() -> float:
+	return 1.0 + (HOUND_SPEED - 1.0) * GameRules.f("hound_speed")
+
+
+static func chains_reach() -> float:
+	return CHAINS_REACH * GameRules.f("chains_reach")
+
+
+static func chains_radius() -> float:
+	return CHAINS_RADIUS * GameRules.f("chains_radius")
+
+
+static func chains_time() -> float:
+	return CHAINS_TIME * GameRules.f("chains_time")
+
+
+static func chains_slow() -> float:
+	return clampf(CHAINS_SLOW * GameRules.f("chains_slow"), 0.0, 0.95)
+
+
+static func hover_time() -> float:
+	return HOVER_TIME * GameRules.f("hover_time")
+
+
+# How fast you leave the ground for it (m/s), with things falling at `pull` m/s2: as high up, whatever the rules make of gravity.
+static func hover_launch(pull: float) -> float:
+	return sqrt(2.0 * maxf(pull, 0.01) * HOVER_RISE * GameRules.f("hover_rise"))
 
 
 static func word_range() -> float:
@@ -371,7 +446,7 @@ static func smite_radius() -> float:
 
 
 static func fear_radius() -> float:
-	return FEAR_RADIUS * GameRules.f("fear_radius")
+	return FEAR_RADIUS * GameRules.f("fear_radius") * SetBonuses.mult("fear_radius")
 
 
 static func fear_time() -> float:
@@ -401,7 +476,7 @@ static func vacuum_radius_end() -> float:
 
 
 static func minion_lifetime() -> float:
-	return MINION_LIFETIME * GameRules.f("minion_time")
+	return MINION_LIFETIME * GameRules.f("minion_time") * SetBonuses.mult("minion_time")
 
 
 static func minion_health() -> float:

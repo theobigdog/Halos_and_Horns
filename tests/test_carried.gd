@@ -182,7 +182,7 @@ func _cane() -> void:
 						low = minf(low, l[i][0].y)
 		var over := []
 		for w in worst:
-			if worst[w] > (0.17 if w == "cheer" else 0.14 if w == "sneak" else 0.13) * 60.0 / fps:   # (first guesses; a jump of the old kind was three times its neighbours)
+			if worst[w] > (0.17 if w == "cheer" else 0.15 if w in ["sneak", "idle"] else 0.13) * 60.0 / fps:   # (down into a crouch and up again is 0.07 s since Dec 31, the cane with him; first guesses; a jump of the old kind was three times its neighbours)
 				over.append("%s %.3f" % [w, worst[w]])
 		check(over.is_empty(), "%d a second: no jump in any motion or change of motion (biggest %.3f) %s" % [fps, worst.values().max(), over])
 		check(low > -0.002, "%d a second: never into the ground (%.3f)" % [fps, low])

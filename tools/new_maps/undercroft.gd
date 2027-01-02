@@ -356,7 +356,7 @@ func _hall() -> void:
 	_rail(-6.2, 8.2, 90, 1.6)
 	for s in [-1.0, 1.0]:
 		_rail(s * 4.97, -9.2, 0, 2.45)
-		_rail(s * 2.3, -9.2, 0, 0.8)
+		_rail(s * 2.22, -9.2, 0, 1.04)   # (from the column to behind the stair's post: a gap beside it showed the floor below)
 		_rail(s * 4.97, 9.2, 0, 2.45)
 		_rail(s * 1.32, 9.2, 0, 2.64)
 	for x in [-6.2, 6.2]:   # (posts where the railings turn)

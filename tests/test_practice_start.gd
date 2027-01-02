@@ -43,7 +43,7 @@ func _angel() -> void:
 	await process_frame
 	await process_frame
 	check(not main.waiting_game.visible and main.relics.visible and main.status_label.visible, "...no Whack-an-Imp, the gauges and the clock are there")
-	check("Hunting" in main.status_label.text and "Demons left: %d" % main.BOT_COUNT in main.status_label.text and main.time_left > main.HUNT_TIME - 1.0, "...the clock runs from the whole hunt (%s)" % main.status_label.text)
+	check("Exorcising" in main.status_label.text and "Demons left: %d" % main.BOT_COUNT in main.status_label.text and main.time_left > main.HUNT_TIME - 1.0, "...the clock runs from the whole hunt (%s)" % main.status_label.text)
 	check("Find the %d demons" % main.BOT_COUNT in main.center_label.text, "...and says what to do (%s)" % main.center_label.text)
 	check(main.music._want == main.round_theme, "...to the hunt's music")
 	await seconds(LATE + 0.2)
@@ -71,7 +71,7 @@ func _demon() -> void:
 	await process_frame
 	await process_frame
 	check(not main.waiting_game.visible and main.relics.visible and main.status_label.visible, "...the gauges and the clock are there")
-	check("Hunting" in main.status_label.text and main.time_left > main.HUNT_TIME - 1.0, "...the clock runs from the whole hunt (%s)" % main.status_label.text)
+	check("Exorcising" in main.status_label.text and main.time_left > main.HUNT_TIME - 1.0, "...the clock runs from the whole hunt (%s)" % main.status_label.text)
 	check("Demon sandbox" in main.center_label.text, "...and says what to do (%s)" % main.center_label.text)
 	check(main.music._want == main.round_theme, "...to the hunt's music")
 	var prop: Node3D = null

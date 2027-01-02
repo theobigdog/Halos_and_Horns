@@ -67,7 +67,30 @@ func _power_up_looks() -> void:
 	main.powerups.show_item(901, "heal", Vector3(0, 0.45, 0))
 	var n: Node3D = main.powerups.items[901]
 	check(n.get_child(0) is MeshInstance3D and (n.get_child(0) as MeshInstance3D).mesh == meshes.find_key("heal"), "...and it is what blinks before one goes")
+	# through walls and props (Ted: so everybody knows where to go for one): a mark of its color that looks past what is in front of it, its name too,
+	# neither ever too small to see; and only what their own side is told of (who is told what: test_seen_online.gd)
+	var mark: MeshInstance3D = n.get_node_or_null("ThroughWalls")
+	var tag: Label3D = n.get_meta("tag")
+	check(mark != null and "depth_test_disabled" in (mark.material_override as ShaderMaterial).shader.code and tag.no_depth_test, "...its mark and its name show through walls and props")
+	check(pu.ANGEL_KINDS.all(func(k): return pu.team_of(k) == "angel") and "* hidden;" in looks.THROUGH, "...the mark only where something is in front of it")
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var was := root.get_camera_3d()
+	eye.current = true
+	var sizes := []
+	for far: float in [3.0, 60.0]:
+		eye.global_position = n.global_position + Vector3(0, 0, far)
+		main.powerups._process(0.0)
+		sizes.append(tag.pixel_size / far)
+	check(is_equal_approx(sizes[0] * 3.0, pu.TAG_SIZE) and sizes[1] > pu.TAG_SIZE / 15.0, "...its name as big as it was close by, and never smaller to the eye than from 13 m")
+	eye.free()
+	if was != null:
+		was.make_current()
 	main.powerups.hide_item(901, false)
+	main.powerups.forget_other_team("angel")
+	main.powerups.show_item(902, "heal", Vector3(0, 0.45, 0))
+	main.powerups.forget_other_team("angel")
+	check(not main.powerups.items.has(902), "...and it goes with the rest of it for somebody who changes sides")
 
 
 # The synth cadet's blessing (Dec 26): a look of its own, wired everywhere a blessing is, and nothing but a look.
@@ -119,6 +142,45 @@ func _synth_blessing() -> void:
 		check(a[0] <= b[0] * 1.5 and a[0] >= b[0] * 0.5 and a[1] <= Sounds.MAX_PEAK + 0.01, "...as loud as another blessing's (%.3f against %.3f, peak %.2f)" % [a[0], b[0], a[1]])
 
 
+# The Blessed Djinn's and the Valkyrie's blessings (Dec 31): the same rules as the synth wave's.
+func _own_blessing(kind: String, who: String, path: String, mesh: String) -> void:
+	var Blessings = load("res://scripts/blessings.gd")
+	var Projectile = load("res://scripts/projectile.gd")
+	var Sounds = load("res://scripts/blessing_sounds.gd")
+	var Characters = load("res://scripts/characters.gd")
+	var S = load(path)
+	check(kind in Blessings.names() and Characters.own_trail(who, "angel") == kind and Characters.TRAILS["angel"].any(func(t): return t[0] == kind),
+			"%s is a blessing in the Wardrobe, and %s brings it" % [kind, who])
+	var style: int = Projectile.LOOKS[kind]["style"]
+	check(Projectile.LOOKS.values().filter(func(l): return l["style"] == style).size() == 1 and Projectile.RIBBON_SHADER.contains("style == %d)" % style),
+			"...with a ribbon no other blessing has")
+	var shot = Projectile.new()
+	shot.kind = kind
+	shot.visual_only = true
+	main.add_child(shot)
+	shot.set_physics_process(false)
+	var plain = Projectile.new()
+	check(shot.damage == plain.damage and shot.gravity == plain.gravity and shot.size == plain.size and shot.velocity == plain.velocity, "...it hits, falls and hurts as any other blessing")
+	plain.free()
+	var m: Mesh = S.call(mesh)
+	check(shot.find_children("*", "MeshInstance3D", true, false).any(func(n): return n.mesh == m), "...thrown, it is its own thing")
+	var tris: int = m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+	check(tris <= 6000 and m.get_aabb().get_longest_axis_size() < 0.55, "...of %d triangles, hand-sized (%.2f m)" % [tris, m.get_aabb().get_longest_axis_size()])
+	check(not FileAccess.get_file_as_string(path).contains("\tinstance uniform") and not FileAccess.get_file_as_string(path).contains("\nuniform instance"), "...no per-instance numbers in its shaders")
+	var before := main.get_child_count()
+	for normal in [Vector3.UP, Vector3.DOWN, Vector3.BACK]:
+		S.impact(shot, main, Vector3(0, 1, 0), normal, false, 1.0)
+	check(main.get_child_count() > before + 15, "...it lands on a floor, a ceiling and a wall (%d bits of light)" % (main.get_child_count() - before))
+	shot.free()
+	for way in ["throw", "impact"]:
+		var mine: AudioStreamWAV = Sounds.call(way, kind)
+		var a := _loudness(mine)
+		var b := _loudness(Sounds.call(way, "mirror_ball"))
+		check(mine.data != (Sounds.call(way, "holy_light") as AudioStreamWAV).data and mine.get_length() < 1.0 and mine.data.decode_s16(mine.data.size() - 2) == 0,
+				"...its %s is a sound of its own (%.2f s)" % [way, mine.get_length()])
+		check(a[0] <= b[0] * 1.5 and a[0] >= b[0] * 0.5 and a[1] <= Sounds.MAX_PEAK + 0.01, "...as loud as another blessing's (%.3f against %.3f, peak %.2f)" % [a[0], b[0], a[1]])
+
+
 # [the RMS of a sound's loudest 50 ms, its peak]
 func _loudness(s: AudioStreamWAV) -> Array:
 	var n := s.data.size() / 2
@@ -139,13 +201,13 @@ func _loudness(s: AudioStreamWAV) -> Array:
 
 # The demon synth cadet's own flame (Dec 26): a flame like the others, in the lists, with a look of its own that is warmed up; no
 # bigger and no more of it than Hellfire, in the open or under a disguise. (The light it shows was measured in pictures.)
-func _overdrive_flame() -> void:
-	const KIND := "overdrive_flame"
+# (Dec 31: the Cursed Djinn's smoke and the Siren's fire are held to the same)
+func _own_flame(KIND: String, who: String) -> void:
 	var Effects = load("res://scripts/effects.gd")
 	var Characters = load("res://scripts/characters.gd")
 	var flames: Array = Characters.TRAILS["demon"]
 	var mine: Array = flames.filter(func(e): return e[0] == KIND)
-	check(mine.size() == 1 and Characters.own_trail("CadetDemon", "demon") == KIND, "the synth cadet's flame is in the demons' flames once, and the set brings it")
+	check(mine.size() == 1 and Characters.own_trail(who, "demon") == KIND, "%s, the flame of %s, is in the demons' flames once, and the set brings it" % [KIND, who])
 	var hexes := flames.map(func(e): return str(e[2]).to_lower())
 	check(hexes.count(str(mine[0][2]).to_lower()) == 1, "...a color no other flame has: the players' code finds a flame's look by its color")
 	check(Effects._kind_of_tint(Characters.trail_color("demon", {"trail": KIND})) == KIND, "...its color finds its look")
@@ -814,7 +876,10 @@ func _run() -> void:
 	shot.free()
 
 	_synth_blessing()
-	await _overdrive_flame()
+	_own_blessing("arc_spark", "DjinnAngel", "res://scripts/arc_spark.gd", "ring_mesh")
+	_own_blessing("singing_bolt", "Valkyrie", "res://scripts/singing_bolt.gd", "bolt_mesh")
+	for e in [["overdrive_flame", "CadetDemon"], ["curse_smoke", "DjinnDemon"], ["siren_song", "Siren"]]:
+		await _own_flame(e[0], e[1])
 
 	print("\n%s: %d failure(s)" % ["ALL PASSED" if failures == 0 else "SOME FAILED", failures])
 	quit(1 if failures > 0 else 0)

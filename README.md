@@ -2,7 +2,7 @@
 
 <img src="icon.png" width="128" alt="Halos & Horns icon: a trident threaded through a halo">
 
-A free, non-commercial prop-hunt game: demons possess everyday objects to hide, angels hunt them down.
+A free, non-commercial prop-hunt game: demons possess everyday objects to hide, angels exorcise them.
 Passion project, inspired by Witch It. Made in Godot 4.7.
 
 The latest version is always on the [Releases page](https://github.com/theobigdog/halos_and_horns/releases).
@@ -11,10 +11,10 @@ The latest version is always on the [Releases page](https://github.com/theobigdo
 
 - **Online play** for friends: one player opens a room, everyone else joins with its code. Windows and Linux play
   together.
-- **Mobification:** caught demons are redeemed and join the angels (about one angel per three players).
+- **Mobification:** caught demons are exorcised and join the angels (about one angel per three players).
 - **Skills:** pick two per side. Angels get Flying Dash, Alarm Cherub, Vacuum Orb, Leap of Faith, Holy Scripture,
-  Holy Kick, Holy Word and Hatred Neutralizer. Demons get Possess, Fly, Teleport, Minion, Hellfire, Liquid Fire,
-  Blinding Powder and Fear.
+  Holy Kick, Holy Word, Hatred Neutralizer, Righteous Chains and Wing and a Prayer. Demons get Possess, Fly,
+  Teleport, Minion, Hellfire, Liquid Fire, Blinding Powder, Hound Out of Hell, Skin Swap and Fear.
 - **Props that do things:** as a disguised demon, **E** lights a candle, opens a chest, takes a bite of food,
   launches a firework rocket or lights a fuse. It's risky, because it can give you away.
 - **Creative:** build your own maps from hundreds of props, structures, walk-in buildings, ground blocks, trees,

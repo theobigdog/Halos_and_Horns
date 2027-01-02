@@ -13,6 +13,8 @@ extends Control
 
 const Sfx = preload("res://scripts/sfx.gd")
 const BgTasks = preload("res://scripts/bg_tasks.gd")
+const BonkBonus = preload("res://scripts/bonk_bonus.gd")
+const PowerUps = preload("res://scripts/powerups.gd")
 
 signal finished_score(score: int)
 
@@ -21,6 +23,7 @@ var record := 0                   # the best going into this game: what you're t
 const VOLUME_DB := -9.0           # (Ted, Nov 26: "turn down the volume a little")
 var score := 0
 var combo := 0
+var wait := 30.0                  # s: how long this wait was to be (bonk_bonus.gd goes by it)
 
 const NONE := 0
 const IMP := 1
@@ -135,6 +138,7 @@ func _ready() -> void:
 func start(seconds_left: float) -> void:
 	_seconds_left = maxf(seconds_left, 0.0)
 	_total = maxf(seconds_left, 1.0)
+	wait = _total
 	_elapsed = 0.0
 	_spawn_timer = 0.7
 	record = best
@@ -763,6 +767,14 @@ func _draw_overlay() -> void:
 	# The record to beat (Ted, Nov 26: "so they could see how they did relative to the record"), and under
 	# your score, how far off it you are, or that you've beaten it.
 	_plaque(o, Rect2(w - margin - pw, margin, pw, ph), "RECORD", str(record), 0.0)
+	# ...and what a good game is worth (bonk_bonus.gd)
+	var aim := BonkBonus.next(score, wait)
+	var won := BonkBonus.earned(score, wait).map(func(k: String) -> String: return PowerUps.LABELS[k])
+	var prize := "%d bonks: start with %s" % [aim[0], PowerUps.LABELS[aim[1]]] if not aim.is_empty() else ""
+	if not won.is_empty():
+		prize = "Won: " + " + ".join(won) + ("" if aim.is_empty() else "   ·   " + "%d: %s too" % [aim[0], PowerUps.LABELS[aim[1]]])
+	if prize != "":
+		_text(o, Vector2(w * 0.5, ty + 62.0 * _s), prize, _fs(20), C_GOLD if not won.is_empty() else Color(0.75, 1.0, 0.8), maxi(int(6 * _s), 4))
 	var chase := ""
 	var chase_col := Color(0.55, 0.4, 0.7)
 	if score > record and record > 0:
@@ -796,7 +808,7 @@ func _draw_overlay() -> void:
 		o.draw_style_box(_box, Rect2(bx + inset, by + inset, maxf((bw - inset * 2.0) * frac, bh - inset * 2.0), bh - inset * 2.0))
 		o.draw_rect(Rect2(bx + inset + bh * 0.3, by + inset + 2.0 * _s, maxf((bw - inset * 2.0) * frac - bh * 0.6, 0.0), 3.0 * _s), Color(1, 1, 1, 0.45))
 	var secs := int(ceil(_seconds_left))
-	var msg := "The hunt begins in %d…" % secs if secs > 0 else "HERE WE GO!"
+	var msg := "The exorcism begins in %d…" % secs if secs > 0 else "HERE WE GO!"
 	var ms := 1.0
 	if secs <= 3:
 		ms = 1.0 + 0.25 * maxf(0.0, 1.0 - (fmod(_seconds_left, 1.0) if secs > 0 else 0.0) * 4.0) * (1.0 if secs > 0 else 0.0)

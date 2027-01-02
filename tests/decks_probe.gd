@@ -14,8 +14,8 @@ const MerryGoRound = preload("res://scripts/merry_go_round.gd")
 const PowerLinks = preload("res://scripts/power_links.gd")
 const PropLib = preload("res://scripts/prop_library.gd")
 
-const HIDE := 10.0           # (as test_decks_net.sh starts it: a guest isn't told how long the hunt was to be)
-const HUNT := 40.0
+const HIDE := 7.0           # (as test_decks_net.sh starts it: a guest isn't told how long the hunt was to be)
+const HUNT := 43.0          # (3 s longer, and sooner, since the angels come down out of the sky first: arrivals.gd)
 const OUT := 2.66            # m from the carousel's middle to its two crates, between its drum and its figures...
 const BEN := PI / 12.0       # ...and how far round it they are, as the map has them: each between two figures
 const CRATE := -PI / 12.0
@@ -193,7 +193,7 @@ func _look(t: float) -> void:
 				_off["Ben"][3] = _on("carousel", e[0]) - on
 				_off["Ben"][4] = []
 			_seen("Ben", _on("carousel", e[0]) - on, _turned("carousel", e[1]))
-		elif e[3] == "angel" and t > HIDE and t < SHOVE - 1.5 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
+		elif e[3] == "angel" and t > HIDE + 3.0 and t < SHOVE - 1.5 and (e[0] as Vector3).y > MerryGoRound.TOP - 0.1:
 			var at := _on("merry_go_round", e[0])
 			if at.length() < MerryGoRound.R:
 				if _cal_since == 0.0:

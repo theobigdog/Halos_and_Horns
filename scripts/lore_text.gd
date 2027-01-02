@@ -68,7 +68,7 @@ const CHAPTERS := [
 	{"id": "waking", "title": "Waking Up Good",
 		"page": [
 			"A demon who gets caught doesn't stay caught. He goes down as a gravy boat, and he gets up as an angel: halo straight, feathers in, and slightly offended.",
-			"He'll be very good at hunting, since he knows all the best spots. What he'll be bad at is roofs. In the first week they all step off one, out of habit.",
+			"He'll be very good at exorcising, since he knows all the best spots. What he'll be bad at is roofs. In the first week they all step off one, out of habit.",
 			"Marjoram has asked hundreds of them what it was like, the flying going out of them. She expected \"cold,\" or \"sad.\" This is what they say:",
 			"- \"Like handing somebody my coat.\"",
 			"- \"Like when you say, here, hold this a minute.\"",

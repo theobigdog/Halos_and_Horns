@@ -138,12 +138,12 @@ if grep -q 'lit the fuse' "$OUT/Ben.log"; then
 	check "the host lit Ben's fuse" "grep -q '\[host\] Ben lit a fuse' '$OUT/host.log'"
 	check "the others saw his prop animate" "grep -q 'a prop animated' '$OUT/Ava.log'"
 	# (an angel can still redeem him in the 1.5 s before the bang: then there's no bang to check)
-	if ! awk '/lit the fuse/{f=1;next} f&&/redeemed Ben|Ben blew up/{print;exit}' "$OUT/Ben.log" | grep -q 'redeemed Ben'; then
+	if ! awk '/lit the fuse/{f=1;next} f&&/exorcised Ben|Ben blew up/{print;exit}' "$OUT/Ben.log" | grep -q 'exorcised Ben'; then
 		check "Ben blew up (and was caught)" "grep -q '\[host\] Ben blew up' '$OUT/host.log'"
 		check "everyone heard about it" "grep -q 'Ben blew up!' '$OUT/Ava.log'"
 	fi
 fi
-check "everyone hears who redeemed whom" "grep -qE '\\[news\\] [A-Za-z]+ redeemed [A-Za-z]+!' '$OUT/Ava.log'"
+check "everyone hears who exorcised whom" "grep -qE '\\[news\\] [A-Za-z]+ exorcised [A-Za-z]+!' '$OUT/Ava.log'"
 if [ $(grep -c 'was caught' "$OUT/host.log") -ge 2 ]; then
 	check "everyone hears who the last demon is" "grep -q 'LAST demon standing' '$OUT/Cal.log'"
 fi

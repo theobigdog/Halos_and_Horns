@@ -104,6 +104,9 @@ const TALL := {
 	"SnowAngel": "res://scripts/tall/snow_angel.gd",
 	# Dec 26: a synth space cadet for each team (cadet_look.gd): the clean signal and the same patch overdriven
 	"CadetAngel": "res://scripts/tall/cadet_angel.gd", "CadetDemon": "res://scripts/tall/cadet_demon.gd",
+	# Dec 31: two pairs on the shared figures, a welder djinn for each team and two singers
+	"DjinnAngel": "res://scripts/tall/djinn_angel.gd", "DjinnDemon": "res://scripts/tall/djinn_demon.gd",
+	"Valkyrie": "res://scripts/tall/valkyrie.gd", "Siren": "res://scripts/tall/siren.gd",
 	"FerretWitch": "res://scripts/tall/ferret_witch.gd",
 	# Dec 10 (Ted: "...maybe some Trickster demon to match?" the animal keeper): a fox trickster, a body of its own
 	"FoxfireSwindler": "res://scripts/tall/vixen.gd",
@@ -184,6 +187,7 @@ const TALL_FIGURE := {
 	"ElementalEarth": "man", "ElementalAir": "man",
 	"Harpist": "woman", "MoonPriestess": "woman", "NightGuardian": "man", "RoadCaptain": "man", "DiscoAngel": "man", "SnowAngel": "woman",
 	"CadetAngel": "man", "CadetDemon": "man",
+	"DjinnAngel": "man", "DjinnDemon": "man", "Valkyrie": "woman", "Siren": "woman",
 	"CamoStoneMan": "man", "CamoStoneWoman": "woman", "CamoWoodMan": "man", "CamoWoodWoman": "woman",
 	"CamoMossMan": "man", "CamoMossWoman": "woman", "CamoBrickMan": "man", "CamoBrickWoman": "woman",
 	"CamoSootMan": "man", "CamoSootWoman": "woman", "CamoSandMan": "man", "CamoSandWoman": "woman",
@@ -205,6 +209,9 @@ const TALL_FIGURE := {
 # a team's first top and bottom are what a basic head from another body comes with. Never a matching set, never an aura.
 const ANY_BODY := "any"
 const CUT_BODIES := ["man", "woman", "angel_starter", "demon_starter"]
+# The starter sets go with a man's and a woman's pieces too (Ted, Dec 31): a body of their own among themselves, moved onto the other
+# one's with anything of his or hers on (tall/starter/refit.gd; worn_body says which).
+const STARTER_BODIES := ["angel_starter", "demon_starter"]
 const BASICS := {"angel": [["TeeAngel", "upper"], ["HoodieAngel", "upper"], ["HenleyAngel", "upper"], ["SweaterAngel", "upper"], ["ShirtAngel", "upper"], ["JeansAngel", "lower"], ["ShortsAngel", "lower"], ["JoggersAngel", "lower"], ["PleatsAngel", "lower"]], "demon": [["TeeDemon", "upper"], ["HoodieDemon", "upper"], ["TankDemon", "upper"], ["FlannelDemon", "upper"], ["ZipDemon", "upper"], ["JeansDemon", "lower"], ["ShortsDemon", "lower"], ["CargoDemon", "lower"], ["LeggingsDemon", "lower"]]}
 const BASIC_HEADS := ["BasicManAngel", "BasicWomanAngel", "BasicGlowAngel", "BasicManDemon", "BasicWomanDemon", "BasicEmberDemon", "BasicElderAngel", "BasicBuzzAngel", "BasicPonyAngel", "BasicCurlsAngel", "BasicDustAngel", "BasicBruiserDemon", "BasicLocsDemon", "BasicWildDemon", "BasicPonyDemon", "BasicBurnDemon"]   # the ordinary heads that go with them (LISTED_HEADS lists them; on a man's or woman's body)
 const BODY_LABELS := {"any": "any body but a creature's own", "classic": "the classic body", "man": "the tall men's body", "woman": "the tall women's body",
@@ -230,7 +237,7 @@ const LISTED_HEADS := {
 		["ChoirCherub", "Choir Cherub"], ["RisingPhoenix", ""], ["PegasusKnight", ""],
 		["SeasonSpring", ""], ["SeasonSummer", ""], ["SeasonAutumn", ""], ["SeasonWinter", ""], ["PrismaticSeraph", ""],
 		["SunPriestess", ""], ["LanternGuide", ""], ["Alchemist", ""], ["VeiledWarden", ""], ["SquirrelAngel", ""], ["Friskers", ""], ["Boop", ""], ["SysopSeraph", ""], ["SugarwingSeraph", ""], ["DoomHerald", ""], ["RainbowKeeper", ""], ["TheoAngel", ""],
-		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""], ["CadetAngel", ""],
+		["Harpist", ""], ["MoonPriestess", ""], ["NightGuardian", ""], ["RoadCaptain", ""], ["DiscoAngel", ""], ["SnowAngel", ""], ["CadetAngel", ""], ["DjinnAngel", ""], ["Valkyrie", ""],
 		["AngelNovice", ""], ["AngelSentinel", ""], ["AngelPilgrim", ""], ["AngelHerald", ""],
 		["TallKnightBare", "Blonde"], ["TallMageBare", "Bookworm"],
 			["BasicManAngel", ""], ["BasicWomanAngel", ""], ["BasicGlowAngel", ""], ["BasicElderAngel", ""], ["BasicBuzzAngel", ""], ["BasicPonyAngel", ""], ["BasicCurlsAngel", ""], ["BasicDustAngel", ""]],
@@ -238,7 +245,7 @@ const LISTED_HEADS := {
 		["Gargoyle", "Cathedral Gargoyle"], ["FallenPaladin", "Fallen Paladin"], ["ImpBandleader", "Imp Bandleader"],
 		["TallSkeletonMinion", "Skeleton Minion"], ["HellReceptionist", "Karen"], ["InfernalDragon", ""], ["Hellhound", ""],
 		["ElementalFire", ""], ["ElementalWater", ""], ["ElementalEarth", ""], ["ElementalAir", ""], ["PrismaticFiend", ""],
-		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""], ["CadetDemon", ""],
+		["ZombieDemon", ""], ["MummyDemon", ""], ["FrostDemon", ""], ["VenomDemon", "Poison Arrow Demon"], ["LanternGhost", ""], ["BogBrute", ""], ["PlagueDoctor", ""], ["FoxfireSwindler", ""], ["SkunkDemon", ""], ["Jess", ""], ["GloatImp", ""], ["BrimstoneSaucier", ""], ["PanTrickster", ""], ["FerretWitch", ""], ["TheoDemon", ""], ["CadetDemon", ""], ["DjinnDemon", ""], ["Siren", ""],
 		["CamoStoneMan", ""], ["CamoStoneWoman", ""], ["CamoWoodMan", ""], ["CamoWoodWoman", ""], ["CamoMossMan", ""],
 		["CamoMossWoman", ""], ["CamoBrickMan", ""], ["CamoBrickWoman", ""], ["CamoSootMan", ""], ["CamoSootWoman", ""],
 		["CamoSandMan", ""], ["CamoSandWoman", ""], ["CamoPlasterMan", ""], ["CamoPlasterWoman", ""],
@@ -261,7 +268,7 @@ const LISTED_BODIES := {
 		["SeasonAutumn", "SeasonAutumn"], ["SeasonWinter", "SeasonWinter"], ["PrismaticSeraph", "PrismaticSeraph"],
 		["SunPriestess", "SunPriestess"], ["LanternGuide", "LanternGuide"], ["Alchemist", "Alchemist"], ["VeiledWarden", "VeiledWarden"],
 		["SquirrelAngel", "SquirrelAngel"], ["Friskers", "Friskers"], ["Boop", "Boop"], ["SysopSeraph", "SysopSeraph"], ["SugarwingSeraph", "SugarwingSeraph"], ["DoomHerald", "DoomHerald"], ["RainbowKeeper", "RainbowKeeper"], ["TheoAngel", "TheoAngel"],
-		["Harpist", "Harpist"], ["MoonPriestess", "MoonPriestess"], ["NightGuardian", "NightGuardian"], ["RoadCaptain", "RoadCaptain"], ["DiscoAngel", "DiscoAngel"], ["SnowAngel", "SnowAngel"], ["CadetAngel", "CadetAngel"],
+		["Harpist", "Harpist"], ["MoonPriestess", "MoonPriestess"], ["NightGuardian", "NightGuardian"], ["RoadCaptain", "RoadCaptain"], ["DiscoAngel", "DiscoAngel"], ["SnowAngel", "SnowAngel"], ["CadetAngel", "CadetAngel"], ["DjinnAngel", "DjinnAngel"], ["Valkyrie", "Valkyrie"],
 		["AngelNovice", "AngelNovice"], ["AngelSentinel", "AngelSentinel"], ["AngelPilgrim", "AngelPilgrim"], ["AngelHerald", "AngelHerald"]],
 	"demon": [["Krampus", "Krampus"], ["DeepLure", "DeepLureVesper"], ["MagmaGolem", "MagmaGolem"], ["Gargoyle", "Gargoyle"],
 		["FallenPaladin", "FallenPaladin"], ["ImpBandleader", "ImpBandleader"], ["TallSkeletonMinion", "TallSkeletonMinion"],
@@ -270,7 +277,7 @@ const LISTED_BODIES := {
 		["ElementalAir", "ElementalAir"], ["PrismaticFiend", "PrismaticFiend"],
 		["ZombieDemon", "ZombieDemon"], ["MummyDemon", "MummyDemon"], ["FrostDemon", "FrostDemon"],
 		["VenomDemon", "VenomDemon"], ["LanternGhost", "LanternGhost"], ["BogBrute", "BogBrute"],
-		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"], ["GloatImp", "GloatImp"], ["BrimstoneSaucier", "BrimstoneSaucier"], ["PanTrickster", "PanTrickster"], ["FerretWitch", "FerretWitch"], ["TheoDemon", "TheoDemon"], ["CadetDemon", "CadetDemon"],
+		["PlagueDoctor", "PlagueDoctor"], ["FoxfireSwindler", "FoxfireSwindler"], ["SkunkDemon", "SkunkDemon"], ["Jess", "Jess"], ["GloatImp", "GloatImp"], ["BrimstoneSaucier", "BrimstoneSaucier"], ["PanTrickster", "PanTrickster"], ["FerretWitch", "FerretWitch"], ["TheoDemon", "TheoDemon"], ["CadetDemon", "CadetDemon"], ["DjinnDemon", "DjinnDemon"], ["Siren", "Siren"],
 		["CamoStoneMan", "CamoStoneMan"], ["CamoStoneWoman", "CamoStoneWoman"], ["CamoWoodMan", "CamoWoodMan"], ["CamoWoodWoman", "CamoWoodWoman"],
 		["CamoMossMan", "CamoMossMan"], ["CamoMossWoman", "CamoMossWoman"], ["CamoBrickMan", "CamoBrickMan"], ["CamoBrickWoman", "CamoBrickWoman"],
 		["CamoSootMan", "CamoSootMan"], ["CamoSootWoman", "CamoSootWoman"], ["CamoSandMan", "CamoSandMan"], ["CamoSandWoman", "CamoSandWoman"],
@@ -373,7 +380,8 @@ const TRAILS := {
 		["rainbow_bubble", "Dancing Rainbows", "#7af0c8"], ["rolling_pin", "Sugarwing's Staff", "#d9a066"],
 		["harp_note", "Harpist's Strings", "#ffd76a"], ["moon_crescent", "Crescent Moon", "#b9c8ff"], ["coffee_cup", "Coffee Cup", "#e0453a"], ["chrome_wheel", "Road Rage", "#c4ccd6"], ["mirror_ball", "Disco Destroyer", "#ff7ae0"], ["snowball", "Snowball", "#a9e2ff"],
 		["circuit_block", "Circuit Splash", "#ff3324"],
-		["synth_wave", "Oddy's Orb", "#ffae42"]],
+		["synth_wave", "Oddy's Orb", "#ffae42"],
+		["arc_spark", "Arc Spark", "#ffd9a0"], ["singing_bolt", "Singing Bolt", "#9fd4ff"]],
 	"demon": [["fire", "Hellfire", "#ff6a1a"], ["blue", "Blue", "#4aa8ff"], ["green", "Green", "#5aff5a"], ["purple", "Purple", "#c060ff"],
 		["crimson", "Crimson", "#e8203a"], ["gold", "Gold", "#ffc21a"], ["white_hot", "White-hot", "#fff3dc"], ["pink", "Pink", "#ff4fb8"],
 		["smoke", "Black Smoke", "#3a3038"],
@@ -387,7 +395,9 @@ const TRAILS := {
 		# (Dec 25, Ted: The Griefer's own flame, purple and green. Its name is written here and nowhere else.)
 		["griefer_flame", "Sour Grapes", "#8a3df0"],
 		# (Dec 26: the Oddest Cadet's, magenta to orange, its tongues clipped flat like an overdriven wave)
-		["overdrive_flame", "Overdrive", "#ff3d9a"]],
+		["overdrive_flame", "Overdrive", "#ff3d9a"],
+		# (Dec 31: the Cursed Djinn's and the Siren's)
+		["curse_smoke", "Cursed Smoke", "#4a5cff"], ["siren_song", "Siren Song", "#3fb4ff"]],
 }
 
 static var _sources := {}          # name -> an instance of that character, kept to copy parts from
@@ -701,28 +711,46 @@ static func basics(slot: String, role: String) -> Array:
 	return BASICS[role].filter(func(e): return e[1] == slot and is_tall(e[0])).map(func(e): return e[0])
 
 
-# Do an upper or lower made for `piece_kind` and a body of `kind` go together (a basic: with any body it is cut for)?
+# The bodies a piece made for `kind` can be on, its own first: a basic top or bottom on any it is cut for, a starter's piece on its own,
+# a man's and a woman's, a skull on the bones' own and a man's (v0.15, Dec 17: the owner-only set's note, Ted's yes; one way
+# across: a man's head on the bones' body took the bones' colour and looked wrong).
+static func bodies_for(kind: String, head := false) -> Array:
+	if kind == ANY_BODY:
+		return CUT_BODIES
+	if kind in STARTER_BODIES:
+		return [kind, "man", "woman"]
+	if kind == "skeleton" and head:
+		return ["skeleton", "man"]
+	return [kind]
+
+
+# The one body all of an outfit's pieces can be on (its head's own, if they can), or "".
+static func body_of(o: Dictionary) -> String:
+	var upper := bodies_for(body_kind(str(o.get("upper", ""))))
+	var lower := bodies_for(body_kind(str(o.get("lower", ""))))
+	for b in bodies_for(body_kind(str(o["head"])), true):
+		if b in upper and b in lower:
+			return b
+	return ""
+
+
+# Do an upper or lower made for `piece_kind` and pieces made for `kind` go together?
 static func piece_fits(piece_kind: String, kind: String) -> bool:
-	return piece_kind == kind or (piece_kind == ANY_BODY and kind in CUT_BODIES)
+	return bodies_for(piece_kind).any(func(b): return b in bodies_for(kind))
 
 
-# The body an outfit is really on: its head's, but a skull with anything other than bones under it is on the men's
-# (head_fits), and so is a skull with only basics.
+# The body an outfit is really on.
 static func worn_body(o: Dictionary) -> String:
-	var kind := body_kind(str(o["head"]))
-	if kind == "skeleton":
-		for s in ["upper", "lower"]:
-			if body_kind(str(o.get(s, ""))) in ["man", ANY_BODY]:
-				return "man"
-	return kind
+	var b := body_of(o)
+	if b != "":
+		return b
+	var kind := body_kind(str(o["head"]))   # (pieces that don't go together, on their way to one body: _fit_body)
+	return "man" if kind == "skeleton" and ["upper", "lower"].any(func(s): return body_kind(str(o.get(s, ""))) in ["man", ANY_BODY]) else kind
 
 
-# May a head made for body `head_kind` sit on body `body_kind`? Its own, and (v0.15, Dec 17: the owner-only set's note,
-# Ted's yes) one way across: a skull on any men's body (the bones' own body keeps skulls only: a man's head on it took
-# the bones' colour and looked wrong).
+# May a head made for body `head_kind` sit on pieces made for `kind`?
 static func head_fits(head_kind: String, kind: String) -> bool:
-	return head_kind == kind or (head_kind == "skeleton" and kind == "man") \
-			or (kind == ANY_BODY and (head_kind == "skeleton" or head_kind in CUT_BODIES))
+	return bodies_for(head_kind, true).any(func(b): return b in bodies_for(kind))
 
 
 static func body_label(kind: String) -> String:
@@ -801,10 +829,10 @@ const OWN_TRAILS := {"GlassSaint": "stained_glass", "StormSeraph": "storm_bolt",
 	"PegasusKnight": "unicorn_horn", "LanternGuide": "lantern", "VeiledWarden": "warden_orb", "Alchemist": "potion", "SquirrelAngel": "acorn",
 	"DoomHerald": "herald_dagger", "RainbowKeeper": "rainbow_bubble", "SugarwingSeraph": "rolling_pin",
 	"Harpist": "harp_note", "MoonPriestess": "moon_crescent", "NightGuardian": "coffee_cup", "RoadCaptain": "chrome_wheel", "DiscoAngel": "mirror_ball", "SnowAngel": "snowball",
-	"TheoAngel": "circuit_block", "CadetAngel": "synth_wave",
+	"TheoAngel": "circuit_block", "CadetAngel": "synth_wave", "DjinnAngel": "arc_spark", "Valkyrie": "singing_bolt",
 	"PrismaticSeraph": "prismatic", "MagmaGolem": "magma", "DeepLure": "abyss_glow", "PrismaticFiend": "prismatic_flame",
 	"FoxfireSwindler": "coin_toss", "ElementalWater": "bubble_spray", "BogBrute": "swamp_gas", "SkunkDemon": "swamp_gas",
-	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "griefer_flame", "CadetDemon": "overdrive_flame",
+	"FrostDemon": "frostfire", "VenomDemon": "venom_flame", "LanternGhost": "ghostfire", "TheoDemon": "griefer_flame", "CadetDemon": "overdrive_flame", "DjinnDemon": "curse_smoke", "Siren": "siren_song",
 	"InfernalDragon": "dragonfire"}
 # What was a character's own before they got a new one: it still completes their set, so nobody who has the whole set loses
 # its aura and team bonus to an update, and the set wears it while its owner hasn't got the new one (Dec 25: The Griefer
@@ -835,11 +863,8 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 	var kind := body_kind(v)
 	var d := classic_outfit(role)
 	var c := v.get_slice(":", 0)
-	if by == "head" and kind != "classic":
-		# (a head that fits the body already worn, its upper and lower one body: a skull on a man's, head_fits)
-		var bu := body_kind(str(o["upper"]))
-		if bu != kind and bu == body_kind(str(o["lower"])) and head_fits(kind, bu):
-			return o
+	if kind != "classic" and body_of(o) != "":
+		return o   # (one body holds all of it)
 	if kind == ANY_BODY:   # (a basic: it takes the body of the head worn; no head it can go under: a basic head's)
 		if not head_fits(body_kind(str(o["head"])), kind):
 			o["head"] = _basic_head(role)
@@ -860,6 +885,10 @@ static func _fit_body(o: Dictionary, by: String, role: String) -> Dictionary:
 			o[s] = c if s == "head" or (_piece_ok(s, c, role) and piece_fits(body_kind(c), kind) and not is_basic(c)) else _first_piece(s, kind, role, c)
 		else:
 			o[s] = c if options(s, role).any(func(opt): return opt[0] == c) else d[s]
+	if kind != "classic" and body_of(o) == "":   # (a starter's piece goes with a man's and with a woman's, but those two not with each other)
+		for s in BODY_SLOTS:
+			if s != by:
+				o[s] = c if s == "head" or _piece_ok(s, c, role) else _first_piece(s, body_kind(str(o[by])), role, c)
 	return o
 
 
@@ -941,6 +970,7 @@ const SKIN_TWINS := {
 	"own:SysopSeraph": "peach",
 	"own:SugarwingSeraph": "peach", "own:TheoAngel": "peach",
 	"own:Harpist": "pale", "own:MoonPriestess": "pale", "own:NightGuardian": "peach", "own:RoadCaptain": "peach", "own:DiscoAngel": "bronze", "own:SnowAngel": "pale",
+	"own:DjinnAngel": "bronze", "own:Valkyrie": "pale", "own:DjinnDemon": "own:FrostDemon", "own:Siren": "ghost",   # (Dec 31)
 	"own:CadetAngel": "peach", "own:CadetDemon": "hellred",   # (Dec 26: gloved and helmeted, no skin of theirs shows)
 	# Dec 15 (Ted: "too many red-skin options for the demons ... trim those down to just a few that actually look
 	# different", and drop a dark one or two that are hard to tell apart): each to the nearest kept card by CIEDE2000
@@ -1413,7 +1443,7 @@ static var yield_build := Callable()
 
 
 static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String, outfit: Dictionary) -> Node3D:
-	TallRig.apply(base, TallRig.WOMAN_IN if body_kind(str(outfit["head"])) == "woman" else 0.0)
+	TallRig.apply(base, TallRig.WOMAN_IN if worn_body(outfit) == "woman" else 0.0)
 	base.scale *= TALL_SIZE
 	_helper_bones(sk)
 	sk.set_meta("hh_body", worn_body(outfit))   # (what a basic piece cuts itself for)
@@ -1432,6 +1462,8 @@ static func _build_tall(rig: Node3D, base: Node3D, sk: Skeleton3D, role: String,
 		PieceCache.add(ps[slot], sk, slot, role, skin_col if ps[slot] == s else natural)
 	_move_legs(sk, role, str(outfit["upper"]), str(outfit["lower"]), skin_col if ps["lower"] == s else natural)
 	_ensure_sway(sk, [ps["upper"], ps["lower"]])
+	if worn_body(outfit) in ["man", "woman"] and body_kind(str(outfit["upper"])) in STARTER_BODIES:
+		load(PieceCache.REFIT).finish(sk, ps["upper"], ps["lower"])
 	# (a basic piece settles over what it is worn with, once all of it is on: here, on the worker, not as it is shown)
 	for n in sk.get_children():
 		if n.has_method("fit_now"):

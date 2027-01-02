@@ -273,7 +273,8 @@ func _in_a_round() -> void:
 	for key in [KEY_G, KEY_R, KEY_E, KEY_T, KEY_SPACE, KEY_ENTER]:
 		await press(key)
 	check(page.card != null and page.card.id == "word" and main.shrine_panel.visible and main.state == round_state and not main.chat_edit.visible, "no key pressed in it reaches the round")
-	check(main.player.global_position.distance_to(where) < 0.5, "nor moves you")
+	var went: Vector3 = main.player.global_position - where   # (the hunt begins with a fall out of the sky: straight down)
+	check(Vector2(went.x, went.z).length() < 0.5, "nor moves you")
 	await press(KEY_ESCAPE)
 	check(page.card == null and main.menus.base == "" and main.shrine_panel.visible, "Esc closes it, and leaves the shrine open")
 	check(main.menus.get_index() < main.shrine_panel.get_index(), "...with the menus under it again, as before")

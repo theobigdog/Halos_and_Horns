@@ -37,6 +37,8 @@ static var WingFold: GDScript:
 		if WingFold == null:
 			WingFold = load("res://scripts/wing_fold.gd")
 		return WingFold
+const FastFlight = preload("res://scripts/fast_flight.gd")
+const HoverFlap = preload("res://scripts/hover_flap.gd")
 const META := "wing_rig"
 
 # Bursts (Ted, Dec 6: "make the wings of angels flap a bit, when they jump, or especially when a dash or holy leap are
@@ -88,6 +90,7 @@ var _burst_t := -1.0
 var _burst_p := 0.0
 var _fly_w := 0.0
 var _air_w := 0.0
+var _hard := 0.0                   # flying at a run (fast_flight.gd): bigger, quicker beats
 var _move_w := 0.0
 var _tuck_w := 0.0
 # the chest's rocking, ridden out (see _calm_basis)
@@ -509,6 +512,11 @@ static func _skinned(src: Mesh, desc: Dictionary, side: float, xf: Transform3D) 
 		right.resize(n)
 		for i in n:
 			right[i] = Vector3(verts[i].x * side, verts[i].y, verts[i].z)
+		if desc["kind"] == "membrane" and arr[Mesh.ARRAY_TEX_UV] != null and WingFold._is_skin(arr[Mesh.ARRAY_TEX_UV]):
+			_before_bones(right, arr, desc, span)
+			for i in n:
+				verts[i] = Vector3(right[i].x * side, right[i].y, right[i].z)
+			arr[Mesh.ARRAY_VERTEX] = verts
 		var wts: Array
 		if desc["kind"] == "feather":
 			wts = _feather_weights(right, arr[Mesh.ARRAY_INDEX], j, span)
@@ -582,6 +590,30 @@ static func _skinned(src: Mesh, desc: Dictionary, side: float, xf: Transform3D) 
 		out.surface_set_material(s, src.surface_get_material(s))
 	_skinned_cache[key] = out
 	return out
+
+
+# The skin of a demon's wing lies in front of its bones, on the body's side (Ted, Dec 31: "The boney-spine parts of the Trickster's wings
+# are clipping into the fleshy part... please fix all demon wings with this same issue"). Every skin's script lets it billow back from
+# bone to bone, as a bat's does; half shut, as they run or come to a stop, the slack by the body then lay over the arm. So what is behind
+# the bone nearest to it goes as far in front of it, and a little further quickly, clear of the bone's own thickness.
+const SKIN_CLEAR := 0.05          # of the arm's length
+
+static func _before_bones(right: PackedVector3Array, arr: Array, desc: Dictionary, span: float) -> void:
+	var bones = WingFold.bones_of(desc, 1.0, WingFold.FIT)
+	var nr = arr[Mesh.ARRAY_NORMAL]
+	var done := {}
+	for i in right.size():
+		var p := right[i]
+		var z = done.get(p)
+		if z == null:
+			var near: Array = bones.nearest(p)
+			var bz: float = WingFold.Bones.at(bones.open[near[0]], near[1]).z
+			z = [maxf(p.z - bz, minf(sqrt(near[2]) * 0.6, SKIN_CLEAR * span)) + bz, p.z < bz]
+			done[p] = z
+		right[i].z = z[0]
+		if z[1] and nr is PackedVector3Array:
+			nr[i] = Vector3(-nr[i].x, -nr[i].y, nr[i].z)
+	arr[Mesh.ARRAY_NORMAL] = nr
 
 
 # Feathers: each one is an island of the mesh. It goes with the bone its root (the end nearest the wing's leading
@@ -737,7 +769,7 @@ static func _chain(s: float) -> Dictionary:
 
 # A wing burst (0..1: about 0.45 a plain jump, 1 a dash or Holy Leap). A weaker one doesn't cut a stronger one short.
 func burst(power: float) -> void:
-	if _wings.is_empty() or rig.flying:
+	if _wings.is_empty() or rig.flying or rig.hovering:
 		return
 	if _burst_t >= 0.0 and _burst_t < 0.12:
 		_burst_p = maxf(_burst_p, power)   # (still taking off: the launch may yet turn out bigger)
@@ -772,7 +804,7 @@ func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	var vel: Vector3 = rig._vel
 	var air: float = rig._air
 	var speed: float = rig._speed
-	var flying: bool = rig.flying
+	var flying: bool = rig.flying or rig.hovering
 	var in_air := air > 0.2
 	var bat := _style == "membrane"
 	# the state's weights, eased
@@ -800,9 +832,10 @@ func update(delta: float, grounded: bool, own: bool, pos: Vector3) -> void:
 	if _fly_w > 0.001 and _burst_t < 0.0:
 		# (a beat quickens when climbing hard, slows when coasting down)
 		var hz := (2.6 if bat else 2.2) * (1.0 + 0.12 * clampf(vel.y / 6.0, -1.0, 1.0))
-		_phase = fposmod(_phase + delta * hz, 1.0)
+		_hard = move_toward(_hard, 1.0 if rig.fast_flight else 0.0, delta * 4.0)
+		_phase = fposmod(_phase + delta * hz * (HoverFlap.WINGS if rig.hovering else lerpf(1.0, FastFlight.WINGS, _hard)), 1.0)
 		beat_w = maxf(beat_w, _fly_w)
-		amp = maxf(amp, 0.85)
+		amp = maxf(amp, lerpf(0.85, 1.12, _hard))
 	if beat_w > 0.001:
 		target = _mix(target, _beat_pose(_phase, amp, bat), beat_w)
 	# smoothing (quick while beating: the beat itself is the motion)
@@ -992,7 +1025,8 @@ func _beat_pose(f: float, amp: float, bat: bool) -> PackedFloat32Array:
 	var spread := maxf(s, 0.0)
 	var lift := 0.28 + amp * 0.72 * c
 	return _pose_of(
-		0.16 + amp * 0.22 * c,
+		# (a demon's a little further back: the skin is in front of the bones, _before_bones, and the elbows are out behind in flight)
+		(0.48 if bat else 0.16) + amp * 0.22 * c,
 		lift,
 		# the higher it goes, the more the trailing edge turns back (raised with its chord still upright, the feathers
 		# pointed in over the head like a hood); pitched down into the downstroke, turned edge-on for the upstroke

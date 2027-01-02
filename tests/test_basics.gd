@@ -33,7 +33,7 @@ func one_body(o: Dictionary) -> bool:
 	if not Characters.head_fits(Characters.body_kind(str(o["head"])), kind):
 		return false
 	return Characters.piece_fits(Characters.body_kind(str(o["upper"])), kind) \
-			and Characters.piece_fits(Characters.body_kind(str(o["lower"])), kind)
+			and Characters.piece_fits(Characters.body_kind(str(o["lower"])), kind) and Characters.body_of(o) == kind
 
 
 func _run() -> void:

@@ -10,6 +10,12 @@ extends RefCounted
 const RELEASES := [
 	# The next one goes here:
 	# {"version": "", "date": "", "title": "", "look": "hv", "says": "", "also": "", "map": ""},
+	{"version": "0.26.0", "date": "January 1", "title": "Out of the sky", "look": "hv", "map": "holy_haven",
+		"says": "Angels fall out of the sky as the exorcising begins, and demons climb out of the ground. Four new skills: Wing and a Prayer, Righteous Chains, Hound Out of Hell and Skin Swap.",
+		"also": "Also: try on what you don't own yet, and ride a demon's back."},
+	{"version": "0.25.3", "date": "January 1", "title": "Fire and song", "look": "hl", "map": "lava_swamp",
+		"says": "Three Epic sets and a Legendary: two djinn who know their way around a welding torch, a Valkyrie who sings into battle, and a Siren with loudspeakers for horns. Each has its own wings, crown, aura and bonus.",
+		"also": "Also: two new blessings and two new flames to throw."},
 	{"version": "0.25.2", "date": "January 1", "title": "A quicker start", "look": "hv", "map": "take_number",
 		"says": "The menu is there in about two seconds on the PC we measured. It used to take five and a half, and the very first start eight; that one takes four now.",
 		"also": "Also: Join and the Wardrobe open right away, even if you are quick."},

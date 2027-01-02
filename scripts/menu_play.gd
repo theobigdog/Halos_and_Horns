@@ -264,7 +264,7 @@ func _word_missing() -> bool:
 func rules_in_short() -> String:
 	var shelf = main.host_sets.rules
 	var n: int = main.host_sets.changed()
-	return "Hide %s, hunt %s. %s" % [clock(main.hide_secs), clock(main.hunt_secs), "Everything is standard." if n == 0
+	return "Hide %s, exorcise %s. %s" % [clock(main.hide_secs), clock(main.hunt_secs), "Everything is standard." if n == 0
 			else "%s: %d thing%s not standard." % [shelf.chosen if not shelf.unsaved() else "Your own rules", n, " is" if n == 1 else "s are"]]
 
 
@@ -296,7 +296,7 @@ func _connection() -> void:
 # ---------------------------------------------------------------- practice
 
 func _practice(ui: Control, _arg) -> void:
-	m.halves(ui, ["As an Angel", "Hunt %s pretend demons" % ["no", "one", "two", "three", "four"][main.BOT_COUNT], practice.bind("angel")], ["As a Demon", "A sandbox: be anything", practice.bind("demon")])
+	m.halves(ui, ["As an Angel", "Exorcise %s pretend demons" % ["no", "one", "two", "three", "four"][main.BOT_COUNT], practice.bind("angel")], ["As a Demon", "A sandbox: be anything", practice.bind("demon")])
 	var b := map_button(main.open_maps.bind("next"))
 	m.put(ui, b, m.wide() * 0.5 - 210.0, m.high() - 90.0 - 62.0 - 236.0, 420, 236)
 	var l := Kit.link("Click the map for another one", main.open_maps.bind("next"))

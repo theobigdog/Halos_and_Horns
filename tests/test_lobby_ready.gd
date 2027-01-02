@@ -49,6 +49,9 @@ class Guest extends Node3D:
 	func announce(_t) -> void: pass
 	func fx(_k, _a) -> void: pass
 	func apply_prop_state(_a, _b) -> void: pass
+	class Body:
+		func teleport_to(_to) -> void: pass
+	var player := Body.new()   # (the angels are lifted into the sky as the hunt begins)
 
 var failures := 0
 var port := 7861

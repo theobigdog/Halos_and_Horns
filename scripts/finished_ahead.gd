@@ -85,6 +85,11 @@ static func want(files: Array) -> void:
 		BgTasks.thread(_lane)
 
 
+# FROM HERE TO THE END, AND IN shader_pack.gd: NO OPERATOR WHOSE TWO SIDES DON'T BOTH HAVE A BUILT-IN TYPE (int, String, Array...), no `match` against a name,
+# no `/` or `%` between whole numbers. Several threads run these lines for the first time at the same moment, and there the engine (4.7.2, gdscript_vm.cpp,
+# OPCODE_OPERATOR) notes what kinds of things a line compares before it notes which function does it: a second thread in between calls address 0, and the
+# game is gone, before the menu. One start in a hundred (Jan 1; tests/test_race_start.gd looks for such lines). So `if x:` and `if x is Array:` instead of
+# `x != null`, `var what: int = r[0]` and then `if what == FILE`, `>> 2` and `& 3`. `and`, `or`, `is`, `has()` and ready made functions are no operators here.
 static func _lane() -> void:
 	_hold_pack(true)
 	while true:
@@ -95,18 +100,21 @@ static func _lane() -> void:
 			_hold_pack(false)
 			return
 		var p: String = _todo.pop_back()
-		var mine: bool = _state.has(p) and typeof(_state[p]) == TYPE_INT and _state[p] == 0   # (not dropped, not read by whoever needed it)
+		var s: Variant = _state.get(p)
+		var mine: bool = s is int and int(s) == 0   # (not dropped, not read by whoever needed it)
 		if mine:
 			_state[p] = 1
 		_lock.unlock()
 		if not mine:
 			continue
 		var data = piece_file(p)
-		if data != null and not data[0].is_empty():
-			_make_ready(data)
+		if data is Array:
+			var nodes: Array = data[0]
+			if not nodes.is_empty():
+				_make_ready(data)
 		_lock.lock()
 		if _state.has(p):
-			_state[p] = data if data != null else false
+			_state[p] = data if data is Array else false
 		_lock.unlock()
 
 
@@ -115,12 +123,12 @@ static func take(p: String) -> Variant:
 	while true:
 		_lock.lock()
 		var s = _state.get(p, 0)
-		if not (s is int and s == 1):
+		if not (s is int and int(s) == 1):
 			_state.erase(p)
 		_lock.unlock()
 		if s is Array:
 			return s
-		if s is int and s == 0:
+		if s is int and int(s) == 0:
 			return piece_file(p)
 		if s is bool:
 			return null
@@ -151,7 +159,7 @@ static func done(files: Array) -> float:
 static func note(files: Array) -> void:
 	var names := PackedStringArray(files)
 	var was = read_file(dir + NOTE)
-	if not (was is Array and was[0] is PackedStringArray and was[0] == names):
+	if not (was is Array and was[0] is PackedStringArray and PackedStringArray(was[0]) == names):
 		store_file(dir + NOTE, [names, [], {}, 1])
 
 
@@ -184,9 +192,9 @@ static func let_go() -> void:
 # A piece's file, all its parts there; null: it isn't, or something of it is missing or damaged.
 static func piece_file(name: String) -> Variant:
 	var data = _packed(name)
-	if data == null:
+	if not (data is Array):
 		data = read_file(dir + name)
-	if data == null:
+	if not (data is Array):
 		return null
 	for r: Array in data[1]:
 		if r.size() > 5 and not is_there(r[5]):
@@ -216,11 +224,11 @@ static func store_piece(name: String, data: Array) -> bool:
 
 static func _part(name: String) -> Variant:
 	var data = _packed(name)
-	if data == null:
+	if not (data is Array):
 		data = read_file(dir + name)
-		if data == null and FileAccess.file_exists(dir + name):
+		if not (data is Array) and FileAccess.file_exists(dir + name):
 			DirAccess.remove_absolute(dir + name)   # (damaged: made again)
-	if data == null:
+	if not (data is Array):
 		broken += 1
 		return null
 	return data[0]
@@ -238,10 +246,10 @@ static func _place_in_pack(name: String) -> int:
 static func _list_pack() -> void:
 	_pack_lock.lock()
 	var f := FileAccess.open(pack, FileAccess.READ) if not _listed else null
-	if f != null and f.get_length() > 8:
+	if f and f.get_length() > 8:
 		f.seek(f.get_64())
 		var data = _read(f, f.get_length() - f.get_position())
-		if data != null:
+		if data is Array:
 			_names_in = data[0]
 			_starts = data[1]
 			_sizes = data[2]
@@ -265,9 +273,9 @@ static func _packed(name: String) -> Variant:
 	_pack_lock.lock()
 	var f: FileAccess = _handles.get(OS.get_thread_caller_id())
 	_pack_lock.unlock()
-	if f == null:
+	if not is_instance_valid(f):
 		f = FileAccess.open(pack, FileAccess.READ)
-	if f == null:
+	if not is_instance_valid(f):
 		return null
 	f.seek(_starts[i])
 	return _read(f, _sizes[i])
@@ -278,7 +286,7 @@ static func _hold_pack(yes: bool) -> void:
 		_list_pack()
 	var f := FileAccess.open(pack, FileAccess.READ) if yes and not _names_in.is_empty() else null
 	_pack_lock.lock()
-	if f != null:
+	if f:
 		_handles[OS.get_thread_caller_id()] = f
 	else:
 		_handles.erase(OS.get_thread_caller_id())
@@ -289,7 +297,7 @@ static func _hold_pack(yes: bool) -> void:
 
 static func read_file(p: String) -> Variant:
 	var f := FileAccess.open(p, FileAccess.READ)
-	return _read(f, f.get_length()) if f != null else null
+	return _read(f, f.get_length()) if f else null
 
 
 static func _read(f: FileAccess, length: int) -> Variant:
@@ -303,10 +311,13 @@ static func _read(f: FileAccess, length: int) -> Variant:
 	if f.get_buffer(16) != sum(packed):
 		return null
 	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	if not data is Array or data.size() != 4:
+	if not (data is Array):
 		return null
-	data.append(size)
-	return data
+	var four: Array = data
+	if four.size() != 4:
+		return null
+	four.append(size)
+	return four
 
 
 # Whole or not at all. (`once`: its name says what is in it. If another copy of the game has just put it there, that one stays: to put this one in its
@@ -319,7 +330,7 @@ static func store_file(p: String, data: Array, once := false) -> bool:
 	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
 	var tmp := p + ".part%d" % OS.get_process_id()
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
+	if not is_instance_valid(f):
 		return false
 	f.store_64(body.size())
 	f.store_64(packed.size())
@@ -355,26 +366,32 @@ static func _make_ready(data: Array) -> void:
 	got.resize(res.size())
 	for i in res.size():
 		var r: Array = res[i]
-		if r[0] == HOME:   # (its shader is the first it waits for)
-			for w in r[3]:
+		var what: int = r[0]
+		var own: bool = r[1]
+		if what == HOME:   # (its shader is the first it waits for)
+			for w: int in r[3]:
 				if got[w] is Shader:
 					ShaderAhead.dress(null, got[w])
 			continue
-		if r[1] and r[0] != MESH or (r[0] == FILE and str(r[4]).ends_with(".gd")):
+		if own and what != MESH or (what == FILE and str(r[4]).ends_with(".gd")):
 			continue
 		var whole := true
-		for w in r[3]:
-			whole = whole and got[w] != null
-		if whole and not r[1]:
+		for w: int in r[3]:
+			if not (got[w] is Resource):
+				whole = false
+		if whole and not own:
 			got[i] = shared(r, got, live, true)
-			if got[i] != null:   # (else it is damaged, and whoever puts the piece together has to see that)
+			if got[i]:   # (else it is damaged, and whoever puts the piece together has to see that)
 				res[i] = got[i]   # (what it was made from goes: a big map's is 260 MB)
-		elif r[0] == MESH and (r[1] or not _has(r[2])):
-			var e = r[4] if r[4] != null else _part(r[5])
-			if e != null and (e[7] < 0 or got[r[3][e[7]]] != null):
+		elif what == MESH and (own or not _has(r[2])):
+			var e = r[4] if r[4] is Array else _part(r[5])
+			if not (e is Array):
+				continue
+			var shadow: int = e[7]   # (which one casts its shadow: -1, itself)
+			if shadow < 0 or got[r[3][shadow]]:
 				if r.size() < 6:
 					r.append("")
-				r.append([_mesh(e, got, r[3], r[1]), e[1]])
+				r.append([_mesh(e, got, r[3], own), e[1]])
 
 
 static func _has(name: String) -> bool:
@@ -391,17 +408,18 @@ static func shared(r: Array, got: Array, among: Dictionary, ahead := false) -> R
 		_names.lock()
 		var o = among.get(name)
 		var busy := _making.has(name)
-		if o == null and not busy:
+		var there: bool = o is Resource
+		if not there and not busy:
 			_making[name] = true
 		_names.unlock()
-		if o != null:
+		if there:
 			return o
 		if not busy:
 			break
 		pause()
 	var made := make(r, got, ahead)
 	_names.lock()
-	if made != null:
+	if made:
 		among[name] = made
 	_making.erase(name)
 	_names.unlock()
@@ -413,84 +431,107 @@ static func shared(r: Array, got: Array, among: Dictionary, ahead := false) -> R
 static func make(r: Array, got: Array, ahead := false) -> Resource:
 	var with: PackedInt32Array = r[3]
 	var e = r[4]
-	if r.size() > 6 and r[6] != null:
+	if r.size() > 6 and r[6] is Array:
 		var am: ArrayMesh = r[6][0]
 		var paints: PackedInt32Array = r[6][1]
 		r[6] = null
 		for i in paints.size():
-			if paints[i] >= 0 and am.surface_get_material(i) == null:
+			if paints[i] >= 0 and not is_instance_valid(am.surface_get_material(i)):
 				am.surface_set_material(i, got[with[paints[i]]])
 		return am
-	if e == null and r.size() > 5:
+	if typeof(e) == TYPE_NIL and r.size() > 5:
 		e = _part(r[5])
-		if e == null:
+		if not (e is Array):
 			return null
 		if r[1]:
 			r[4] = e   # (the next copy needs it as well)
-	match r[0]:
-		FILE:
-			return load(e)
-		SHADER:
-			return named(ShaderAhead.of(e[0]), e[1], e[2])
-		PAINT:
-			var m := ShaderMaterial.new()
-			if e[0] >= 0 and not ahead:
-				m.shader = got[with[e[0]]]
-			for i in range(0, e[1].size(), 2):
-				m.set_shader_parameter(e[1][i], e[1][i + 1])
-				if e[1][i] == "ganim":   # (neon_shaders.gd: how the tubes move)
-					_names.lock()
-					neon.append(weakref(m))
-					neon_made += 1
-					_names.unlock()
-			for i in range(0, e[2].size(), 2):
-				var v = e[2][i + 1]
-				m.set_shader_parameter(e[2][i], got[with[v]] if v is int else (v as Array).map(func(x): return got[with[x]] if x >= 0 else null))
-			if e[3] >= 0:
-				m.next_pass = got[with[e[3]]]
-			if e[4] != 0:
-				m.render_priority = e[4]
-			if e[0] >= 0 and ahead:
-				ShaderAhead.dress(m, got[with[e[0]]])
-			return named(m, e[5], e[6])
-		MESH:
-			return _mesh(e, got, with, r[1])
-		MULTI:
-			var mm := MultiMesh.new()
-			mm.transform_format = e[0]
-			mm.use_colors = e[1]
-			mm.use_custom_data = e[2]
-			if e[7] >= 0:
-				mm.mesh = got[with[e[7]]]
-			mm.instance_count = e[3]
-			mm.visible_instance_count = e[4]
-			if e[5] != AABB():
-				mm.custom_aabb = e[5]
-			if e[3] > 0:
-				mm.buffer = e[6]
-			return named(mm, e[8], e[9])
-		IMAGE:
-			return named(ImageTexture.create_from_image(Image.create_from_data(e[0], e[1], e[2], e[3], e[4])), e[5], e[6])
-		PICTURE:
-			return named(ImageTexture.create_from_image(load(e[1][&"file"])), e[0], e[1])
-		IMAGE3D:
-			var layers: Array[Image] = []
-			for x: Array in e[5]:
-				layers.append(Image.create_from_data(x[0], x[1], x[2], e[0], x[3]))
-			var t3 := ImageTexture3D.new()
-			t3.create(e[0], e[1], e[2], e[3], e[4], layers)
-			return named(t3, e[6], e[7])
+	var what: int = r[0]
+	if what == FILE:
+		return load(e)
+	elif what == SHADER:
+		return named(ShaderAhead.of(e[0]), e[1], e[2])
+	elif what == PAINT:
+		return _paint(e, got, with, ahead)
+	elif what == MESH:
+		return _mesh(e, got, with, r[1])
+	elif what == MULTI:
+		var mm := MultiMesh.new()
+		mm.transform_format = e[0]
+		mm.use_colors = e[1]
+		mm.use_custom_data = e[2]
+		var mesh: int = e[7]
+		if mesh >= 0:
+			mm.mesh = got[with[mesh]]
+		var count: int = e[3]
+		mm.instance_count = count
+		mm.visible_instance_count = e[4]
+		var box: AABB = e[5]
+		if box != AABB():
+			mm.custom_aabb = box
+		if count > 0:
+			mm.buffer = e[6]
+		return named(mm, e[8], e[9])
+	elif what == IMAGE:
+		return named(ImageTexture.create_from_image(Image.create_from_data(e[0], e[1], e[2], e[3], e[4])), e[5], e[6])
+	elif what == PICTURE:
+		return named(ImageTexture.create_from_image(load(e[1][&"file"])), e[0], e[1])
+	elif what == IMAGE3D:
+		var layers: Array[Image] = []
+		for x: Array in e[5]:
+			layers.append(Image.create_from_data(x[0], x[1], x[2], e[0], x[3]))
+		var t3 := ImageTexture3D.new()
+		t3.create(e[0], e[1], e[2], e[3], e[4], layers)
+		return named(t3, e[6], e[7])
 	var o: Resource = small(ClassDB.instantiate(e[0]))
 	var size := NOISE_SIZE
-	for i in range(0, e[1].size(), 2):
-		if small_first and o is NoiseTexture2D and e[1][i] in ["width", "height"]:
-			size[int(e[1][i] == "height")] = e[1][i + 1]
+	var facts: Array = e[1]
+	for i in range(0, facts.size(), 2):
+		var key := str(facts[i])
+		if small_first and o is NoiseTexture2D and key == "width":
+			size.x = facts[i + 1]
+		elif small_first and o is NoiseTexture2D and key == "height":
+			size.y = facts[i + 1]
 		else:
-			o.set(e[1][i], e[1][i + 1])
-	for i in range(0, e[2].size(), 2):
-		o.set(e[2][i], got[with[e[2][i + 1]]])
+			o.set(facts[i], facts[i + 1])
+	var others: Array = e[2]
+	for i in range(0, others.size(), 2):
+		o.set(others[i], got[with[others[i + 1]]])
 	grow(o, size)
 	return named(o, e[3], e[4])
+
+
+static func _paint(e: Array, got: Array, with: PackedInt32Array, ahead: bool) -> Resource:
+	var m := ShaderMaterial.new()
+	var shader: int = e[0]
+	if shader >= 0 and not ahead:
+		m.shader = got[with[shader]]
+	var plain: Array = e[1]
+	for i in range(0, plain.size(), 2):
+		m.set_shader_parameter(plain[i], plain[i + 1])
+		if str(plain[i]) == "ganim":   # (neon_shaders.gd: how the tubes move)
+			_names.lock()
+			neon.append(weakref(m))
+			neon_made += 1
+			_names.unlock()
+	var others: Array = e[2]
+	for i in range(0, others.size(), 2):
+		var v = others[i + 1]
+		if v is int:
+			m.set_shader_parameter(others[i], got[with[v]])
+		else:
+			var several := []
+			for x: int in v:
+				several.append(got[with[x]] if x >= 0 else null)
+			m.set_shader_parameter(others[i], several)
+	var next: int = e[3]
+	if next >= 0:
+		m.next_pass = got[with[next]]
+	var priority: int = e[4]
+	if priority != 0:
+		m.render_priority = priority
+	if shader >= 0 and ahead:
+		ShaderAhead.dress(m, got[with[shader]])
+	return named(m, e[5], e[6])
 
 
 # Godot makes the first picture of a NoiseTexture2D on the main thread, whoever asked for it: the fourteen that come with a map's stone and ground held one frame for 0.33 s, right before
@@ -519,32 +560,39 @@ static func _grow(o: NoiseTexture2D, size: Vector2i) -> void:
 static func _mesh(e: Array, got: Array, with: PackedInt32Array, own: bool) -> ArrayMesh:
 	var surfaces := []
 	var plain := ShaderAhead.FirstDraw.plain   # (a mesh made with its materials waits for their pipelines, on whatever thread it is)
-	for i in e[0].size():
-		var s: Dictionary = e[0][i]
+	var paints: Array = []   # (each surface's material, or null)
+	for its: int in e[1]:
+		paints.append(got[with[its]] if its >= 0 else null)
+	var parts: Array = e[0]
+	for i in parts.size():
+		var s: Dictionary = parts[i]
 		if s.has("turned"):   # (out of the pack: its triangles' numbers lie in columns, which packs them half as big. tools/squeeze_pieces.gd)
 			var b: PackedByteArray = s["index_data"]
-			var im := Image.create_from_data(b.size() / s["turned"], s["turned"], false, Image.FORMAT_L8, b)
+			var high: int = s["turned"]
+			var im := Image.create_from_data(int(float(b.size()) / float(high)), high, false, Image.FORMAT_L8, b)
 			im.rotate_90(COUNTERCLOCKWISE)
 			s["index_data"] = im.get_data()
 			s.erase("turned")
 		if own:
 			s = s.duplicate()
-		if e[1][i] >= 0 and got[with[e[1][i]]] != null and not plain:
-			s["material"] = got[with[e[1][i]]]
+		if paints[i] and not plain:
+			s["material"] = paints[i]
 		surfaces.append(s)
 	var am := ArrayMesh.new()
-	if e[3] != null:   # (before the surfaces: they are read by how many there are)
+	if typeof(e[3]) != TYPE_NIL:   # (before the surfaces: they are read by how many there are)
 		am.set(&"_blend_shape_names", e[3])
 		am.blend_shape_mode = e[4]
 	if not surfaces.is_empty():
 		am.set(&"_surfaces", surfaces)
 	for i in surfaces.size() if plain else 0:
-		if e[1][i] >= 0 and got[with[e[1][i]]] != null:
-			am.surface_set_material(i, got[with[e[1][i]]])
-	if e[2] != AABB():
-		am.custom_aabb = e[2]
-	if e[7] >= 0:
-		am.shadow_mesh = got[with[e[7]]]
+		if paints[i]:
+			am.surface_set_material(i, paints[i])
+	var box: AABB = e[2]
+	if box != AABB():
+		am.custom_aabb = box
+	var shadow: int = e[7]
+	if shadow >= 0:
+		am.shadow_mesh = got[with[shadow]]
 	return named(am, e[5], e[6])
 
 

@@ -226,6 +226,9 @@ func _report() -> void:
 
 # Three test plays: the second after a change, the third with none.
 func _tphost(ed) -> void:
+	# (Not before the joiner is building as well, which the host sees by her camera: reading Creative from source takes her 11 to 15 s, and a round begun meanwhile is none she could report.)
+	if main.net.build_cams.size() < 2 and not _done.has("test"):   # (our own is in there too)
+		_t = minf(_t, 7.9)
 	if at(2.0, "bld"):
 		ed.place("building:townhouse", Vector3(6, 0, 6))
 		ed.place("model:halloween/fence", Vector3(-6, 0, -6))
