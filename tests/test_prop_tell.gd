@@ -35,7 +35,7 @@ func _run() -> void:
 		await _cost()
 		quit(0)
 		return
-	for part: Array in [["into", _into_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
+	for part: Array in [["into", _into_it], ["lean", _against_it], ["onto", _onto_it], ["graze", _grazing], ["off", _off_it], ["pile", _piles], ["half", _half_way],
 			["leaves", _demon_leaves], ["takes", _taken_over], ["unseen", _invisible], ["decoy", _decoys], ["decoys", _decoys_meet], ["stacked", _stacked],
 			["walks", _decoy_walks], ["passes", _passed_on], ["edge", _off_an_edge], ["past", _past_an_edge], ["rules", _by_the_rules],
 			["bank", _down_a_bank], ["ledge", _on_a_ledge], ["low", _low_ones]]:
@@ -146,6 +146,23 @@ func _into_it() -> void:
 	same("crate into a barrel lying down", went.slice(0, 3))
 	same("...the barrel", went.slice(3))
 	await clear(crates + lying)
+
+
+# A crate goes over against a barrel that gives way, and comes back at it: how that ends hangs on a hair (Jan 2: online it lay leaning on a real one and
+# flat before a disguise, or the other way round). From a little nearer or further each time, all alike.
+func _against_it() -> void:
+	head("going over against it")
+	for gap: float in [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8]:
+		var them := await targets("barrel", -10.0)
+		var movers := LANES.map(func(z): return real("crate", Vector3(-10.9 - gap, 0, z)))
+		await frames(2)
+		var watching := watch.bind(movers + them, 300)
+		for r in movers:
+			main.knock_prop(r.get_meta("prop_index"), Vector3(6.0, 0, 0) * PropLib.shove_mass("crate"))
+		var ways: Array = await watching.call()
+		same("crate into a barrel, %.2f m off" % gap, ways.slice(0, 3))
+		same("...the barrel", ways.slice(3))
+		await clear(movers + them)
 
 
 func _onto_it() -> void:

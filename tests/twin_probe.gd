@@ -108,11 +108,14 @@ func _unlike(a: Node3D, b: Node3D) -> String:
 	return ""
 
 
+# (How large it is along its own ways. Who becomes a bicycle faces along it, and the real one beside him stands across: as the world goes, the two
+# had their length and their width the other way round. Jan 2)
 func _tall(v: Node3D) -> Vector3:
 	var box := AABB()
+	var own := v.global_basis.orthonormalized().inverse()
 	for m: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
 		if m.is_visible_in_tree():
-			var b := m.global_transform * m.get_aabb()
+			var b := Transform3D(own) * m.global_transform * m.get_aabb()
 			box = b if box.size == Vector3.ZERO else box.merge(b)
 	return box.size
 
@@ -194,6 +197,7 @@ func _watch() -> void:
 				l[2] = "%s, from %.1f s on" % [d, s]
 		_last[i] = _tall(_ben())
 		_last["real %d" % i] = _tall(_real(i))
+		_last["turned %d" % i] = _ben().global_basis.orthonormalized()
 	if last and s > 22.5:
 		_say(i)
 
@@ -203,6 +207,9 @@ func _say(i: int) -> void:
 		return
 	var l: Array = _looked.get(i, [0, 0, ""])
 	print("twin-look %s looks %d unlike %d real %s disguise %s why %s" % [TYPES[i], l[0], l[1], _cm(_last.get("real %d" % i)), _cm(_last.get(i)), l[2]])
+	if _last.has("turned %d" % i):
+		var faces: Vector3 = _last["turned %d" % i].z
+		print("twin-faces %s %.3f %.3f %.3f" % [TYPES[i], faces.x, faces.y, faces.z])
 	for who: String in ["real", "disguise"]:
 		print("twin-heard %s %s %s" % [TYPES[i], who, _said(_heard.get("%d %s" % [i, who], []))])
 

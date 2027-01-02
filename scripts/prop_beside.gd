@@ -38,10 +38,10 @@ static func near(k: Node, mid: Vector3, reach: float) -> Array:
 	for hit in prop.get_world_3d().direct_space_state.intersect_shape(q, 24):
 		var c: Node = hit["collider"]
 		if c.is_in_group("prop") and PropLib.TYPES.has(c.get_meta("prop_type", "")):
-			out.append([c, c.get_meta("prop_type"), LookAlikes.middle(c, c.get_meta("prop_type"))])
+			out.append([c, c.get_meta("prop_type"), LookAlikes.middle_at(LookAlikes.as_step_began(c), c.get_meta("prop_type"))])
 	for e: Array in LookAlikes.all(prop.get_tree()):
 		if is_instance_valid(e[0]) and e[0].is_inside_tree() and e[0] != prop and e[0] != k._as and not e[0].is_ancestor_of(prop) and e[2].origin.distance_to(mid) < reach + e[3] + 0.2:
-			var now := LookAlikes.of(e[0])   # (that list is as of the beginning of this step, and a real one is where it is now)
+			var now := LookAlikes.of(e[0])   # (somebody may have changed since that list was made)
 			if not now.is_empty() and now[2].origin.distance_to(mid) < reach + now[3]:
 				out.append([now[0], now[1], now[2]])
 	# (goods on a belt go their own way, one close behind another: what is pushed off in front of them doesn't take them along)
@@ -141,6 +141,8 @@ static func _knock_of(n: Node) -> Node:
 	var it: Node = n.get_node_or_null("Knock")
 	if it == null and n.get("_shove") != null:
 		it = n.get("_shove").get("_k")
+	elif it == null and n.has_method("goes_by_knock"):
+		it = n.goes_by_knock()
 	elif it != null and not it.is_physics_processing():
 		return null
 	return it if is_instance_valid(it) else null

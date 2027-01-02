@@ -289,7 +289,9 @@ func _run() -> void:
 		main.blast_glass(pane[0], 60.0)
 		check(main._glass_broken.size() == panes.size(), "an explosion takes out every pane near it (%d)" % main._glass_broken.size())
 	check(not upright(lamp), "...tipped over on its side (up = %s)" % lamp.global_transform.basis.y.normalized())
-	check(lamp.global_position.x > start.x + 0.3, "...in the direction it was shoved (%.2f -> %.2f)" % [start.x, lamp.global_position.x])
+	# (by its middle: a block of the map stands before it, and it slides no further than it has room to lie down. It used to end up inside that)
+	var lies_at: float = (lamp.global_transform * Vector3(0.0, PropLib.height("lamp") * 0.5, 0.0)).x
+	check(lies_at > start.x + 0.3, "...in the direction it was shoved (%.2f -> %.2f)" % [start.x, lies_at])
 	check(lamp.global_position.y > start.y + 0.1 and lamp.global_position.y < start.y + 0.6,
 		"...lying on the ground, not sunk into it or floating (y %.2f)" % lamp.global_position.y)
 	check(lamp.has_meta("moved_basis"), "...and remembers how it's lying, for anyone joining later")

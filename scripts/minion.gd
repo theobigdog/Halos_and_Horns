@@ -610,6 +610,11 @@ func goes_with_a_shove() -> bool:
 	return _shove != null
 
 
+# Where the prop we look like would be just now on its way (look_alikes.gd). null: we don't go with a shove.
+func goes_at() -> Variant:
+	return _shove.stands_at() if _shove != null else null
+
+
 # Going with one we are slimmer (player.gd _slim), but not to whoever sent us out, in their step.
 var _slim := []        # [our shape then, by how much]
 var _slim_at := Transform3D()
