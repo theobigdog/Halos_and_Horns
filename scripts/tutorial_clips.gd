@@ -27,7 +27,7 @@ const CLIPS := {
 		"lines": ["Something here is lying to you. Find every last demon before the clock runs out.",
 			"Every throw costs a little Blessing. Go easy on the pumpkins, and it comes back by itself.",
 			"Running costs breath. Run dry, and you're walking until some of it comes back.",
-			"Keep hitting a demon until its health is gone. Then it joins us, and hunts its old friends."]},
+			"Keep hitting a demon until its health is gone. Then it joins us, and exorcises its old friends."]},
 	"round_demon": {"label": "How to Hide", "icons": ["goal_demon", "horn", "tail", "catch_demon"],
 		"keys": [["shoot", "become what you aim at"], ["run", "run"]],
 		"lines": ["Become a thing, and sit very, very still. One demon left when the clock runs out, and we win.",
