@@ -54,9 +54,10 @@ const CHARACTERS_PATH := "res://scripts/characters.gd"
 const HORNS_PATH := "res://scripts/horn_crowns.gd"
 # (followed from a skin's script: never these. characters.gd is hashed by the parts above; the Wardrobe's own files
 # don't draw a piece, nor does what keeps the pieces, whose table of hashes would be hashed into itself and never be right
-# (the Horn Mill's horns are kept too); the owner-only set is never baked)
+# (the Horn Mill's horns are kept too); the owner-only set is never baked: OWN_SET)
+const OWN_SET := "res://scripts/sara/"
 const NOT_FOLLOWED := ["res://scripts/characters.gd", "res://scripts/wardrobe.gd", "res://scripts/outfit_thumbs.gd",
-	"res://scripts/wardrobe_pieces.gd", "res://scripts/piece_cache.gd", "res://scripts/sara/"]
+	"res://scripts/wardrobe_pieces.gd", "res://scripts/piece_cache.gd"]
 
 
 # ---------------- names ----------------
@@ -287,12 +288,13 @@ static func source_hash(j: Dictionary) -> String:
 static var _refs := RegEx.create_from_string("res://[A-Za-z0-9_/.\\-]+\\.(?:gd|gdshader|gdshaderinc)")
 
 
-static func _follow(p: String, files: Dictionary) -> void:
-	if p == "" or files.has(p) or NOT_FOLLOWED.any(func(n): return p.begins_with(n)):
+# (`own`: the owner-only set's files too. Only piece_cache.gd asks for them, for that set's own pieces.)
+static func _follow(p: String, files: Dictionary, own := false) -> void:
+	if p == "" or files.has(p) or NOT_FOLLOWED.any(func(n): return p.begins_with(n)) or (not own and p.begins_with(OWN_SET)):
 		return
 	files[p] = true
 	for m in _refs.search_all(_source(p)):
-		_follow(m.get_string(), files)
+		_follow(m.get_string(), files, own)
 
 
 static func _source(p: String) -> String:

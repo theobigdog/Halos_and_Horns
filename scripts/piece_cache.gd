@@ -218,9 +218,9 @@ static func live_hash(path: String) -> String:
 	else:
 		if path == "" or not FileAccess.file_exists(path):
 			return ""
-		WP._follow(path, files)
+		WP._follow(path, files, is_own_set(path))
 		if files.is_empty():
-			return ""   # (a path _follow won't read: the owner-only set)
+			return ""   # (a path _follow won't read)
 	var names := files.keys()
 	names.sort()
 	var all := PackedStringArray(["piece cache %d" % VERSION, Engine.get_version_info()["string"]])
@@ -229,6 +229,12 @@ static func live_hash(path: String) -> String:
 		all.append(WP._source(n))
 	all.append_array(code)
 	return "\n".join(all).sha1_text()
+
+
+# The owner-only set's scripts: their pieces come with the game and are kept like any other (body_pack.gd own_looks), but no other
+# skin is hashed with them, and they are never baked.
+static func is_own_set(path: String) -> bool:
+	return path.begins_with(load(WP_PATH).OWN_SET)
 
 
 # Every path whose pieces may be kept: each tall skin's script, those of the horns on the Horn Mill, and "crowns" (what

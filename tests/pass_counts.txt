@@ -11,7 +11,7 @@ basics 28 159
 battleground 40 7
 beach_water 34 60
 boat 29 17
-body_pack 12 24
+body_pack 13 24
 body_rest 6 24
 bonk_bonus 21 13
 boot 69 14
@@ -172,7 +172,7 @@ own_fade 17 7
 paintings 22 16
 password_net.sh 17 45
 password_net.sh:relay 17 45
-piece_cache 29 44
+piece_cache 51 79
 piece_copies 63 62
 piled 67 56
 ping_true 9 54

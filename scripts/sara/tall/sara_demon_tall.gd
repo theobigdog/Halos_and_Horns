@@ -25,6 +25,7 @@ extends RefCounted
 
 const K = preload("res://scripts/tall/tall_kit.gd")
 const F = preload("res://scripts/tall/tall_figure.gd")
+const CalmWings = preload("res://scripts/sara/tall/calm_wings.gd")   # (named here so the wings can be kept: piece_cache.gd _scan)
 const NAME := "SaraDemon"
 const LABEL := "Violet Vixen"
 const ROLE := "demon"

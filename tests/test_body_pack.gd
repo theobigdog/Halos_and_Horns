@@ -3,13 +3,14 @@
 #     again. They aren't in git, so a checkout may have none: the release workflow builds them, and asks the finished game
 #     the same question before it is attached to the release
 #   - the export takes them along (and leaves tools/ and steam/ out), for Windows and Linux
-#   - the owner-only set isn't among them
+#   - the owner-only set is among them, and still in nobody else's Wardrobe
 #   godot --headless -s res://tests/test_body_pack.gd
 extends SceneTree
 
 const BodyPack = preload("res://scripts/body_pack.gd")
 const PieceCache = preload("res://scripts/piece_cache.gd")
 const Characters = preload("res://scripts/characters.gd")
+const SaraSet = preload("res://scripts/sara/sara_set.gd")
 
 var failures := 0
 var _looked := 0
@@ -53,7 +54,17 @@ func _run() -> void:
 	var all := BodyPack.looks()
 	check(all.size() > 60, "every stock set is covered (%d)" % all.size())
 	check(BodyPack.unknown().is_empty(), "every stock set's sources have a hash%s" % ("" if BodyPack.unknown().is_empty() else ": " + ", ".join(BodyPack.unknown())))
-	check(not all.any(func(l): return str(l[1]).contains("Sara")), "the owner-only set isn't one of them")
+	SaraSet.force_owned = false
+	check(BodyPack.looks().filter(func(l): return SaraSet.worn(l[1])).map(func(l): return l[0]) == ["angel", "demon"], "the owner-only set is one of them, for both teams, also where it isn't the player's")
+	var listed := []
+	for team in ["angel", "demon"]:
+		listed.append_array(Characters.matching_sets(team).filter(func(m): return SaraSet.worn(m[1])))
+		for slot in ["crown", "head", "upper", "lower", "skin", "trail"]:
+			listed.append_array(Characters.options(slot, team).filter(func(o): return SaraSet.accepts(slot, o[0], team)))
+		if SaraSet.worn(Characters.own_outfit(SaraSet.tall_outfit(team), team)):
+			listed.append(team + " can wear it")
+	check(listed.is_empty(), "...and there it is in no list and can't be worn %s" % str(listed))
+	SaraSet.force_owned = null
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	for p in ["preset.0", "preset.1"]:
@@ -69,7 +80,13 @@ func _run() -> void:
 	else:
 		var f := FileAccess.open(PieceCache.SHIPPED + PieceCache.SHIPPED_INDEX, FileAccess.READ)
 		var keys: Array = f.get_var().get("keys", [])
-		check(not keys.is_empty() and not keys.any(func(k): return "/sara/" in k), "nothing of the owner-only set is among the %d pieces" % keys.size())
+		var own := []
+		for team in ["angel", "demon"]:
+			var at: String = SaraSet.TALL_PATHS[team]
+			for what in ["piece|%s|head|" % at, "piece|%s|upper|" % at, "piece|%s|lower|" % at, "node|wings|%s|" % at, "node|crown|%s|" % SaraSet.TALL_CROWN[team]]:
+				if not keys.any(func(k): return str(k).begins_with(what)):
+					own.append(what)
+		check(own.is_empty(), "the owner-only set's pieces, crowns and wings are among the %d pieces %s" % [keys.size(), own])
 		# (the basics are in no set, and a piece whose sources have no hash is built without a word: look for each by name)
 		var basic: Array = Characters.BASIC_HEADS + BodyPack.SLOW_BASICS["woman"]
 		for team in ["angel", "demon"]:
