@@ -6446,6 +6446,8 @@ static func walk_in_cats() -> Dictionary:
 			bcats = HollowBuildings.ChoirPieces.cats(bk)
 		elif HollowBuildings.LostPieces.has(bk):   # (Dec 26)
 			bcats = HollowBuildings.LostPieces.cats(bk)
+		elif HollowBuildings.SkyPieces.has(bk):   # (Jan 1)
+			bcats = HollowBuildings.SkyPieces.cats(bk)
 		elif HollowBuildings.Blankets.has(bk):   # (Dec 27)
 			bcats = HollowBuildings.Blankets.cats(bk)
 		elif HollowBuildings.Stickers.has(bk):   # (Dec 27)

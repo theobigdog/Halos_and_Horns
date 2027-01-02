@@ -235,6 +235,7 @@ static func _materials() -> Array:
 	mats.append_array(load("res://scripts/choir_organ_shaders.gd").materials())   # (its Great Organ's pipes, gilt and wood, Dec 27)
 	mats.append_array(load("res://scripts/choir_props.gd").materials())   # (its sheet music, stickers and striped box, Dec 26)
 	mats.append_array(load("res://scripts/lost_pieces.gd").materials())   # (the lost-property map's boards, concrete, noon in a pane, socks, Dec 26)
+	mats.append_array(load("res://scripts/sky_pieces.gd").materials())   # (cloud steps, ember vents, Jan 1)
 	mats.append_array(load("res://scripts/acre_pieces.gd").materials())   # (the graveyard map's lamp glass and falling leaves, Dec 23)
 	for n in ["pw_neon", "pw_haze", "pw_soot"]:   # (the pawn shop, Dec 13)
 		mats.append(load("res://scripts/pawn_shop.gd").material(n))
@@ -353,6 +354,7 @@ const WARM_SCRIPTS := [
 	"res://scripts/choir_props.gd",
 	"res://scripts/lost_pieces.gd",
 	"res://scripts/acre_pieces.gd",
+	"res://scripts/sky_pieces.gd",
 	"res://scripts/dragon_breath.gd",
 	"res://scripts/foam_spray.gd",
 	"res://scripts/set_auras.gd",
