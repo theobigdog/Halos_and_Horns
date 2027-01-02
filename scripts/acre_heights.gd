@@ -19,7 +19,7 @@ const KINDS := {
 const SIZES := {
 	"acre_bell_tower": Vector3(5.12, 14.7, 5.12),
 	"acre_rope_bridge": Vector3(7.75, 1.94, 1.8),
-	"acre_staging": Vector3(3.05, 5.0, 2.75),
+	"acre_staging": Vector3(4.64, 5.0, 4.95),
 	"acre_coffin_chute": Vector3(2.5, 6.75, 5.2),
 	"acre_catacomb": Vector3(26.2, 0.8, 6.5),   # (what shows; its floor is 2.6 m down)
 }
@@ -206,13 +206,19 @@ static func _bridge() -> Array:
 	for i in N:
 		var x0 := lerpf(-S.B_LONG * 0.5, S.B_LONG * 0.5, float(i) / N)
 		var x1 := lerpf(-S.B_LONG * 0.5, S.B_LONG * 0.5, (i + 1.0) / N)
+		# (each length runs on under the next ones, along its own slope: the way bends up, so that lies below them. Upright ends flush with the top at
+		# every joint held a crate now and then)
+		var on0 := x0 - (0.28 if i > 0 else 0.0)
+		var on1 := x1 + (0.28 if i < N - 1 else 0.0)
+		var top := func(x: float) -> float: return lerpf(Shapes.b_y(x0), Shapes.b_y(x1), (x - x0) / (x1 - x0))
 		for part in 3:
 			var z0: float = [-S.B_SIDE - 0.05, -S.B_SIDE - 0.03, S.B_SIDE - 0.01][part]
 			var z1: float = [S.B_SIDE + 0.05, -S.B_SIDE + 0.01, S.B_SIDE + 0.03][part]
 			var pts := []
 			for z: float in [z0, z1]:
-				for e: Array in [[x0, -0.12 if part == 0 else -0.05], [x1, -0.12 if part == 0 else -0.05], [x0, 0.0 if part == 0 else S.B_LOW], [x1, 0.0 if part == 0 else S.B_LOW]]:
-					pts.append(Vector3(e[0], S.b_y(e[0]) + e[1], z))
+				for x: float in ([on0, on1] if part == 0 else [x0, x1]):
+					for y: float in ([-0.12, 0.0] if part == 0 else [-0.05, S.B_LOW]):
+						pts.append(Vector3(x, top.call(x) + y, z))
 			out.append(Solid._hull(pts))
 			if part > 0:
 				out[-1].append("rail")
@@ -237,6 +243,7 @@ static func _staging() -> Array:
 		out.append(Solid._box(-S.D_X - 0.07, 1.3, S.D_TOP - 0.2, S.D_TOP - 0.06, z - 0.065, z + 0.065))
 	for z: float in [-1.2, 1.2]:
 		out.append(Solid._box(-S.D_X + 0.08, -S.D_X + 0.24, 0.0, S.D_TOP - 0.2, z - 0.08, z + 0.08))
+	out.append(Solid._box(S.D_WALK[0], S.D_WALK[1], S.D_WALK[4] - 0.07, S.D_WALK[4], S.D_WALK[2], S.D_WALK[3]))
 	for p: Vector2 in S.d_rail_posts():
 		out.append(Solid._box(p.x - 0.05, p.x + 0.05, S.D_TOP, S.D_TOP + 1.05, p.y - 0.05, p.y + 0.05))
 		out[-1].append("rail")

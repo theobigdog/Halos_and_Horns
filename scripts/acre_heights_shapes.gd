@@ -500,6 +500,7 @@ const D_X := 1.45
 const D_Z := 1.325
 const D_TOP := 3.95
 const D_BRIDGE := [-0.365, 1.115]      # the bridge's posts on its west edge, z
+const D_WALK := [-2.32, -1.5, -2.475, -0.575, 0.15]   # a plank walk past the ladder, hung on the terrace's wall: x, x, z, z, its top
 const D_LADDER := -0.42                # the north edge is open from the west corner to here (x)
 const D_CHUTE := [-1.12, 0.12]         # ...and the south edge between these
 
@@ -542,6 +543,13 @@ static func _staging() -> Array:
 	for e: Array in d_rails():
 		var over: Vector3 = ((e[1] as Vector3) - e[0]).normalized() * 0.11
 		beam(w, e[0] - over, e[1] + over, 0.05, 0.1 if e[2] else 0.07, oak(d, 0.05), 0.01)
+	# the plank walk beside the ladder (whose back shut the terrace to whoever came from the front)
+	for i in 9:
+		var deep: float = (D_WALK[3] - D_WALK[2]) / 9.0
+		U.plank(w, Vector3((D_WALK[0] + D_WALK[1]) * 0.5 - d.r(0.0, 0.03), D_WALK[4] - 0.026 - 0.004 * d.f(), D_WALK[2] + deep * (i + 0.5)), Vector3(D_WALK[1] - D_WALK[0], 0.052, deep - 0.012), 0, oak(d, 0.02), Basis(), 0.008)
+	for z: float in [D_WALK[2] + 0.18, (D_WALK[2] + D_WALK[3]) * 0.5, D_WALK[3] - 0.18]:
+		beam(w, Vector3(D_WALK[0] + 0.03, D_WALK[4] - 0.11, z), Vector3(-1.62, D_WALK[4] - 0.11, z), 0.1, 0.11, oak(d, -0.03), 0.012)
+		beam(w, Vector3(D_WALK[0] + 0.1, D_WALK[4] - 0.14, z), Vector3(-1.66, D_WALK[4] - 0.72, z), 0.08, 0.08, oak(d, -0.02), 0.01)
 	FK.into(FK.s(k, "x_iron"), Transform3D.IDENTITY, func(t: SurfaceTool) -> void:
 		for z: float in [-1.2, 1.2]:
 			for y: float in [D_TOP - 0.2, D_TOP - 1.13]:

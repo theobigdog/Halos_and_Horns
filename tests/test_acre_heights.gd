@@ -142,7 +142,13 @@ func _against() -> String:
 
 
 # One way there and back again, heard by the hosts. `bodies`: [what we are, crouched?].
-func both_ways(what: String, role: String, way: Array, bodies: Array) -> void:
+func both_ways(what: String, role: String, way: Array, bodies: Array, near := 0.3) -> void:
+	# (WOBBLE=0.12: each place is missed by up to that much, by SEED: what catches only whoever comes along a little differently)
+	var wobble := float(OS.get_environment("WOBBLE"))
+	if wobble > 0.0:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 77 + int(OS.get_environment("SEED"))
+		way = way.map(func(p: Vector3) -> Vector3: return p + Vector3(dice.randf_range(-wobble, wobble), 0, dice.randf_range(-wobble, wobble)))
 	for b: Array in bodies:
 		if OS.get_environment("AS") != "" and b[0] != OS.get_environment("AS"):
 			continue
@@ -155,12 +161,12 @@ func both_ways(what: String, role: String, way: Array, bodies: Array) -> void:
 		var more := {"sneak": true} if b[1] else {}
 		var back := way.duplicate()
 		back.reverse()
-		var said: String = await walk(way.slice(1), more)
+		var said: String = await walk(way.slice(1), more, near)
 		check(said == "ok", "%s, %s %s" % [who, what, said])
 		if said == "ok":
-			said = await walk(back.slice(1), more)
+			said = await walk(back.slice(1), more, near)
 			check(said == "ok", "   ...and back %s" % said)
-		verdict(what)
+		await verdict(what)
 
 
 # ---------------------------------------------------------------- the tower
@@ -206,7 +212,8 @@ func _roof(role: String) -> void:
 
 
 func _ladder(role: String) -> void:
-	await both_ways("up the crypt's steps, round behind it, up the ladder", role, [Vector3(18.0, 0.1, -12.6), Vector3(18.0, 2.65, -18.55), Vector3(21.35, 2.65, -18.6), Vector3(21.35, 2.65, -24.5), Vector3(14.75, 2.65, -24.5), Vector3(14.75, DECK, -20.9)], [["", false]])
+	# (the ladder is climbed from behind and its back shuts the terrace: a plank walk leads past it)
+	await both_ways("up the crypt's steps, along the terrace, past the ladder and up it", role, [Vector3(18.0, 0.1, -12.6), Vector3(18.0, 2.65, -18.8), Vector3(14.65, 2.65, -18.8), Vector3(14.6, 2.65, -20.4), Vector3(13.72, 2.8, -21.1), Vector3(13.72, 2.8, -22.5), Vector3(14.7, 2.65, -23.2), Vector3(14.75, DECK, -20.9)], [["", false]])
 
 
 func _chute(role: String) -> void:
@@ -220,7 +227,7 @@ func _chute(role: String) -> void:
 		var from := clock
 		var said: String = await walk([Vector3(15.1, 0.0, -12.9)], {"sneak": true} if b[1] else {}, 0.5)
 		check(said == "ok", "%s, down the coffin chute in %.1f s %s" % [who, clock - from, said])
-		verdict("down the coffin chute")
+		await verdict("down the coffin chute")
 		# nobody goes up it
 		var high := 0.0
 		for i in 240:
@@ -341,6 +348,8 @@ func _tell() -> void:
 
 
 func verdict(what: String) -> void:
+	player.test_input = {"dir": Vector2.ZERO, "sneak": player.sneaking}
+	await step(40)   # (the bad line's last word comes up to half a second late)
 	var said := []
 	for h in hosts:
 		said += h.cheat_log.slice(0, 3)
