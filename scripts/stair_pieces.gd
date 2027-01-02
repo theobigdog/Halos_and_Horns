@@ -15,9 +15,6 @@ const SIZES := {"sr_landing": Vector3(9.0, 0.5, 9.0), "sr_ramp": Vector3(14.0, 3
 const LOOKS := {"sr_landing": ["Whole", "With a hatch"], "sr_flight": ["Broken left", "Broken right", "Broken short"],
 	"sr_sign": ["Closed for repair", "Hard halo area", "Mind the gap"]}
 const WORDS := [["STAIRWAY TO HEAVEN", "CLOSED FOR REPAIR"], ["HARD HALO AREA", "PAST THIS POINT"], ["MIND THE GAP", "ALL OF THEM"]]
-const HELP := {"sr_landing": "A marble floor to hang in the air. With a hatch: put an ember vent 10 m under its middle.",
-	"sr_ramp": "14 m long, 2.5 m up. Anybody can walk it, props too.", "sr_flight": "A stone to jump to: three treads, 0.4 m up.",
-	"sr_scaffold": "10 m tall. Nobody can climb it or stand on it.", "sr_sign": "Its words are under Look."}
 const HATCH := 1.3           # m: half the hatch
 const RUN := 14.0            # a ramp: its length, its rise, half its width, where its rails stand
 const RISE := 2.5

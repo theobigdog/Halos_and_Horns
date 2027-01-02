@@ -6554,8 +6554,6 @@ func _palette_button(sec: VBoxContainer, text: String, kind: String, cat := "", 
 # A button that arms a piece to place: its little picture, and a star for a prop that does something with E.
 func _piece_button(parent: Control, text: String, kind: String) -> Button:
 	var b := _small_button(parent, " " + text, func(): _arm(kind))
-	if kind.begins_with("building:") and HollowBuildings.SkyPieces.has(kind.substr(9)):
-		b.tooltip_text = HollowBuildings.SkyPieces.help(kind.substr(9))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# A little picture of it (made ahead of time by tools/make_thumbs.gd)
 	var thumb := "res://assets/thumbs/%s.png" % kind.replace(":", "_").replace("/", "__")

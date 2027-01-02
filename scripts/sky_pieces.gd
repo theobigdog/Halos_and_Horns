@@ -16,9 +16,6 @@ const KINDS := {"cloud_step": "Cloud step (only angels can stand on it)", "ember
 	"sr_landing": "Stairway landing (marble)", "sr_ramp": "Scaffold ramp", "sr_flight": "Broken marble flight", "sr_scaffold": "Scaffold tower", "sr_sign": "Site sign"}
 const SIZES := {"cloud_step": Vector3(3.0, 0.8, 2.4), "ember_vent": Vector3(2.2, 0.6, 2.0)}   # x, y, z in metres
 const LOOKS := {"cloud_step": ["Morning white", "Rose"], "ember_vent": []}
-# (a line of help in Creative's palette)
-const HELP := {"cloud_step": "Angels stand on it. Demons, disguises and loose props fall through. Any size.",
-	"ember_vent": "Throws a demon about 13 m up, if they show their horns. Disguises, props and angels stay where they are. Leave the air over it free."}
 const TOP := 0.8             # m: how high the flat of a cloud lies
 const SINK := 0.34           # m: what one could stand on goes down this far (the rest of its belly is only looks)
 const GRATE := 0.12          # m: how high a vent's grate lies
@@ -55,10 +52,6 @@ static func cats(kind: String) -> Array:
 # (fx_warmup.gd draws each once behind the menus)
 static func materials() -> Array:
 	return ["cloud0", "cloud1", "halo", "basalt", "iron", "coals", "sparks"].map(func(b: String) -> Material: return material(b)) + Stairs.materials()
-
-
-static func help(kind: String) -> String:
-	return HELP.get(kind, Stairs.HELP.get(kind, ""))
 
 
 static func make(kind: String, look := 0) -> Node3D:
@@ -356,7 +349,7 @@ static func _iron() -> ArrayMesh:
 			for s in 10:
 				var a := first + r * 10 + s
 				var b := first + r * 10 + (s + 1) % 10
-				m["i"].append_array([a, a + 10, b, b, a + 10, b + 10])
+				m["i"].append_array([a, b, a + 10, b, b + 10, a + 10])
 	return _mesh(m)
 
 
